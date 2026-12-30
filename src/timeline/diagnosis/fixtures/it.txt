@@ -1,0 +1,149 @@
+@@ bash 127
+$ nosuchcmd
+bash: nosuchcmd: comando non trovato
+@@ bash 127
+$ ./missing.sh
+bash: ./missing.sh: File o directory non esistente
+@@ bash 126
+$ ./deploy.sh
+bash: ./deploy.sh: Permesso negato
+@@ bash 126
+$ ./folder
+bash: ./folder: È una directory
+@@ bash 126
+$ ./bad-interpreter.sh
+bash: ./bad-interpreter.sh: /nonexistent/sh: interprete errato: File o directory non esistente
+@@ bash 127
+$ ./garbage.bin
+./garbage.bin: riga 1: $'\001\002garbage': comando non trovato
+@@ bash 1
+$ cat secret.txt
+cat: secret.txt: Permesso negato
+@@ bash 1
+$ cat missing.txt
+cat: missing.txt: File o directory non esistente
+@@ bash 1
+$ cd missing-dir
+bash: cd: missing-dir: File o directory non esistente
+@@ bash 1
+$ echo hi > /dev/full
+bash: echo: errore in scrittura: Spazio esaurito sul device
+@@ bash 1
+$ echo hi > locked/new.txt
+bash: locked/new.txt: Permesso negato
+@@ bash 127
+$ env nosuchcmd
+env: "nosuchcmd": File o directory non esistente
+@@ bash 2
+$ ls missing-dir/file.txt
+ls: impossibile accedere a 'missing-dir/file.txt': File o directory non esistente
+@@ bash 2
+$ ls -l missing.txt
+ls: impossibile accedere a 'missing.txt': File o directory non esistente
+@@ bash 1
+$ cp data.txt /dev/full
+cp: errore scrivendo '/dev/full': Spazio esaurito sul device
+@@ bash 1
+$ dd if=data.txt of=/dev/full status=none
+dd: errore scrivendo '/dev/full': Spazio esaurito sul device
+@@ bash 1
+$ touch locked/new.txt
+touch: impossibile fare touch di 'locked/new.txt': Permesso negato
+@@ bash 1
+$ mkdir locked/sub
+mkdir: impossibile creare la directory "locked/sub": Permesso negato
+@@ bash 1
+$ rm missing.txt
+rm: impossibile rimuovere 'missing.txt': File o directory non esistente
+@@ bash 1
+$ cp missing.txt copy.txt
+cp: impossibile eseguire stat di 'missing.txt': File o directory non esistente
+@@ bash 1
+$ mv data.txt locked/data.txt
+mv: impossibile spostare 'data.txt' in 'locked/data.txt': Permesso negato
+@@ bash 1
+$ head missing.txt
+head: impossibile aprire 'missing.txt' per la lettura: File o directory non esistente
+@@ zsh 127
+$ nosuchcmd
+zsh: command not found: nosuchcmd
+@@ zsh 127
+$ ./missing.sh
+zsh: file o directory non esistente: ./missing.sh
+@@ zsh 126
+$ ./deploy.sh
+zsh: permesso negato: ./deploy.sh
+@@ zsh 126
+$ ./folder
+zsh: permesso negato: ./folder
+@@ zsh 127
+$ ./bad-interpreter.sh
+zsh: ./bad-interpreter.sh: bad interpreter: /nonexistent/sh: file o directory non esistente
+@@ zsh 127
+$ ./garbage.bin
+./garbage.bin: riga 1: $'\001\002garbage': comando non trovato
+@@ zsh 1
+$ cat secret.txt
+cat: secret.txt: Permesso negato
+@@ zsh 1
+$ cat missing.txt
+cat: missing.txt: File o directory non esistente
+@@ zsh 1
+$ cd missing-dir
+cd: file o directory non esistente: missing-dir
+@@ zsh 1
+$ echo hi > /dev/full
+echo: write error: spazio esaurito sul device
+@@ zsh 1
+$ echo hi > locked/new.txt
+zsh: permesso negato: locked/new.txt
+@@ fish 127
+$ nosuchcmd
+fish: Unknown command: nosuchcmd
+fish:
+nosuchcmd
+^~~~~~~~^
+@@ fish 127
+$ ./missing.sh
+fish: Unknown command: ./missing.sh
+fish:
+./missing.sh
+^~~~~~~~~~~^
+@@ fish 126
+$ ./deploy.sh
+fish: Unknown command. './deploy.sh' exists but is not an executable file.
+./deploy.sh
+^~~~~~~~~~^
+@@ fish 0
+$ ./folder
+
+@@ fish 127
+$ ./bad-interpreter.sh
+exec: Failed to execute process './bad-interpreter.sh': The file specified the interpreter '/nonexistent/sh', which is not an executable command.
+@@ fish 127
+$ ./garbage.bin
+./garbage.bin: riga 1: $'\001\002garbage': comando non trovato
+@@ fish 1
+$ cat secret.txt
+cat: secret.txt: Permesso negato
+@@ fish 1
+$ cat missing.txt
+cat: missing.txt: File o directory non esistente
+@@ fish 1
+$ cd missing-dir
+cd: The directory 'missing-dir' does not exist
+
+embedded:functions/cd.fish (line 26):
+    builtin cd $argv
+    ^
+in function 'cd' with arguments 'missing-dir'
+@@ fish 1
+$ echo hi > /dev/full
+write: Spazio esaurito sul device
+@@ fish 1
+$ echo hi > locked/new.txt
+warning: An error occurred while redirecting file 'locked/new.txt'
+open: Permesso negato
+@@ bash 98
+$ perl -MPOSIX -MIO::Socket::INET -e 'setlocale(LC_ALL, ""); use locale; binmode(STDERR, q(:utf8)); IO::Socket::INET->new(LocalAddr => "127.0.0.1", LocalPort => 33675, Listen => 1) or die "listen 127.0.0.1:33675: $!\n"'
+listen 127.0.0.1:33675: Indirizzo già in uso

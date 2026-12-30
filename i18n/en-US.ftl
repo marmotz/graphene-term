@@ -72,6 +72,20 @@ lines-hidden = { $rows ->
     [one] { $rows } line hidden
    *[other] { $rows } lines hidden
 }
+# Explanations under the last failed command, then the button inserting the suggested
+# command at the prompt.
+failure-command-not-found = The command "{ $name }" was not found. It may not be installed, or its name may be misspelled.
+failure-command-unknown = A command was not found. It may not be installed, or its name may be misspelled.
+failure-not-executable = "{ $path }" is not allowed to run. Give it the permission to be executed, then run it again.
+failure-permission = You are not allowed to access "{ $path }". Check who owns it and its permissions.
+failure-permission-unknown = You are not allowed to do this. Check the permissions of the files involved.
+failure-no-such-file = "{ $path }" does not exist. Check the name and the folder you are in.
+failure-no-such-file-unknown = A file or folder does not exist. Check the names and the folder you are in.
+failure-port-in-use = Port { $port } is already used by another program. Stop that program, or choose another port.
+failure-port-in-use-unknown = The network port is already used by another program. Stop that program, or choose another port.
+failure-disk-full = The disk is full. Free some space, then run the command again.
+failure-insert = Insert
+failure-run = Run
 
 ## Search bar
 
@@ -202,6 +216,7 @@ restart-graphene = Restart Graphene
 toggle-help = Help
 show-shortcuts = Keyboard shortcuts
 show-welcome = Welcome page
+show-onboarding = First steps
 
 ## Settings tab
 
@@ -295,7 +310,7 @@ settings-field = { $field ->
     [quick-terminal-screen] Screen
     [quick-terminal-animation] Slide duration (ms)
     [quick-terminal-hide-on-focus-loss] Hide when the focus is lost
-    [help-tips] Welcome page and tips
+    [help-tips] Tips and explanations
     [snippets-project] Load the snippets of projects
     [ssh-integration] Integration
     [default-profile] Default profile
@@ -385,7 +400,7 @@ settings-field-hint = { $field ->
     [quick-terminal-screen] Screen it shows on. Default: the screen under the mouse cursor.
     [quick-terminal-animation] Duration of the slide; 0 for none. Default: { $default }.
     [quick-terminal-hide-on-focus-loss] Hides it when another window takes the focus. Default: on.
-    [help-tips] Welcome page, then occasional tips. Default: on.
+    [help-tips] Occasional tips, and failed commands explained. Default: on.
     [snippets-project] Reads .graphene/snippets here and above. Default: on.
     [ssh-integration] Command blocks on the hosts reached with ssh. Default: cached.
     [default-profile] Profile of the panes opened without one, from the profiles folder. Default: none.
@@ -658,6 +673,7 @@ action-description = { $action ->
     [assistant-suggest] Asks the assistant for a command from your description.
     [show-shortcuts] Lists every shortcut by group, as they are set now.
     [show-welcome] Opens the help on the welcome page: the key features at a glance.
+    [show-onboarding] Opens the first steps window shown at the first launch.
     [changelog] Opens the help on the version log: what each version changed, from the latest to the first.
     [quit] Closes the window, asking first if a program runs.
     [restart] Restarts Graphene on the installed version, keeping the programs of the windows.
@@ -781,6 +797,23 @@ programs-running = { $count ->
    *[other] { $count } programs are still running: { $programs }
 }
 close = Close
+# The first steps window, shown at the first launch.
+onboarding-title = First steps
+onboarding-theme = Theme
+onboarding-theme-hint = Pick the colors. The terminal behind changes at once.
+onboarding-font = Font
+onboarding-font-hint = The font of the terminal and its size.
+onboarding-shortcuts = Key shortcuts
+onboarding-shortcuts-hint = Enough to get around. The command palette finds everything else.
+onboarding-help = Tips and assistant
+onboarding-help-hint = What helps you while you work.
+onboarding-assistant = Assistant (optional)
+onboarding-assistant-hint = Ask a model about your commands, in a panel beside the terminal. Test your provider, then save it to keep it.
+onboarding-open-help = Open the help
+onboarding-previous = Previous
+onboarding-next = Next
+onboarding-finish = Finish
+onboarding-skip = Skip
 cancel = Cancel
 keep-in-background = Keep in background
 stop-all = Stop all

@@ -203,11 +203,16 @@ impl Session {
         }
     }
 
-    /// Gives what the header bars show to the panes which do not have it, the new ones
-    /// included. Returns whether one changed.
+    /// Gives what the header bars show, and the failure explanations, to the panes which
+    /// do not have them, the new ones included. Returns whether one changed.
     pub(super) fn sync_bars(&self) -> bool {
         let mut changed = false;
+        let explanations = self.tips.enabled().then_some(self.lang);
         for (_, pane) in self.workspace.panes() {
+            if pane.explanations.replace(explanations) != explanations {
+                pane::lock(&pane.terminal.timeline).set_explanations(explanations);
+                changed = true;
+            }
             if pane.bar.replace(self.blocks) != self.blocks {
                 pane::lock(&pane.terminal.timeline).set_bar(self.blocks);
                 changed = true;

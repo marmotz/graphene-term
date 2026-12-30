@@ -112,6 +112,7 @@ fn labels_are_the_first_default_shortcut() {
                         | Action::AssistantSuggest
                         | Action::CreateTrigger
                         | Action::ShowWelcome
+                        | Action::ShowOnboarding
                         | Action::Changelog
                         | Action::QuitQuickTerminal
                         | Action::Restart

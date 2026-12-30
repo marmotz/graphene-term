@@ -48,11 +48,11 @@ fn a_corrupt_file_remembers_nothing() {
 #[test]
 fn missing_keys_take_their_default() {
     let dir = TempDir::new("partial");
-    let file = dir.write(r#"{ "welcome_seen": true }"#);
+    let file = dir.write(r#"{ "onboarding_seen": true }"#);
     assert_eq!(
         HelpState::load(&file),
         HelpState {
-            welcome_seen: true,
+            onboarding_seen: true,
             ..HelpState::default()
         }
     );
@@ -64,7 +64,7 @@ fn the_saved_state_reads_back() {
     let state = HelpState {
         panel_width: Some(420.0),
         panel_shade: Some(Shade::Light),
-        welcome_seen: true,
+        onboarding_seen: true,
         tips_seen: tips(&["split", "palette"]),
     };
     assert_eq!(state.save(&dir.file()).unwrap(), state);
@@ -75,12 +75,12 @@ fn the_saved_state_reads_back() {
 fn saving_keeps_what_the_other_process_noted() {
     let dir = TempDir::new("merge");
     let file = dir.write(
-            r#"{ "panel_width": 300.0, "panel_shade": "dark", "welcome_seen": true, "tips_seen": ["split"] }"#,
+            r#"{ "panel_width": 300.0, "panel_shade": "dark", "onboarding_seen": true, "tips_seen": ["split"] }"#,
         );
     let ours = HelpState {
         panel_width: Some(500.0),
         panel_shade: None,
-        welcome_seen: false,
+        onboarding_seen: false,
         tips_seen: tips(&["palette"]),
     };
     let written = ours.save(&file).unwrap();
@@ -89,7 +89,7 @@ fn saving_keeps_what_the_other_process_noted() {
         HelpState {
             panel_width: Some(500.0),
             panel_shade: Some(Shade::Dark),
-            welcome_seen: true,
+            onboarding_seen: true,
             tips_seen: tips(&["palette", "split"]),
         }
     );
@@ -128,4 +128,17 @@ fn the_shade_chosen_last_wins_and_is_written_in_lowercase() {
     HelpState::default().save(&none.file()).unwrap();
     let text = std::fs::read_to_string(none.file()).unwrap();
     assert!(!text.contains("panel_shade"), "{text}");
+}
+
+#[test]
+fn the_welcome_page_key_of_older_versions_is_ignored() {
+    let dir = TempDir::new("welcome-seen");
+    let file = dir.write(r#"{ "welcome_seen": true, "tips_seen": ["split"] }"#);
+    assert_eq!(
+        HelpState::load(&file),
+        HelpState {
+            tips_seen: tips(&["split"]),
+            ..HelpState::default()
+        }
+    );
 }

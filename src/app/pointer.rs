@@ -20,6 +20,7 @@ use crate::terminal::layout::{BarButton, Hit};
 use crate::terminal::links;
 use crate::timeline::BlockId;
 use crate::timeline::block_actions::Part;
+use crate::timeline::explanation::ButtonKind;
 use crate::workspace::tree::Axis;
 
 use super::{Drag, LinkPress, Overlay, Session};
@@ -151,6 +152,18 @@ impl Session {
                 .and_then(|pane| pane.assistant_button_at(position))
         {
             self.ask_about(Asked::Fix, Some(block));
+            return;
+        }
+        if button == mouse::Button::Left
+            && let Some((kind, command)) = self
+                .workspace
+                .pane(target)
+                .and_then(|pane| pane.suggestion_button_at(position))
+        {
+            match kind {
+                ButtonKind::Insert => self.insert_untyped(&command, &[target]),
+                ButtonKind::Run => self.run_suggestion(&command, target),
+            }
             return;
         }
         let Some(pane) = self.workspace.pane_mut(target) else {

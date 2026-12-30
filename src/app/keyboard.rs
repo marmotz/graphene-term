@@ -78,6 +78,7 @@ impl Session {
             Action::AssistantSuggest => self.ask_about(Asked::Suggest, None),
             Action::ShowShortcuts => self.toggle_shortcuts(),
             Action::ShowWelcome => self.show_welcome(),
+            Action::ShowOnboarding => self.open_onboarding(),
             Action::Changelog => self.show_changelog(None),
             Action::NextTab => self.change_tab(|workspace| {
                 workspace.next();
@@ -283,8 +284,8 @@ impl Session {
                 }
                 return;
             }
-            // Its keys go to the egui layer: see `egui_window_event`.
-            Some(Overlay::Export(_)) => return,
+            // Their keys go to the egui layer: see `egui_window_event`.
+            Some(Overlay::Export(_) | Overlay::Onboarding(_)) => return,
             None => {}
         }
         // While a pane is dragged, `Escape` cancels the drag and no other key acts, so
@@ -1072,6 +1073,7 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::AssistantSuggest
         | Action::ShowShortcuts
         | Action::ShowWelcome
+        | Action::ShowOnboarding
         | Action::Changelog
         | Action::Quit
         | Action::QuitQuickTerminal

@@ -29,6 +29,10 @@ panneaux.
   plusieurs, copiez-les, repliez-les et dépliez-les, ou utilisez les boutons du bloc survolé
   pour copier sa commande ou sa sortie et ouvrir son menu :
   [blocs de commande](docs/fr/command-blocks.md).
+- **Erreurs expliquées** : sous une commande introuvable, refusée, à laquelle il manque un
+  fichier, dont le port est pris ou le disque plein, une phrase dit ce qui s'est passé,
+  sans IA, avec une commande pour comprendre qu'un bouton insère à l'invite ou exécute :
+  [commandes en échec](docs/fr/command-blocks.md#commandes-en-échec).
 - **Signets sur des blocs** : marquez un bloc par son icône ou `Ctrl+Shift+M`, allez d'un
   bloc marqué à l'autre, nommez-les, listez-les (`Ctrl+Alt+B`) et gardez-les quand
   l'historique est plein :
@@ -142,8 +146,12 @@ panneaux.
   fenêtre, hors ligne et avec recherche, clair ou sombre, en anglais, français, espagnol, allemand ou
   italien, ouvert avec `Ctrl+Shift+F1`, avec un aide-mémoire des raccourcis en usage
   (`Ctrl+Shift+?`) : [panneau d'aide](docs/fr/getting-started.md#le-panneau-daide),
-  [aide-mémoire](docs/fr/keybindings.md#aide-mémoire). Au premier lancement, il s'ouvre
-  sur une courte [page d'accueil](docs/fr/welcome.md) des fonctions clés, et une
+  [aide-mémoire](docs/fr/keybindings.md#aide-mémoire), et une courte
+  [page d'accueil](docs/fr/welcome.md) des fonctions clés.
+- **Premiers pas** : au premier lancement, une fenêtre propose de choisir le thème et la
+  police, les astuces et l'assistant, facultatif, montre les touches à connaître, telles
+  qu'elles sont réglées sur votre machine, et renvoie vers l'aide
+  ([premiers pas](docs/fr/getting-started.md#la-fenêtre-des-premiers-pas)) ; puis une
   [astuce](docs/fr/getting-started.md#astuces) s'affiche une fois quand une fonction
   devient utile.
 - **Journal des versions** : après une mise à jour, un résumé des changements depuis la

@@ -1,0 +1,149 @@
+@@ bash 127
+$ nosuchcmd
+bash: nosuchcmd: commande introuvable
+@@ bash 127
+$ ./missing.sh
+bash: ./missing.sh: Aucun fichier ou dossier de ce nom
+@@ bash 126
+$ ./deploy.sh
+bash: ./deploy.sh: Permission non accordée
+@@ bash 126
+$ ./folder
+bash: ./folder: est un dossier
+@@ bash 126
+$ ./bad-interpreter.sh
+bash: ./bad-interpreter.sh: /nonexistent/sh: mauvais interpréteur: Aucun fichier ou dossier de ce nom
+@@ bash 127
+$ ./garbage.bin
+./garbage.bin: ligne 1: $'\001\002garbage': commande introuvable
+@@ bash 1
+$ cat secret.txt
+cat: secret.txt: Permission non accordée
+@@ bash 1
+$ cat missing.txt
+cat: missing.txt: Aucun fichier ou dossier de ce nom
+@@ bash 1
+$ cd missing-dir
+bash: cd: missing-dir: Aucun fichier ou dossier de ce nom
+@@ bash 1
+$ echo hi > /dev/full
+bash: echo: erreur d'écriture: Aucun espace disponible sur le périphérique
+@@ bash 1
+$ echo hi > locked/new.txt
+bash: locked/new.txt: Permission non accordée
+@@ bash 127
+$ env nosuchcmd
+env: « nosuchcmd »: Aucun fichier ou dossier de ce nom
+@@ bash 2
+$ ls missing-dir/file.txt
+ls: impossible d'accéder à 'missing-dir/file.txt': Aucun fichier ou dossier de ce nom
+@@ bash 2
+$ ls -l missing.txt
+ls: impossible d'accéder à 'missing.txt': Aucun fichier ou dossier de ce nom
+@@ bash 1
+$ cp data.txt /dev/full
+cp: erreur d'écriture dans '/dev/full': Aucun espace disponible sur le périphérique
+@@ bash 1
+$ dd if=data.txt of=/dev/full status=none
+dd: erreur d'écriture dans '/dev/full': Aucun espace disponible sur le périphérique
+@@ bash 1
+$ touch locked/new.txt
+touch: impossible de faire un touch 'locked/new.txt': Permission non accordée
+@@ bash 1
+$ mkdir locked/sub
+mkdir: impossible de créer le répertoire « locked/sub »: Permission non accordée
+@@ bash 1
+$ rm missing.txt
+rm: impossible de supprimer 'missing.txt': Aucun fichier ou dossier de ce nom
+@@ bash 1
+$ cp missing.txt copy.txt
+cp: impossible d'évaluer 'missing.txt': Aucun fichier ou dossier de ce nom
+@@ bash 1
+$ mv data.txt locked/data.txt
+mv: impossible de déplacer 'data.txt' vers 'locked/data.txt': Permission non accordée
+@@ bash 1
+$ head missing.txt
+head: impossible d'ouvrir 'missing.txt' en lecture: Aucun fichier ou dossier de ce nom
+@@ zsh 127
+$ nosuchcmd
+zsh: command not found: nosuchcmd
+@@ zsh 127
+$ ./missing.sh
+zsh: aucun fichier ou dossier de ce nom: ./missing.sh
+@@ zsh 126
+$ ./deploy.sh
+zsh: permission non accordée: ./deploy.sh
+@@ zsh 126
+$ ./folder
+zsh: permission non accordée: ./folder
+@@ zsh 127
+$ ./bad-interpreter.sh
+zsh: ./bad-interpreter.sh: bad interpreter: /nonexistent/sh: aucun fichier ou dossier de ce nom
+@@ zsh 127
+$ ./garbage.bin
+./garbage.bin: ligne 1: $'\001\002garbage': commande introuvable
+@@ zsh 1
+$ cat secret.txt
+cat: secret.txt: Permission non accordée
+@@ zsh 1
+$ cat missing.txt
+cat: missing.txt: Aucun fichier ou dossier de ce nom
+@@ zsh 1
+$ cd missing-dir
+cd: aucun fichier ou dossier de ce nom: missing-dir
+@@ zsh 1
+$ echo hi > /dev/full
+echo: write error: aucun espace disponible sur le périphérique
+@@ zsh 1
+$ echo hi > locked/new.txt
+zsh: permission non accordée: locked/new.txt
+@@ fish 127
+$ nosuchcmd
+fish: Unknown command: nosuchcmd
+fish :
+nosuchcmd
+^~~~~~~~^
+@@ fish 127
+$ ./missing.sh
+fish: Unknown command: ./missing.sh
+fish :
+./missing.sh
+^~~~~~~~~~~^
+@@ fish 126
+$ ./deploy.sh
+fish : Unknown command. './deploy.sh' exists but is not an executable file.
+./deploy.sh
+^~~~~~~~~~^
+@@ fish 0
+$ ./folder
+
+@@ fish 127
+$ ./bad-interpreter.sh
+exec: Failed to execute process './bad-interpreter.sh': The file specified the interpreter '/nonexistent/sh', which is not an executable command.
+@@ fish 127
+$ ./garbage.bin
+./garbage.bin: ligne 1: $'\001\002garbage': commande introuvable
+@@ fish 1
+$ cat secret.txt
+cat: secret.txt: Permission non accordée
+@@ fish 1
+$ cat missing.txt
+cat: missing.txt: Aucun fichier ou dossier de ce nom
+@@ fish 1
+$ cd missing-dir
+cd : Le dossier « missing-dir » n’existe pas
+
+embedded:functions/cd.fish (ligne 26) :
+    builtin cd $argv
+    ^
+in function 'cd' avec les arguments « missing-dir »
+@@ fish 1
+$ echo hi > /dev/full
+write: Aucun espace disponible sur le périphérique
+@@ fish 1
+$ echo hi > locked/new.txt
+warning: An error occurred while redirecting file 'locked/new.txt'
+open: Permission non accordée
+@@ bash 98
+$ perl -MPOSIX -MIO::Socket::INET -e 'setlocale(LC_ALL, ""); use locale; binmode(STDERR, q(:utf8)); IO::Socket::INET->new(LocalAddr => "127.0.0.1", LocalPort => 33675, Listen => 1) or die "listen 127.0.0.1:33675: $!\n"'
+listen 127.0.0.1:33675: Adresse déjà utilisée

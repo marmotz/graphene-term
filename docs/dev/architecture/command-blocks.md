@@ -331,3 +331,17 @@ Part of the [architecture](../architecture.md).
   maximum request size, sent with `INCR`) until another client takes the selection. If
   both fail, the text is copied through `arboard`. The primary selection stays text
   only.
+- Failure diagnosis (`timeline/diagnosis.rs`): when a block finishes with
+  `Status::Failure`, `Diagnosis::of` reads the exit code, the command line and the last
+  60 rows of the output (wrapped lines joined) into `Block::diagnosis`; a replay computes
+  it again, nothing is saved. 127 is a command not found, 126 a refused permission unless
+  the output gives another reason; otherwise the last line holding a known message tells.
+  The messages (en, fr, es, de, it) come from real outputs (`diagnosis/fixtures/`) and
+  from the catalogs of bash and the C library, never from memory. Without a conclusion
+  there is no diagnosis. `Diagnosis::suggestion` gives the command line helping with it,
+  for the `System` it is given (package manager found once in the `PATH`, `ss` or `lsof`);
+  a block of a remote shell, or one an `ssh` of the integration ran in, is offered no
+  package search and no port command. Names, paths and ports come from untrusted output:
+  a name is kept only when made of `[A-Za-z0-9._+-]` with no leading `-`, a path with no
+  control character, backslash or leading `-`, single-quoted in the command, which never
+  holds a line break.

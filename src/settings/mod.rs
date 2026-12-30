@@ -25,7 +25,7 @@ use crate::config::edit::layouts::LayoutOp;
 use crate::config::edit::profiles::ProfileOp;
 use crate::config::edit::triggers::TriggerOp;
 use crate::config::{self, Config, ConfigError};
-use crate::i18n::{Lang, SettingsField, SettingsSection};
+use crate::i18n::{Lang, SettingsField as Field, SettingsSection};
 use crate::input::Action;
 use crate::input::platform::event_shortcut_key;
 use crate::platform::keychain::SystemKeychain;
@@ -69,6 +69,8 @@ pub struct SettingsTab {
     replies: Replies,
     /// The edits of the last pass of the egui frame, written once the frame has run.
     shown: Edits,
+    /// Saving a provider turns the assistant on (the first steps window).
+    enables_assistant: bool,
     /// Whether the snippets section was shown at the last frame.
     snippets_shown: bool,
     /// The layout name the window has to be saved under.
@@ -122,6 +124,7 @@ impl SettingsTab {
             preview: LivePreview::default(),
             replies,
             shown: Edits::default(),
+            enables_assistant: false,
             snippets_shown: false,
             save_layout: None,
         };
@@ -266,6 +269,9 @@ impl SettingsTab {
         self.write_trigger_ops(&edits.trigger_ops);
         remove_unknown_keys(&self.dir, &mut self.model, &edits.key_removals);
         self.run_assistant_ops(&edits.assistant_ops);
+        if self.enables_assistant {
+            self.enable_assistant(&edits.assistant_ops);
+        }
         if let Some(name) = &edits.save_layout {
             self.save_layout = Some(name.clone());
         }
@@ -350,6 +356,22 @@ impl SettingsTab {
 
     /// Does what the assistant section asks: the file at once, the keychain and the test
     /// request on their own threads.
+    /// Turns the assistant on when one of `ops` saved a provider.
+    fn enable_assistant(&mut self, ops: &[AssistantOp]) {
+        let saved = ops.iter().any(|op| {
+            matches!(op, AssistantOp::Save { name, .. }
+                if self.model.config().ai.providers.contains_key(name))
+        });
+        if !saved || self.model.on(Field::AiEnabled) {
+            return;
+        }
+        let changes = self.view.turn_on(&self.model, Field::AiEnabled);
+        self.write(&Edits {
+            changes,
+            ..Edits::default()
+        });
+    }
+
     #[expect(clippy::too_many_lines, reason = "one arm per assistant operation")]
     fn run_assistant_ops(&mut self, ops: &[AssistantOp]) {
         for op in ops {
@@ -551,6 +573,28 @@ impl SettingsTab {
         self.shown = self.view.show(ui, self.lang, &self.model);
     }
 
+    /// Draws the `fields` of `section` alone, for the first steps window;
+    /// [`Self::write_shown`] writes their changes once the frame has run.
+    pub fn show_fields(&mut self, ui: &mut egui::Ui, section: SettingsSection, fields: &[Field]) {
+        self.shown = self
+            .view
+            .show_fields(ui, self.lang, &self.model, section, fields);
+    }
+
+    /// Draws the providers of the assistant alone, for the first steps window;
+    /// [`Self::write_shown`] does what they ask once the frame has run.
+    pub fn show_providers(&mut self, ui: &mut egui::Ui, intro: impl FnOnce(&mut egui::Ui)) {
+        // Outside the settings tab there is no switch: saving a provider turns the
+        // assistant on.
+        self.enables_assistant = true;
+        self.shown = self.view.show_providers(ui, self.lang, &self.model, intro);
+    }
+
+    /// The configuration shown, with the changes written from the tab.
+    pub fn config(&self) -> &Config {
+        self.model.config()
+    }
+
     /// Writes the changes made in the last pass of the egui frame. Gives back what the
     /// tab asks of the help panel.
     pub fn write_shown(&mut self) -> HelpRequest {
@@ -595,7 +639,7 @@ fn remove_unknown_keys(dir: &Path, model: &mut SettingsModel, removals: &[(PathB
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct HelpRequest {
     /// The setting whose help to show.
-    pub setting: Option<SettingsField>,
+    pub setting: Option<Field>,
     /// Whether to show the version log, the whole history.
     pub changelog: bool,
     /// The section of the guide to show: its page and its anchor.
@@ -757,5 +801,7 @@ pub(crate) fn is_wayland(event_loop: &ActiveEventLoop) -> bool {
     }
 }
 
+#[cfg(test)]
+pub(crate) mod testing;
 #[cfg(test)]
 mod tests;

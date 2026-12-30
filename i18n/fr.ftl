@@ -69,6 +69,20 @@ lines-hidden = { $rows ->
     [one] { $rows } ligne masquée
    *[other] { $rows } lignes masquées
 }
+# Explications sous la dernière commande en échec, puis le bouton qui insère la commande
+# suggérée à l'invite.
+failure-command-not-found = La commande « { $name } » est introuvable. Elle n'est peut-être pas installée, ou son nom est mal écrit.
+failure-command-unknown = Une commande est introuvable. Elle n'est peut-être pas installée, ou son nom est mal écrit.
+failure-not-executable = « { $path } » n'a pas le droit d'être exécuté. Donnez-lui le droit d'exécution, puis relancez.
+failure-permission = Vous n'avez pas le droit d'accéder à « { $path } ». Vérifiez son propriétaire et ses droits.
+failure-permission-unknown = Vous n'avez pas le droit de faire cela. Vérifiez les droits des fichiers concernés.
+failure-no-such-file = « { $path } » n'existe pas. Vérifiez le nom et le dossier où vous êtes.
+failure-no-such-file-unknown = Un fichier ou un dossier n'existe pas. Vérifiez les noms et le dossier où vous êtes.
+failure-port-in-use = Le port { $port } est déjà utilisé par un autre programme. Arrêtez-le, ou choisissez un autre port.
+failure-port-in-use-unknown = Le port réseau est déjà utilisé par un autre programme. Arrêtez-le, ou choisissez un autre port.
+failure-disk-full = Le disque est plein. Libérez de la place, puis relancez la commande.
+failure-insert = Insérer
+failure-run = Exécuter
 
 ## Search bar
 
@@ -192,6 +206,7 @@ restart-graphene = Redémarrer Graphene
 toggle-help = Aide
 show-shortcuts = Raccourcis clavier
 show-welcome = Page d'accueil
+show-onboarding = Premiers pas
 
 ## Settings tab
 
@@ -285,7 +300,7 @@ settings-field = { $field ->
     [quick-terminal-screen] Écran
     [quick-terminal-animation] Durée du glissement (ms)
     [quick-terminal-hide-on-focus-loss] Masquer à la perte du focus
-    [help-tips] Page d'accueil et astuces
+    [help-tips] Astuces et explications
     [snippets-project] Charger les snippets des projets
     [ssh-integration] Intégration
     [default-profile] Profil par défaut
@@ -375,7 +390,7 @@ settings-field-hint = { $field ->
     [quick-terminal-screen] Écran où il s'affiche. Par défaut : l'écran sous le pointeur de la souris.
     [quick-terminal-animation] Durée du glissement ; 0 pour aucun. Par défaut : { $default }.
     [quick-terminal-hide-on-focus-loss] Le masque quand une autre fenêtre prend le focus. Par défaut : activé.
-    [help-tips] Page d'accueil, puis quelques astuces. Par défaut : activé.
+    [help-tips] Quelques astuces, et les commandes en échec expliquées. Par défaut : activé.
     [snippets-project] Lit .graphene/snippets ici et au-dessus. Par défaut : activé.
     [ssh-integration] Blocs de commande sur les hôtes joints par ssh. Par défaut : en cache.
     [default-profile] Profil des panes ouverts sans profil, pris dans le dossier profiles. Par défaut : aucun.
@@ -640,6 +655,7 @@ action-description = { $action ->
     [assistant-suggest] Demande à l’assistant une commande à partir de votre description.
     [show-shortcuts] Liste tous les raccourcis par groupe, tels qu'ils sont réglés.
     [show-welcome] Ouvre l'aide sur la page d'accueil : les fonctions clés en un coup d'œil.
+    [show-onboarding] Ouvre la fenêtre des premiers pas affichée au premier lancement.
     [changelog] Ouvre l'aide sur le journal des versions : ce que chaque version a changé, de la plus récente à la première.
     [quit] Ferme la fenêtre, après confirmation si un programme tourne.
     [restart] Redémarre Graphene sur la version installée, en gardant les programmes des fenêtres.
@@ -748,6 +764,23 @@ programs-running = { $count ->
    *[other] { $count } programmes sont toujours en cours d'exécution : { $programs }
 }
 close = Fermer
+# La fenêtre des premiers pas, affichée au premier lancement.
+onboarding-title = Premiers pas
+onboarding-theme = Thème
+onboarding-theme-hint = Choisissez les couleurs. Le terminal derrière change aussitôt.
+onboarding-font = Police
+onboarding-font-hint = La police du terminal et sa taille.
+onboarding-shortcuts = Raccourcis clés
+onboarding-shortcuts-hint = De quoi s'y retrouver. La palette de commandes trouve tout le reste.
+onboarding-help = Astuces et assistant
+onboarding-help-hint = Ce qui vous aide pendant que vous travaillez.
+onboarding-assistant = Assistant (facultatif)
+onboarding-assistant-hint = Interrogez un modèle sur vos commandes, dans un panneau à côté du terminal. Testez votre fournisseur, puis enregistrez-le pour le garder.
+onboarding-open-help = Ouvrir l'aide
+onboarding-previous = Précédent
+onboarding-next = Suivant
+onboarding-finish = Terminer
+onboarding-skip = Passer
 cancel = Annuler
 keep-in-background = Garder en arrière-plan
 stop-all = Tout arrêter

@@ -45,6 +45,6 @@ Los atajos de la aplicación que cita esta página son los de Linux. En macOS us
 - [**Temas**](themes.md): clic derecho en la ventana y luego **Temas**; o siga el modo
   claro u oscuro del sistema.
 
-Esta página se abre una sola vez. Vuelva a encontrarla en el menú de páginas de la ayuda,
-o con **Página de bienvenida** en la paleta de comandos. La página de bienvenida y los
-consejos se desactivan en la sección **Ayuda** de los ajustes.
+Vuelva a encontrar esta página en el menú de páginas de la ayuda, o con **Página de
+bienvenida** en la paleta de comandos. **Primeros pasos**, en la paleta de comandos, abre
+la [ventana que se muestra en el primer inicio](getting-started.md#la-ventana-de-primeros-pasos).

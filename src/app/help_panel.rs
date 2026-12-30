@@ -112,37 +112,6 @@ impl Session {
         self.window.request_redraw();
     }
 
-    /// Opens the welcome page when the window appears, `visible` or still hidden, for
-    /// the first time: once for every window, unless `tips` are off (see
-    /// [`help::welcome::WelcomeGate`]). Notes it seen in `help.json`.
-    pub(super) fn appear(&mut self, visible: bool, tips: bool) {
-        if visible {
-            self.tips.appear(std::time::Instant::now());
-        }
-        let file = help_state::path();
-        let seen = || {
-            file.as_deref()
-                .is_some_and(|file| HelpState::load(file).welcome_seen)
-        };
-        if !self.welcome.appear(visible, tips, seen) {
-            return;
-        }
-        self.show_welcome();
-        let Some(file) = file else {
-            return;
-        };
-        let state = HelpState {
-            welcome_seen: true,
-            ..HelpState::default()
-        };
-        if let Err(error) = state.save(&file) {
-            log::warn!(
-                "cannot note the welcome page seen in {}: {error}",
-                file.display()
-            );
-        }
-    }
-
     /// Opens the help panel on the page seen last, at the width remembered in
     /// `help.json`, and creates the egui layer it is drawn in when needed.
     pub(super) fn open_help(&mut self) {

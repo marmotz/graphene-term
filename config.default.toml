@@ -153,7 +153,7 @@
 # autostart = false
 
 # [help]
-## Show the welcome page of the help once, at the first launch, and each tip once, when its feature becomes useful (true or false).
+## Show each tip once, when its feature becomes useful, and the explanations of failed commands under their block (true or false).
 # tips = true
 
 # [ssh]

@@ -483,7 +483,7 @@ terminal.
 
 | Paramètre | Défaut | Valeurs                                                                                        |
 |-----------|--------|------------------------------------------------------------------------------------------------|
-| `tips`    | `true` | `true` ou `false`. Ouvrir la [page d'accueil](welcome.md) de l'aide une fois, au premier lancement, et afficher chaque [astuce](getting-started.md#astuces) une fois, quand sa fonction devient utile. `false` coupe les deux. |
+| `tips`    | `true` | `true` ou `false`. Afficher chaque [astuce](getting-started.md#astuces) une fois, quand sa fonction devient utile, et les [explications des commandes en échec](command-blocks.md#commandes-en-échec). `false` coupe les deux. La [fenêtre des premiers pas](getting-started.md#la-fenêtre-des-premiers-pas) s'ouvre une fois dans les deux cas. |
 
 ### `[snippets]`
 
@@ -654,7 +654,7 @@ pas remarquée, et une version plus ancienne remise en place non plus.
 Graphene conserve quelques fichiers d'un lancement à l'autre : la taille de la dernière
 fenêtre (pour `startup_mode = "remember"`), le résultat de la dernière recherche de mise
 à jour, les actions récemment lancées depuis la palette de commandes, la largeur du
-[panneau d'aide](getting-started.md#le-panneau-daide) et si sa page d'accueil a été vue. Le
+[panneau d'aide](getting-started.md#le-panneau-daide) et si la fenêtre des premiers pas a été affichée. Le
 sous-dossier `sessions/` contient un fichier par
 fenêtre ouverte, réécrit pendant qu'elle tourne et gardé après sa fermeture pour le
 lancement suivant.

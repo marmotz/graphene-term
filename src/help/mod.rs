@@ -9,12 +9,12 @@
 pub mod actions;
 pub mod guide;
 pub mod markdown;
+pub mod onboarding;
 pub mod search;
 pub mod shortcuts;
 pub mod theme;
 pub mod tips;
 pub mod view;
-pub mod welcome;
 pub mod whats_new;
 
 use crate::i18n::ActionMsg;

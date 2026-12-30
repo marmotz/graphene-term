@@ -99,6 +99,10 @@ src/
     key_hints.rs     badge and list of the next keys of the sequence or mode: their content
     key_state.rs     sequence being typed or active mode: where each key goes
     layouts.rs       opening a layout in new tabs, saving the window as one
+    onboarding/      first steps window (`Overlay::Onboarding`): its steps, opening and requests
+                     (mod.rs); drawing in the egui layer (view.rs, pure). The theme, font and
+                     assistant steps show the settings of a SettingsTab of its own, given by
+                     `App` after the opening
     moves.rs         a tab moved to another window: whether it can, what the source lets go of
                      and how the target takes it
     tab_drag.rs      a dragged window on X11: the tab bars published, the tab dropped on one
@@ -453,19 +457,20 @@ src/
                      copy button, quotes, tables fitted to the width, search highlights
     guide.rs         the guide pages embedded with include_str! (docs/en, fr, es, de,
                      it), guide language of each interface language, heading anchors, link targets (pure)
+    onboarding.rs    OnboardingGate: when a window opens the first steps window by itself (pure)
     search.rs        full-text search of a guide language: pages read into folded runs by
                      section, matches as bytes of the page for the view's highlight (pure)
     shortcuts.rs     cheat sheet of the shortcuts: rows by group from Keybindings::rows, the
                      fixed keys of the prompt and the palette, filter, folded groups, key caps
     tips.rs          Tip and Tips: the contextual tips, what triggers them, the one shown, one
                      at a time and each once (pure, time passed in)
-    welcome.rs       WelcomeGate: whether a window opens the welcome page at its first
-                     appearance (pure)
     whats_new.rs     the version log page: WhatsNewPage (mode, versions and fixes
                      unfolded), badges and their egui-shape icons (icon_shapes, pure)
   settings/
     mod.rs           SettingsTab: model and view of the tab, drawn in the window's egui layer
-                     over the content area, edits written to the files
+                     over the content area, edits written to the files; `show_fields` draws a
+                     few fields alone and `show_providers` the tips switch and the assistant, for the first steps window
+    testing.rs       those fields without a window, for the tests of the views showing them
     model.rs         SettingsModel: field values from Config, errors by key, locked state, edits ->
                      changes to write (pure)
     search.rs        what the search field finds: Query, the sections holding a match and what
@@ -513,7 +518,7 @@ src/
                      (window.startup_mode)
     export.rs        export.json state file: format of the last export
     assistant.rs     assistant.json state file: the provider used last
-    help.rs          help.json state file: help panel width and shade, welcome page and tips seen,
+    help.rs          help.json state file: help panel width and shade, first steps window and tips seen,
                      merged with the file on each save (the quick terminal writes it too)
   terminal/
     mod.rs           Host (multiplexing server or this process), PTY spawn on it, live Term,
@@ -577,6 +582,15 @@ src/
                      each new frame (the output grids and the running live grid only)
       presets.rs     the built-in triggers: patterns and default actions (recorded outputs in
                      fixtures/)
+    diagnosis.rs     why a command failed (command not found, permission denied, missing file,
+                     port in use, disk full), from its exit code and last lines, and the command
+                     suggested, computed when the block finishes (pure but for the package
+                     manager looked up in the PATH; recorded outputs in diagnosis/fixtures/).
+                     Names, paths and ports of an output are validated and quoted
+    explanation.rs   what the view shows under the last failed block: its text wrapped for
+                     the columns, the suggested command and its Insert button (pure but
+                     for the lookups of diagnosis.rs); view.rs gives it rows at the bottom
+                     of the card, which no selection, copy nor `graphene ctl` reads
     block_actions.rs  target blocks, block navigation, copied block / command / output (pure)
     block_selection.rs  selected blocks of a pane: range anchor and last block targeted (pure)
     bookmarks.rs     bookmarks of the blocks: mark, unmark, name (pure)

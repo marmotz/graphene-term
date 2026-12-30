@@ -457,14 +457,25 @@ Part of the [architecture](../architecture.md).
   `HelpPanel::follow`, like the links of a page. Breaking changes sit on a banner tinted
   with their hue with a solid left edge; more than five fixes are folded to their count.
   The date is written by `i18n::format_date`.
-- Welcome page (`help::welcome`): `docs/<lang>/welcome.md`, a page of the guide like the
-  others. When a window first appears (`App::resumed` after creating the session; the
-  quick terminal in `App::show_quick` only, so a hidden launch does not count),
-  `Session::appear` asks its `WelcomeGate`: once per window, with `help.tips` on and
-  `welcome_seen` false in `help.json` (read only then), the panel opens on it
-  (`Session::show_welcome`, also `Action::ShowWelcome` from the palette) and
-  `welcome_seen` is written, merged with what the other process wrote. The first window
-  and the quick terminal share the file, so the page shows once for both.
+- Welcome page: `docs/<lang>/welcome.md`, a page of the guide like the others, opened
+  from the first steps window, the help panel or `Action::ShowWelcome`
+  (`Session::show_welcome`).
+- First steps window (`help::onboarding`, `app::onboarding`): when a window first appears
+  (`App::resumed` after creating the session; the quick terminal in `App::show_quick`
+  only, so a hidden launch does not count), `Session::appear` tells its `OnboardingGate`,
+  whatever the configuration. `Session::offer_onboarding`, called there and in
+  `about_to_wait`, opens the window once no other overlay covers it, when
+  `onboarding_seen` is false in `help.json` (read only then). Opening it
+  (`Session::open_onboarding`, also `Action::ShowOnboarding` from the palette) writes
+  `onboarding_seen` at once, merged with what the other process wrote. The window is
+  `Overlay::Onboarding`: like the export window, egui takes its keyboard
+  (`Overlay::takes_keyboard`) and `Escape` closes it. `Onboarding` holds the steps
+  (`Step::ALL`) and the keys of the shortcuts step as they were at opening; its view
+  returns a `Request`, carried out by `Session::onboarding_request`. The theme, font and
+  assistant steps draw settings through the window's own `SettingsTab` (`show_fields`,
+  `show_providers`), which writes them after each frame and takes the config reloads and
+  the assistant replies like the settings tab. A click beside the box does nothing. The settings tab is left before it opens, and opening the settings
+  tab closes it.
 - Tips (`help::tips`, `app::tips`, `renderer::chrome::tip`): `Session.tips` follows what
   the user does: a split (`Session::split`, which also cancels the tip on splits), a third
   tab (`Session::new_tab`), a command ended after `notifications.command_threshold` (the

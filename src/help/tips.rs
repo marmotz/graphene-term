@@ -146,6 +146,11 @@ impl Tips {
         }
     }
 
+    /// Whether `help.tips` is on.
+    pub fn enabled(&self) -> bool {
+        self.enabled
+    }
+
     /// Turns the tips on or off; off, the tip shown goes away and none waits.
     pub fn set_enabled(&mut self, enabled: bool) {
         self.enabled = enabled;

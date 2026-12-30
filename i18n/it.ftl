@@ -70,6 +70,20 @@ lines-hidden = { $rows ->
     [one] { $rows } riga nascosta
    *[other] { $rows } righe nascoste
 }
+# Spiegazioni sotto l'ultimo comando fallito e il pulsante che inserisce nel prompt il
+# comando suggerito.
+failure-command-not-found = Il comando «{ $name }» non è stato trovato. Forse non è installato o il nome è scritto male.
+failure-command-unknown = Un comando non è stato trovato. Forse non è installato o il nome è scritto male.
+failure-not-executable = «{ $path }» non ha il permesso di esecuzione. Assegnalo, poi eseguilo di nuovo.
+failure-permission = Non hai il permesso di accedere a «{ $path }». Controlla il proprietario e i permessi.
+failure-permission-unknown = Non hai il permesso di farlo. Controlla i permessi dei file interessati.
+failure-no-such-file = «{ $path }» non esiste. Controlla il nome e la cartella in cui ti trovi.
+failure-no-such-file-unknown = Un file o una cartella non esiste. Controlla i nomi e la cartella in cui ti trovi.
+failure-port-in-use = La porta { $port } è già usata da un altro programma. Fermalo o scegli un'altra porta.
+failure-port-in-use-unknown = La porta di rete è già usata da un altro programma. Fermalo o scegli un'altra porta.
+failure-disk-full = Il disco è pieno. Libera spazio, poi esegui di nuovo il comando.
+failure-insert = Inserisci
+failure-run = Esegui
 
 ## Search bar
 
@@ -193,6 +207,7 @@ restart-graphene = Riavvia Graphene
 toggle-help = Aiuto
 show-shortcuts = Scorciatoie da tastiera
 show-welcome = Pagina di benvenuto
+show-onboarding = Primi passi
 
 ## Settings tab
 
@@ -285,7 +300,7 @@ settings-field = { $field ->
     [quick-terminal-screen] Schermo
     [quick-terminal-animation] Durata dello scorrimento (ms)
     [quick-terminal-hide-on-focus-loss] Nascondi alla perdita del focus
-    [help-tips] Pagina di benvenuto e suggerimenti
+    [help-tips] Suggerimenti e spiegazioni
     [snippets-project] Carica gli snippet dei progetti
     [ssh-integration] Integrazione
     [default-profile] Profilo predefinito
@@ -375,7 +390,7 @@ settings-field-hint = { $field ->
     [quick-terminal-screen] Schermo su cui appare. Predefinito: lo schermo sotto il puntatore del mouse.
     [quick-terminal-animation] Durata dello scorrimento; 0 per nessuno. Predefinito: { $default }.
     [quick-terminal-hide-on-focus-loss] Lo nasconde quando un'altra finestra prende il focus. Predefinito: attivo.
-    [help-tips] Pagina di benvenuto e suggerimenti occasionali. Predefinito: attivo.
+    [help-tips] Qualche suggerimento e la spiegazione dei comandi non riusciti. Predefinito: attivo.
     [snippets-project] Legge .graphene/snippets qui e più in alto. Predefinito: attivo.
     [ssh-integration] Blocchi dei comandi sugli host raggiunti con ssh. Predefinito: in cache.
     [default-profile] Profilo dei riquadri aperti senza profilo, preso dalla cartella profiles. Predefinito: nessuno.
@@ -640,6 +655,7 @@ action-description = { $action ->
     [assistant-suggest] Chiede all’assistente un comando a partire dalla tua descrizione.
     [show-shortcuts] Elenca tutte le scorciatoie per gruppo, come sono impostate ora.
     [show-welcome] Apre l'aiuto sulla pagina di benvenuto: le funzioni principali a colpo d'occhio.
+    [show-onboarding] Apre la finestra dei primi passi mostrata al primo avvio.
     [changelog] Apre l'aiuto sul registro delle versioni: cosa ha cambiato ogni versione, dalla più recente alla prima.
     [quit] Chiude la finestra, chiedendo conferma se un programma è in esecuzione.
     [restart] Riavvia Graphene con la versione installata, mantenendo i programmi delle finestre.
@@ -748,6 +764,23 @@ programs-running = { $count ->
    *[other] { $count } programmi sono ancora in esecuzione: { $programs }
 }
 close = Chiudi
+# La finestra dei primi passi, mostrata al primo avvio.
+onboarding-title = Primi passi
+onboarding-theme = Tema
+onboarding-theme-hint = Scegli i colori. Il terminale sullo sfondo cambia subito.
+onboarding-font = Carattere
+onboarding-font-hint = Il carattere del terminale e la sua dimensione.
+onboarding-shortcuts = Scorciatoie principali
+onboarding-shortcuts-hint = Quanto basta per orientarsi. La tavolozza dei comandi trova tutto il resto.
+onboarding-help = Suggerimenti e assistente
+onboarding-help-hint = Ciò che ti aiuta mentre lavori.
+onboarding-assistant = Assistente (facoltativo)
+onboarding-assistant-hint = Chiedi a un modello dei tuoi comandi, in un pannello accanto al terminale. Prova il tuo fornitore, poi salvalo per conservarlo.
+onboarding-open-help = Apri la guida
+onboarding-previous = Indietro
+onboarding-next = Avanti
+onboarding-finish = Fine
+onboarding-skip = Salta
 cancel = Annulla
 keep-in-background = Mantieni in background
 stop-all = Arresta tutto

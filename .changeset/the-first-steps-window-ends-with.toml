@@ -1,0 +1,6 @@
+type = "feature"
+guide = "getting-started.md#the-first-steps-window"
+
+en = """
+The **First steps** window has a step to keep the tips and explanations or not and to set up a provider of the optional assistant: saving one turns the assistant on.
+"""

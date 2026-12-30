@@ -84,7 +84,7 @@ fn match_background_id() -> Id {
     Id::unique("match_background")
 }
 
-fn color(rgb: Rgb) -> Color32 {
+pub(crate) fn color(rgb: Rgb) -> Color32 {
     Color32::from_rgb(rgb.r, rgb.g, rgb.b)
 }
 

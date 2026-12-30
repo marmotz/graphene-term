@@ -336,7 +336,10 @@ fn bottom_key(rows: &[ViewRow]) -> Option<Place> {
     let block = row.block?;
     Some(match row.source {
         // A folded block's summary stands for all its output.
-        RowSource::Summary(_) => (block, part(RowSource::Output(block)), Line(i32::MAX)),
+        // An explanation stands below it.
+        RowSource::Summary(_) | RowSource::Explanation(_) => {
+            (block, part(RowSource::Output(block)), Line(i32::MAX))
+        }
         // A bar stands above its block's header.
         RowSource::Bar(_) => (block, part(row.source), Line(i32::MIN)),
         source => (block, part(source), row.line),
@@ -346,7 +349,10 @@ fn bottom_key(rows: &[ViewRow]) -> Option<Place> {
 fn part(source: RowSource) -> u8 {
     match source {
         RowSource::Bar(_) | RowSource::Header(_) => 0,
-        RowSource::Output(_) | RowSource::Summary(_) | RowSource::Structured(_) => 1,
+        RowSource::Output(_)
+        | RowSource::Summary(_)
+        | RowSource::Structured(_)
+        | RowSource::Explanation(_) => 1,
         RowSource::Live => 2,
     }
 }

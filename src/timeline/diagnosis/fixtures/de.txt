@@ -1,0 +1,149 @@
+@@ bash 127
+$ nosuchcmd
+bash: nosuchcmd: Kommando nicht gefunden
+@@ bash 127
+$ ./missing.sh
+bash: ./missing.sh: Datei oder Verzeichnis nicht gefunden
+@@ bash 126
+$ ./deploy.sh
+bash: ./deploy.sh: Keine Berechtigung
+@@ bash 126
+$ ./folder
+bash: ./folder: Ist ein Verzeichnis
+@@ bash 126
+$ ./bad-interpreter.sh
+bash: ./bad-interpreter.sh: /nonexistent/sh: Defekter Interpreter: Datei oder Verzeichnis nicht gefunden
+@@ bash 127
+$ ./garbage.bin
+./garbage.bin: Zeile 1: $'\001\002garbage': Kommando nicht gefunden
+@@ bash 1
+$ cat secret.txt
+cat: secret.txt: Keine Berechtigung
+@@ bash 1
+$ cat missing.txt
+cat: missing.txt: Datei oder Verzeichnis nicht gefunden
+@@ bash 1
+$ cd missing-dir
+bash: cd: missing-dir: Datei oder Verzeichnis nicht gefunden
+@@ bash 1
+$ echo hi > /dev/full
+bash: echo: Schreibfehler: Auf dem Gerät ist kein Speicherplatz mehr verfügbar
+@@ bash 1
+$ echo hi > locked/new.txt
+bash: locked/new.txt: Keine Berechtigung
+@@ bash 127
+$ env nosuchcmd
+env: „nosuchcmd“: Datei oder Verzeichnis nicht gefunden
+@@ bash 2
+$ ls missing-dir/file.txt
+ls: Zugriff auf 'missing-dir/file.txt' nicht möglich: Datei oder Verzeichnis nicht gefunden
+@@ bash 2
+$ ls -l missing.txt
+ls: Zugriff auf 'missing.txt' nicht möglich: Datei oder Verzeichnis nicht gefunden
+@@ bash 1
+$ cp data.txt /dev/full
+cp: Fehler beim Schreiben von '/dev/full': Auf dem Gerät ist kein Speicherplatz mehr verfügbar
+@@ bash 1
+$ dd if=data.txt of=/dev/full status=none
+dd: Fehler beim Schreiben von '/dev/full': Auf dem Gerät ist kein Speicherplatz mehr verfügbar
+@@ bash 1
+$ touch locked/new.txt
+touch: 'locked/new.txt' kann nicht angelegt werden: Keine Berechtigung
+@@ bash 1
+$ mkdir locked/sub
+mkdir: das Verzeichnis „locked/sub“ kann nicht angelegt werden: Keine Berechtigung
+@@ bash 1
+$ rm missing.txt
+rm: das Entfernen von 'missing.txt' ist nicht möglich: Datei oder Verzeichnis nicht gefunden
+@@ bash 1
+$ cp missing.txt copy.txt
+cp: der Aufruf von stat für 'missing.txt' ist nicht möglich: Datei oder Verzeichnis nicht gefunden
+@@ bash 1
+$ mv data.txt locked/data.txt
+mv: das Verschieben von 'data.txt' nach 'locked/data.txt' ist nicht möglich: Keine Berechtigung
+@@ bash 1
+$ head missing.txt
+head: 'missing.txt' kann nicht zum Lesen geöffnet werden: Datei oder Verzeichnis nicht gefunden
+@@ zsh 127
+$ nosuchcmd
+zsh: command not found: nosuchcmd
+@@ zsh 127
+$ ./missing.sh
+zsh: datei oder Verzeichnis nicht gefunden: ./missing.sh
+@@ zsh 126
+$ ./deploy.sh
+zsh: keine Berechtigung: ./deploy.sh
+@@ zsh 126
+$ ./folder
+zsh: keine Berechtigung: ./folder
+@@ zsh 127
+$ ./bad-interpreter.sh
+zsh: ./bad-interpreter.sh: bad interpreter: /nonexistent/sh: datei oder Verzeichnis nicht gefunden
+@@ zsh 127
+$ ./garbage.bin
+./garbage.bin: Zeile 1: $'\001\002garbage': Kommando nicht gefunden
+@@ zsh 1
+$ cat secret.txt
+cat: secret.txt: Keine Berechtigung
+@@ zsh 1
+$ cat missing.txt
+cat: missing.txt: Datei oder Verzeichnis nicht gefunden
+@@ zsh 1
+$ cd missing-dir
+cd: datei oder Verzeichnis nicht gefunden: missing-dir
+@@ zsh 1
+$ echo hi > /dev/full
+echo: write error: auf dem Gerät ist kein Speicherplatz mehr verfügbar
+@@ zsh 1
+$ echo hi > locked/new.txt
+zsh: keine Berechtigung: locked/new.txt
+@@ fish 127
+$ nosuchcmd
+fish: Unknown command: nosuchcmd
+fish:
+nosuchcmd
+^~~~~~~~^
+@@ fish 127
+$ ./missing.sh
+fish: Unknown command: ./missing.sh
+fish:
+./missing.sh
+^~~~~~~~~~~^
+@@ fish 126
+$ ./deploy.sh
+fish: Befehl nicht gefunden. './deploy.sh' existiert, ist aber keine ausführbare Datei.
+./deploy.sh
+^~~~~~~~~~^
+@@ fish 0
+$ ./folder
+
+@@ fish 127
+$ ./bad-interpreter.sh
+exec: Failed to execute process './bad-interpreter.sh': The file specified the interpreter '/nonexistent/sh', which is not an executable command.
+@@ fish 127
+$ ./garbage.bin
+./garbage.bin: Zeile 1: $'\001\002garbage': Kommando nicht gefunden
+@@ fish 1
+$ cat secret.txt
+cat: secret.txt: Keine Berechtigung
+@@ fish 1
+$ cat missing.txt
+cat: missing.txt: Datei oder Verzeichnis nicht gefunden
+@@ fish 1
+$ cd missing-dir
+cd: Das Verzeichnis 'missing-dir' existiert nicht
+
+embedded:functions/cd.fish (Zeile 26):
+    builtin cd $argv
+    ^
+in der Funktion 'cd' mit den Parametern 'missing-dir'
+@@ fish 1
+$ echo hi > /dev/full
+write: Auf dem Gerät ist kein Speicherplatz mehr verfügbar
+@@ fish 1
+$ echo hi > locked/new.txt
+warning: An error occurred while redirecting file 'locked/new.txt'
+open: Keine Berechtigung
+@@ bash 98
+$ perl -MPOSIX -MIO::Socket::INET -e 'setlocale(LC_ALL, ""); use locale; binmode(STDERR, q(:utf8)); IO::Socket::INET->new(LocalAddr => "127.0.0.1", LocalPort => 33675, Listen => 1) or die "listen 127.0.0.1:33675: $!\n"'
+listen 127.0.0.1:33675: Die Adresse wird bereits verwendet

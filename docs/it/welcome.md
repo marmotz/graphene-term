@@ -46,6 +46,6 @@ Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. S
 - [**Temi**](themes.md): clic destro nella finestra, poi **Temi**; oppure segui la
   modalità chiara o scura del sistema.
 
-Questa pagina si apre una sola volta. La ritrovi nel menu delle pagine dell'aiuto, o con
-**Pagina di benvenuto** nella tavolozza dei comandi. La pagina di benvenuto e i
-suggerimenti si disattivano nella sezione **Aiuto** delle impostazioni.
+Ritrovi questa pagina nel menu delle pagine dell'aiuto, o con **Pagina di benvenuto**
+nella tavolozza dei comandi. **Primi passi**, nella tavolozza dei comandi, apre la
+[finestra mostrata al primo avvio](getting-started.md#la-finestra-dei-primi-passi).

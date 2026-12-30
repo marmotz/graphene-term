@@ -22,6 +22,7 @@ use crate::terminal::layout::BarButton;
 use crate::terminal::pane::{self, Hold, Pane};
 use crate::terminal::progress::{self, ProgressView};
 use crate::theme::palette::Palette;
+use crate::timeline::explanation::ButtonKind;
 use crate::timeline::stopwatch::Stopwatch;
 use crate::timeline::triggers::highlights;
 use crate::timeline::view::{RowSource, ViewRow};
@@ -47,6 +48,8 @@ pub(in crate::app) struct FrameKey {
     hovered: Option<BlockId>,
     /// Button of its header bar under the pointer.
     bar_button: Option<BarButton>,
+    /// The button of the failure explanation under the pointer.
+    suggestion_hovered: Option<ButtonKind>,
     /// `None` while the assistant is off, else the block whose button is hovered.
     assistant: Option<Option<BlockId>>,
     /// Progress of the pane drawn on the card of its running block, with the bar's
@@ -193,6 +196,7 @@ impl Session {
             link: None,
             hovered: None,
             bar_button: None,
+            suggestion_hovered: None,
             assistant: None,
             progress: None,
             search: None,
@@ -281,6 +285,11 @@ impl Session {
                 .bar_button
                 .filter(|(pane, _)| *pane == id)
                 .map(|(_, button)| button),
+            suggestion_hovered: self
+                .hover
+                .suggestion_button
+                .filter(|(pane, _)| *pane == id)
+                .map(|(_, kind)| kind),
             assistant: self.assistant.enabled().then(|| {
                 self.assistant
                     .hovered
@@ -352,6 +361,9 @@ fn live_frame(
             term.columns(),
             key.bar_button,
         );
+    }
+    if let Some(kind) = key.suggestion_hovered {
+        frame.hover_suggestion(kind);
     }
     if let Some(hovered) = key.assistant {
         frame::offer_assistant(&mut frame.cards, timeline, rows, hovered);

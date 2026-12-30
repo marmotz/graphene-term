@@ -424,7 +424,8 @@ impl BlocksConfig {
 /// The `[help]` section.
 #[derive(Debug, Clone, PartialEq)]
 pub struct HelpConfig {
-    /// Shows the welcome page once, and the tips: `false` turns both off.
+    /// Shows the first steps window once, the tips and the explanations of failed
+    /// commands: `false` turns them all off.
     pub tips: bool,
 }
 

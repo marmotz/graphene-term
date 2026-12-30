@@ -84,17 +84,48 @@ La guía sigue el idioma de la interfaz: inglés, francés, español, alemán o 
 (francés para `fr-CA`). Las guías en español, alemán e italiano están traducidas por IA
 y aún no se han revisado.
 
+## La ventana de primeros pasos
+
+En el primer inicio, una ventana **Primeros pasos** se abre sobre el terminal, en cuatro
+pasos:
+
+- **Tema**: seguir o no la apariencia del sistema, y elegir el tema, o los temas claro y
+  oscuro.
+- **Fuente**: la familia de fuente y su tamaño.
+- **Consejos y asistente**: conservar o no los [consejos](#consejos) y las
+  [explicaciones de los comandos fallidos](command-blocks.md#comandos-fallidos) y, si
+  quiere el [asistente](assistant.md), configurar un proveedor con el mismo formulario que
+  en la sección **Asistente de IA** de los ajustes. Pulse **Probar** y después **Guardar**:
+  guardar un proveedor activa el asistente, y lo que se escribe sin guardar se pierde al
+  cerrar la ventana.
+- **Atajos clave**: las teclas que conviene conocer, tal como están configuradas en su
+  equipo: la paleta de comandos, la división, una pestaña nueva, la búsqueda en el
+  historial y la ayuda.
+
+Los pasos del tema y de la fuente son los mismos ajustes que en la pestaña de ajustes.
+Cada cambio se escribe enseguida en `config.toml` y se aplica al terminal que hay detrás
+de la ventana, y unas líneas de ejemplo muestran los colores y la fuente. Omitir la
+ventana conserva lo que ha cambiado.
+
+- **Anterior** y **Siguiente** recorren los pasos, y **Finalizar** cierra la ventana en
+  el último. **Omitir** o `Escape` la cierran en cualquier paso.
+- **Abrir la ayuda**, en el último paso, cierra la ventana y abre la
+  [página de bienvenida](welcome.md) en el panel de ayuda.
+
+Se abre una sola vez, en la primera ventana o la primera vez que aparece el
+[quick terminal](quick-terminal.md), no cuando el quick terminal arranca oculto. Si ya
+hay un cuadro abierto, como la elección de una disposición al inicio, espera a que se
+cierre. Tras la actualización que la incorpora, también se abre una vez para usted.
+
+Todos pasan por ella una vez, y ningún ajuste la desactiva. Vuelva a abrirla con
+**Primeros pasos** en la paleta de comandos.
+
 ## La página de bienvenida
 
-En el primer inicio, el panel de ayuda se abre solo en la
-[página de bienvenida](welcome.md): las funciones clave de Graphene en unas líneas, cada
-una con su atajo y su página. Se abre una sola vez, en la primera ventana o la primera
-vez que se muestra el [quick terminal](quick-terminal.md), no cuando este arranca oculto.
-
-Vuelva a abrirla desde el menú de páginas del panel de ayuda, o con **Página de
-bienvenida** en la paleta de comandos. Desactívela con `help.tips = false`, o con
-**Página de bienvenida y consejos** en la sección **Ayuda** de los ajustes (consulte
-[Configuración](configuration.md#help)).
+La [página de bienvenida](welcome.md) resume en pocas líneas las funciones clave de
+Graphene, cada una con su atajo y su página. Ábrala desde la
+[ventana de primeros pasos](#la-ventana-de-primeros-pasos), desde el menú de páginas del
+panel de ayuda, o con **Página de bienvenida** en la paleta de comandos.
 
 ## El registro de versiones
 
@@ -144,10 +175,11 @@ sola vez, para todas las ventanas y el quick terminal; se queda hasta que lo cie
 | Todas las acciones en un solo lugar | usa diez atajos sin abrir la paleta de comandos                                |
 | Modo de etiquetas                   | entra en el [modo de etiquetas](hints.md) por primera vez                      |
 
-Un consejo espera mientras la paleta de comandos, un diálogo, la pestaña de ajustes o la
-página de bienvenida está abierta, y aparece al cerrarla. Desactive los consejos con
-`help.tips = false` (consulte [Configuración](configuration.md#help)), lo que también
-desactiva la página de bienvenida.
+Un consejo espera mientras la paleta de comandos, un diálogo, la ventana de primeros
+pasos, la pestaña de ajustes o la página de bienvenida está abierta, y aparece al
+cerrarla. Desactive los consejos con `help.tips = false` (consulte
+[Configuración](configuration.md#help)), lo que también oculta las
+[explicaciones de los comandos fallidos](command-blocks.md#comandos-fallidos).
 
 ## Opciones de la línea de comandos
 

@@ -81,17 +81,48 @@ Le guide suit la langue de l'interface : anglais, français, espagnol, allemand 
 italien (français pour `fr-CA`). Les guides espagnol, allemand et italien sont traduits
 par IA et pas encore relus.
 
+## La fenêtre des premiers pas
+
+Au premier lancement, une fenêtre **Premiers pas** s'ouvre sur le terminal, en quatre
+étapes :
+
+- **Thème** : suivre ou non l'apparence du système, et choisir le thème, ou les thèmes
+  clair et sombre.
+- **Police** : la famille de police et sa taille.
+- **Astuces et assistant** : garder ou non les [astuces](#astuces) et les
+  [explications des commandes en échec](command-blocks.md#commandes-en-échec), et, si
+  vous voulez l'[assistant](assistant.md), configurer un fournisseur avec le même
+  formulaire que dans la section **Assistant IA** des réglages. Cliquez sur **Tester**,
+  puis sur **Enregistrer** : enregistrer un fournisseur active l'assistant, et ce qui est
+  saisi sans être enregistré est perdu à la fermeture de la fenêtre.
+- **Raccourcis clés** : les touches à connaître, telles qu'elles sont réglées sur votre
+  machine : la palette de commandes, le partage, un nouvel onglet, la recherche dans
+  l'historique et l'aide.
+
+Les étapes du thème et de la police sont les mêmes réglages que dans l'onglet des
+paramètres. Chaque changement est écrit aussitôt dans `config.toml` et appliqué au
+terminal derrière la fenêtre, et quelques lignes d'exemple montrent les couleurs et la
+police. Passer la fenêtre garde ce que vous avez changé.
+
+- **Précédent** et **Suivant** parcourent les étapes, et **Terminer** ferme la fenêtre à
+  la dernière. **Passer** ou `Échap` la ferment à n'importe quelle étape.
+- **Ouvrir l'aide**, à la dernière étape, ferme la fenêtre et ouvre la
+  [page d'accueil](welcome.md) dans le panneau d'aide.
+
+Elle s'ouvre une seule fois, dans la première fenêtre ou à la première apparition du
+[quick terminal](quick-terminal.md), pas quand le quick terminal démarre caché. Si une
+boîte est déjà ouverte, comme le choix d'une disposition au lancement, elle attend sa
+fermeture. Après la mise à jour qui l'apporte, elle s'ouvre aussi une fois pour vous.
+
+Tout le monde la voit une fois, et aucun réglage ne la désactive. Rouvrez-la avec
+**Premiers pas** dans la palette de commandes.
+
 ## La page d'accueil
 
-Au premier lancement, le panneau d'aide s'ouvre de lui-même sur la
-[page d'accueil](welcome.md) : les fonctions clés de Graphene en quelques lignes, chacune
-avec son raccourci et sa page. Elle s'ouvre une seule fois, dans la première fenêtre ou
-la première fois que le [quick terminal](quick-terminal.md) s'affiche, pas quand il
-démarre masqué.
-
-Rouvrez-la depuis le menu des pages du panneau d'aide, ou avec **Page d'accueil** dans la
-palette de commandes. Désactivez-la avec `help.tips = false`, ou **Page d'accueil et
-astuces** dans la section **Aide** des paramètres (voir [Configuration](configuration.md#help)).
+La [page d'accueil](welcome.md) résume en quelques lignes les fonctions clés de Graphene,
+chacune avec son raccourci et sa page. Ouvrez-la depuis la
+[fenêtre des premiers pas](#la-fenêtre-des-premiers-pas), depuis le menu des pages du
+panneau d'aide, ou avec **Page d'accueil** dans la palette de commandes.
 
 ## Le journal des versions
 
@@ -141,10 +172,10 @@ vous la fermiez avec **×** ou suiviez son lien.
 | Toutes les actions au même endroit | vous utilisez dix raccourcis sans ouvrir la palette de commandes                      |
 | Mode hints                         | vous entrez dans le [mode hints](hints.md) pour la première fois                      |
 
-Une astuce attend tant que la palette de commandes, un dialogue, l'onglet des paramètres
-ou la page d'accueil est ouvert, et s'affiche une fois fermé. Désactivez les astuces avec
-`help.tips = false` (voir [Configuration](configuration.md#help)), ce qui désactive aussi
-la page d'accueil.
+Une astuce attend tant que la palette de commandes, un dialogue, la fenêtre des premiers
+pas, l'onglet des paramètres ou la page d'accueil est ouvert, et s'affiche une fois fermé.
+Désactivez les astuces avec `help.tips = false` (voir [Configuration](configuration.md#help)),
+ce qui masque aussi les [explications des commandes en échec](command-blocks.md#commandes-en-échec).
 
 ## Options de la ligne de commande
 

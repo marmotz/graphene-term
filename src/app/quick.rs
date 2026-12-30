@@ -533,9 +533,8 @@ impl App {
         state.blur_deadline = None;
         #[cfg(target_os = "linux")]
         state.ask_focus(now);
-        let tips = self.config.help.tips;
         if let Some(session) = self.session.as_mut() {
-            session.appear(true, tips);
+            session.appear(true);
         }
         self.show_pending_whats_new();
     }

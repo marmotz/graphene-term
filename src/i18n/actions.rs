@@ -144,6 +144,7 @@ messages! {
         ShowShortcuts => "show-shortcuts",
         /// The action opening the help panel on the welcome page.
         ShowWelcome => "show-welcome",
+        ShowOnboarding => "show-onboarding",
         /// What an action does, under its name in the command palette.
         ActionDescription(action: Action) => action_description_id,
         /// Foot of the command palette, after the `F1` key: it opens the help.

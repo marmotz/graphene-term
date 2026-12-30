@@ -412,3 +412,22 @@ fn a_selection_from_a_header_bar_copies_nothing_of_it() {
     );
     assert_eq!(copied(&session).as_deref(), Some("1a\n1b"));
 }
+
+#[test]
+fn an_end_on_an_explanation_row_stops_at_the_output_above_it() {
+    let mut session = two_blocks();
+    let explanation = RowSource::Explanation(ONE);
+    select(
+        &mut session,
+        at(RowSource::Header(ONE), 0, 2, Side::Left),
+        at(explanation, 1, 0, Side::Left),
+    );
+    assert_eq!(copied(&session).as_deref(), Some("one\n1a\n1b"));
+    // From below: nothing of the explained block's own text.
+    select(
+        &mut session,
+        at(RowSource::Header(TWO), 0, 4, Side::Right),
+        at(explanation, 0, 5, Side::Right),
+    );
+    assert_eq!(copied(&session).as_deref(), Some("$ two"));
+}

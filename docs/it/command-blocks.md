@@ -145,6 +145,39 @@ Ogni elemento ha un interruttore nella sezione **Blocchi** della
 disattivati, la riga di intestazione scompare, e la freccia, il segnalibro e l'host sono
 sulla prima riga del comando.
 
+## Comandi falliti
+
+Quando uno degli errori più comuni interrompe un comando, una o due frasi sotto il suo
+blocco dicono che cosa è successo, senza l'assistente e senza inviare nulla da nessuna
+parte. Quando un comando aiuta a capire, è scritto sotto con due pulsanti:
+**Inserisci** lo mette nel prompt, dove nulla viene eseguito finché non premi `Invio`, e
+**Esegui** lo avvia subito; ciò che avevi digitato viene messo da parte e torna al prompt
+successivo. **Esegui** manca quando il comando non sta nel riquadro o contiene caratteri
+nascosti, e quando la shell non può mettere da parte la riga digitata.
+
+| Errore                         | Comando suggerito                                            |
+|--------------------------------|--------------------------------------------------------------|
+| Comando non trovato            | Una ricerca di pacchetto, con `apt`, `dnf`, `pacman`, `zypper` o `brew`, quello che hai |
+| Permesso negato                | `chmod +x` per uno script avviato con il suo percorso, altrimenti `ls -l` |
+| File o cartella mancante       | `ls -la` della cartella che dovrebbe contenerlo              |
+| Porta già in uso               | `ss` su Linux, `lsof` su macOS, per trovare il programma che la usa |
+| Disco pieno                    | `df -h`                                                      |
+
+La spiegazione compare solo sotto l'ultimo comando fallito e scompare quando ne è stato
+eseguito un altro (una riga vuota o `Ctrl+C` la lasciano). È nascosta finché il suo blocco
+è [compresso](#compressione) e sotto i programmi a schermo intero. Il suo testo non fa
+parte dell'output: non si può selezionare, e copie, esportazioni e `graphene ctl` lo
+escludono. I pulsanti si possono premere solo nel prompt.
+
+- Gli errori sono riconosciuti dal codice di uscita e dai messaggi della shell e del
+  sistema in inglese, francese, spagnolo, tedesco e italiano. Senza certezza, non viene
+  mostrato nulla.
+- Dopo un comando eseguito su un [host remoto](#sessioni-ssh), non vengono proposti né la
+  ricerca di pacchetti né il comando per le porte, perché quel sistema è sconosciuto.
+- Serve l'[integrazione con la shell](#integrazione-con-la-shell), come per i blocchi stessi.
+- `help.tips = false`, o **Suggerimenti e spiegazioni** nelle impostazioni, le
+  disattiva (vedi [Configurazione](configuration.md#help)).
+
 ## Selezionare un blocco
 
 | Per fare questo                               | Con                                                  |

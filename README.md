@@ -28,6 +28,10 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   select one or several, copy, fold and unfold them, or use the buttons of the block
   under the pointer to copy its command or its output and open its menu:
   [command blocks](docs/en/command-blocks.md).
+- **Failures explained**: under a command that was not found, was refused, missed a file,
+  found its port taken or its disk full, a sentence says what happened, without AI, with a
+  command to look into it that a button inserts at the prompt or runs:
+  [failed commands](docs/en/command-blocks.md#failed-commands).
 - **Block bookmarks**: mark a block with its icon or `Ctrl+Shift+M`, move between marked
   blocks, name them, list them (`Ctrl+Alt+B`), and keep them when the history is full:
   [bookmarks](docs/en/command-blocks.md#bookmarks).
@@ -130,8 +134,12 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   offline and searchable, light or dark, in English, French, Spanish, German or Italian, opened with
   `Ctrl+Shift+F1`, with a cheat sheet of the shortcuts in use (`Ctrl+Shift+?`):
   [help panel](docs/en/getting-started.md#the-help-panel),
-  [cheat sheet](docs/en/keybindings.md#cheat-sheet). At the first launch it opens on a
-  short [welcome page](docs/en/welcome.md) of the key features, and a
+  [cheat sheet](docs/en/keybindings.md#cheat-sheet), and a short
+  [welcome page](docs/en/welcome.md) of the key features.
+- **First steps**: at the first launch, a window lets you pick the theme and the font,
+  offers the tips and the optional assistant, shows the keys worth knowing, as they are
+  set on your machine, and links to the help
+  ([first steps](docs/en/getting-started.md#the-first-steps-window)); then a
   [tip](docs/en/getting-started.md#tips) shows once when a feature becomes useful.
 - **Version log**: after an update, a summary of the changes since the version you last ran
   opens in the help panel, grouped by kind with an icon and a color, the breaking changes

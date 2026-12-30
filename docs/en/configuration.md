@@ -455,7 +455,7 @@ shown.
 
 | Setting | Default | Values                                                                                          |
 |---------|---------|-------------------------------------------------------------------------------------------------|
-| `tips`  | `true`  | `true` or `false`. Open the [welcome page](welcome.md) of the help once, at the first launch, and show each [tip](getting-started.md#tips) once, when its feature becomes useful. `false` turns both off. |
+| `tips`  | `true`  | `true` or `false`. Show each [tip](getting-started.md#tips) once, when its feature becomes useful, and the [explanations of failed commands](command-blocks.md#failed-commands). `false` turns both off. The [first steps window](getting-started.md#the-first-steps-window) opens once either way. |
 
 ### `[snippets]`
 
@@ -622,7 +622,7 @@ and neither is an older version put back.
 Graphene keeps a few files between launches: the last window size (for
 `startup_mode = "remember"`), the result of the last update check, the actions
 recently run from the command palette, the width of the
-[help panel](getting-started.md#the-help-panel) and whether its welcome page was shown. The
+[help panel](getting-started.md#the-help-panel) and whether the first steps window was shown. The
 `sessions/` subfolder holds one file per open window, rewritten while it runs and kept
 after it closes for the next launch.
 

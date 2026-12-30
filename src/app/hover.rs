@@ -21,6 +21,7 @@ use crate::terminal::layout::{BarButton, Rect};
 use crate::terminal::links::{self, Link, Target};
 use crate::terminal::path_lookup::{self, FoundPath, OpenRequest, OpenTarget, PathKey};
 use crate::timeline::BlockId;
+use crate::timeline::explanation::ButtonKind;
 use crate::timeline::view::RowSource;
 
 use super::toast::ToastNotice;
@@ -55,6 +56,8 @@ pub(super) struct Hover {
     pub(super) card: Option<(PaneId, BlockId)>,
     /// Button of a header bar under the pointer, drawn hovered and named by a tooltip.
     pub(super) bar_button: Option<(PaneId, BarButton)>,
+    /// Pane whose Insert button, under a failed block, is under the pointer.
+    pub(super) suggestion_button: Option<(PaneId, ButtonKind)>,
     /// Link under the mouse, Graphene's or not (see [`Session::active_link`]).
     pub(super) link: Option<HoveredLink>,
     /// Lookup of the path under the pointer, kept during a press on it.
@@ -236,8 +239,9 @@ impl Session {
                 .is_some_and(|hovered| hovered.pane == pane.id);
             self.hover.slow_view = badge == Some(true);
             let over_view = pane.view_control_hover(self.mouse_position);
-            let over_button =
-                self.assistant.enabled() && pane.assistant_button_at(self.mouse_position).is_some();
+            let over_button = pane.suggestion_button_at(self.mouse_position).is_some()
+                || (self.assistant.enabled()
+                    && pane.assistant_button_at(self.mouse_position).is_some());
             mouse::pointer_icon(
                 captured,
                 over_control || over_link || badge.is_some() || over_view || over_button,
@@ -302,6 +306,19 @@ impl Session {
         };
         if bar_button != self.hover.bar_button {
             self.hover.bar_button = bar_button;
+            self.window.request_redraw();
+        }
+        let suggestion = if covered {
+            None
+        } else {
+            let position = self.mouse_position;
+            self.pane_under_mouse().and_then(|id| {
+                let (kind, _) = self.workspace.pane(id)?.suggestion_button_at(position)?;
+                Some((id, kind))
+            })
+        };
+        if suggestion != self.hover.suggestion_button {
+            self.hover.suggestion_button = suggestion;
             self.window.request_redraw();
         }
         let button = if covered || !self.assistant.enabled() {

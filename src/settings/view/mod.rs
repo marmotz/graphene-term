@@ -178,6 +178,9 @@ pub struct View {
     layouts: layouts::LayoutsUi,
     /// What is pending in the triggers section.
     triggers: triggers::TriggersUi,
+    /// Whether the fields are drawn without their links to the help panel, which the
+    /// first steps window covers.
+    help_links_hidden: bool,
     /// Vertical scroll offset of the section, as drawn last.
     scroll: f32,
     /// Scroll offset to apply at the next frame.
@@ -918,6 +921,81 @@ impl View {
         }
     }
 
+    /// One box of the `fields` of `section`, outside the settings tab (the first steps
+    /// window): the problems of the files, then the fields, without the links to the help
+    /// panel. Returns what to write.
+    pub fn show_fields(
+        &mut self,
+        ui: &mut Ui,
+        lang: Lang,
+        model: &SettingsModel,
+        section: SettingsSection,
+        fields: &[Field],
+    ) -> Edits {
+        let mut edits = Edits::default();
+        file_problems(ui, lang, model, section, &mut edits);
+        for message in model.section_errors(section) {
+            error_label(ui, message);
+        }
+        if section == SettingsSection::Theme {
+            for message in model.theme_errors() {
+                error_label(ui, message);
+            }
+        }
+        self.help_links_hidden = true;
+        let label_width = label_width(ui, lang, model, fields);
+        ui.add_enabled_ui(model.locked().is_none(), |ui| {
+            group(ui, None, |ui| {
+                Grid::new(("settings_shown_fields", section))
+                    .num_columns(2)
+                    .spacing([16.0, ROW_GAP])
+                    .show(ui, |ui| {
+                        for &field in fields {
+                            if model.visible(field) {
+                                self.field_rows(
+                                    ui,
+                                    lang,
+                                    model,
+                                    field,
+                                    label_width,
+                                    &mut edits.changes,
+                                    &mut edits.help,
+                                );
+                            }
+                        }
+                    });
+            });
+        });
+        edits
+    }
+
+    /// The help of the first steps window: the problems of the files, the switch of the
+    /// tips and explanations, what `intro` says of the assistant, then its providers,
+    /// without the links to the help panel. Returns what to do.
+    pub fn show_providers(
+        &mut self,
+        ui: &mut Ui,
+        lang: Lang,
+        model: &SettingsModel,
+        intro: impl FnOnce(&mut Ui),
+    ) -> Edits {
+        let section = SettingsSection::Assistant;
+        let mut edits = Edits::default();
+        file_problems(ui, lang, model, section, &mut edits);
+        for message in model.section_errors(section) {
+            error_label(ui, message);
+        }
+        self.help_links_hidden = true;
+        ui.add_enabled_ui(model.locked().is_none(), |ui| {
+            let (changes, help) = (&mut edits.changes, &mut edits.help);
+            self.switch(ui, lang, model, Field::HelpTips, changes, help);
+            ui.add_space(2.0 * GROUP_GAP);
+            intro(ui);
+            self.assistant_providers(ui, lang, model, &mut edits.assistant_ops);
+        });
+        edits
+    }
+
     /// The boxes of the section, their labels in a column of the same width.
     fn field_groups(
         &mut self,
@@ -927,7 +1005,7 @@ impl View {
         changes: &mut Vec<Change>,
         help: &mut Option<Field>,
     ) {
-        let label_width = label_width(ui, lang, model, self.section);
+        let label_width = label_width(ui, lang, model, model::section_fields(self.section));
         for (index, &(title, fields)) in model::section_groups(self.section).iter().enumerate() {
             if let [field] = *fields
                 && HEAD_SWITCHES.contains(&field)
@@ -994,7 +1072,8 @@ impl View {
         // gives the label column the same width in every box.
         ui.allocate_space(egui::vec2(label_width, 0.0));
         ui.vertical(|ui| {
-            field_hint(ui, &self.marks, lang, field, help);
+            let linked = !self.help_links_hidden;
+            field_hint(ui, &self.marks, lang, field, linked.then_some(help));
             ui.add_space(HINT_GAP);
         });
         ui.end_row();
@@ -1017,7 +1096,8 @@ impl View {
             self.write_input(model, field, Input::Toggle(on), changes);
         }
         ui.indent((field, "hint"), |ui| {
-            field_hint(ui, &self.marks, lang, field, help);
+            let linked = !self.help_links_hidden;
+            field_hint(ui, &self.marks, lang, field, linked.then_some(help));
         });
         if field == Field::QuickTerminalEnabled && model.quick_terminal_disabled(self.section) {
             ui.indent((field, "disabled"), |ui| {
@@ -1125,6 +1205,13 @@ impl View {
     }
 
     /// Adds the changes `input` makes to `field`, or keeps why it was refused.
+    /// The changes turning on the switch `field`.
+    pub fn turn_on(&mut self, model: &SettingsModel, field: Field) -> Vec<Change> {
+        let mut changes = Vec::new();
+        self.write_input(model, field, Input::Toggle(true), &mut changes);
+        changes
+    }
+
     fn write_input(
         &mut self,
         model: &SettingsModel,
@@ -1309,10 +1396,10 @@ fn group(ui: &mut Ui, title: Option<UiText>, add: impl FnOnce(&mut Ui)) {
     ui.add_space(GROUP_GAP);
 }
 
-/// Width of the longest label of the grids of `section`.
-fn label_width(ui: &Ui, lang: Lang, model: &SettingsModel, section: SettingsSection) -> f32 {
+/// Width of the longest label of the grids of `fields`.
+fn label_width(ui: &Ui, lang: Lang, model: &SettingsModel, fields: &[Field]) -> f32 {
     let font = TextStyle::Body.resolve(ui.style());
-    model::section_fields(section)
+    fields
         .iter()
         .filter(|&&field| {
             model.visible(field)
@@ -1526,15 +1613,24 @@ fn file_problems(
     }
 }
 
-/// The line under the control of `field`: what it does and its default, then the link
-/// asking for its help in `help`.
-fn field_hint(ui: &mut Ui, marks: &Marks, lang: Lang, field: Field, help: &mut Option<Field>) {
+/// The line under the control of `field`: what it does and its default, then, with
+/// `help`, the link asking for its help in it.
+fn field_hint(
+    ui: &mut Ui,
+    marks: &Marks,
+    lang: Lang,
+    field: Field,
+    help: Option<&mut Option<Field>>,
+) {
     ui.horizontal_wrapped(|ui| {
         let hint = marks.text(i18n::text(
             lang,
             &Msg::Settings(SettingsMsg::FieldHint(field)),
         ));
         marks.label(ui, hint.weak().small());
+        let Some(help) = help else {
+            return;
+        };
         let more = i18n::text(lang, &Msg::Terminal(TerminalMsg::HelpLearnMore)).small();
         if ui.show_link(more).clicked() {
             *help = Some(field);

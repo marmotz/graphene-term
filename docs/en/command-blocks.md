@@ -141,6 +141,39 @@ Each element has a switch in the **Blocks** section of the
 header line disappears, and the chevron, the bookmark and the host are on the first line
 of the command.
 
+## Failed commands
+
+When one of the most common failures stops a command, a sentence or two under its block
+says what happened, without the assistant and without sending anything anywhere. When a
+command helps to look into it, it is written below with two buttons: **Insert** puts it at
+the prompt, where nothing runs until you press `Enter`, and **Run** runs it at once; what
+you had typed is put aside and comes back at the next prompt. **Run** is left out when the
+command does not fit the pane or holds hidden characters, and when the shell cannot put
+the typed line aside.
+
+| Failure                              | Suggested command                                        |
+|--------------------------------------|----------------------------------------------------------|
+| Command not found                    | A package search, with `apt`, `dnf`, `pacman`, `zypper` or `brew`, whichever you have |
+| Permission denied                    | `chmod +x` for a script you ran by its path, otherwise `ls -l` |
+| File or folder missing               | `ls -la` of the folder which should hold it              |
+| Port already in use                  | `ss` on Linux, `lsof` on macOS, to find the program using it |
+| Disk full                            | `df -h`                                                  |
+
+The explanation shows under the last failed command only, and goes once another command
+has run (an empty line or `Ctrl+C` leaves it). It is hidden while its block is
+[folded](#folding) and under full-screen programs. Its text is not part of the output:
+you cannot select it, and copies, exports and `graphene ctl` leave it out. The buttons can
+only be pressed at the prompt.
+
+- Failures are recognised from the exit status and from the messages of the shell and of
+  the system in English, French, Spanish, German and Italian. Without certainty, nothing
+  is shown.
+- After a command run on a [remote host](#ssh-sessions), no package search nor port
+  command is offered, that system being unknown.
+- It needs the [shell integration](#shell-integration), like the blocks themselves.
+- `help.tips = false`, or **Tips and explanations** in the settings, turns it
+  off (see [Configuration](configuration.md#help)).
+
 ## Selecting a block
 
 | Do this                          | With                                         |

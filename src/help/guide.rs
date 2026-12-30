@@ -14,7 +14,7 @@ pub const ONLINE: &str = "https://github.com/marmotz/graphene-term/blob/develop"
 /// The first page of the guide, its index.
 pub const INDEX: &str = "README.md";
 
-/// The welcome page, opened once at the first launch.
+/// The welcome page, linked from the first steps window.
 pub const WELCOME: &str = "welcome.md";
 
 /// A page of the guide: its file name in `docs/<lang>/` and its Markdown.

@@ -1,0 +1,240 @@
+@@ bash 127
+$ nosuchcmd
+bash: nosuchcmd: command not found
+@@ bash 127
+$ ./missing.sh
+bash: ./missing.sh: No such file or directory
+@@ bash 126
+$ ./deploy.sh
+bash: ./deploy.sh: Permission denied
+@@ bash 126
+$ ./folder
+bash: ./folder: Is a directory
+@@ bash 126
+$ ./bad-interpreter.sh
+bash: ./bad-interpreter.sh: /nonexistent/sh: bad interpreter: No such file or directory
+@@ bash 127
+$ ./garbage.bin
+./garbage.bin: line 1: $'\001\002garbage': command not found
+@@ bash 1
+$ cat secret.txt
+cat: secret.txt: Permission denied
+@@ bash 1
+$ cat missing.txt
+cat: missing.txt: No such file or directory
+@@ bash 1
+$ cd missing-dir
+bash: cd: missing-dir: No such file or directory
+@@ bash 1
+$ echo hi > /dev/full
+bash: echo: write error: No space left on device
+@@ bash 1
+$ echo hi > locked/new.txt
+bash: locked/new.txt: Permission denied
+@@ bash 127
+$ env nosuchcmd
+env: ‘nosuchcmd’: No such file or directory
+@@ bash 2
+$ ls missing-dir/file.txt
+ls: cannot access 'missing-dir/file.txt': No such file or directory
+@@ bash 2
+$ ls -l missing.txt
+ls: cannot access 'missing.txt': No such file or directory
+@@ bash 1
+$ cp data.txt /dev/full
+cp: error writing '/dev/full': No space left on device
+@@ bash 1
+$ dd if=data.txt of=/dev/full status=none
+dd: error writing '/dev/full': No space left on device
+@@ bash 1
+$ touch locked/new.txt
+touch: cannot touch 'locked/new.txt': Permission denied
+@@ bash 1
+$ mkdir locked/sub
+mkdir: cannot create directory ‘locked/sub’: Permission denied
+@@ bash 1
+$ rm missing.txt
+rm: cannot remove 'missing.txt': No such file or directory
+@@ bash 1
+$ cp missing.txt copy.txt
+cp: cannot stat 'missing.txt': No such file or directory
+@@ bash 1
+$ mv data.txt locked/data.txt
+mv: cannot move 'data.txt' to 'locked/data.txt': Permission denied
+@@ bash 1
+$ head missing.txt
+head: cannot open 'missing.txt' for reading: No such file or directory
+@@ zsh 127
+$ nosuchcmd
+zsh: command not found: nosuchcmd
+@@ zsh 127
+$ ./missing.sh
+zsh: no such file or directory: ./missing.sh
+@@ zsh 126
+$ ./deploy.sh
+zsh: permission denied: ./deploy.sh
+@@ zsh 126
+$ ./folder
+zsh: permission denied: ./folder
+@@ zsh 127
+$ ./bad-interpreter.sh
+zsh: ./bad-interpreter.sh: bad interpreter: /nonexistent/sh: no such file or directory
+@@ zsh 127
+$ ./garbage.bin
+./garbage.bin: line 1: $'\001\002garbage': command not found
+@@ zsh 1
+$ cat secret.txt
+cat: secret.txt: Permission denied
+@@ zsh 1
+$ cat missing.txt
+cat: missing.txt: No such file or directory
+@@ zsh 1
+$ cd missing-dir
+cd: no such file or directory: missing-dir
+@@ zsh 1
+$ echo hi > /dev/full
+echo: write error: no space left on device
+@@ zsh 1
+$ echo hi > locked/new.txt
+zsh: permission denied: locked/new.txt
+@@ fish 127
+$ nosuchcmd
+fish: Unknown command: nosuchcmd
+fish:
+nosuchcmd
+^~~~~~~~^
+@@ fish 127
+$ ./missing.sh
+fish: Unknown command: ./missing.sh
+fish:
+./missing.sh
+^~~~~~~~~~~^
+@@ fish 126
+$ ./deploy.sh
+fish: Unknown command. './deploy.sh' exists but is not an executable file.
+./deploy.sh
+^~~~~~~~~~^
+@@ fish 0
+$ ./folder
+
+@@ fish 127
+$ ./bad-interpreter.sh
+exec: Failed to execute process './bad-interpreter.sh': The file specified the interpreter '/nonexistent/sh', which is not an executable command.
+@@ fish 127
+$ ./garbage.bin
+./garbage.bin: line 1: $'\001\002garbage': command not found
+@@ fish 1
+$ cat secret.txt
+cat: secret.txt: Permission denied
+@@ fish 1
+$ cat missing.txt
+cat: missing.txt: No such file or directory
+@@ fish 1
+$ cd missing-dir
+cd: The directory 'missing-dir' does not exist
+
+embedded:functions/cd.fish (line 26):
+    builtin cd $argv
+    ^
+in function 'cd' with arguments 'missing-dir'
+@@ fish 1
+$ echo hi > /dev/full
+write: No space left on device
+@@ fish 1
+$ echo hi > locked/new.txt
+warning: An error occurred while redirecting file 'locked/new.txt'
+open: Permission denied
+@@ bash 98
+$ perl -MPOSIX -MIO::Socket::INET -e 'setlocale(LC_ALL, ""); use locale; binmode(STDERR, q(:utf8)); IO::Socket::INET->new(LocalAddr => "127.0.0.1", LocalPort => 33675, Listen => 1) or die "listen 127.0.0.1:33675: $!\n"'
+listen 127.0.0.1:33675: Address already in use
+@@ bash 1
+$ socat TCP-LISTEN:33675,bind=127.0.0.1 STDOUT
+2026/12/29 23:36:51 socat[2598566] E bind(5, {AF=2 127.0.0.1:33675}, 16): Address already in use
+@@ bash 1
+$ ruby -rsocket -e 'TCPServer.new("127.0.0.1", 33675)'
+-e:1:in 'TCPServer#initialize': [1mAddress already in use - bind(2) for "127.0.0.1" port 33675 ([1;4mErrno::EADDRINUSE[m[1m)[m
+	from -e:1:in 'IO.new'
+	from -e:1:in '<main>'
+@@ bash 1
+$ python3 -m http.server 33675 --bind 127.0.0.1
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/usr/lib/python3.14/http/server.py", line 1436, in <module>
+    test(
+    ~~~~^
+        HandlerClass=handler_class,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+        tls_password=tls_key_password,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/usr/lib/python3.14/http/server.py", line 1352, in test
+    server = ServerClass(addr, HandlerClass)
+  File "/usr/lib/python3.14/socketserver.py", line 457, in __init__
+    self.server_bind()
+    ~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 1423, in server_bind
+    return super().server_bind()
+           ~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 148, in server_bind
+    socketserver.TCPServer.server_bind(self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 478, in server_bind
+    self.socket.bind(self.server_address)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 98] Address already in use
+@@ bash 1
+$ node -e 'require("net").createServer().listen(33675, "127.0.0.1")'
+node:events:505
+    throw er; // Unhandled 'error' event
+    ^
+
+Error: listen EADDRINUSE: address already in use 127.0.0.1:33675
+    at Server.setupListenHandle [as _listen2] (node:net:2328:16)
+    at listenInCluster (node:net:2437:12)
+    at node:net:2666:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+Emitted 'error' event on Server instance at:
+    at emitErrorNT (node:net:2416:8)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -98,
+  syscall: 'listen',
+  address: '127.0.0.1',
+  port: 33675
+}
+
+Node.js v26.8.1
+@@ bash 1
+$ node -e 'require("fs").readFileSync("missing.txt")'
+node:fs:779
+  return binding.open(
+                 ^
+
+Error: ENOENT: no such file or directory, open 'missing.txt'
+    at Object.openSync (node:fs:779:18)
+    at Object.readFileSync (node:fs:625:35)
+    at [eval]:1:15
+    at runScriptInThisContext (node:internal/vm:219:10)
+    at node:internal/process/execution:485:12
+    at [eval]-wrapper:6:24
+    at runScriptInContext (node:internal/process/execution:483:60)
+    at evalFunction (node:internal/process/execution:317:30)
+    at evalTypeScript (node:internal/process/execution:329:3)
+    at node:internal/main/eval_string:71:3 {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: 'missing.txt'
+}
+
+Node.js v26.8.1
+@@ bash 1
+$ python3 -c 'open("missing.txt")'
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    open("missing.txt")
+    ~~~~^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'missing.txt'

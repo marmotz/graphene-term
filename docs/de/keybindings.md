@@ -456,6 +456,7 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 | `assistant_suggest`                      | Den Assistenten nach einem Befehl fragen                 |
 | `show_shortcuts`                         | Den Spickzettel der Tastenkürzel öffnen oder schließen |
 | `show_welcome`                           | Das Hilfe-Panel auf der Willkommensseite öffnen |
+| `show_onboarding`                        | Das Fenster „Erste Schritte“ öffnen             |
 | `changelog`                              | Das Hilfe-Panel auf dem Versionsprotokoll öffnen, die ganze Historie (kein Standardkürzel) |
 | `restart`                                | Graphene neu starten und die Programme behalten (kein Standard-Tastenkürzel) |
 | `quit`                                   | Graphene beenden                                  |

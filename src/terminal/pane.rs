@@ -52,6 +52,7 @@ use crate::timeline::ShellEnv;
 use crate::timeline::block_actions::{self, Direction, Part};
 use crate::timeline::block_selection::BlockSelection;
 use crate::timeline::bookmarks::BookmarkedBlock;
+use crate::timeline::explanation::ButtonKind;
 use crate::timeline::export;
 use crate::timeline::fold_animation::FoldAnimations;
 use crate::timeline::stopwatch::Stopwatch;
@@ -194,6 +195,8 @@ pub struct Pane {
     pub trigger_generation: Cell<u64>,
     /// What the timeline was last told to show in the header bars.
     pub bar: Cell<BlocksConfig>,
+    /// Language of the failure explanations given to the timeline, `None` for none.
+    pub explanations: Cell<Option<Lang>>,
     /// The live duration shown by the last frame, `None` without one.
     pub stopwatch: Cell<Option<Stopwatch>>,
 }
@@ -293,6 +296,7 @@ impl Pane {
             sent_keys: SentKeys::default(),
             trigger_generation: Cell::new(0),
             bar: Cell::default(),
+            explanations: Cell::default(),
             stopwatch: Cell::default(),
         }
     }
@@ -717,6 +721,33 @@ impl Pane {
             .map(|(_, id)| id)
     }
 
+    /// The button of an explanation under the pixel `position`, with the command it
+    /// sends; `None` while it cannot be pressed.
+    pub fn suggestion_button_at(
+        &self,
+        position: PhysicalPosition<f64>,
+    ) -> Option<(ButtonKind, String)> {
+        let term = self.terminal.term.lock();
+        let mut timeline = lock(&self.terminal.timeline);
+        let rows = shown_rows(&self.anchor, &term, &mut timeline);
+        let x = position.x as f32;
+        let Hit::Cell {
+            source: RowSource::Explanation(block),
+            line,
+            column,
+            ..
+        } = self.layout.hit(x, position.y as f32, &rows)
+        else {
+            return None;
+        };
+        // Right of the grid, the hit is clamped to the last column.
+        if x >= self.layout.grid_right() {
+            return None;
+        }
+        let line = usize::try_from(line.0).ok()?;
+        timeline.suggestion_at(block, line, column, term.columns())
+    }
+
     /// Block of the card under the pixel `position`, `None` off the cards.
     pub fn card_under(&self, position: PhysicalPosition<f64>) -> Option<BlockId> {
         let term = self.terminal.term.lock();
@@ -801,7 +832,8 @@ impl Pane {
             | RowSource::Output(id)
             | RowSource::Structured(id)
             | RowSource::Bar(id)
-            | RowSource::Summary(id) => timeline.block(id),
+            | RowSource::Summary(id)
+            | RowSource::Explanation(id) => timeline.block(id),
             RowSource::Live => None,
         };
         let known = block.map_or_else(
@@ -1708,6 +1740,16 @@ impl Pane {
         lang: Lang,
     ) -> bool {
         if self.summary_press(position, lang) || self.structured_press(position, lang) {
+            return false;
+        }
+        // The explanation of a failure is no text to select.
+        if matches!(
+            self.pointer_hit(position).0,
+            Hit::Cell {
+                source: RowSource::Explanation(_),
+                ..
+            }
+        ) {
             return false;
         }
         // With a modifier, a press in a view selects text, as elsewhere.

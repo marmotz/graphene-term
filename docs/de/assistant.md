@@ -19,7 +19,9 @@ Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. U
 
 ## Einschalten
 
-Öffne die Einstellungen, Abschnitt **KI-Assistent** (unter *Automatisierung*):
+Der dritte Schritt im [Fenster „Erste Schritte“](getting-started.md#das-fenster-erste-schritte)
+bietet dasselbe Formular, und dort einen Anbieter zu speichern schaltet den Assistenten ein. Sonst öffne die Einstellungen, Abschnitt
+**KI-Assistent** (unter *Automatisierung*):
 
 1. Schalte **Assistenten einschalten** ein.
 2. Klicke auf **Neuer Anbieter** und fülle sein Formular aus: einen Befehl, den du schon nutzt

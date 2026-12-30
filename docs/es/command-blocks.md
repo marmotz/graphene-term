@@ -145,6 +145,38 @@ Cada elemento tiene un interruptor en la sección **Bloques** de la
 desactivados, la línea de cabecera desaparece, y el galón, el marcador y el host están
 en la primera línea del comando.
 
+## Comandos fallidos
+
+Cuando uno de los errores más comunes detiene un comando, una o dos frases bajo su bloque
+dicen qué ha pasado, sin el asistente y sin enviar nada a ninguna parte. Cuando un comando
+ayuda a investigarlo, aparece debajo con dos botones: **Insertar** lo coloca en el prompt,
+donde nada se ejecuta hasta que pulse `Intro`, y **Ejecutar** lo lanza enseguida; lo que
+había escrito se aparta y vuelve en el siguiente prompt. **Ejecutar** no se ofrece cuando
+el comando no cabe en el panel o contiene caracteres ocultos, ni cuando el shell no puede
+apartar la línea escrita.
+
+| Error                              | Comando sugerido                                           |
+|------------------------------------|------------------------------------------------------------|
+| Comando no encontrado              | Una búsqueda de paquete, con `apt`, `dnf`, `pacman`, `zypper` o `brew`, el que tenga |
+| Permiso denegado                   | `chmod +x` para un script lanzado por su ruta, si no `ls -l` |
+| Archivo o carpeta inexistente      | `ls -la` de la carpeta que debería contenerlo              |
+| Puerto ya en uso                   | `ss` en Linux, `lsof` en macOS, para encontrar el programa que lo usa |
+| Disco lleno                        | `df -h`                                                    |
+
+La explicación solo aparece bajo el último comando fallido, y desaparece cuando se ha
+ejecutado otro (una línea vacía o `Ctrl+C` la dejan). Se oculta mientras su bloque está
+[plegado](#plegado) y bajo los programas a pantalla completa. Su texto no forma parte de
+la salida: no se puede seleccionar, y las copias, las exportaciones y `graphene ctl` lo
+omiten. Los botones solo se pueden pulsar en el prompt.
+
+- Los errores se reconocen por el código de salida y por los mensajes del shell y del
+  sistema en inglés, francés, español, alemán e italiano. Sin certeza, no se muestra nada.
+- Tras un comando ejecutado en un [host remoto](#sesiones-ssh), no se ofrece búsqueda de
+  paquete ni comando de puerto, al desconocerse ese sistema.
+- Necesita la [integración con el shell](#integración-con-el-shell), como los propios bloques.
+- `help.tips = false`, o **Consejos y explicaciones** en los ajustes, las
+  desactiva (consulte [Configuración](configuration.md#help)).
+
 ## Seleccionar un bloque
 
 | Hacer esto                                 | Con                                                   |

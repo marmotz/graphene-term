@@ -41,6 +41,6 @@ The application shortcuts on this page are those of Linux. On macOS they use `Cm
 - [**Themes**](themes.md): right-click in the window, then **Themes**; or follow the
   light and dark mode of the system.
 
-This page opens once. Find it again in the page menu of the help, or with **Welcome
-page** in the command palette. The welcome page and the tips can be turned off in the
-**Help** section of the settings.
+Find this page again in the page menu of the help, or with **Welcome page** in the
+command palette. **First steps** in the command palette opens the
+[window shown at the first launch](getting-started.md#the-first-steps-window).

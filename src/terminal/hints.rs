@@ -195,7 +195,8 @@ impl Detection {
             RowSource::Output(_)
             | RowSource::Structured(_)
             | RowSource::Bar(_)
-            | RowSource::Summary(_) => true,
+            | RowSource::Summary(_)
+            | RowSource::Explanation(_) => true,
         };
         self.found.retain(|candidate| allowed(&candidate.target));
         self.paths.retain(|candidate| allowed(&candidate.target));
@@ -335,12 +336,15 @@ fn candidate<L>(term: &Term<L>, order: usize, target: Target, rank: (u8, usize))
     }
 }
 
-/// The visible lines of each grid of `rows`, top to bottom. Bar and summary rows show no
-/// grid.
+/// The visible lines of each grid of `rows`, top to bottom. Bar, summary and
+/// explanation rows show no grid.
 fn spans(rows: &[ViewRow]) -> Vec<Span> {
     let mut spans: Vec<Span> = Vec::new();
     for row in rows {
-        if matches!(row.source, RowSource::Bar(_) | RowSource::Summary(_)) {
+        if matches!(
+            row.source,
+            RowSource::Bar(_) | RowSource::Summary(_) | RowSource::Explanation(_)
+        ) {
             continue;
         }
         match spans.last_mut() {

@@ -333,6 +333,7 @@ pub fn available<P>(
         | Action::ToggleHelp
         | Action::ShowShortcuts
         | Action::ShowWelcome
+        | Action::ShowOnboarding
         | Action::Changelog
         | Action::CommandPalette
         | Action::Snippets

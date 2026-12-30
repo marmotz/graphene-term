@@ -147,7 +147,7 @@ impl Match {
     fn key(&self) -> (BlockId, u8, Point) {
         let part = match self.source {
             RowSource::Bar(_) | RowSource::Header(_) | RowSource::Summary(_) => 0,
-            RowSource::Output(_) | RowSource::Structured(_) => 1,
+            RowSource::Output(_) | RowSource::Structured(_) | RowSource::Explanation(_) => 1,
             RowSource::Live => 2,
         };
         (self.block, part, *self.range.start())

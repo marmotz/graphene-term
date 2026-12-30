@@ -84,18 +84,47 @@ La guida segue la lingua dell'interfaccia: inglese, francese, spagnolo, tedesco 
 italiano (francese per `fr-CA`). Le guide in spagnolo, tedesco e italiano sono tradotte
 da un'IA e non ancora revisionate.
 
+## La finestra dei primi passi
+
+Al primo avvio, una finestra **Primi passi** si apre sopra il terminale, in quattro passi:
+
+- **Tema**: seguire o no l'aspetto del sistema, e scegliere il tema, oppure quelli chiaro
+  e scuro.
+- **Carattere**: la famiglia di caratteri e la dimensione.
+- **Suggerimenti e assistente**: tenere o no i [suggerimenti](#suggerimenti) e le
+  [spiegazioni dei comandi falliti](command-blocks.md#comandi-falliti) e, se vuoi
+  l'[assistente](assistant.md), configurare un fornitore con lo stesso modulo della sezione
+  **Assistente IA** delle impostazioni. Premere **Prova**, poi **Salva**: salvare un
+  fornitore attiva l'assistente, e ciò che è digitato e non salvato va perso alla chiusura
+  della finestra.
+- **Scorciatoie principali**: i tasti da conoscere, così come sono impostati sul tuo
+  computer: la tavolozza dei comandi, la divisione, una nuova scheda, la ricerca nella
+  cronologia e l'aiuto.
+
+I passi del tema e del carattere sono le stesse impostazioni della scheda delle
+impostazioni. Ogni modifica viene scritta subito in `config.toml` e applicata al
+terminale dietro la finestra, e alcune righe di esempio mostrano i colori e il carattere.
+Saltare la finestra conserva ciò che hai cambiato.
+
+- **Indietro** e **Avanti** percorrono i passi, e **Fine** chiude la finestra all'ultimo.
+  **Salta** o `Escape` la chiudono a qualsiasi passo.
+- **Apri la guida**, nell'ultimo passo, chiude la finestra e apre la
+  [pagina di benvenuto](welcome.md) nel pannello di aiuto.
+
+Si apre una sola volta, nella prima finestra o alla prima comparsa del
+[quick terminal](quick-terminal.md), non quando il quick terminal si avvia nascosto. Se è
+già aperta una finestra di dialogo, come la scelta di una disposizione all'avvio, attende
+che si chiuda. Dopo l'aggiornamento che la introduce, si apre una volta anche per te.
+
+Tutti la vedono una volta, e nessuna impostazione la disattiva. Riaprila con
+**Primi passi** nella tavolozza dei comandi.
+
 ## La pagina di benvenuto
 
-Al primo avvio, il pannello di aiuto si apre da solo sulla
-[pagina di benvenuto](welcome.md): le funzioni principali di Graphene in poche righe,
-ognuna con la sua scorciatoia e la sua pagina. Si apre una sola volta, nella prima
-finestra o la prima volta che il [quick terminal](quick-terminal.md) appare, non quando
-parte nascosto.
-
-Riaprila dal menu delle pagine del pannello di aiuto, o con **Pagina di benvenuto** nella
-tavolozza dei comandi. Disattivala con `help.tips = false`, o con **Pagina di benvenuto e
-suggerimenti** nella sezione **Aiuto** delle impostazioni (vedi
-[Configurazione](configuration.md#help)).
+La [pagina di benvenuto](welcome.md) riassume in poche righe le funzioni principali di
+Graphene, ciascuna con la sua scorciatoia e la sua pagina. Aprila dalla
+[finestra dei primi passi](#la-finestra-dei-primi-passi), dal menu delle pagine del
+pannello di aiuto, o con **Pagina di benvenuto** nella tavolozza dei comandi.
 
 ## Il registro delle versioni
 
@@ -146,9 +175,10 @@ chiudi con **×** o ne segui il link.
 | Modalità etichette               | entri nella [modalità etichette](hints.md) per la prima volta                       |
 
 Un suggerimento attende finché la tavolozza dei comandi, una finestra di dialogo, la
-scheda delle impostazioni o la pagina di benvenuto è aperta, e appare quando viene
-chiusa. Disattiva i suggerimenti con `help.tips = false` (vedi
-[Configurazione](configuration.md#help)), che disattiva anche la pagina di benvenuto.
+finestra dei primi passi, la scheda delle impostazioni o la pagina di benvenuto è aperta,
+e appare quando viene chiusa. Disattiva i suggerimenti con `help.tips = false` (vedi
+[Configurazione](configuration.md#help)), che nasconde anche le
+[spiegazioni dei comandi falliti](command-blocks.md#comandi-falliti).
 
 ## Opzioni della riga di comando
 

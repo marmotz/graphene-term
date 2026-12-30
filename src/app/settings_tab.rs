@@ -34,6 +34,7 @@ pub(super) fn window_shortcut(
         | Action::ToggleHelp
         | Action::ShowShortcuts
         | Action::ShowWelcome
+        | Action::ShowOnboarding
         | Action::Changelog => Some(action),
         // The moves do nothing from the settings tab: they are taken so that the key
         // types nothing in a field.

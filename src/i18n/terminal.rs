@@ -163,6 +163,38 @@ messages! {
         /// Button of the export window saving to a file.
         ExportSave => "export-save",
         ExportSaveFailed { error: String } => "export-save-failed",
+        /// Title of the first steps window.
+        OnboardingTitle => "onboarding-title",
+        /// Title of the theme step.
+        OnboardingTheme => "onboarding-theme",
+        /// What the theme step is for.
+        OnboardingThemeHint => "onboarding-theme-hint",
+        /// Title of the font step.
+        OnboardingFont => "onboarding-font",
+        /// What the font step is for.
+        OnboardingFontHint => "onboarding-font-hint",
+        /// Heading of the step of the first steps window on the shortcuts.
+        OnboardingShortcuts => "onboarding-shortcuts",
+        /// What the shortcuts step lists, under its heading.
+        OnboardingShortcutsHint => "onboarding-shortcuts-hint",
+        /// Heading of the step of the first steps window on the assistant.
+        /// First steps window: title of the help step.
+        OnboardingHelp => "onboarding-help",
+        /// First steps window: what the help step is for.
+        OnboardingHelpHint => "onboarding-help-hint",
+        OnboardingAssistant => "onboarding-assistant",
+        /// What the assistant step is for.
+        OnboardingAssistantHint => "onboarding-assistant-hint",
+        /// Link of the first steps window opening the help.
+        OnboardingOpenHelp => "onboarding-open-help",
+        /// Button of the first steps window going back a step.
+        OnboardingPrevious => "onboarding-previous",
+        /// Button of the first steps window going to the next step.
+        OnboardingNext => "onboarding-next",
+        /// Button of the last step of the first steps window, closing it.
+        OnboardingFinish => "onboarding-finish",
+        /// Button closing the first steps window at any step.
+        OnboardingSkip => "onboarding-skip",
         /// Button binding a captured shortcut over the other action.
         Replace => "replace",
         // Close confirmation dialog.
@@ -262,6 +294,30 @@ messages! {
         // Command blocks.
         /// Summary of a folded block: its hidden output rows.
         LinesHidden { rows: usize } => "lines-hidden",
+        /// Explanation of a failure: the shell does not find the command.
+        FailureCommandNotFound { name: String } => "failure-command-not-found",
+        /// The same without the name of the command.
+        FailureCommandUnknown => "failure-command-unknown",
+        /// Explanation of a failure: a script lacks the permission to be run.
+        FailureNotExecutable { path: String } => "failure-not-executable",
+        /// Explanation of a failure: a file is not allowed to the user.
+        FailurePermission { path: String } => "failure-permission",
+        /// The same without the name of the file.
+        FailurePermissionUnknown => "failure-permission-unknown",
+        /// Explanation of a failure: a file or folder does not exist.
+        FailureNoSuchFile { path: String } => "failure-no-such-file",
+        /// The same without the name of the file.
+        FailureNoSuchFileUnknown => "failure-no-such-file-unknown",
+        /// Explanation of a failure: a network port is taken.
+        FailurePortInUse { port: String } => "failure-port-in-use",
+        /// The same without the number of the port.
+        FailurePortInUseUnknown => "failure-port-in-use-unknown",
+        /// Explanation of a failure: the disk is full.
+        FailureDiskFull => "failure-disk-full",
+        /// Button inserting the suggested command at the prompt, without running it.
+        FailureInsert => "failure-insert",
+        /// Button running the suggested command at once.
+        FailureRun => "failure-run",
         // Desktop notifications.
         /// Title of the notification of a command that succeeded, or whose status is
         /// unknown.

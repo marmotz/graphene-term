@@ -483,7 +483,7 @@ terminal.
 
 | Einstellung | Standard | Werte                                                                                    |
 |-------------|----------|------------------------------------------------------------------------------------------|
-| `tips`      | `true`   | `true` oder `false`. Die [Willkommensseite](welcome.md) der Hilfe einmal beim ersten Start öffnen und jeden [Tipp](getting-started.md#tipps) einmal zeigen, wenn seine Funktion nützlich wird. `false` schaltet beides aus. |
+| `tips`      | `true`   | `true` oder `false`. Jeden [Tipp](getting-started.md#tipps) einmal zeigen, wenn seine Funktion nützlich wird, und die [Erklärungen fehlgeschlagener Befehle](command-blocks.md#fehlgeschlagene-befehle). `false` schaltet beides aus. Das [Fenster „Erste Schritte“](getting-started.md#das-fenster-erste-schritte) öffnet sich in jedem Fall einmal. |
 
 ### `[snippets]`
 
@@ -655,8 +655,8 @@ Version.
 Graphene behält einige Dateien zwischen Starts: die letzte Fenstergröße (für
 `startup_mode = "remember"`), das Ergebnis der letzten Suche nach Aktualisierungen, die
 zuletzt aus der Befehlspalette ausgeführten Aktionen, die Breite des
-[Hilfe-Panels](getting-started.md#das-hilfe-panel) und ob seine Willkommensseite schon
-gezeigt wurde. Der
+[Hilfe-Panels](getting-started.md#das-hilfe-panel) und ob das Fenster „Erste Schritte“
+schon gezeigt wurde. Der
 Unterordner `sessions/` enthält eine Datei pro
 offenem Fenster, die während seiner Laufzeit neu geschrieben und nach dem Schließen für
 den nächsten Start behalten wird.

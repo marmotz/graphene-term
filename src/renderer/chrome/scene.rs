@@ -86,7 +86,7 @@ pub fn readable_on(text: Rgb, background: Rgb) -> Rgb {
         .unwrap_or(target)
 }
 
-fn luminance(color: Rgb) -> f64 {
+pub(crate) fn luminance(color: Rgb) -> f64 {
     let channel = |value: u8| {
         let c = f64::from(value) / 255.0;
         if c <= 0.039_28 {

@@ -85,18 +85,50 @@ Das Handbuch folgt der Sprache der Oberfläche: Englisch, Französisch, Spanisch
 oder Italienisch (Französisch für `fr-CA`). Das spanische, deutsche und italienische
 Handbuch sind von einer KI übersetzt und noch nicht geprüft.
 
+## Das Fenster „Erste Schritte“
+
+Beim ersten Start öffnet sich über dem Terminal das Fenster **Erste Schritte** mit vier
+Schritten:
+
+- **Thema**: dem Erscheinungsbild des Systems folgen oder nicht, und das Thema oder das
+  helle und das dunkle Thema wählen.
+- **Schrift**: die Schriftfamilie und ihre Größe.
+- **Tipps und Assistent**: die [Tipps](#tipps) und die
+  [Erklärungen fehlgeschlagener Befehle](command-blocks.md#fehlgeschlagene-befehle)
+  behalten oder nicht, und, wer den [Assistenten](assistant.md) möchte, einen Anbieter
+  mit demselben Formular wie im Abschnitt **KI-Assistent** der Einstellungen einrichten.
+  Klicke auf **Testen**, dann auf **Speichern**: Das Speichern eines Anbieters schaltet
+  den Assistenten ein, und was eingegeben und nicht gespeichert wurde, geht beim
+  Schließen des Fensters verloren.
+- **Wichtige Tastenkürzel**: die wichtigsten Tasten, so wie sie auf Ihrem Rechner
+  eingestellt sind: die Befehlspalette, das Teilen, einen neuen Tab, die Suche im Verlauf
+  und die Hilfe.
+
+Die Schritte zu Thema und Schrift sind dieselben Einstellungen wie im Einstellungs-Tab.
+Jede Änderung wird sofort in `config.toml` geschrieben und auf das Terminal hinter dem
+Fenster angewendet, und einige Beispielzeilen zeigen die Farben und die Schrift. Wer das
+Fenster überspringt, behält die Änderungen.
+
+- **Zurück** und **Weiter** führen durch die Schritte, **Fertig** schließt das Fenster
+  beim letzten. **Überspringen** oder `Escape` schließen es bei jedem Schritt.
+- **Hilfe öffnen** im letzten Schritt schließt das Fenster und öffnet die
+  [Willkommensseite](welcome.md) im Hilfe-Panel.
+
+Es öffnet sich einmal, im ersten Fenster oder beim ersten Erscheinen des
+[Quick terminal](quick-terminal.md), nicht wenn das Quick terminal verborgen startet.
+Ist bereits ein Dialog offen, etwa die Wahl einer Anordnung beim Start, wartet es, bis
+dieser geschlossen ist. Nach der Aktualisierung, die es mitbringt, öffnet es sich auch
+für Sie einmal.
+
+Alle durchlaufen es einmal, und keine Einstellung schaltet es aus. Öffnen Sie es erneut mit
+**Erste Schritte** in der Befehlspalette.
+
 ## Die Willkommensseite
 
-Beim ersten Start öffnet sich das Hilfe-Panel von selbst auf der
-[Willkommensseite](welcome.md): die wichtigsten Funktionen von Graphene in wenigen
-Zeilen, jede mit ihrem Tastenkürzel und ihrer Seite. Sie öffnet sich nur einmal, im
-ersten Fenster oder wenn das [Quick terminal](quick-terminal.md) zum ersten Mal
-erscheint, nicht wenn es verborgen startet.
-
-Öffnen Sie sie erneut über das Seitenmenü des Hilfe-Panels oder mit **Willkommensseite**
-in der Befehlspalette. Schalten Sie sie mit `help.tips = false` aus, oder mit
-**Willkommensseite und Tipps** im Abschnitt **Hilfe** der Einstellungen (siehe
-[Konfiguration](configuration.md#help)).
+Die [Willkommensseite](welcome.md) fasst die wichtigsten Funktionen von Graphene in
+wenigen Zeilen zusammen, jede mit ihrem Tastenkürzel und ihrer Seite. Öffnen Sie sie aus
+dem [Fenster „Erste Schritte“](#das-fenster-erste-schritte), aus dem Seitenmenü des
+Hilfe-Panels oder mit **Willkommensseite** in der Befehlspalette.
 
 ## Das Versionsprotokoll
 
@@ -148,10 +180,11 @@ schließen oder seinem Link folgen.
 | Alle Aktionen an einem Ort   | Sie zehn Tastenkürzel benutzen, ohne die Befehlspalette zu öffnen                   |
 | Hinweismodus                 | Sie zum ersten Mal den [Hinweismodus](hints.md) aufrufen                            |
 
-Ein Tipp wartet, solange die Befehlspalette, ein Dialog, der Einstellungs-Tab oder die
-Willkommensseite offen ist, und erscheint, sobald sie geschlossen sind. Schalten Sie die
-Tipps mit `help.tips = false` aus (siehe [Konfiguration](configuration.md#help)); das
-schaltet auch die Willkommensseite aus.
+Ein Tipp wartet, solange die Befehlspalette, ein Dialog, das Fenster „Erste Schritte“,
+der Einstellungs-Tab oder die Willkommensseite offen ist, und erscheint, sobald sie
+geschlossen sind. Schalten Sie die Tipps mit `help.tips = false` aus (siehe
+[Konfiguration](configuration.md#help)); das blendet auch die
+[Erklärungen fehlgeschlagener Befehle](command-blocks.md#fehlgeschlagene-befehle) aus.
 
 ## Befehlszeilenoptionen
 

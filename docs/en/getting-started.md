@@ -74,16 +74,43 @@ The guide follows the language of the interface: English, French, Spanish, Germa
 Italian (French for `fr-CA`). The Spanish, German and Italian guides are translated by AI
 and not reviewed yet.
 
+## The first steps window
+
+At the first launch, a **First steps** window opens over the terminal, in four steps:
+
+- **Theme**: follow the system appearance or not, and pick the theme, or the light and
+  dark ones.
+- **Font**: the font family and its size.
+- **Tips and assistant**: keep the [tips](#tips) and the
+  [explanations of failed commands](command-blocks.md#failed-commands) or not, and, if
+  you want the [assistant](assistant.md), set up a provider with the same form as in the
+  **Assistant** section of the settings. Press **Test**, then **Save**: saving a provider
+  turns the assistant on, and what is typed and not saved is lost when the window closes.
+- **Key shortcuts**: the keys worth knowing, as they are set on your machine: the command
+  palette, splitting, a new tab, the history search and the help.
+
+The theme and font steps are the same settings as in the settings tab. Each change is
+written to `config.toml` at once and applied to the terminal behind the window, and a few
+sample lines show the colors and the font. Skipping the window keeps what you changed.
+
+- **Previous** and **Next** walk through the steps, and **Finish** closes the window on
+  the last one. **Skip** or `Escape` close it at any step.
+- **Open the help**, on the last step, closes the window and opens the
+  [welcome page](welcome.md) in the help panel.
+
+It opens once, in the first window or the first time the
+[quick terminal](quick-terminal.md) shows, not when the quick terminal starts hidden.
+If a box is already open, such as the choice of a layout at launch, it waits for it to
+close. After an update that brings it, it opens once for you too.
+
+Everyone goes through it once, and no setting turns it off. Open it again with **First
+steps** in the command palette.
+
 ## The welcome page
 
-At the first launch, the help panel opens by itself on the [welcome page](welcome.md):
-the key features of Graphene in a few lines, each with its shortcut and its page. It
-opens once, in the first window or the first time the
-[quick terminal](quick-terminal.md) shows, not when the quick terminal starts hidden.
-
-Open it again from the page menu of the help panel, or with **Welcome page** in the
-command palette. Turn it off with `help.tips = false`, or **Welcome page and tips** in
-the **Help** section of the settings (see [Configuration](configuration.md#help)).
+The [welcome page](welcome.md) sums up the key features of Graphene in a few lines, each
+with its shortcut and its page. Open it from the [first steps window](#the-first-steps-window),
+from the page menu of the help panel, or with **Welcome page** in the command palette.
 
 ## The version log
 
@@ -130,9 +157,10 @@ quick terminal; it stays until you close it with **×** or follow its link.
 | Every action in one place   | you use ten shortcuts without opening the command palette             |
 | Hint mode                   | you enter the [hint mode](hints.md) for the first time                |
 
-A tip waits while the command palette, a dialog, the settings tab or the welcome page is
-open, and shows once it is closed. Turn the tips off with `help.tips = false` (see
-[Configuration](configuration.md#help)), which turns the welcome page off too.
+A tip waits while the command palette, a dialog, the first steps window, the settings tab
+or the welcome page is open, and shows once it is closed. Turn the tips off with
+`help.tips = false` (see [Configuration](configuration.md#help)), which also hides the
+[explanations of failed commands](command-blocks.md#failed-commands).
 
 ## Command line options
 

@@ -1034,7 +1034,7 @@ impl View {
             self.write_input(model, field, Input::Toggle(on), &mut edits.changes);
         }
         ui.indent("snippets_project_hint", |ui| {
-            field_hint(ui, &self.marks, lang, field, &mut edits.help)
+            field_hint(ui, &self.marks, lang, field, Some(&mut edits.help))
         });
         ui.add_space(12.0);
         self.snippets.location(ui, lang, model, &self.marks, edits);
