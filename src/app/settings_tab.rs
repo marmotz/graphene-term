@@ -4,15 +4,14 @@
 
 use winit::event::{ElementState, WindowEvent};
 use winit::event_loop::ActiveEventLoop;
-use winit::keyboard::{ModifiersState, NamedKey};
 
 use crate::help::HelpTopic;
 use crate::input::Action;
-use crate::input::keybindings::{KeyId, Shortcut};
+use crate::input::keybindings::Shortcut;
 use crate::input::platform::event_shortcut_key;
 use crate::renderer::chrome::command_palette::Command;
 use crate::renderer::egui_layer::EguiLayer;
-use crate::settings::{Preview, Requests, SettingsWindow};
+use crate::settings::{Preview, Requests, SettingsWindow, edits_text};
 use crate::terminal::layout::Rect;
 
 use super::Session;
@@ -51,61 +50,6 @@ pub(super) fn window_shortcut(
         | Action::CommandPalette => (!field_edit).then_some(action),
         _ => None,
     }
-}
-
-/// Whether `key` pressed with `mods` types or edits the text of a focused field.
-pub(super) fn edits_text(key: KeyId, mods: ModifiersState) -> bool {
-    let control = mods.control_key() || mods.super_key();
-    if !control && !mods.alt_key() {
-        return !matches!(key, KeyId::Named(named) if is_function_key(named));
-    }
-    match key {
-        // Select all, copy, cut, paste, undo and redo.
-        KeyId::Char('a' | 'c' | 'x' | 'v' | 'z' | 'y') => control && !mods.alt_key(),
-        // Moving and deleting by word or line.
-        KeyId::Named(named) => matches!(
-            named,
-            NamedKey::ArrowLeft
-                | NamedKey::ArrowRight
-                | NamedKey::ArrowUp
-                | NamedKey::ArrowDown
-                | NamedKey::Home
-                | NamedKey::End
-                | NamedKey::Backspace
-                | NamedKey::Delete
-        ),
-        _ => false,
-    }
-}
-
-fn is_function_key(key: NamedKey) -> bool {
-    use NamedKey::*;
-    matches!(
-        key,
-        F1 | F2
-            | F3
-            | F4
-            | F5
-            | F6
-            | F7
-            | F8
-            | F9
-            | F10
-            | F11
-            | F12
-            | F13
-            | F14
-            | F15
-            | F16
-            | F17
-            | F18
-            | F19
-            | F20
-            | F21
-            | F22
-            | F23
-            | F24
-    )
 }
 
 /// What an action run from the settings tab does.

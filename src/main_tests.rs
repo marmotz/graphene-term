@@ -709,3 +709,20 @@ fn follow_pointer_reads_the_size_of_the_dragged_window() {
     assert!(follow_pointer(&options("800")).is_err());
     assert!(follow_pointer(&options("x600")).is_err());
 }
+
+#[test]
+fn settings_takes_an_optional_request() {
+    assert_eq!(
+        command(&args(&["--settings"])),
+        Ok(Command::Settings { request: None })
+    );
+    let request = r#"{"section":"font"}"#;
+    assert_eq!(
+        command(&args(&["--settings", request])),
+        Ok(Command::Settings {
+            request: Some(request.to_owned())
+        })
+    );
+    assert!(command(&args(&["--settings", "{}", "{}"])).is_err());
+    assert!(command(&args(&["--quick", "--settings"])).is_err());
+}

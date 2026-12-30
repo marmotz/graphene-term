@@ -349,6 +349,13 @@ pub enum SettingsSection {
 }
 
 impl SettingsSection {
+    /// The section named `key`, its identifier between processes.
+    pub fn from_key(key: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|section| section_key(*section) == key)
+    }
+
     /// Every section, in sidebar order.
     pub const ALL: [SettingsSection; 24] = [
         SettingsSection::Theme,

@@ -1636,7 +1636,7 @@ pub(super) fn load_config() -> (Config, Palette, Option<Banner>, LoadErrors) {
 
 /// Loads the theme of `config`; `errors`, those of the configuration file, and the
 /// theme's are logged, reported by the returned banner and returned apart.
-pub(super) fn with_theme(
+pub(crate) fn with_theme(
     config: Config,
     errors: Vec<ConfigError>,
     appearance: Appearance,

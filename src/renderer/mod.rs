@@ -7,6 +7,7 @@ pub mod chrome;
 pub mod cursor_blink;
 pub mod effects;
 pub mod egui_layer;
+pub mod egui_surface;
 pub mod export;
 pub mod frame;
 pub mod frame_cache;

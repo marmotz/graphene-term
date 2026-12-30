@@ -65,6 +65,33 @@ pub fn focus(window: &Window) -> anyhow::Result<bool> {
     Ok(true)
 }
 
+/// Source of a `_NET_ACTIVE_WINDOW` request made for the user, which window managers
+/// honor where they would only flag the window of an application asking by itself.
+const ACTIVATE_FOR_USER: u32 = 2;
+
+/// Brings the mapped `window` to the front, on a request the user made from another
+/// process. `Ok(false)` means it is not an X11 window.
+pub fn activate(window: &Window) -> anyhow::Result<bool> {
+    let Some(id) = window_id(window)? else {
+        return Ok(false);
+    };
+    let (connection, screen) = x11rb::connect(None)?;
+    let root = connection.setup().roots[screen].root;
+    let message = connection
+        .intern_atom(false, b"_NET_ACTIVE_WINDOW")?
+        .reply()?
+        .atom;
+    let data = [ACTIVATE_FOR_USER, x11rb::CURRENT_TIME, 0, 0, 0];
+    connection.send_event(
+        false,
+        root,
+        EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY,
+        ClientMessageEvent::new(32, id, message, data),
+    )?;
+    connection.flush()?;
+    Ok(true)
+}
+
 /// Gives `window` the keyboard focus through `connection`; fails while the window is not
 /// viewable.
 fn focus_on(connection: &impl Connection, window: u32) -> anyhow::Result<()> {

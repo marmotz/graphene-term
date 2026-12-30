@@ -38,6 +38,7 @@ src/
                    without a window, alone), ctl <action> (first argument),
                    -e <program>, internal --mux [--resume <fd>], --attach <window> (also with
                    --quick), --show (with --quick) and --control-token <id> [--control-start <json>],
+                   internal --settings [<json>] (first argument),
                    logger setup, calls lib::run
   lib.rs           library root (modules, VERSION, run); `bench` re-exports for benches/
   fuzzing.rs       only in `cargo fuzz` and test builds: one entry point per fuzz target of
@@ -287,11 +288,14 @@ src/
     keychain.rs      secrets kept by the system (`Secret`, `Keychain`, `SystemKeychain`): Secret
                      Service on Linux, Keychain on macOS, blocking calls run `in_background`
     opener.rs        opens a URI with xdg-open (open on macOS) from a detached thread
+    wayland_activation.rs  brings an open window to the front under Wayland with an activation
+                     token (xdg_activation_v1)
     wayland_drop.rs  files dropped under Wayland, which winit does not report: thread with its
                      own event queue on the connection of winit, `text/uri-list` parsing (pure)
     x11_window.rs    X11 _NET_WM_STATE (maximized, quick terminal) written on the hidden window
                      before it is mapped, cursor position (QueryPointer), keyboard focus of the
-                     quick terminal dock window (SetInputFocus)
+                     quick terminal dock window (SetInputFocus), activation of the settings window
+                     (_NET_ACTIVE_WINDOW)
     clipboard/
       mod.rs           copy with an image: text or image choice, PNG of the shown part
       wayland.rs       Wayland offer (`wl-clipboard-rs`)
@@ -332,6 +336,7 @@ src/
     mod.rs           Gpu context (shared), per-window surface, frame orchestration, headless
                      renderer (benches)
     atlas.rs         shelf allocator of the mask and color atlas pages (pure, no GPU)
+    egui_surface.rs  GPU surface of a window drawn by egui alone (the settings window)
     banner.rs        top banner: content, priority, update banner actions, pixel layout, hit-testing
     cell.wgsl        shader for glyphs (mask tinted with the cell color, or color glyph)
     cells.rs         instanced glyph pipeline: atlas textures, uploads, one quad per glyph
@@ -477,11 +482,22 @@ src/
                      unfolded), badges and their egui-shape icons (icon_shapes, pure)
   settings/
     mod.rs           SettingsWindow: model and view of the settings, drawn in the egui layer of
-                     the window hosting it (the settings tab), edits written to the files;
+                     the window hosting it (the settings tab or the settings window), edits
+                     written to the files;
                      `show_fields` draws a few fields alone and `show_providers` the tips switch
                      and the assistant, for the first steps window
     link/            what goes back to the terminal: the TerminalLink interface, HelpRequest,
                      the Requests a host in the terminal collects
+    link/open.rs     OpenRequest: what another process asks the settings window to show, one
+                     JSON line (pure)
+    keys.rs          which keys a focused text field edits its text with, and whether a key
+                     press closes the settings (pure)
+    window/          the settings process (`graphene --settings`):
+      mod.rs           its event loop, window, configuration and appearance watchers, fonts,
+                       block history and egui layer
+      control.rs       settings.lock single instance (flock) and settings.sock, where the
+                       requests of other processes arrive
+      geometry.rs      size and place of the window, in settings-window.json
     testing.rs       those fields without a window, for the tests of the views showing them
     model.rs         SettingsModel: field values from Config, errors by key, locked state, edits ->
                      changes to write (pure)

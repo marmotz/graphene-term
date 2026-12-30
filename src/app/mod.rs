@@ -16,6 +16,7 @@ mod quick;
 mod refresh;
 mod restart;
 mod terminal_events;
+pub(crate) use self::application::with_theme;
 pub use self::application::{GridSize, LaunchOptions, NewWindow, Program, run, run_quick};
 
 mod copy_paste;
@@ -117,7 +118,7 @@ const DEFAULT_TITLE: &str = "Graphene Term";
 /// How long startup waits for the system appearance, so the first window opens with
 /// the right `light`/`dark` theme. Without answer, it opens with the dark one and
 /// switches when the answer comes.
-const APPEARANCE_STARTUP_WAIT: Duration = Duration::from_millis(200);
+pub(crate) const APPEARANCE_STARTUP_WAIT: Duration = Duration::from_millis(200);
 
 /// A mouse gesture in progress, decided by the press: moves and the release go to it.
 enum Drag {

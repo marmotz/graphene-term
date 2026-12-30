@@ -1,22 +1,25 @@
 //! The settings: [`SettingsWindow`], drawn in the egui layer (`renderer::egui_layer`)
-//! of the window hosting it, today the settings tab of a terminal window. Each change is
+//! of the window hosting it: the settings tab of a terminal window, or the window of
+//! the settings process ([`run_window`]). Each change is
 //! written to `config.toml` at once; the hot reload applies it to the terminal and
 //! refreshes the view. What else goes back to the terminal goes through
 //! [`TerminalLink`].
 
 mod assistant;
+mod keys;
 mod link;
 mod model;
 mod search;
 mod snippets;
 mod trigger_editor;
 mod view;
+mod window;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use cosmic_text::fontdb;
-use winit::event::{ElementState, WindowEvent};
+use winit::event::{ElementState, KeyEvent, WindowEvent};
 use winit::event_loop::ActiveEventLoop;
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 use winit::window::Window;
@@ -29,6 +32,7 @@ use crate::config::edit::triggers::TriggerOp;
 use crate::config::{self, Config, ConfigError};
 use crate::i18n::{Lang, SettingsField as Field, SettingsSection};
 use crate::input::Action;
+use crate::input::keybindings::Shortcut;
 use crate::input::platform::event_shortcut_key;
 use crate::platform::keychain::SystemKeychain;
 use crate::platform::opener;
@@ -41,7 +45,10 @@ use crate::theme::palette::Palette;
 use crate::platform::keychain::header_account;
 use assistant::AssistantOp;
 pub use assistant::{Replies, Reply};
+use keys::closes_settings;
+pub use keys::edits_text;
 use link::Outbound;
+pub use link::open::OpenRequest;
 pub use link::{HelpRequest, Requests, TerminalLink};
 use model::{Change, SettingsModel, ThemeOp};
 pub use model::{LoadErrors, reference};
@@ -49,12 +56,13 @@ use snippets::SnippetOp;
 pub use trigger_editor::Preview;
 pub use view::ViewMemory;
 use view::{Edits, HistoryOp, View};
+pub use window::run as run_window;
 
 /// What the host does after an event of the settings.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome {
     Keep,
-    /// The user left the tab with `Escape`: the previous terminal tab is shown again.
+    /// The user left the settings, with `Escape` or the shortcut closing a tab.
     Leave,
 }
 
@@ -228,6 +236,14 @@ impl SettingsWindow {
                 self.window.request_redraw();
                 return Outcome::Keep;
             }
+            // The shortcut closing a tab closes the settings.
+            WindowEvent::KeyboardInput {
+                event: key,
+                is_synthetic: false,
+                ..
+            } if key.state == ElementState::Pressed && self.closes_on(key, layer) => {
+                return Outcome::Leave;
+            }
             // The search shortcut goes to the search field, whatever has the focus.
             WindowEvent::KeyboardInput { event: key, .. }
                 if key.state == ElementState::Pressed
@@ -258,6 +274,16 @@ impl SettingsWindow {
         }
         layer.on_window_event(event);
         Outcome::Keep
+    }
+
+    /// Whether the press of `key` closes the settings (see [`closes_settings`]).
+    fn closes_on(&self, key: &KeyEvent, layer: &EguiLayer) -> bool {
+        let shortcut_key = event_shortcut_key(key, self.modifiers);
+        let action = self
+            .model
+            .action(&shortcut_key, key.physical_key, self.modifiers);
+        let shortcut = Shortcut::from_event(&shortcut_key, key.physical_key, self.modifiers);
+        closes_settings(action, shortcut, layer.text_edit_focused())
     }
 
     /// Writes the color of a picker still open, before the tab is left.

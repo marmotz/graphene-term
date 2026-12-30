@@ -66,6 +66,12 @@ fn dispatch(command: Command) -> anyhow::Result<()> {
                 }
             }
         }
+        Command::Settings { request } => {
+            graphene::start_perf_clock();
+            env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn"))
+                .init();
+            graphene::run_settings(request.as_deref())
+        }
         Command::Mux { resume } => {
             env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn"))
                 .init();
@@ -155,6 +161,11 @@ enum Command {
         show: bool,
         restore_session: Option<PathBuf>,
         attach: Option<u64>,
+    },
+    /// Runs the settings process (internal, left out of the help): see
+    /// [`graphene::run_settings`]. `request` is the JSON following `--settings`.
+    Settings {
+        request: Option<String>,
     },
     /// Runs the multiplexing server that keeps the panes of every window (internal,
     /// started by the windows, left out of the help). `resume` (`--resume <fd>`,
@@ -267,6 +278,18 @@ fn command(args: &[String]) -> Result<Command, String> {
         && first == "ctl"
     {
         return graphene::parse_ctl(rest).map(Command::Ctl);
+    }
+    // Alone, followed by what to show: the request is free text, not options.
+    if let Some((first, rest)) = args.split_first()
+        && first == "--settings"
+    {
+        return match rest {
+            [] => Ok(Command::Settings { request: None }),
+            [request] => Ok(Command::Settings {
+                request: Some(request.clone()),
+            }),
+            _ => Err("--settings takes at most one request".to_owned()),
+        };
     }
     let (options, program) = match args.iter().position(|arg| arg == "-e" || arg == "-E") {
         Some(index) => {

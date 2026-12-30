@@ -263,7 +263,13 @@ Renderer::render(pane frames, interface rects)
   keychain, then ends: the call blocks for as long as the system asks the user to unlock the
   keychain, so it never runs on the UI thread. The job hands its result over itself. Code
   already on a thread of its own calls the `Keychain` directly.
-- The `history` thread (`state::history::writer`), one per window process, is the only one
+- The settings process (`graphene --settings`, `settings::window`) has a UI thread of its
+  own, with no PTY: the `settings-socket` thread reads the requests of other processes, and
+  `config-watcher`, `appearance`, `history`, `keychain` and `assistant-*` threads work as
+  in a window process, each posting to its event loop. The system fonts are scanned on a
+  thread while the GPU starts (in turn on macOS). Closing waits up to five seconds for the
+  history, so that an erase asked just before is not lost.
+- The `history` thread (`state::history::writer`), one per window or settings process, is the only one
   to write the database of the block history. It gets the finished blocks
   from the timelines through a `Sink` (a channel, silent while the history is off), drops
   those of unlisted hosts and excluded commands or directories and the replayed ones which

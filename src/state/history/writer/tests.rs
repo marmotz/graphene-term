@@ -649,3 +649,23 @@ fn a_fetch_from_a_locked_keychain_or_a_history_off_gives_nothing() {
     configure(&mut writer, HistoryConfig::default());
     assert!(fetch(&mut writer, &["ls"]).is_empty());
 }
+
+/// The settings process erases while the terminals keep the database open.
+#[test]
+fn an_erase_by_another_process_is_seen_by_the_writers_still_open() {
+    let temp = TempDir::new();
+    let keychain = FakeKeychain::default();
+    let mut terminal = writer(&keychain, &temp.history());
+    configure(&mut terminal, on());
+    record(&mut terminal, "before");
+    let mut settings = writer(&keychain, &temp.history());
+    configure(&mut settings, on());
+
+    let event = settings.handle(Message::Erase(Erasure::All));
+
+    assert_eq!(event, Some(Event::Erased));
+    assert_eq!(commands(&terminal), Vec::<String>::new());
+    record(&mut terminal, "after");
+    assert_eq!(commands(&terminal), ["after"]);
+    assert_eq!(commands(&settings), ["after"]);
+}

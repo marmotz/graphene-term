@@ -75,6 +75,18 @@ pub fn quick_exit_message(code: i32) -> Option<String> {
         .then(|| quick_terminal::control::ToggleError::Disabled.to_string())
 }
 
+/// Runs the settings process (`graphene --settings`, internal): the settings in a window
+/// of their own, showing what `request`, a line of JSON, asks. When one runs already,
+/// hands it the request and returns at once.
+pub fn run_settings(request: Option<&str>) -> anyhow::Result<()> {
+    let request = match request {
+        Some(line) => settings::OpenRequest::parse(line)
+            .ok_or_else(|| anyhow::anyhow!("unreadable settings request"))?,
+        None => settings::OpenRequest::default(),
+    };
+    settings::run_window(request)
+}
+
 /// `graphene --quick-toggle`: shows or hides the quick terminal, starting it when it
 /// does not run. The error is the message to print. A disabled quick terminal fails
 /// before the socket is touched or a process started.

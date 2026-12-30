@@ -64,6 +64,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Command palette: `nucleo-matcher` and a recent actions file](#command-palette-nucleo-matcher-and-a-recent-actions-file)
   - [Notifications: a burst then a rate, limited on the UI thread](#notifications-a-burst-then-a-rate-limited-on-the-ui-thread)
   - [One egui layer per window](#one-egui-layer-per-window)
+  - [Settings window in a process of its own](#settings-window-in-a-process-of-its-own)
   - [egui for the whole interface, except the terminal grid](#egui-for-the-whole-interface-except-the-terminal-grid)
   - [Help panel: a Markdown view of our own on `pulldown-cmark`](#help-panel-a-markdown-view-of-our-own-on-pulldown-cmark)
   - [Help panel: a light and a dark palette of its own](#help-panel-a-light-and-a-dark-palette-of-its-own)
@@ -1226,6 +1227,21 @@ function (`app::egui::egui_route`): presses and the wheel go to egui over the ar
 draws, the keyboard when it has it, so an egui view that has not been clicked does not
 take the keyboard from the terminal. Another window (the export window of the block
 export) builds its own layer.
+
+### Settings window in a process of its own
+
+The settings window is a process without shell nor multiplexer, with one window and its
+own GPU context, kept single by a lock and a socket like the quick terminal. Rejected: a
+second window in the terminal process which opened it (it would close with that terminal,
+and the color preview would only reach it), a relay through the `--mux` server (absent for
+local panes), and egui viewports (the application drives winit itself, without eframe).
+The cost is a GPU start at each opening, about 0.2 s on the development machine (X11,
+release build).
+
+Bringing the open window to the front cannot rely on `Window::focus_window`: X11 window
+managers only flag a window whose application asks by itself, so the request is sent as
+made for the user (`_NET_ACTIVE_WINDOW`, source 2), and Wayland needs the activation
+token of the process which asked, which winit only takes for a window it creates.
 
 ### egui for the whole interface, except the terminal grid
 
