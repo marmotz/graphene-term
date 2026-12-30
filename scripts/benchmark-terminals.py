@@ -6,14 +6,22 @@ Linux only, Python 3 standard library only.
     benchmark-terminals.py run [--terminals a,b,..] [--runs N] [--out results.json]
                                [--columns N] [--lines N]
     benchmark-terminals.py render results.json
+    benchmark-terminals.py compare old.json new.json
     benchmark-terminals.py payload {throughput|fire|idle} --result FILE [...]
 
 `run` benchmarks every installed terminal and prints a Markdown table, `render` turns
-saved results into that table, and `payload` is what runs inside the terminal under
-test: it writes its measurement to `--result` and exits, which closes the terminal.
+saved results into that table, `compare` shows the change between two results of the
+same terminals, and `payload` is what runs inside the terminal under test: it writes its
+measurement to `--result` and exits, which closes the terminal.
 
 Every terminal is opened with the same grid (`--columns` x `--lines`), so that each one
 draws as many cells; the grid each payload saw is recorded and a mismatch reported.
+
+The programs of Graphene run in its multiplexing server, a process detached from the
+window: its memory is added to the window's, and both parts are recorded.
+
+Graphene dates its startup steps (`RUST_LOG=graphene::perf=debug`): one more launch per
+run reads them, apart from the startup time compared between terminals.
 """
 
 import argparse
@@ -25,6 +33,7 @@ import platform
 import random
 import re
 import shutil
+import socket
 import statistics
 import struct
 import subprocess
@@ -34,6 +43,7 @@ import termios
 import time
 import urllib.request
 from pathlib import Path
+from typing import NamedTuple, Optional
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -48,6 +58,15 @@ SAMPLE_INTERVAL = 0.1
 IDLE_SAMPLE_AT = 3.0
 IDLE_DURATION = 5.0
 FIRE_DURATION = 10.0
+# Program of the launch that reads the startup steps: it writes a line, for the first
+# output, then stays open long enough for the frame showing it. A shell, so that no
+# interpreter startup adds to the figures.
+STARTUP_COMMAND = ["/bin/sh", "-c", "echo ready; exec sleep 2"]
+PERF_FILTER = "graphene::perf=debug"
+# A timing line of `src/perf.rs`: `[<time> DEBUG graphene::perf] <step>: <n> ms`.
+PERF_MARK = re.compile(r"graphene::perf\] ([^:]+): (\d+(?:\.\d+)?) ms$", re.MULTILINE)
+# The step followed from release to release.
+FIRST_FRAME = "first frame drawn after PTY output"
 GRID = (100, 30)
 # First window sizes, in pixels, probed to fit a terminal sized in pixels to the grid.
 CALIBRATION_SIZES = ((800, 600), (1200, 900))
@@ -79,12 +98,14 @@ def terminator_config(workdir):
 # `setup`, when given, writes files into a temporary directory and returns more
 # placeholders. Each one was checked against the terminal's `--help` or manual. `server`
 # names the process that holds the windows when the launcher only forwards the request.
+# `mux` marks Graphene, whose programs run in a detached `--mux` server.
 TERMINALS = [
     {
         "name": "Graphene",
         "binary": "graphene",
         "version": ["--version"],
         "prefix": ["--columns", "{columns}", "--lines", "{lines}", "-e"],
+        "mux": True,
     },
     {
         "name": "Alacritty",
@@ -144,6 +165,17 @@ METRICS = [
     ("memory_load", "Memory under load (MiB)", "{:.1f}", False),
 ]
 
+# (key, header) of the parts of the memory figures, for a terminal with a server.
+MEMORY_DETAIL = [
+    ("memory_idle_window", "Idle: window (MiB)"),
+    ("memory_idle_server", "Idle: server (MiB)"),
+    ("memory_load_window", "Under load: window (MiB)"),
+    ("memory_load_server", "Under load: server (MiB)"),
+]
+
+# Key in `runs` of the followed startup step, for a terminal that dates its steps.
+STARTUP_METRIC = "startup_first_frame"
+
 
 # --- Rendering ------------------------------------------------------------------------
 
@@ -193,6 +225,8 @@ def render(results):
                 text = f"**{text}**"
             cells.append(text)
         lines.append("| " + " | ".join(cells) + " |")
+    lines += memory_detail(terminals)
+    lines += startup_detail(terminals)
 
     machine = results.get("machine", {})
     runs = results.get("runs")
@@ -220,6 +254,138 @@ def render(results):
         "- Versions: " + ", ".join(t.get("version", t["name"]) for t in terminals)
     )
     return "\n".join(lines) + "\n"
+
+
+def memory_detail(terminals):
+    """The table splitting the memory of the terminals with a server, empty when the
+    results hold no such detail."""
+    rows = []
+    for terminal in terminals:
+        runs = terminal.get("runs", {})
+        values = [median(runs.get(key, [])) for key, _ in MEMORY_DETAIL]
+        if all(value is None for value in values):
+            continue
+        cells = [terminal["name"]]
+        cells += ["n/a" if value is None else f"{value:.1f}" for value in values]
+        rows.append("| " + " | ".join(cells) + " |")
+    if not rows:
+        return []
+    return [
+        "",
+        "Memory detail:",
+        "",
+        "| Terminal | " + " | ".join(header for _, header in MEMORY_DETAIL) + " |",
+        "|---" * (len(MEMORY_DETAIL) + 1) + "|",
+        *rows,
+    ]
+
+
+def startup_detail(terminals):
+    """The tables of the startup steps of the terminals that date them, in the order
+    they happen, empty when the results hold none."""
+    lines = []
+    for terminal in terminals:
+        steps = [(step, median(values)) for step, values in terminal.get("startup_steps", {}).items()]
+        steps = sorted((s for s in steps if s[1] is not None), key=lambda s: s[1])
+        if not steps:
+            continue
+        lines += [
+            "",
+            f"Startup steps of {terminal['name']} (ms since the start of `main`):",
+            "",
+            "| Step | Time (ms) |",
+            "|---|---|",
+            *(f"| {step} | {value:.1f} |" for step, value in steps),
+        ]
+    return lines
+
+
+# --- Comparing --------------------------------------------------------------------------
+
+
+def change(old, new):
+    """The difference from `old` to `new`, in percent of `old`."""
+    if old is None or new is None or not old:
+        return "n/a"
+    percent = (new - old) / old * 100
+    return f"{percent:+.1f}%" if round(percent, 1) else "0.0%"
+
+
+def comparison_row(label, fmt, old, new):
+    cells = ["n/a" if value is None else fmt.format(value) for value in (old, new)]
+    return "| " + " | ".join([label, *cells, change(old, new)]) + " |"
+
+
+def comparison_warnings(old, new):
+    """What makes the figures of two results not comparable."""
+    warnings = []
+    before, after = old.get("machine", {}), new.get("machine", {})
+    for key in unique([*before, *after]):
+        if before.get(key) != after.get(key):
+            warnings.append(
+                f"the machine differs: {key} was {before.get(key, 'unknown')!r}, "
+                f"is {after.get(key, 'unknown')!r}"
+            )
+    if old.get("grid") != new.get("grid"):
+        warnings.append(f"the grid differs: {old.get('grid')} then {new.get('grid')}")
+    names = [[t["name"] for t in results.get("terminals", [])] for results in (old, new)]
+    for name in unique(names[0] + names[1]):
+        if name not in names[0] or name not in names[1]:
+            warnings.append(f"{name} is in one result only: not compared")
+    previous = {t["name"]: t.get("runs", {}) for t in old.get("terminals", [])}
+    for terminal in new.get("terminals", []):
+        if terminal["name"] not in previous:
+            continue
+        counted = [
+            any(median(runs.get(key, [])) is not None for key, _ in MEMORY_DETAIL if "server" in key)
+            for runs in (previous[terminal["name"]], terminal.get("runs", {}))
+        ]
+        if counted[0] != counted[1]:
+            warnings.append(
+                f"the memory of {terminal['name']} counts its server in one result only: "
+                "the memory figures do not compare"
+            )
+    return warnings
+
+
+def compare(old, new):
+    """Return the Markdown tables of the changes from `old` to `new`, one per terminal
+    found in both, empty when there is none."""
+    previous = {t["name"]: t for t in old.get("terminals", [])}
+    metrics = [(key, header, fmt) for key, header, fmt, _ in METRICS]
+    metrics += [(key, header, "{:.1f}") for key, header in MEMORY_DETAIL]
+    metrics.append((STARTUP_METRIC, "First frame (ms)", "{:.1f}"))
+
+    lines = []
+    for terminal in new.get("terminals", []):
+        name = terminal["name"]
+        if name not in previous:
+            continue
+        pair = (previous[name], terminal)
+        head = [
+            "",
+            "| Metric | " + " | ".join(t.get("version", name) for t in pair) + " | Change |",
+            "|---|---|---|---|",
+        ]
+        lines += ["", f"{name}:", *head]
+        for key, label, fmt in metrics:
+            values = [median(t.get("runs", {}).get(key, [])) for t in pair]
+            if any(value is not None for value in values):
+                lines.append(comparison_row(label, fmt, *values))
+
+        steps = [t.get("startup_steps", {}) for t in pair]
+        rows = []
+        for step in unique([*steps[1], *steps[0]]):
+            values = [median(recorded.get(step, [])) for recorded in steps]
+            if any(value is not None for value in values):
+                rows.append((values, step))
+        if rows:
+            # In the order the steps happen, those gone from the new result last.
+            rows.sort(key=lambda row: (row[0][1] is None, row[0][1] or row[0][0]))
+            lines += ["", f"Startup steps of {name} (ms since the start of `main`):"]
+            lines += ["", head[1].replace("Metric", "Step", 1), head[2]]
+            lines += [comparison_row(step, "{:.1f}", *values) for values, step in rows]
+    return "\n".join(lines[1:] if lines else []) + ("\n" if lines else "")
 
 
 # --- Payloads (run inside the terminal under test) -------------------------------------
@@ -357,6 +523,48 @@ def find_server(name, exclude=()):
     return None
 
 
+def mux_servers(binary, exclude=()):
+    """The multiplexing servers, `<binary> --mux`, running from `binary`."""
+    executable = os.path.realpath(binary)
+    servers = []
+    for pid in processes():
+        if pid in exclude:
+            continue
+        try:
+            argv = Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")
+            if len(argv) > 1 and argv[1] == b"--mux" and os.readlink(f"/proc/{pid}/exe") == executable:
+                servers.append(pid)
+        except OSError:
+            continue
+    return servers
+
+
+def dev_server_socket():
+    """Socket of the server of a dev build, which is what the script builds. Mirrors
+    `runtime_dir` in `src/config/paths.rs`."""
+    runtime = os.environ.get("XDG_RUNTIME_DIR", "")
+    if os.path.isabs(runtime):
+        return Path(runtime) / "graphene-dev" / "mux.sock"
+    tmp = os.environ.get("TMPDIR", "")
+    tmp = Path(tmp) if os.path.isabs(tmp) else Path("/tmp")
+    return tmp / f"graphene-dev-{os.getuid()}" / "mux.sock"
+
+
+def refuse_running_server():
+    """Stop when a dev server already listens: the window would use it, and its memory
+    would not be that of the benchmark."""
+    path = dev_server_socket()
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
+        try:
+            client.connect(str(path))
+        except OSError:
+            return
+    sys.exit(
+        f"error: a Graphene dev server is already listening on {path}; "
+        "close the dev builds of Graphene (`cargo run`) and try again"
+    )
+
+
 def terminal_tree(root, table):
     """The root and its descendants, minus the payload and its children."""
     children = {}
@@ -385,6 +593,25 @@ def pss_mib(pids):
     return total_kib / 1024
 
 
+class Memory(NamedTuple):
+    """PSS of a terminal, in MiB. `server` is None without a separate server."""
+
+    window: float
+    server: Optional[float] = None
+
+    @property
+    def total(self):
+        return self.window + (self.server or 0.0)
+
+
+def sample_memory(window, server, table):
+    """The memory of the process tree of `window`, and of `server` when it has one."""
+    return Memory(
+        pss_mib(terminal_tree(window, table)),
+        None if server is None or server not in table else pss_mib(terminal_tree(server, table)),
+    )
+
+
 # --- Running a terminal ----------------------------------------------------------------
 
 
@@ -394,6 +621,7 @@ class Terminal:
         self.binary = binary
         self.prefix = spec["prefix"]
         self.server = spec.get("server")
+        self.mux = spec.get("mux", False)
         self.pixels = spec.get("size") == "pixels"
         self.setup = spec.get("setup")
         self.size = {}
@@ -457,21 +685,33 @@ class Terminal:
                 return line
         return self.name
 
-    def launch(self, command, sample_at=None):
+    def launch(self, command, sample_at=None, perf_log=None):
         """Run `command` inside the terminal and sample the terminal's memory.
 
-        Returns (elapsed seconds or None on timeout, peak PSS, PSS at `sample_at`).
+        Returns (elapsed seconds or None on timeout, `Memory` at the peak, `Memory` at
+        `sample_at`). With `mux`, the server the launch started is counted, and waited
+        for before returning, so that the next launch starts its own. With `perf_log`,
+        the terminal logs its startup steps, and its stderr is written to that file.
         """
+        if self.mux:
+            refuse_running_server()
         existing = set(processes())
-        start = time.monotonic()
-        proc = subprocess.Popen(
-            self.command(command),
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
+        env = None
+        if perf_log is not None:
+            # A file, not a pipe: a process outliving the window never blocks on it.
+            env = {**os.environ, "RUST_LOG": PERF_FILTER, "RUST_LOG_STYLE": "never"}
+        with open(perf_log or os.devnull, "wb") as stderr:
+            start = time.monotonic()
+            proc = subprocess.Popen(
+                self.command(command),
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=stderr,
+                env=env,
+            )
         root = None if self.server else proc.pid
-        peak, at_sample = 0.0, None
+        server = None
+        peak, at_sample = None, None
         timed_out = False
         while proc.poll() is None:
             now = time.monotonic() - start
@@ -482,16 +722,36 @@ class Terminal:
                 break
             if root is None:
                 root = find_server(self.server, existing)
+            if self.mux and server is None:
+                server = next(iter(mux_servers(self.binary, existing)), None)
             if root is not None:
-                memory = pss_mib(terminal_tree(root, processes()))
-                peak = max(peak, memory)
+                memory = sample_memory(root, server, processes())
+                if memory.total and (peak is None or memory.total > peak.total):
+                    peak = memory
                 if sample_at is not None and at_sample is None and now >= sample_at:
                     at_sample = memory
             time.sleep(SAMPLE_INTERVAL)
         elapsed = time.monotonic() - start
         if self.server and root is not None:
             wait_exit(root)
-        return (None if timed_out else elapsed), peak or None, at_sample
+        if self.mux:
+            # A short launch may end before a sample saw its server.
+            for pid in mux_servers(self.binary, existing):
+                wait_exit(pid)
+        return (None if timed_out else elapsed), peak, at_sample
+
+
+def read_perf_marks(path):
+    """Map step -> milliseconds since the start of `main`, from the log of a launch. The
+    first mark of a step wins."""
+    try:
+        text = Path(path).read_text(errors="replace")
+    except OSError:
+        return {}
+    marks = {}
+    for step, value in PERF_MARK.findall(text):
+        marks.setdefault(step, float(value))
+    return marks
 
 
 def wait_exit(pid, timeout=30.0):
@@ -524,10 +784,23 @@ def payload_command(kind, result, *extra):
 
 
 def measure(terminal, shakespeare, runs, grid):
-    """Run every benchmark `runs` times. Returns the values of each metric and the grids
-    the payloads ran in."""
+    """Run every benchmark `runs` times. Returns the values of each metric, the grids
+    the payloads ran in, and the startup steps of a terminal that dates them (one value
+    per run and step, empty for the others)."""
     data = {key: [] for key, *_ in METRICS}
+    if terminal.mux:
+        data.update({key: [] for key, _ in MEMORY_DETAIL})
+        data[STARTUP_METRIC] = []
     grids = []
+    startups = []
+
+    def record(key, memory):
+        data[key].append(None if memory is None else memory.total)
+        if terminal.mux:
+            if memory is not None and memory.server is None:
+                print(f"  warning: no multiplexing server found for {key}", file=sys.stderr)
+            data[f"{key}_window"].append(None if memory is None else memory.window)
+            data[f"{key}_server"].append(None if memory is None else memory.server)
 
     def payload(kind, *extra, sample_at=None):
         Path(result).unlink(missing_ok=True)
@@ -561,9 +834,19 @@ def measure(terminal, shakespeare, runs, grid):
             elapsed, _, _ = terminal.launch(["true"])
             data["startup"].append(None if elapsed is None else elapsed * 1000)
 
+            if terminal.mux:
+                log = os.path.join(tmp, "perf.log")
+                Path(log).unlink(missing_ok=True)
+                elapsed, _, _ = terminal.launch(STARTUP_COMMAND, perf_log=log)
+                marks = {} if elapsed is None else read_perf_marks(log)
+                if FIRST_FRAME not in marks:
+                    print(f"  warning: no `{FIRST_FRAME}` mark from {terminal.name}", file=sys.stderr)
+                startups.append(marks)
+                data[STARTUP_METRIC].append(marks.get(FIRST_FRAME))
+
             value, peak, _ = payload("throughput", "--file", str(shakespeare))
             data["throughput"].append(value)
-            data["memory_load"].append(peak if value is not None else None)
+            record("memory_load", peak if value is not None else None)
 
             value, _, _ = payload("fire", "--duration", str(FIRE_DURATION))
             data["fps"].append(value)
@@ -571,8 +854,9 @@ def measure(terminal, shakespeare, runs, grid):
             _, _, idle = payload(
                 "idle", "--duration", str(IDLE_DURATION), sample_at=IDLE_SAMPLE_AT
             )
-            data["memory_idle"].append(idle)
-    return data, unique(grids)
+            record("memory_idle", idle)
+    steps = unique([step for marks in startups for step in marks])
+    return data, unique(grids), {step: [marks.get(step) for marks in startups] for step in steps}
 
 
 def shakespeare_file():
@@ -664,6 +948,8 @@ def command_run(args):
     for spec in TERMINALS:
         if wanted is not None and spec["name"].lower() not in wanted:
             continue
+        if spec.get("mux"):
+            refuse_running_server()
         binary = graphene_binary() if spec["name"] == "Graphene" else shutil.which(spec["binary"])
         if binary is None:
             skipped.append(f"{spec['name']} (not installed)")
@@ -685,18 +971,32 @@ def command_run(args):
     results = {"machine": machine_info(), "runs": args.runs, "grid": grid, "terminals": []}
     for terminal in terminals:
         print(f"Benchmarking {terminal.name} ({terminal.version})", file=sys.stderr)
-        runs, grids = measure(terminal, shakespeare, args.runs, grid)
-        results["terminals"].append(
-            {"name": terminal.name, "version": terminal.version, "runs": runs, "grids": grids}
-        )
+        runs, grids, steps = measure(terminal, shakespeare, args.runs, grid)
+        entry = {"name": terminal.name, "version": terminal.version, "runs": runs, "grids": grids}
+        if terminal.mux:
+            entry["startup_steps"] = steps
+        results["terminals"].append(entry)
 
-    Path(args.out).write_text(json.dumps(results, indent=2) + "\n")
+    out = Path(args.out)
+    # The versioned results of a release go to a folder the first one creates.
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(results, indent=2) + "\n")
     print(f"Raw results written to {args.out}", file=sys.stderr)
     sys.stdout.write(render(results))
 
 
 def command_render(args):
     sys.stdout.write(render(json.loads(Path(args.results).read_text())))
+
+
+def command_compare(args):
+    old, new = (json.loads(Path(path).read_text()) for path in (args.old, args.new))
+    for warning in comparison_warnings(old, new):
+        print(f"warning: {warning}", file=sys.stderr)
+    tables = compare(old, new)
+    if not tables:
+        sys.exit("error: no terminal is in both results")
+    sys.stdout.write(tables)
 
 
 def main():
@@ -714,6 +1014,11 @@ def main():
     rend = sub.add_parser("render", help="print the Markdown tables of a results JSON")
     rend.add_argument("results")
     rend.set_defaults(func=command_render)
+
+    comp = sub.add_parser("compare", help="print the changes between two results JSON")
+    comp.add_argument("old")
+    comp.add_argument("new")
+    comp.set_defaults(func=command_compare)
 
     payload = sub.add_parser("payload", help="run inside the terminal under test")
     payload.add_argument("kind", choices=["throughput", "fire", "idle"])

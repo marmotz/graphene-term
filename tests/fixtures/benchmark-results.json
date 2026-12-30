@@ -73,6 +73,48 @@
           90.0,
           95.0,
           92.0
+        ],
+        "memory_idle_window": [
+          45.0,
+          46.0,
+          44.0
+        ],
+        "memory_idle_server": [
+          15.0,
+          15.0,
+          15.0
+        ],
+        "memory_load_window": [
+          59.0,
+          62.0,
+          60.0
+        ],
+        "memory_load_server": [
+          31.0,
+          33.0,
+          32.0
+        ],
+        "startup_first_frame": [
+          64.0,
+          70.0,
+          66.0
+        ]
+      },
+      "startup_steps": {
+        "window created": [
+          20.0,
+          22.0,
+          21.0
+        ],
+        "first frame drawn after PTY output": [
+          64.0,
+          70.0,
+          66.0
+        ],
+        "first PTY output": [
+          50.0,
+          null,
+          52.0
         ]
       },
       "grids": [

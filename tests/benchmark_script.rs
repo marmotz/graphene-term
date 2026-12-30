@@ -1,6 +1,8 @@
 //! Checks the Markdown rendering of `scripts/benchmark-terminals.py` on a fixture and
 //! that its payloads write a measurement and their grid, that every terminal is launched
-//! with the same grid, and that `run` builds Graphene in release mode.
+//! with the same grid, that the startup steps of Graphene are read and recorded, that
+//! `compare` shows the changes between two results, and that `run` builds Graphene in
+//! release mode.
 //! Skipped when `python3` is missing.
 #![allow(
     clippy::unwrap_used,
@@ -163,6 +165,395 @@ fn prints_the_machine_block() {
         assert!(table.contains(line), "missing {line:?} in:\n{table}");
     }
     assert_eq!(table.matches("Grid mismatch").count(), 1, "{table}");
+}
+
+#[test]
+fn details_the_memory_of_the_window_and_the_server() {
+    if !python_available() {
+        return;
+    }
+    let table = render_fixture();
+    let detail: Vec<&str> = table
+        .lines()
+        .skip_while(|line| *line != "Memory detail:")
+        .skip(2)
+        .take_while(|line| !line.is_empty())
+        .collect();
+    assert_eq!(
+        detail,
+        [
+            "| Terminal | Idle: window (MiB) | Idle: server (MiB) \
+             | Under load: window (MiB) | Under load: server (MiB) |",
+            "|---|---|---|---|---|",
+            "| Graphene | 45.0 | 15.0 | 60.0 | 32.0 |",
+        ]
+    );
+}
+
+#[test]
+fn renders_older_results_without_the_memory_detail() {
+    if !python_available() {
+        return;
+    }
+    let sandbox = Sandbox::new();
+    let old = sandbox.0.join("old.json");
+    fs::write(
+        &old,
+        r#"{"terminals": [{"name": "Graphene", "runs": {"memory_idle": [60.0]}}]}"#,
+    )
+    .unwrap();
+    let output = script(&["render", old.to_str().unwrap()]);
+    assert!(
+        output.status.success(),
+        "render failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let table = String::from_utf8(output.stdout).unwrap();
+    assert!(table.contains("| **60.0** |"), "{table}");
+    assert!(!table.contains("Memory detail"), "{table}");
+    assert!(!table.contains("Startup steps"), "{table}");
+}
+
+#[test]
+fn adds_the_server_memory_without_the_payload() {
+    if !python_available() {
+        return;
+    }
+    // Window 10 with a child 11; server 20 with the payload 21 and a shell 22.
+    let out = python(
+        "table = {10: (1, 'w'), 11: (10, 'x'), 20: (1, 's'), 21: (20, 'p'), 22: (20, 'sh')}\n\
+         bt.is_payload = lambda pid: pid == 21\n\
+         bt.pss_mib = lambda pids: float(sum(pids))\n\
+         both = bt.sample_memory(10, 20, table)\n\
+         alone = bt.sample_memory(10, None, table)\n\
+         print(json.dumps([both.window, both.server, both.total, alone.server, alone.total]))",
+        &[],
+    );
+    assert_eq!(out.trim(), "[21.0, 42.0, 63.0, null, 21.0]");
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn finds_the_server_of_the_measured_binary_and_refuses_a_running_one() {
+    if !python_available() {
+        return;
+    }
+    let sandbox = Sandbox::new();
+    // The server leaves on its own when no window connects, and is killed before that.
+    let out = python(
+        &format!(
+            "import os, subprocess, time\n\
+             binary = {binary:?}\n\
+             bt.refuse_running_server()\n\
+             server = subprocess.Popen([binary, '--mux'], stdin=subprocess.DEVNULL)\n\
+             try:\n\
+             \x20   deadline = time.monotonic() + 5\n\
+             \x20   while not bt.dev_server_socket().exists() and time.monotonic() < deadline:\n\
+             \x20       time.sleep(0.05)\n\
+             \x20   found = [server.pid in bt.mux_servers(binary),\n\
+             \x20            server.pid in bt.mux_servers(binary, {{server.pid}}),\n\
+             \x20            server.pid in bt.mux_servers('/bin/sh')]\n\
+             \x20   try:\n\
+             \x20       bt.refuse_running_server()\n\
+             \x20       found.append('accepted')\n\
+             \x20   except SystemExit as error:\n\
+             \x20       found.append('already listening' in str(error))\n\
+             finally:\n\
+             \x20   server.kill()\n\
+             \x20   server.wait()\n\
+             print(json.dumps(found))",
+            binary = env!("CARGO_BIN_EXE_graphene")
+        ),
+        &[
+            ("XDG_RUNTIME_DIR", &sandbox.0),
+            ("XDG_CONFIG_HOME", &sandbox.0),
+            ("XDG_STATE_HOME", &sandbox.0),
+        ],
+    );
+    assert_eq!(out.trim(), "[true, false, false, true]");
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn a_launch_counts_its_server_and_waits_for_its_end() {
+    if !python_available() {
+        return;
+    }
+    let sandbox = Sandbox::new();
+    let pid_file = sandbox.0.join("server.pid");
+    // The "window" leaves a detached "server" behind, which outlives it.
+    let out = python(
+        &format!(
+            "import os\n\
+             pid_file = {pid_file:?}\n\
+             def servers(binary, exclude=()):\n\
+             \x20   try:\n\
+             \x20       pid = int(open(pid_file).read())\n\
+             \x20   except (OSError, ValueError):\n\
+             \x20       return []\n\
+             \x20   return [pid] if os.path.exists(f'/proc/{{pid}}') else []\n\
+             bt.mux_servers = servers\n\
+             t = bt.Terminal({{'name': 'Fake', 'version': ['-c', ':'], 'prefix': ['-c'], 'mux': True}}, '/bin/sh')\n\
+             elapsed, peak, sampled = t.launch(\n\
+             \x20   [f'(sleep 2 & echo $! > {{pid_file}}); sleep 0.6'], sample_at=0.3)\n\
+             print(json.dumps([elapsed < 1.5, peak.server > 0, sampled.server > 0,\n\
+             \x20                 sampled.total > sampled.window, bool(servers(''))]))",
+            pid_file = pid_file.display().to_string()
+        ),
+        &[("XDG_RUNTIME_DIR", &sandbox.0)],
+    );
+    assert_eq!(out.trim(), "[true, true, true, true, false]");
+}
+
+#[test]
+fn lists_the_startup_steps_in_the_order_they_happen() {
+    if !python_available() {
+        return;
+    }
+    let table = render_fixture();
+    let detail: Vec<&str> = table
+        .lines()
+        .skip_while(|line| !line.starts_with("Startup steps of"))
+        .take_while(|line| *line != "Machine:")
+        .filter(|line| !line.is_empty())
+        .collect();
+    assert_eq!(
+        detail,
+        [
+            "Startup steps of Graphene (ms since the start of `main`):",
+            "| Step | Time (ms) |",
+            "|---|---|",
+            "| window created | 21.0 |",
+            "| first PTY output | 51.0 |",
+            "| first frame drawn after PTY output | 66.0 |",
+        ]
+    );
+}
+
+#[test]
+fn reads_the_startup_marks_of_a_log() {
+    if !python_available() {
+        return;
+    }
+    let sandbox = Sandbox::new();
+    let log = sandbox.0.join("perf.log");
+    let line = |level: &str, target: &str, text: &str| {
+        format!("[2026-01-01T00:00:00Z {level} {target}] {text}\n")
+    };
+    let perf = |text: &str| line("DEBUG", "graphene::perf", text);
+    fs::write(
+        &log,
+        [
+            perf("window created: 20.5 ms"),
+            line("WARN ", "graphene::app", "retrying: 3 ms"),
+            perf("120 redraws: mean 1.20 ms, longest 3.40 ms"),
+            perf("first frame drawn after PTY output: 66.0 ms"),
+            perf("window created: 900.0 ms"),
+        ]
+        .concat(),
+    )
+    .unwrap();
+    let out = python(
+        &format!(
+            "print(json.dumps([bt.read_perf_marks({log:?}), bt.read_perf_marks({log:?} + '.no')]))",
+            log = log.display().to_string()
+        ),
+        &[],
+    );
+    assert_eq!(
+        out.trim(),
+        "[{\"window created\": 20.5, \"first frame drawn after PTY output\": 66.0}, {}]"
+    );
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn a_launch_with_a_perf_log_enables_the_marks_and_keeps_stderr() {
+    if !python_available() {
+        return;
+    }
+    let sandbox = Sandbox::new();
+    let log = sandbox.0.join("perf.log");
+    let out = python(
+        &format!(
+            "t = bt.Terminal({{'name': 'Fake', 'version': ['-c', ':'], 'prefix': ['-c']}}, '/bin/sh')\n\
+             t.launch(['echo \"$RUST_LOG $RUST_LOG_STYLE\" >&2'], perf_log={log:?})\n\
+             print(open({log:?}).read())",
+            log = log.display().to_string()
+        ),
+        &[],
+    );
+    assert_eq!(out.trim(), "graphene::perf=debug never");
+}
+
+#[test]
+fn records_the_startup_steps_of_each_run() {
+    if !python_available() {
+        return;
+    }
+    // The second run misses the followed mark, and the file of the first is not reused.
+    let out = python(
+        "class Fake:\n\
+         \x20   name, mux, pixels, runs = 'Fake', True, False, 0\n\
+         \x20   def prepare(self, workdir): pass\n\
+         \x20   def set_grid(self, columns, lines): pass\n\
+         \x20   def launch(self, command, sample_at=None, perf_log=None):\n\
+         \x20       if perf_log is None:\n\
+         \x20           return None, None, None\n\
+         \x20       assert command == bt.STARTUP_COMMAND\n\
+         \x20       self.runs += 1\n\
+         \x20       steps = ['window created: 10.0 ms']\n\
+         \x20       if self.runs == 1:\n\
+         \x20           steps.append(bt.FIRST_FRAME + ': 40.0 ms')\n\
+         \x20       with open(perf_log, 'w') as log:\n\
+         \x20           log.writelines(f'[t DEBUG graphene::perf] {s}\\n' for s in steps)\n\
+         \x20       return 2.0, None, None\n\
+         data, _, steps = bt.measure(Fake(), 'unused', 2, [100, 30])\n\
+         print(json.dumps([data['startup_first_frame'], steps]))",
+        &[],
+    );
+    assert_eq!(
+        out.trim(),
+        "[[40.0, null], {\"window created\": [10.0, 10.0], \
+         \"first frame drawn after PTY output\": [40.0, null]}]"
+    );
+}
+
+/// Writes two results files and runs `compare` on them: (success, stdout, stderr).
+fn compare(old: &str, new: &str) -> (bool, String, String) {
+    let sandbox = Sandbox::new();
+    let paths = [sandbox.0.join("old.json"), sandbox.0.join("new.json")];
+    fs::write(&paths[0], old).unwrap();
+    fs::write(&paths[1], new).unwrap();
+    let output = script(&[
+        "compare",
+        paths[0].to_str().unwrap(),
+        paths[1].to_str().unwrap(),
+    ]);
+    (
+        output.status.success(),
+        String::from_utf8(output.stdout).unwrap(),
+        String::from_utf8(output.stderr).unwrap(),
+    )
+}
+
+#[test]
+fn compare_shows_the_changes_in_percent() {
+    if !python_available() {
+        return;
+    }
+    let old = r#"{"machine": {"cpu": "A"}, "grid": [100, 30], "terminals": [{
+        "name": "Graphene", "version": "graphene 1.0.0",
+        "runs": {"throughput": [2.0], "fps": [100.0, 120.0, 80.0], "startup": [null],
+                 "memory_idle": [80.0], "memory_idle_server": [20.0],
+                 "startup_first_frame": [50.0]},
+        "startup_steps": {"window created": [20.0], "gone": [5.0]}}]}"#;
+    let new = r#"{"machine": {"cpu": "A"}, "grid": [100, 30], "terminals": [{
+        "name": "Graphene", "version": "graphene 1.1.0",
+        "runs": {"throughput": [1.5], "fps": [100.0], "startup": [70.0],
+                 "memory_idle": [88.0], "memory_idle_server": [20.0],
+                 "startup_first_frame": [null]},
+        "startup_steps": {"first PTY output": [40.0], "window created": [25.0]}}]}"#;
+    let (success, stdout, stderr) = compare(old, new);
+    assert!(success, "{stderr}");
+    assert_eq!(stderr, "");
+    assert_eq!(
+        stdout.lines().collect::<Vec<_>>(),
+        [
+            "Graphene:",
+            "",
+            "| Metric | graphene 1.0.0 | graphene 1.1.0 | Change |",
+            "|---|---|---|---|",
+            "| Throughput (s) | 2.00 | 1.50 | -25.0% |",
+            "| Refresh rate (fps) | 100.0 | 100.0 | 0.0% |",
+            "| Startup (ms) | n/a | 70 | n/a |",
+            "| Memory idle (MiB) | 80.0 | 88.0 | +10.0% |",
+            "| Idle: server (MiB) | 20.0 | 20.0 | 0.0% |",
+            "| First frame (ms) | 50.0 | n/a | n/a |",
+            "",
+            "Startup steps of Graphene (ms since the start of `main`):",
+            "",
+            "| Step | graphene 1.0.0 | graphene 1.1.0 | Change |",
+            "|---|---|---|---|",
+            "| window created | 20.0 | 25.0 | +25.0% |",
+            "| first PTY output | n/a | 40.0 | n/a |",
+            "| gone | 5.0 | n/a | n/a |",
+        ]
+    );
+}
+
+#[test]
+fn compare_warns_without_failing_when_results_do_not_compare() {
+    if !python_available() {
+        return;
+    }
+    let old = r#"{"machine": {"cpu": "A", "gpu": "G"}, "grid": [100, 30], "terminals": [
+        {"name": "Graphene", "runs": {"memory_idle": [60.0]}},
+        {"name": "Kitty", "runs": {"memory_idle": [60.0]}}]}"#;
+    let new = r#"{"machine": {"cpu": "B", "gpu": "G"}, "grid": [120, 40], "terminals": [
+        {"name": "Graphene", "runs": {"memory_idle": [600.0], "memory_idle_server": [9.0]}}]}"#;
+    let (success, stdout, stderr) = compare(old, new);
+    assert!(success, "{stderr}");
+    assert!(
+        stdout.contains("| Memory idle (MiB) | 60.0 | 600.0 | +900.0% |"),
+        "{stdout}"
+    );
+    assert_eq!(
+        stderr.lines().collect::<Vec<_>>(),
+        [
+            "warning: the machine differs: cpu was 'A', is 'B'",
+            "warning: the grid differs: [100, 30] then [120, 40]",
+            "warning: Kitty is in one result only: not compared",
+            "warning: the memory of Graphene counts its server in one result only: \
+             the memory figures do not compare",
+        ]
+    );
+}
+
+#[test]
+fn compare_fails_without_a_common_terminal() {
+    if !python_available() {
+        return;
+    }
+    let (success, stdout, stderr) = compare(
+        r#"{"terminals": [{"name": "Kitty"}]}"#,
+        r#"{"terminals": [{"name": "Graphene"}]}"#,
+    );
+    assert!(!success);
+    assert_eq!(stdout, "");
+    assert!(
+        stderr.contains("no terminal is in both results"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn run_creates_the_folder_of_the_results() {
+    if !python_available() {
+        return;
+    }
+    let sandbox = Sandbox::new();
+    let out = sandbox.0.join("benchmarks/1.0.0.json");
+    // Nothing is built nor launched: only what `run` does with the measures.
+    python(
+        &format!(
+            "import argparse, contextlib, io\n\
+             bt.sys.platform = 'linux'\n\
+             bt.refuse_running_server = lambda: None\n\
+             bt.graphene_binary = lambda: 'graphene'\n\
+             bt.shakespeare_file = lambda: 'unused'\n\
+             bt.machine_info = lambda: {{}}\n\
+             bt.Terminal.read_version = lambda self, args: 'graphene 1.0.0'\n\
+             bt.measure = lambda *args: ({{}}, [], {{}})\n\
+             args = argparse.Namespace(terminals='graphene', runs=1, out={out:?}, columns=100, lines=30)\n\
+             with contextlib.redirect_stdout(io.StringIO()):\n\
+             \x20   bt.command_run(args)",
+            out = out.display().to_string()
+        ),
+        &[],
+    );
+    let text = fs::read_to_string(&out).expect("results written");
+    assert!(text.contains("graphene 1.0.0"), "{text}");
 }
 
 #[test]
@@ -352,6 +743,8 @@ fn run_with_fake_cargo(sandbox: &Sandbox, exit_code: i32) -> (Output, String) {
         .arg(sandbox.0.join("results.json"))
         .env("PATH", path)
         .env("CARGO_TARGET_DIR", sandbox.0.join("target"))
+        // A dev server of the developer must not stop the run.
+        .env("XDG_RUNTIME_DIR", &sandbox.0)
         .stdin(Stdio::null())
         .output()
         .expect("run benchmark-terminals.py");

@@ -320,6 +320,7 @@ scripts/benchmark-terminals.py run                        # every installed term
 scripts/benchmark-terminals.py run --terminals graphene,alacritty --runs 3 --out results.json
 scripts/benchmark-terminals.py run --columns 120 --lines 40   # another grid (default 100x30)
 scripts/benchmark-terminals.py render results.json        # print the tables again
+scripts/benchmark-terminals.py compare old.json new.json  # changes between two results
 ```
 
 | Metric            | How                                                                         | Unit |
@@ -343,11 +344,42 @@ scripts/benchmark-terminals.py render results.json        # print the tables aga
 - Each payload records the grid it ran in. A grid other than the requested one (a
   tiling window manager, a too small screen) is warned about on stderr, stored in the
   JSON (`grids`) and listed as `Grid mismatch` under the table.
+- Startup is the time to open the window, run `true` and close it: it compares terminals,
+  but mixes the startup with the exit. Graphene is therefore launched once more per run,
+  with `RUST_LOG=graphene::perf=debug` (`src/perf.rs`) and a shell that writes a line and
+  stays open 2 s, and the marks are read from its stderr. The followed value is
+  `first frame drawn after PTY output`, in milliseconds since the start of `main`,
+  stored in the JSON as `runs.startup_first_frame`; every step is in `startup_steps`
+  (step name to one value per run, `null` when a run did not log it), and a third table
+  lists their medians in order. A run without the followed mark is warned about. This
+  launch uses the same release binary as the others and leaves their figures alone.
 - Throughput and fps measure how fast a terminal accepts output, not what it draws.
 - PSS is read from `/proc/<pid>/smaps_rollup`, summed over the terminal and its
   descendants, the payload excluded.
+- Graphene runs the programs in its multiplexing server, detached from the window by a
+  double fork: the `--mux` process started from the measured binary after the launch is
+  added, with its descendants (payload excluded). The memory figures are that total. A
+  second table gives the window and server parts (each a median of its own, so they may
+  not add up exactly to the total), stored in the JSON as `memory_idle_window`,
+  `memory_idle_server`, `memory_load_window` and `memory_load_server`, next to the totals
+  `memory_idle` and `memory_load`. Results written before have no detail, and no second
+  table; their memory figures omit the server, so they do not compare with newer ones.
+- The script waits for the server to end between two launches. It stops with a message
+  when a dev server (`graphene-dev` runtime folder) already listens: close the windows of
+  `cargo run` first. An installed Graphene does not get in the way.
 - `shakespeare.txt` is downloaded once into `$XDG_CACHE_HOME/graphene-benchmark/` and
   checked against its SHA-256; a mismatch aborts.
+- `compare <old.json> <new.json>` prints, for each terminal found in both files, the
+  medians of the two results and the change in percent of the old one, startup steps
+  included; a value missing on a side is `n/a`. It warns on stderr, without failing, when
+  the machine (any field, the kernel included) or the grid differs, when a terminal is in
+  one file only, and when only one result counts the multiplexing server in the memory.
+  There is no threshold: the reader judges.
+- The results followed from release to release are in `docs/dev/benchmarks/<version>.json`,
+  Graphene alone (see [Releases](#releases)). `run` creates the folder of `--out`. They are
+  measured with an empty configuration and state (see
+  [performance.md](performance.md#isolated-configuration-and-state)). The profile of the
+  memory and of the startup is there too.
 - Missing terminals are skipped and listed on stderr. GNOME Terminal is skipped while
   another `gnome-terminal-server` runs: the script never kills the user's terminals.
 - A payload that does not report within 60 s gives `n/a`; only the process the script
@@ -356,7 +388,9 @@ scripts/benchmark-terminals.py render results.json        # print the tables aga
   it is the only place to fix when a terminal changes its options.
 - `tests/benchmark_script.rs` covers `render` (on `tests/fixtures/benchmark-results.json`),
   the `fire` and `throughput` payloads, the launch command of every terminal, the
-  Terminator configuration copy, and the release build that `run` starts.
+  Terminator configuration copy, the release build that `run` starts, the detection of the
+  multiplexing server, the sum of its memory, the reading and recording of the startup
+  steps, and `compare`.
 
 ## Manual check on X11
 
@@ -489,10 +523,21 @@ Intel macOS. To release:
    updates `changelog.toml`, `CHANGELOG.md`, `Cargo.toml` and `Cargo.lock`
    (`changeset.mjs release`) and replaces the images. A failed capture changes no file.
 2. Write the summary of the version with the `release-notes` skill and proofread it.
-3. Review the diff, reword `changelog.toml` if needed (then run
+3. Measure the version, on Linux and on the same machine as the previous one, idle and
+   unlocked, with the
+   [empty configuration and state](performance.md#isolated-configuration-and-state), then
+   read the changes (see [Comparing terminals](#comparing-terminals)):
+   ```bash
+   scripts/benchmark-terminals.py run --terminals graphene --out docs/dev/benchmarks/X.Y.Z.json
+   scripts/benchmark-terminals.py compare docs/dev/benchmarks/<previous>.json docs/dev/benchmarks/X.Y.Z.json
+   ```
+   The results file is committed with the version. `release.mjs` does not do it: it opens
+   windows and takes several minutes. The other terminals are compared now and then, not at
+   each release.
+4. Review the diff, reword `changelog.toml` if needed (then run
    `node scripts/changeset.mjs render`), and commit it as `Bump to vX.Y.Z`.
-4. Merge `develop` into `main`, then create and push a `vX.Y.Z` tag on that commit.
-5. Launch **Actions → Release → Run workflow** with the tag selected.
+5. Merge `develop` into `main`, then create and push a `vX.Y.Z` tag on that commit.
+6. Launch **Actions → Release → Run workflow** with the tag selected.
 
 The workflow rejects branch refs, tags not on `main`, tags that do not match the
 `Cargo.toml` version, and versions without a section in `changelog.toml`. It builds from the
