@@ -73,15 +73,6 @@ fn resolved(target: &Target, level: Level) -> Result<u128, ControlError> {
 }
 
 #[test]
-fn everything_is_kept_without_target() {
-    let target = Target {
-        current: id(111),
-        ..Target::default()
-    };
-    assert_eq!(narrow(snapshot(), &target), Ok(snapshot()));
-}
-
-#[test]
 fn the_filters_add_up() {
     let title = Filter::Title("build".into());
     let cwd = Filter::Cwd("/home/me".into());
@@ -106,6 +97,12 @@ fn the_filters_add_up() {
 
 #[test]
 fn an_id_keeps_what_it_designates() {
+    // Without target, everything is kept.
+    let current = Target {
+        current: id(111),
+        ..Target::default()
+    };
+    assert_eq!(narrow(snapshot(), &current), Ok(snapshot()));
     let window = Target {
         window: id(1),
         ..Target::default()

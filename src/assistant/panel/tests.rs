@@ -250,6 +250,12 @@ fn a_block_that_is_no_command_can_only_be_copied() {
             "{texts:?}"
         );
     }
+    // It is copied as it is, its hidden characters kept.
+    let mut chat = answered("```text\na\u{200B}b\n```\n");
+    assert_eq!(
+        clicked(&mut chat, "Copy").copy.as_deref(),
+        Some("a\u{200B}b")
+    );
 }
 
 #[test]
@@ -491,13 +497,4 @@ fn a_command_with_hidden_characters_is_shown_revealed_and_can_only_be_copied() {
     assert!(!has(&texts, REASON), "{texts:?}");
     assert_eq!(clicked(&mut chat, "Insert").insert.as_deref(), Some("ls"));
     assert_eq!(clicked(&mut chat, "Execute").run.as_deref(), Some("ls"));
-}
-
-#[test]
-fn a_block_that_is_no_command_is_copied_as_it_is() {
-    let mut chat = answered("```text\na\u{200B}b\n```\n");
-    assert_eq!(
-        clicked(&mut chat, "Copy").copy.as_deref(),
-        Some("a\u{200B}b")
-    );
 }

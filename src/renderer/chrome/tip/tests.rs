@@ -86,23 +86,18 @@ fn wrap_cuts_at_the_spaces() {
 
 #[test]
 fn the_card_sits_in_the_bottom_right_corner_of_the_panes() {
-    let tip = layout(AREA);
-    assert_eq!(tip.rect.width, WIDTH);
-    assert_eq!(tip.rect.x + tip.rect.width, AREA.x + AREA.width - MARGIN);
-    assert_eq!(tip.rect.y + tip.rect.height, AREA.y + AREA.height - MARGIN);
-    assert!(inside(tip.rect, AREA));
-}
-
-#[test]
-fn the_card_follows_the_panes_beside_the_help_panel() {
-    // The help panel takes the right of the window: the panes end before it.
-    let panes = Rect {
-        width: 560.0,
-        ..AREA
-    };
-    let tip = layout(panes);
-    assert!(inside(tip.rect, panes));
-    assert_eq!(tip.rect.x + tip.rect.width, 560.0 - MARGIN);
+    // The whole area, then the panes ending before the help panel.
+    for width in [AREA.width, 560.0] {
+        let panes = Rect { width, ..AREA };
+        let tip = layout(panes);
+        assert_eq!(tip.rect.width, WIDTH);
+        assert_eq!(tip.rect.x + tip.rect.width, panes.x + panes.width - MARGIN);
+        assert_eq!(
+            tip.rect.y + tip.rect.height,
+            panes.y + panes.height - MARGIN
+        );
+        assert!(inside(tip.rect, panes), "{width}");
+    }
 }
 
 #[test]

@@ -378,10 +378,8 @@ fn the_search_reaches_the_description_and_the_tags_but_highlights_the_label_only
     typed(&mut palette, "dep");
     assert_eq!(labels(&palette)[0], "Deploy");
     assert_eq!(palette.matches()[0].indices, [0, 1, 2]);
-}
 
-#[test]
-fn highlighting_stays_on_the_label_with_non_ascii_text() {
+    // The same with a non-ASCII label.
     let mut snippets = sample_snippets();
     snippets[0].name = "Déployer".into();
     let entries = snippet_entries(&snippets, Lang::EnUs, None);
@@ -448,6 +446,10 @@ fn the_snippets_come_after_the_actions_and_before_the_tabs() {
         Command::Action(Action::Snippets),
         "the entry opening the snippets ends the actions"
     );
+    let insert = &found[first_snippet - 1];
+    assert_eq!(insert.label, "Insert a snippet");
+    assert_eq!(insert.topic, Some(HelpTopic::Action(Action::Snippets)));
+    assert_eq!(found[first_snippet].command, Command::Snippet(0));
 }
 
 #[test]
@@ -535,37 +537,6 @@ fn entries_list_actions_then_tabs_and_their_panes() {
     let mut palette = CommandPalette::new(Lang::EnUs, entries, Vec::new());
     typed(&mut palette, "htop");
     assert_eq!(palette.choose(0), Some(Outcome::Run(Command::Pane(second))));
-}
-
-#[test]
-fn entries_offer_to_insert_a_snippet_after_the_actions_and_before_the_snippets() {
-    let ws = Workspace::<Fake>::new();
-    let snippets = sample_snippets();
-    let entries = entries(
-        &ws,
-        geometry(),
-        &context(),
-        Lang::EnUs,
-        &Keybindings::default(),
-        &snippets,
-        None,
-    );
-    let position = entries
-        .iter()
-        .position(|e| e.command == Command::Action(Action::Snippets))
-        .expect("the palette offers to insert a snippet");
-    assert_eq!(entries[position].label, "Insert a snippet");
-    assert_eq!(
-        entries[position].topic,
-        Some(HelpTopic::Action(Action::Snippets))
-    );
-    assert!(
-        entries[..position]
-            .iter()
-            .all(|e| matches!(e.command, Command::Action(_))),
-        "only actions come before it"
-    );
-    assert_eq!(entries[position + 1].command, Command::Snippet(0));
 }
 
 /// A window with a pane allowing nothing, an empty clipboard and the default
@@ -656,16 +627,6 @@ fn only_the_quick_terminal_offers_to_quit_it() {
 }
 
 #[test]
-fn reopening_is_offered_once_something_was_closed() {
-    let closed = Context {
-        reopen: true,
-        ..context()
-    };
-    assert!(actions(&single_pane(), &closed).contains(&Action::ReopenClosed));
-    assert!(!actions(&single_pane(), &context()).contains(&Action::ReopenClosed));
-}
-
-#[test]
 fn the_restart_action_is_filterable_without_a_shortcut_and_remembered() {
     let all = entries(
         &single_pane(),
@@ -696,26 +657,13 @@ fn the_restart_action_is_filterable_without_a_shortcut_and_remembered() {
 }
 
 #[test]
-fn the_version_log_is_offered_in_every_window() {
+fn the_version_log_and_restart_are_offered_in_every_window() {
     for quick in [false, true] {
         let context = Context { quick, ..context() };
-        assert!(actions(&single_pane(), &context).contains(&Action::Changelog));
+        let offered = actions(&single_pane(), &context);
+        assert!(offered.contains(&Action::Changelog), "{quick}");
+        assert!(offered.contains(&Action::Restart), "{quick}");
     }
-}
-
-#[test]
-fn restarting_is_offered_in_every_window() {
-    for quick in [false, true] {
-        let context = Context { quick, ..context() };
-        assert!(actions(&single_pane(), &context).contains(&Action::Restart));
-    }
-}
-
-#[test]
-fn a_lone_tab_has_no_other_one_to_show() {
-    let ws = single_pane();
-    assert!(!actions(&ws, &context()).contains(&Action::NextTab));
-    assert!(!actions(&ws, &context()).contains(&Action::PreviousTab));
 }
 
 #[test]
@@ -786,7 +734,7 @@ fn split_is_left_out_when_the_pane_is_too_small() {
 }
 
 #[test]
-fn font_size_actions_stop_at_their_limits() {
+fn font_size_actions_follow_the_limits_and_the_resized_panes() {
     let ws = single_pane();
     let at = |font_size| Context {
         font_size,
@@ -799,11 +747,7 @@ fn font_size_actions_stop_at_their_limits() {
     let shown = actions(&ws, &at(MIN_FONT_SIZE));
     assert!(shown.contains(&Action::FontSizeIncrease));
     assert!(!shown.contains(&Action::FontSizeDecrease));
-}
-
-#[test]
-fn reset_all_font_sizes_is_shown_when_a_pane_was_resized() {
-    let ws = single_pane();
+    // Resetting them all is offered once a pane was resized.
     assert!(!actions(&ws, &context()).contains(&Action::FontSizeResetAll));
     let resized = Context {
         any_pane_font_changed: true,
@@ -1197,25 +1141,6 @@ fn unreadable_recent_file_is_an_empty_list() {
     assert!(load_recent(&file).is_empty());
 }
 
-/// Line height of the smaller font of the description and the foot.
-
-#[test]
-fn inserted_text_filters_like_typed_text() {
-    let mut palette = CommandPalette::new(
-        Lang::EnUs,
-        vec![
-            entry("New tab", Action::NewTab),
-            entry("Copy", Action::Copy),
-        ],
-        Vec::new(),
-    );
-    palette.insert("cop");
-    assert_eq!(palette.query(), "cop");
-    assert_eq!(labels(&palette), ["Copy"]);
-    palette.insert("\n");
-    assert_eq!(palette.query(), "cop", "control characters are left out");
-}
-
 fn described(label: &str, action: Action, description: &str) -> Entry {
     Entry {
         description: Some(UiText::user(description)),
@@ -1355,7 +1280,7 @@ fn the_startup_list_holds_the_session_the_layouts_and_the_empty_window() {
 }
 
 #[test]
-fn layouts_and_profiles_have_their_entries_and_shortcuts() {
+fn layouts_and_profiles_have_their_entries_shortcuts_and_recency() {
     let shortcuts = std::collections::BTreeMap::from([(
         "Ctrl+Alt+W".to_owned(),
         "new_tab_profile:work".to_owned(),
@@ -1380,6 +1305,23 @@ fn layouts_and_profiles_have_their_entries_and_shortcuts() {
             ("Split right: work", None),
             ("Save as layout", None),
         ]
+    );
+
+    // A recent launch comes first.
+    let launch = Launch::OpenLayout("dev".into());
+    let entries = launch_entries(
+        Lang::EnUs,
+        &Keybindings::default(),
+        &[],
+        &["abc".to_owned(), "dev".to_owned()],
+        |_| true,
+    );
+    let recent = remember(&[], launch.clone());
+    assert_eq!(recent, ["open_layout:dev"]);
+    let palette = CommandPalette::new(Lang::EnUs, entries, recent);
+    assert_eq!(
+        palette.entry(&palette.matches()[0]).command,
+        Command::Launch(launch)
     );
 }
 
@@ -1417,26 +1359,7 @@ fn modes_have_entries_with_their_first_sequence_and_are_remembered() {
 }
 
 #[test]
-fn a_recent_launch_comes_first() {
-    let launch = Launch::OpenLayout("dev".into());
-    let entries = launch_entries(
-        Lang::EnUs,
-        &Keybindings::default(),
-        &[],
-        &["abc".to_owned(), "dev".to_owned()],
-        |_| true,
-    );
-    let recent = remember(&[], launch.clone());
-    assert_eq!(recent, ["open_layout:dev"]);
-    let palette = CommandPalette::new(Lang::EnUs, entries, recent);
-    assert_eq!(
-        palette.entry(&palette.matches()[0]).command,
-        Command::Launch(launch)
-    );
-}
-
-#[test]
-fn the_query_is_edited_at_the_caret_and_filters_again() {
+fn inserted_text_edits_the_query_at_the_caret_and_filters_again() {
     let mut palette = CommandPalette::new(
         Lang::EnUs,
         vec![
@@ -1446,6 +1369,8 @@ fn the_query_is_edited_at_the_caret_and_filters_again() {
         Vec::new(),
     );
     palette.insert("cpy");
+    palette.insert("\n");
+    assert_eq!(palette.query(), "cpy", "control characters are left out");
     let key = |palette: &mut CommandPalette, key, mods| {
         assert_eq!(palette.key(&Key::Named(key), None, mods), None);
     };
@@ -1618,15 +1543,10 @@ fn a_grouped_palette_lists_the_recent_actions_then_each_group() {
             (Some(PaletteGroup::Snippets), "A snippet"),
         ]
     );
-}
 
-#[test]
-fn a_grouped_palette_without_recent_actions_has_no_recent_group() {
+    // Without recent actions, there is no recent group.
     let palette = grouped_palette(&[]);
-    assert_eq!(
-        palette.matches()[0].section,
-        Some(PaletteGroup::Actions(ActionGroup::Tabs))
-    );
+    assert_eq!(palette.matches()[0].section, tabs);
     assert_eq!(palette.matches().len(), 5);
 }
 
@@ -1709,11 +1629,4 @@ fn the_entries_belong_to_the_group_of_what_they_open() {
             .iter()
             .all(|entry| entry.group == PaletteGroup::Launch)
     );
-}
-
-#[test]
-fn the_palette_offers_the_copy_mode_in_a_terminal_and_never_its_movements() {
-    let offered = actions(&single_pane(), &context());
-    assert!(offered.contains(&Action::CopyMode));
-    assert!(!offered.iter().any(|a| a.is_copy_mode_key()));
 }

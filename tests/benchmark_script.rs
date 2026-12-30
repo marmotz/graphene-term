@@ -111,11 +111,12 @@ fn python(code: &str, env: &[(&str, &Path)]) -> String {
 }
 
 #[test]
-fn renders_the_table_header() {
+fn renders_the_table_the_details_and_the_machine_of_the_results() {
     if !python_available() {
         return;
     }
     let table = render_fixture();
+    // The header, then Graphene first, in bold, with medians and best values.
     let mut lines = table.lines();
     assert_eq!(
         lines.next(),
@@ -125,14 +126,6 @@ fn renders_the_table_header() {
         )
     );
     assert_eq!(lines.next(), Some("|---|---|---|---|---|---|"));
-}
-
-#[test]
-fn puts_graphene_first_in_bold_with_medians_and_best_values() {
-    if !python_available() {
-        return;
-    }
-    let table = render_fixture();
     let rows: Vec<&str> = table.lines().skip(2).take(3).collect();
     assert_eq!(
         rows,
@@ -142,37 +135,8 @@ fn puts_graphene_first_in_bold_with_medians_and_best_values() {
             "| GNOME Terminal | n/a | 61.0 | 205 | 101.0 | n/a |",
         ]
     );
-}
 
-#[test]
-fn prints_the_machine_block() {
-    if !python_available() {
-        return;
-    }
-    let table = render_fixture();
-    for line in [
-        "Machine:",
-        "- CPU: Test CPU 9000",
-        "- GPU: Test GPU",
-        "- Kernel: 6.0.0-test",
-        "- Session: x11",
-        "- Resolution: 1920x1080",
-        "- Runs: median of 3",
-        "- Versions: graphene 0.1.3, alacritty 0.17.0, GNOME Terminal 3.60.0",
-        "- Grid: 100x30 cells",
-        "- Grid mismatch: GNOME Terminal ran at 98x30",
-    ] {
-        assert!(table.contains(line), "missing {line:?} in:\n{table}");
-    }
-    assert_eq!(table.matches("Grid mismatch").count(), 1, "{table}");
-}
-
-#[test]
-fn details_the_memory_of_the_window_and_the_server() {
-    if !python_available() {
-        return;
-    }
-    let table = render_fixture();
+    // The memory of the window and of the server.
     let detail: Vec<&str> = table
         .lines()
         .skip_while(|line| *line != "Memory detail:")
@@ -188,6 +152,42 @@ fn details_the_memory_of_the_window_and_the_server() {
             "| Graphene | 45.0 | 15.0 | 60.0 | 32.0 |",
         ]
     );
+
+    // The startup steps, in the order they happen.
+    let steps: Vec<&str> = table
+        .lines()
+        .skip_while(|line| !line.starts_with("Startup steps of"))
+        .take_while(|line| *line != "Machine:")
+        .filter(|line| !line.is_empty())
+        .collect();
+    assert_eq!(
+        steps,
+        [
+            "Startup steps of Graphene (ms since the start of `main`):",
+            "| Step | Time (ms) |",
+            "|---|---|",
+            "| window created | 21.0 |",
+            "| first PTY output | 51.0 |",
+            "| first frame drawn after PTY output | 66.0 |",
+        ]
+    );
+
+    // The machine block.
+    for line in [
+        "Machine:",
+        "- CPU: Test CPU 9000",
+        "- GPU: Test GPU",
+        "- Kernel: 6.0.0-test",
+        "- Session: x11",
+        "- Resolution: 1920x1080",
+        "- Runs: median of 3",
+        "- Versions: graphene 0.1.3, alacritty 0.17.0, GNOME Terminal 3.60.0",
+        "- Grid: 100x30 cells",
+        "- Grid mismatch: GNOME Terminal ran at 98x30",
+    ] {
+        assert!(table.contains(line), "missing {line:?} in:\n{table}");
+    }
+    assert_eq!(table.matches("Grid mismatch").count(), 1, "{table}");
 }
 
 #[test]
@@ -295,39 +295,14 @@ fn a_launch_counts_its_server_and_waits_for_its_end() {
              bt.mux_servers = servers\n\
              t = bt.Terminal({{'name': 'Fake', 'version': ['-c', ':'], 'prefix': ['-c'], 'mux': True}}, '/bin/sh')\n\
              elapsed, peak, sampled = t.launch(\n\
-             \x20   [f'(sleep 2 & echo $! > {{pid_file}}); sleep 0.6'], sample_at=0.3)\n\
-             print(json.dumps([elapsed < 1.5, peak.server > 0, sampled.server > 0,\n\
+             \x20   [f'(sleep 1 & echo $! > {{pid_file}}); sleep 0.4'], sample_at=0.2)\n\
+             print(json.dumps([elapsed < 0.9, peak.server > 0, sampled.server > 0,\n\
              \x20                 sampled.total > sampled.window, bool(servers(''))]))",
             pid_file = pid_file.display().to_string()
         ),
         &[("XDG_RUNTIME_DIR", &sandbox.0)],
     );
     assert_eq!(out.trim(), "[true, true, true, true, false]");
-}
-
-#[test]
-fn lists_the_startup_steps_in_the_order_they_happen() {
-    if !python_available() {
-        return;
-    }
-    let table = render_fixture();
-    let detail: Vec<&str> = table
-        .lines()
-        .skip_while(|line| !line.starts_with("Startup steps of"))
-        .take_while(|line| *line != "Machine:")
-        .filter(|line| !line.is_empty())
-        .collect();
-    assert_eq!(
-        detail,
-        [
-            "Startup steps of Graphene (ms since the start of `main`):",
-            "| Step | Time (ms) |",
-            "|---|---|",
-            "| window created | 21.0 |",
-            "| first PTY output | 51.0 |",
-            "| first frame drawn after PTY output | 66.0 |",
-        ]
-    );
 }
 
 #[test]
@@ -754,53 +729,32 @@ fn run_with_fake_cargo(sandbox: &Sandbox, exit_code: i32) -> (Output, String) {
 
 #[test]
 #[cfg(target_os = "linux")]
-fn run_builds_graphene_in_release_mode_from_the_checkout() {
+fn run_builds_graphene_in_release_mode_and_aborts_without_a_binary() {
     if !python_available() {
         return;
     }
-    let sandbox = Sandbox::new();
-    let (_, logged) = run_with_fake_cargo(&sandbox, 1);
-    assert_eq!(
-        logged.trim(),
-        format!(
-            "{} build --release --bin graphene",
-            manifest_dir().display()
-        )
-    );
-}
-
-#[test]
-#[cfg(target_os = "linux")]
-fn run_aborts_when_the_release_build_fails() {
-    if !python_available() {
-        return;
+    // The build fails, then succeeds without writing the binary.
+    for exit_code in [3, 0] {
+        let sandbox = Sandbox::new();
+        let (output, logged) = run_with_fake_cargo(&sandbox, exit_code);
+        assert_eq!(
+            logged.trim(),
+            format!(
+                "{} build --release --bin graphene",
+                manifest_dir().display()
+            )
+        );
+        let expected = if exit_code == 0 {
+            let binary = sandbox.0.join("target/release/graphene");
+            format!("{} not found after the build", binary.display())
+        } else {
+            "cargo build --release failed (exit code 3)".to_owned()
+        };
+        assert!(!output.status.success(), "{exit_code}");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(stderr.contains(&expected), "unexpected stderr: {stderr}");
+        assert!(!sandbox.0.join("results.json").exists(), "{exit_code}");
     }
-    let sandbox = Sandbox::new();
-    let (output, _) = run_with_fake_cargo(&sandbox, 3);
-    assert!(!output.status.success());
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(
-        stderr.contains("cargo build --release failed (exit code 3)"),
-        "unexpected stderr: {stderr}"
-    );
-    assert!(!sandbox.0.join("results.json").exists());
-}
-
-#[test]
-#[cfg(target_os = "linux")]
-fn run_aborts_when_the_built_binary_is_missing() {
-    if !python_available() {
-        return;
-    }
-    let sandbox = Sandbox::new();
-    let (output, _) = run_with_fake_cargo(&sandbox, 0);
-    assert!(!output.status.success());
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    let expected = sandbox.0.join("target/release/graphene");
-    assert!(
-        stderr.contains(&format!("{} not found after the build", expected.display())),
-        "unexpected stderr: {stderr}"
-    );
 }
 
 #[test]

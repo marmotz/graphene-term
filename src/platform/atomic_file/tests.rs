@@ -12,35 +12,19 @@ fn temp_dir(name: &str) -> PathBuf {
 }
 
 #[test]
-fn atomic_writer_replaces_the_file_contents() {
+fn atomic_writer_creates_then_replaces_a_file_leaving_no_temporary() {
     let dir = temp_dir("replace");
     fs::create_dir_all(&dir).unwrap();
     let path = dir.join("config.toml");
-    fs::write(&path, "old").unwrap();
-    write_atomic(&path, "new\n").unwrap();
-    assert_eq!(fs::read_to_string(&path).unwrap(), "new\n");
-    assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
-    fs::remove_dir_all(dir).unwrap();
-}
-
-#[test]
-fn atomic_writer_creates_a_missing_file() {
-    let dir = temp_dir("create");
-    fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("config.toml");
-    write_atomic(&path, "new\n").unwrap();
-    assert_eq!(fs::read_to_string(&path).unwrap(), "new\n");
-    assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
-    fs::remove_dir_all(dir).unwrap();
-}
-
-#[test]
-fn atomic_writer_writes_bytes_that_are_not_text() {
-    let dir = temp_dir("bytes");
-    fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("picture.png");
-    write_atomic(&path, vec![0x89, 0, 0xff]).unwrap();
-    assert_eq!(fs::read(&path).unwrap(), [0x89, 0, 0xff]);
+    for content in ["old", "new\n"] {
+        write_atomic(&path, content).unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), content);
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 1, "{content:?}");
+    }
+    // Bytes that are not text.
+    let picture = dir.join("picture.png");
+    write_atomic(&picture, vec![0x89, 0, 0xff]).unwrap();
+    assert_eq!(fs::read(&picture).unwrap(), [0x89, 0, 0xff]);
     fs::remove_dir_all(dir).unwrap();
 }
 

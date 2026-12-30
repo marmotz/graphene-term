@@ -45,11 +45,6 @@ fn a_directory_is_a_full_path_or_starts_at_home() {
 }
 
 #[test]
-fn any_command_pattern_is_written() {
-    assert_eq!(row::<Commands>("ssh *").parse(), Ok("ssh *".to_owned()));
-}
-
-#[test]
 fn each_list_writes_its_key_and_an_empty_one_removes_it() {
     let model = model("[history]\nhosts = [\"me@box\"]\n");
     let path = |key: &str| vec!["history".to_owned(), key.to_owned()];

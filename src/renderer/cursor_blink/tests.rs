@@ -3,15 +3,10 @@ use super::*;
 const MS: Duration = Duration::from_millis(1);
 
 #[test]
-fn starts_visible() {
-    let blink = CursorBlink::new(Instant::now());
-    assert!(blink.visible());
-}
-
-#[test]
 fn toggles_every_interval() {
     let start = Instant::now();
     let mut blink = CursorBlink::new(start);
+    assert!(blink.visible(), "starts visible");
     assert_eq!(
         blink.update(start + 100 * MS, true),
         (false, Some(start + 500 * MS))

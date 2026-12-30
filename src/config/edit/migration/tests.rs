@@ -84,12 +84,8 @@ fn migration_of_a_commented_block_alone_changes_nothing_else() {
 }
 
 #[test]
-fn migration_needs_a_keybindings_block() {
+fn migration_needs_a_keybindings_block_and_valid_toml() {
     assert!(migrate("[font]\nsize = 9\n", None).is_none());
-}
-
-#[test]
-fn migration_skips_invalid_toml() {
     assert!(migrate("[keybindings\n", None).is_none());
     assert!(migrate("[keybindings]\n\"F7\" = \"copy\"\n", Some("[oops")).is_none());
 }

@@ -39,38 +39,26 @@ fn a_pane_without_profile_shares_the_palette_of_the_window() {
 }
 
 #[test]
-fn a_profile_theme_replaces_the_colors_of_the_window() {
-    let dir = temp_dir("theme");
-    write_profile(&dir, "prod", "theme = \"gruvbox-dark\"\n");
-    let palette = appearances(&dir).of(Some("prod")).palette;
-    assert_eq!(*palette, built_in("gruvbox-dark"));
-}
-
-#[test]
-fn profile_colors_override_the_theme() {
+fn profile_colors_override_the_theme_or_the_window() {
     let dir = temp_dir("override");
     write_profile(
         &dir,
         "prod",
         "theme = \"gruvbox-dark\"\n[colors]\nbackground = \"#c80000\"\n[colors.normal]\nred = \"#c80000\"\n",
     );
-    let palette = appearances(&dir).of(Some("prod")).palette;
+    write_profile(&dir, "plain", "[colors]\nbackground = \"#c80000\"\n");
+    let appearances = appearances(&dir);
+
     let mut expected = built_in("gruvbox-dark");
     expected.background = RED;
     expected.indexed[1] = RED;
-    assert_eq!(*palette, expected);
-}
+    assert_eq!(*appearances.of(Some("prod")).palette, expected);
 
-#[test]
-fn profile_colors_override_the_window_without_a_theme() {
-    let dir = temp_dir("colors");
-    write_profile(&dir, "prod", "[colors]\nbackground = \"#c80000\"\n");
-    let palette = appearances(&dir).of(Some("prod")).palette;
     let expected = Palette {
         background: RED,
         ..Palette::default()
     };
-    assert_eq!(*palette, expected);
+    assert_eq!(*appearances.of(Some("plain")).palette, expected);
 }
 
 #[test]

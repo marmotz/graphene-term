@@ -25,12 +25,8 @@ fn cells(text: &str) -> f32 {
 }
 
 #[test]
-fn no_error_gives_no_banner() {
-    assert_eq!(Banner::config_errors(&[], Lang::EnUs), None);
-}
-
-#[test]
 fn one_error_is_shown_as_is() {
+    assert_eq!(Banner::config_errors(&[], Lang::EnUs), None);
     let banner = Banner::config_errors(&[error(12, "font.sise")], Lang::EnUs).unwrap();
     assert_eq!(
         banner.text,
@@ -79,10 +75,7 @@ fn any_other_error_keeps_the_error_banner_without_action() {
             assert!(!banner.text.to_string().contains("ignored"));
         }
     }
-}
-
-#[test]
-fn an_unknown_key_of_a_layout_keeps_the_error_banner() {
+    // Even an unknown key, in the file of a layout.
     let layout = ConfigError {
         file: PathBuf::from("/home/me/.config/graphene/layouts/work.toml"),
         ..error(2, "a")
@@ -93,16 +86,7 @@ fn an_unknown_key_of_a_layout_keeps_the_error_banner() {
 }
 
 #[test]
-fn a_click_on_the_error_banner_closes_it_anywhere() {
-    let banner = Banner::config_errors(&[invalid_value()], Lang::EnUs).unwrap();
-    assert_eq!(
-        banner.config_press(BannerHit::Body),
-        Some(ConfigAction::Close)
-    );
-}
-
-#[test]
-fn only_the_actions_of_the_neutral_banner_take_a_click() {
+fn a_click_runs_an_action_or_closes_the_error_banner() {
     let banner = Banner::config_errors(&[error(2, "a")], Lang::EnUs).unwrap();
     let layout = BannerLayout::new(&banner, CELL, 2000.0, cells);
     let click = |index: usize| {
@@ -113,6 +97,12 @@ fn only_the_actions_of_the_neutral_banner_take_a_click() {
     assert_eq!(click(1), Some(ConfigAction::Close));
     assert_eq!(banner.config_press(BannerHit::Body), None);
     assert_eq!(banner.config_press(BannerHit::Action(2)), None);
+    // The error banner has no action: a click anywhere closes it.
+    let banner = Banner::config_errors(&[invalid_value()], Lang::EnUs).unwrap();
+    assert_eq!(
+        banner.config_press(BannerHit::Body),
+        Some(ConfigAction::Close)
+    );
 }
 
 #[test]
@@ -416,9 +406,12 @@ fn a_long_path_is_cut_and_keeps_the_close_target_in_a_narrow_window() {
 }
 
 #[test]
-fn open_keeps_the_banner() {
+fn open_keeps_the_banner_and_other_presses_do_nothing() {
     let mut banner = UpdateBanner::default();
+    assert_eq!(banner.press(0), None, "nothing is shown");
     banner.set(Some(release("v0.2.0")));
+    assert_eq!(banner.press(3), None, "out of range");
+    assert_eq!(banner.visible(), Some(&release("v0.2.0")));
     assert_eq!(
         banner.press(0),
         Some(UpdateEffect::Open(release("v0.2.0").url))
@@ -458,40 +451,21 @@ fn close_hides_until_a_newer_release() {
 }
 
 #[test]
-fn press_without_visible_release_or_out_of_range_does_nothing() {
-    let mut banner = UpdateBanner::default();
-    assert_eq!(banner.press(0), None);
-    banner.set(Some(release("v0.2.0")));
-    assert_eq!(banner.press(3), None);
-    assert_eq!(banner.visible(), Some(&release("v0.2.0")));
-}
-
-#[test]
-fn update_banner_targets_are_hit_tested() {
-    let banner = Banner::update(&release("v0.2.0"), Lang::EnUs);
-    let layout = BannerLayout::new(&banner, CELL, 2000.0, cells);
-    for (index, target) in layout.actions.iter().enumerate() {
-        let (x, y) = (target.x + target.width / 2.0, target.y + 1.0);
-        assert_eq!(layout.hit(x, y), Some(BannerHit::Action(index)));
+fn the_targets_of_the_update_and_local_programs_banners_are_hit_tested() {
+    let update = Banner::update(&release("v0.2.0"), Lang::EnUs);
+    let local = Banner::local_programs(Lang::EnUs, None);
+    for (banner, actions) in [(update, UpdateAction::ALL.len()), (local, 1)] {
+        let layout = BannerLayout::new(&banner, CELL, 2000.0, cells);
+        assert_eq!(layout.texts.len(), actions + 1);
+        assert_eq!(layout.actions.len(), actions);
+        assert_eq!(layout.texts[actions].text, CLOSE_SYMBOL);
+        for (index, target) in layout.actions.iter().enumerate() {
+            assert!(target.x > layout.texts[0].x);
+            let (x, y) = (target.x + target.width / 2.0, target.y + 1.0);
+            assert_eq!(layout.hit(x, y), Some(BannerHit::Action(index)));
+        }
+        assert_eq!(layout.hit(25.0, 10.0), Some(BannerHit::Body));
     }
-    assert_eq!(layout.actions.len(), UpdateAction::ALL.len());
-    assert_eq!(layout.hit(25.0, 10.0), Some(BannerHit::Body));
-}
-
-#[test]
-fn the_local_programs_banner_places_its_close_target_after_the_text() {
-    let banner = Banner::local_programs(Lang::EnUs, None);
-    let layout = BannerLayout::new(&banner, CELL, 2000.0, cells);
-    assert_eq!(layout.texts.len(), 2);
-    assert_eq!(layout.texts[1].text, CLOSE_SYMBOL);
-    assert_eq!(layout.actions.len(), 1);
-    let close = layout.actions[0];
-    assert!(close.x > layout.texts[0].x);
-    assert_eq!(
-        layout.hit(close.x + close.width / 2.0, close.y + 1.0),
-        Some(BannerHit::Action(0))
-    );
-    assert_eq!(layout.hit(25.0, 10.0), Some(BannerHit::Body));
 }
 
 #[test]
@@ -520,10 +494,17 @@ fn layout_spans_the_window_top() {
         }]
     );
     assert!(layout.actions.is_empty());
+    // The height does not depend on the text nor on the actions.
+    let long = Banner::update(&release("v0.2.0"), Lang::EnUs);
+    assert_eq!(BannerLayout::height(CELL), 30.0);
+    assert_eq!(
+        BannerLayout::new(&long, CELL, 800.0, cells).rect.height,
+        30.0
+    );
 }
 
 #[test]
-fn actions_follow_the_text() {
+fn actions_follow_the_text_and_are_hit_tested() {
     let banner = Banner {
         text: UiText::user("abc"),
         actions: vec![UiText::user("open"), UiText::user("x")],
@@ -537,6 +518,12 @@ fn actions_follow_the_text() {
     assert_eq!(layout.actions[0].width, 60.0);
     assert_eq!(layout.actions[1].x, 120.0);
     assert_eq!(layout.actions[1].width, 30.0);
+
+    assert_eq!(layout.hit(30.0, 10.0), Some(BannerHit::Body));
+    assert_eq!(layout.hit(75.0, 10.0), Some(BannerHit::Action(0)));
+    assert_eq!(layout.hit(135.0, 29.0), Some(BannerHit::Action(1)));
+    assert_eq!(layout.hit(500.0, 0.0), Some(BannerHit::Body));
+    assert_eq!(layout.hit(30.0, 30.0), None);
 }
 
 #[test]
@@ -583,41 +570,6 @@ fn stacked_banners_sit_one_under_the_other() {
     );
 }
 
-#[test]
-fn hit_testing() {
-    let banner = Banner {
-        text: UiText::user("abc"),
-        actions: vec![UiText::user("open"), UiText::user("x")],
-        tone: BannerTone::Error,
-    };
-    let layout = BannerLayout::new(&banner, CELL, 800.0, cells);
-    assert_eq!(layout.hit(30.0, 10.0), Some(BannerHit::Body));
-    assert_eq!(layout.hit(75.0, 10.0), Some(BannerHit::Action(0)));
-    assert_eq!(layout.hit(135.0, 29.0), Some(BannerHit::Action(1)));
-    assert_eq!(layout.hit(500.0, 0.0), Some(BannerHit::Body));
-    assert_eq!(layout.hit(30.0, 30.0), None);
-}
-
-#[test]
-fn layout_height_does_not_depend_on_the_text() {
-    let short = Banner {
-        text: UiText::user("a"),
-        actions: Vec::new(),
-        tone: BannerTone::Error,
-    };
-    let long = Banner::update(&release("v0.2.0"), Lang::EnUs);
-    let height = BannerLayout::height(CELL);
-    assert_eq!(height, 30.0);
-    assert_eq!(
-        BannerLayout::new(&short, CELL, 800.0, cells).rect.height,
-        height
-    );
-    assert_eq!(
-        BannerLayout::new(&long, CELL, 800.0, cells).rect.height,
-        height
-    );
-}
-
 fn window() -> Rect {
     Rect {
         x: 0.0,
@@ -628,12 +580,9 @@ fn window() -> Rect {
 }
 
 #[test]
-fn no_banner_keeps_the_window() {
-    assert_eq!(below_banner(window(), 0.0), window());
-}
-
-#[test]
 fn the_banner_strip_is_removed_from_the_top() {
+    // No banner keeps the window.
+    assert_eq!(below_banner(window(), 0.0), window());
     assert_eq!(
         below_banner(window(), 30.0),
         Rect {
@@ -643,10 +592,7 @@ fn the_banner_strip_is_removed_from_the_top() {
             height: 570.0,
         }
     );
-}
-
-#[test]
-fn a_banner_taller_than_the_window_leaves_an_empty_area() {
+    // A banner taller than the window leaves an empty area.
     let area = below_banner(window(), 900.0);
     assert_eq!(area.y, 600.0);
     assert_eq!(area.height, 0.0);

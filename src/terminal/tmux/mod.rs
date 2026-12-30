@@ -312,11 +312,16 @@ impl GatewayHandle {
 /// leave them, [`LEAVE_TIMEOUT`] at most: closing a pane kills its program, which may not
 /// have read the command yet. No program of tmux ends.
 pub fn leave<'a>(gateways: impl IntoIterator<Item = &'a GatewayHandle>) {
+    leave_within(gateways, LEAVE_TIMEOUT);
+}
+
+/// [`leave`], waiting `timeout` at most.
+fn leave_within<'a>(gateways: impl IntoIterator<Item = &'a GatewayHandle>, timeout: Duration) {
     let gateways: Vec<_> = gateways.into_iter().filter(|g| g.active()).collect();
     for gateway in &gateways {
         gateway.detach();
     }
-    let deadline = Instant::now() + LEAVE_TIMEOUT;
+    let deadline = Instant::now() + timeout;
     for gateway in gateways {
         if !gateway.wait_left(deadline) {
             log::warn!("tmux did not leave its control pane in time");

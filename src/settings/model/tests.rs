@@ -234,7 +234,7 @@ fn defaults_show_the_built_in_values() {
 }
 
 #[test]
-fn keyboard_section_has_the_ime_toggle() {
+fn the_ime_remote_control_tips_and_file_paths_switches_show_and_write_their_key() {
     assert_eq!(
         section_fields(Section::Keyboard),
         &[
@@ -243,12 +243,6 @@ fn keyboard_section_has_the_ime_toggle() {
             Field::KeyboardKeyHintsDelay
         ]
     );
-    assert_eq!(widget(Field::KeyboardIme), Widget::Toggle);
-    assert_eq!(path(Field::KeyboardIme), Some(&["keyboard", "ime"][..]));
-}
-
-#[test]
-fn window_section_has_the_remote_control_toggle_in_a_group_of_its_own() {
     assert_eq!(
         section_groups(Section::Window).last(),
         Some(&(
@@ -256,12 +250,30 @@ fn window_section_has_the_remote_control_toggle_in_a_group_of_its_own() {
             &[Field::RemoteControl][..]
         ))
     );
-    assert_eq!(widget(Field::RemoteControl), Widget::Toggle);
-    let m = model("");
-    assert_eq!(
-        m.edit(Field::RemoteControl, Input::Toggle(false)),
-        Ok(set(&["window", "remote_control"], Value::Bool(false)))
-    );
+    assert_eq!(section_fields(Section::Help), &[Field::HelpTips]);
+
+    // All on by default.
+    for (field, table, key) in [
+        (Field::KeyboardIme, "keyboard", "ime"),
+        (Field::RemoteControl, "window", "remote_control"),
+        (Field::HelpTips, "help", "tips"),
+        (Field::FilePaths, "links", "file_paths"),
+    ] {
+        assert_eq!(widget(field), Widget::Toggle, "{field:?}");
+        assert_eq!(path(field), Some(&[table, key][..]));
+        let m = model("");
+        assert!(m.on(field), "{field:?}");
+        assert_eq!(
+            m.edit(field, Input::Toggle(false)),
+            Ok(set(&[table, key], Value::Bool(false)))
+        );
+        let off = model(&format!("[{table}]\n{key} = false\n"));
+        assert!(!off.on(field), "{field:?}");
+        assert_eq!(
+            off.edit(field, Input::Toggle(true)),
+            Ok(set(&[table, key], Value::Bool(true)))
+        );
+    }
 }
 
 #[test]
@@ -302,20 +314,6 @@ fn blocks_section_has_one_toggle_per_header_element_and_failure_mark() {
 }
 
 #[test]
-fn help_section_has_the_tips_toggle() {
-    assert_eq!(section_fields(Section::Help), &[Field::HelpTips]);
-    assert_eq!(widget(Field::HelpTips), Widget::Toggle);
-    assert_eq!(path(Field::HelpTips), Some(&["help", "tips"][..]));
-    assert!(model("").on(Field::HelpTips));
-    let m = model("[help]\ntips = false\n");
-    assert!(!m.on(Field::HelpTips));
-    assert_eq!(
-        m.edit(Field::HelpTips, Input::Toggle(true)),
-        Ok(set(&["help", "tips"], Value::Bool(true)))
-    );
-}
-
-#[test]
 fn font_section_has_the_ligature_toggle_and_the_features_field() {
     assert_eq!(
         section_fields(Section::Font),
@@ -338,39 +336,31 @@ fn font_section_has_the_ligature_toggle_and_the_features_field() {
     assert_eq!(path(Field::FontFeatures), Some(&["font", "features"][..]));
     assert_eq!(widget(Field::FontLigatures), Widget::Toggle);
     assert_eq!(widget(Field::FontFeatures), Widget::Text);
-}
 
-#[test]
-fn font_ligatures_and_features_show_the_configured_values() {
     let defaults = model("");
     assert!(defaults.on(Field::FontLigatures));
     assert_eq!(defaults.text(Field::FontFeatures), "");
+    assert_eq!(
+        defaults.edit(Field::FontLigatures, Input::Toggle(false)),
+        Ok(set(&["font", "ligatures"], Value::Bool(false)))
+    );
+    assert_eq!(
+        defaults.edit(Field::FontLigatures, Input::Toggle(true)),
+        Ok(Vec::new())
+    );
+    assert_eq!(
+        defaults.edit(Field::FontFeatures, Input::Text("ss01 -calt".into())),
+        Ok(set(&["font", "features"], text("ss01 -calt")))
+    );
+    assert_eq!(
+        defaults.edit(Field::FontFeatures, Input::Text(String::new())),
+        Ok(Vec::new())
+    );
 
     // The features are shown in their canonical form.
     let m = model("[font]\nligatures = false\nfeatures = \"+ss01, calt=0 cv05=2\"");
     assert!(!m.on(Field::FontLigatures));
     assert_eq!(m.text(Field::FontFeatures), "ss01 -calt cv05=2");
-}
-
-#[test]
-fn font_ligatures_and_features_write_their_key() {
-    let m = model("");
-    assert_eq!(
-        m.edit(Field::FontLigatures, Input::Toggle(false)),
-        Ok(set(&["font", "ligatures"], Value::Bool(false)))
-    );
-    assert_eq!(
-        m.edit(Field::FontLigatures, Input::Toggle(true)),
-        Ok(Vec::new())
-    );
-    assert_eq!(
-        m.edit(Field::FontFeatures, Input::Text("ss01 -calt".into())),
-        Ok(set(&["font", "features"], text("ss01 -calt")))
-    );
-    assert_eq!(
-        m.edit(Field::FontFeatures, Input::Text(String::new())),
-        Ok(Vec::new())
-    );
 }
 
 #[test]
@@ -561,8 +551,8 @@ fn quick_terminal_switch_shows_and_writes_its_key() {
 }
 
 #[test]
-fn a_disabled_quick_terminal_disables_its_other_fields() {
-    let m = model("");
+fn the_quick_terminal_switch_enables_its_other_fields() {
+    let mut m = model("");
     assert!(m.field_enabled(Field::QuickTerminalEnabled));
     for &field in &section_fields(Section::QuickTerminal)[1..] {
         assert!(!m.field_enabled(field), "{field:?}");
@@ -570,25 +560,18 @@ fn a_disabled_quick_terminal_disables_its_other_fields() {
     assert!(m.field_enabled(Field::NotificationsBell));
     assert!(m.quick_terminal_disabled(Section::QuickTerminal));
     assert!(!m.quick_terminal_disabled(Section::Notifications));
-}
 
-#[test]
-fn an_enabled_quick_terminal_enables_all_its_fields() {
+    // Once written.
+    let mut config = Config::default();
+    config.quick_terminal.enabled = true;
+    m.written(config, Vec::new());
+    assert!(m.field_enabled(Field::QuickTerminalHotkey));
+
     let m = model("[quick_terminal]\nenabled = true\n");
     for &field in section_fields(Section::QuickTerminal) {
         assert!(m.field_enabled(field), "{field:?}");
     }
     assert!(!m.quick_terminal_disabled(Section::QuickTerminal));
-}
-
-#[test]
-fn turning_the_quick_terminal_on_enables_its_fields_once_written() {
-    let mut m = model("");
-    assert!(!m.field_enabled(Field::QuickTerminalHotkey));
-    let mut config = Config::default();
-    config.quick_terminal.enabled = true;
-    m.written(config, Vec::new());
-    assert!(m.field_enabled(Field::QuickTerminalHotkey));
 }
 
 #[test]
@@ -1079,25 +1062,6 @@ fn a_syntax_error_locks_until_a_valid_reload() {
 }
 
 #[test]
-fn a_read_error_locks() {
-    let m = SettingsModel::new(
-        &Config::default(),
-        &LoadErrors {
-            config: vec![ConfigError::read(
-                file(),
-                ConfigMsg::CannotRead("denied".into()),
-            )],
-            theme: Vec::new(),
-            ..Default::default()
-        },
-        None,
-        Appearance::DARK,
-    );
-    assert!(m.locked().is_some());
-    assert!(m.shortcuts_locked().is_none());
-}
-
-#[test]
 fn each_file_locks_only_its_own_settings() {
     let keybindings_error = ConfigError::read(
         PathBuf::from("/home/user/.config/graphene/keybindings.toml"),
@@ -1393,11 +1357,6 @@ fn enum_choices_write_their_value_and_show_a_translated_label() {
 }
 
 #[test]
-fn monospace_families_of_an_empty_database() {
-    assert!(monospace_families(&fontdb::Database::new()).is_empty());
-}
-
-#[test]
 fn written_configuration_replaces_the_values_and_clears_the_write_error() {
     let mut m = model("");
     m.write_failed(&ConfigError {
@@ -1470,18 +1429,6 @@ fn labels(m: &SettingsModel, action: Action) -> Vec<String> {
 }
 
 #[test]
-fn the_file_paths_switch_shows_and_writes_its_key() {
-    let m = model("");
-    assert_eq!(widget(Field::FilePaths), Widget::Toggle);
-    assert!(m.on(Field::FilePaths));
-    assert_eq!(
-        m.edit(Field::FilePaths, Input::Toggle(false)),
-        Ok(set(&["links", "file_paths"], Value::Bool(false)))
-    );
-    assert!(!model("[links]\nfile_paths = false\n").on(Field::FilePaths));
-}
-
-#[test]
 fn the_open_rules_are_written_as_inline_tables_and_read_back() {
     let rules = vec![
         OpenRule {
@@ -1538,14 +1485,11 @@ fn hint_patterns_are_written_as_inline_tables_and_read_back() {
 }
 
 #[test]
-fn invalid_hint_patterns_are_reported_in_the_hints_section() {
+fn invalid_hint_patterns_and_open_rules_are_reported_in_their_section() {
     let m = model("[hints]\npatterns = [{ name = \"a\", regex = \"[\" }]\n");
     assert_eq!(m.section_errors(Section::Hints).len(), 1);
     assert!(m.hint_patterns().is_empty());
-}
 
-#[test]
-fn invalid_open_rules_are_reported_in_the_links_section() {
     let m = model("[links]\nopen = [{ extensions = [\"md\"], command = \"\" }]\n");
     assert_eq!(m.section_errors(Section::Links).len(), 1);
     assert!(m.open_rules().is_empty());

@@ -90,7 +90,13 @@ fn prune_refusal_leaves_both_files_untouched() {
     let (directory, config, keybindings) =
         temporary_pair(Some(config_text), Some(keybindings_text));
     let report = prune_pair(&config, &keybindings, |_| false).unwrap();
-    assert!(matches!(report.outcome, PruneOutcome::Declined(keys) if keys.len() == 2));
+    assert_eq!(
+        report.outcome,
+        PruneOutcome::Declined(vec![
+            "config.toml: future_root".into(),
+            "keybindings.toml: future".into()
+        ])
+    );
     assert_eq!(fs::read_to_string(&config).unwrap(), config_text);
     assert_eq!(fs::read_to_string(&keybindings).unwrap(), keybindings_text);
     remove_temporary_config(directory);
@@ -126,13 +132,18 @@ fn prune_never_removes_a_moved_keybindings_section_from_config() {
 }
 
 #[test]
-fn prune_does_not_touch_any_file_when_one_is_invalid_toml() {
-    let config_text = "future_root = 1\n";
-    let (directory, config, keybindings) =
-        temporary_pair(Some(config_text), Some("[keybindings\n"));
-    assert!(prune_pair(&config, &keybindings, |_| panic!("must not ask")).is_err());
-    assert_eq!(fs::read_to_string(&config).unwrap(), config_text);
-    remove_temporary_config(directory);
+fn invalid_toml_in_either_file_leaves_both_untouched_without_asking() {
+    for (config_text, keybindings_text) in [
+        ("future_root = 1\n", "[keybindings\n"),
+        ("[font\nsize = 12\n", "[keybindings]\n[future]\nvalue = 1\n"),
+    ] {
+        let (directory, config, keybindings) =
+            temporary_pair(Some(config_text), Some(keybindings_text));
+        assert!(prune_pair(&config, &keybindings, |_| panic!("must not ask")).is_err());
+        assert_eq!(fs::read_to_string(&config).unwrap(), config_text);
+        assert_eq!(fs::read_to_string(&keybindings).unwrap(), keybindings_text);
+        remove_temporary_config(directory);
+    }
 }
 
 #[test]
@@ -171,62 +182,38 @@ fn prune_removes_only_unknown_root_and_nested_keys() {
 }
 
 #[test]
-fn prune_refusal_does_not_modify_the_file() {
-    let original = "[font]\nfuture_option = 1\nsize = 16\n";
-    let (directory, path) = temporary_config(Some(original));
-    let outcome = prune_one(&path, PruneKind::Config, |keys| {
-        assert_eq!(keys, &["config.toml: font.future_option"]);
-        false
-    })
-    .unwrap();
-    assert_eq!(
-        outcome,
-        PruneOutcome::Declined(vec!["config.toml: font.future_option".into()])
-    );
-    assert_eq!(fs::read_to_string(&path).unwrap(), original);
-    remove_temporary_config(directory);
-}
-
-#[test]
-fn prune_confirmation_yes_removes_keys_and_preserves_inline_known_values() {
-    let original = "font = { size = \"invalid-but-known\", future_option = 1 }\n";
-    let (directory, path) = temporary_config(Some(original));
-    let outcome = prune_one(&path, PruneKind::Config, |keys| {
-        assert_eq!(keys, &["config.toml: font.future_option"]);
-        true
-    })
-    .unwrap();
-    assert_eq!(
-        outcome,
-        PruneOutcome::Pruned(vec!["config.toml: font.future_option".into()])
-    );
-    let updated = fs::read_to_string(&path).unwrap();
-    assert!(updated.contains("size = \"invalid-but-known\""));
-    assert!(!updated.contains("future_option"));
-    updated.parse::<DocumentMut>().unwrap();
-    remove_temporary_config(directory);
-}
-
-#[test]
-fn prune_removes_unknown_nested_table_contents_without_touching_parent_settings() {
-    let original = "[font]\nsize = 17\n[font.future]\nvalue = 1\n[window]\nwidth = 900\n";
-    let (directory, path) = temporary_config(Some(original));
-    let outcome = prune_one(&path, PruneKind::Config, |keys| {
-        assert_eq!(keys, &["config.toml: font.future"]);
-        true
-    })
-    .unwrap();
-    assert_eq!(
-        outcome,
-        PruneOutcome::Pruned(vec!["config.toml: font.future".into()])
-    );
-    let updated = fs::read_to_string(&path).unwrap();
-    assert!(updated.contains("size = 17"));
-    assert!(updated.contains("width = 900"));
-    assert!(!updated.contains("[font.future]"));
-    assert!(!updated.contains("value = 1"));
-    updated.parse::<DocumentMut>().unwrap();
-    remove_temporary_config(directory);
+fn prune_removes_unknown_entries_of_a_table_without_touching_its_known_settings() {
+    for (original, key, kept, dropped) in [
+        (
+            "font = { size = \"invalid-but-known\", future_option = 1 }\n",
+            "config.toml: font.future_option",
+            vec!["size = \"invalid-but-known\""],
+            vec!["future_option"],
+        ),
+        (
+            "[font]\nsize = 17\n[font.future]\nvalue = 1\n[window]\nwidth = 900\n",
+            "config.toml: font.future",
+            vec!["size = 17", "width = 900"],
+            vec!["[font.future]", "value = 1"],
+        ),
+    ] {
+        let (directory, path) = temporary_config(Some(original));
+        let outcome = prune_one(&path, PruneKind::Config, |keys| {
+            assert_eq!(keys, &[key]);
+            true
+        })
+        .unwrap();
+        assert_eq!(outcome, PruneOutcome::Pruned(vec![key.into()]));
+        let updated = fs::read_to_string(&path).unwrap();
+        for text in kept {
+            assert!(updated.contains(text), "{updated}");
+        }
+        for text in dropped {
+            assert!(!updated.contains(text), "{updated}");
+        }
+        updated.parse::<DocumentMut>().unwrap();
+        remove_temporary_config(directory);
+    }
 }
 
 /// `text` without the key `unknown` of the nested section `keybindings.nested`: the
@@ -247,15 +234,11 @@ fn pruned_nested(text: &str) -> String {
 }
 
 #[test]
-fn prune_removes_an_unknown_key_of_a_nested_table() {
+fn prune_removes_an_unknown_key_of_a_nested_table_or_inline_table() {
     assert_eq!(
         pruned_nested("[keybindings]\nunknown = 0\n[keybindings.nested]\nunknown = 1\nknown = 2\n"),
         "[keybindings]\nunknown = 0\n[keybindings.nested]\nknown = 2\n"
     );
-}
-
-#[test]
-fn prune_removes_an_unknown_key_of_a_nested_inline_table() {
     assert_eq!(
         pruned_nested("[keybindings]\nnested = { known = 2, unknown = 1 }\n"),
         "[keybindings]\nnested = { known = 2}\n"
@@ -342,47 +325,22 @@ fn prune_creates_completed_default_file_when_missing_without_confirmation() {
 }
 
 #[test]
-fn invalid_toml_is_never_changed_or_confirmed() {
-    let original = "[font\nsize = 12\n";
-    let (directory, path) = temporary_config(Some(original));
-    assert!(
-        prune_one(&path, PruneKind::Config, |_| panic!(
-            "invalid TOML must not ask"
-        ))
-        .is_err()
-    );
-    assert_eq!(fs::read_to_string(&path).unwrap(), original);
-    remove_temporary_config(directory);
-}
-
-#[test]
-fn no_unknown_keys_does_not_ask_for_confirmation() {
-    let original = "language = \"fr\"\n";
-    let (directory, path) = temporary_config(Some(original));
-    assert_eq!(
-        prune_one(&path, PruneKind::Config, |_| panic!(
-            "nothing to prune must not ask"
-        ))
-        .unwrap(),
-        PruneOutcome::NothingToPrune
-    );
-    assert_eq!(fs::read_to_string(&path).unwrap(), original);
-    remove_temporary_config(directory);
-}
-
-#[test]
-fn theme_unlocked_is_a_known_key() {
-    let original = "[theme]\nunlocked = [\"phosphor-crt\"]\n";
-    let (directory, path) = temporary_config(Some(original));
-    assert_eq!(
-        prune_one(&path, PruneKind::Config, |keys| panic!(
-            "theme.unlocked must not be pruned: {keys:?}"
-        ))
-        .unwrap(),
-        PruneOutcome::NothingToPrune
-    );
-    assert_eq!(fs::read_to_string(&path).unwrap(), original);
-    remove_temporary_config(directory);
+fn a_file_without_unknown_keys_is_not_asked_about_nor_changed() {
+    for original in [
+        "language = \"fr\"\n",
+        "[theme]\nunlocked = [\"phosphor-crt\"]\n",
+    ] {
+        let (directory, path) = temporary_config(Some(original));
+        assert_eq!(
+            prune_one(&path, PruneKind::Config, |keys| panic!(
+                "nothing to prune must not ask: {keys:?}"
+            ))
+            .unwrap(),
+            PruneOutcome::NothingToPrune
+        );
+        assert_eq!(fs::read_to_string(&path).unwrap(), original);
+        remove_temporary_config(directory);
+    }
 }
 
 #[test]

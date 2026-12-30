@@ -123,6 +123,11 @@ fn a_small_queue_is_kept_once_drained() {
 #[test]
 fn a_turn_reads_no_more_than_its_buffer_from_a_window() {
     let (mut client, mut window) = client_and_window();
+    // With nothing to read, the window stays open.
+    client.read(&mut [0u8; 1024]);
+    assert_eq!(client.decoder.pending(), 0);
+    assert!(!client.closed);
+
     window.write_all(&[0; 4096]).unwrap();
 
     let mut buf = [0u8; 1024];
@@ -130,14 +135,6 @@ fn a_turn_reads_no_more_than_its_buffer_from_a_window() {
     assert_eq!(client.decoder.pending(), 1024);
     client.read(&mut buf);
     assert_eq!(client.decoder.pending(), 2048);
-    assert!(!client.closed);
-}
-
-#[test]
-fn a_window_with_nothing_to_read_stays_open() {
-    let (mut client, _window) = client_and_window();
-    client.read(&mut [0u8; 1024]);
-    assert_eq!(client.decoder.pending(), 0);
     assert!(!client.closed);
 }
 

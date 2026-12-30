@@ -70,31 +70,29 @@ fn any(_: PaneId, _: Direction) -> bool {
 }
 
 #[test]
-fn zone_center_is_the_inner_quarter_margins() {
-    let r = rect(100.0, 100.0, 200.0, 100.0);
-    assert_eq!(zone(r, 200.0, 150.0), Zone::Center);
-    assert_eq!(zone(r, 150.0, 125.0), Zone::Center);
-    assert_eq!(zone(r, 249.0, 174.0), Zone::Center);
-    assert_ne!(zone(r, 149.0, 150.0), Zone::Center);
-    assert_ne!(zone(r, 200.0, 124.0), Zone::Center);
-}
-
-#[test]
-fn zone_outside_the_center_is_the_nearest_edge() {
+fn zone_is_the_center_or_the_nearest_edge_relative_to_the_pane_size() {
+    let edge = Zone::Edge;
+    let square = rect(100.0, 100.0, 200.0, 100.0);
     let r = rect(0.0, 0.0, 200.0, 100.0);
-    assert_eq!(zone(r, 10.0, 50.0), Zone::Edge(Direction::Left));
-    assert_eq!(zone(r, 190.0, 50.0), Zone::Edge(Direction::Right));
-    assert_eq!(zone(r, 100.0, 5.0), Zone::Edge(Direction::Up));
-    assert_eq!(zone(r, 100.0, 95.0), Zone::Edge(Direction::Down));
-}
-
-#[test]
-fn zone_distances_are_normalised_by_the_pane_size() {
-    // 20 px from the left (10 % of the width) beats 15 px from the top (15 % of
-    // the height): in pixels the top is nearer.
-    let r = rect(0.0, 0.0, 200.0, 100.0);
-    assert_eq!(zone(r, 20.0, 15.0), Zone::Edge(Direction::Left));
-    assert_eq!(zone(r, 40.0, 5.0), Zone::Edge(Direction::Up));
+    let cases = [
+        // The center is inside the quarter margins.
+        (square, 200.0, 150.0, Zone::Center),
+        (square, 150.0, 125.0, Zone::Center),
+        (square, 249.0, 174.0, Zone::Center),
+        (square, 149.0, 150.0, edge(Direction::Left)),
+        (square, 200.0, 124.0, edge(Direction::Up)),
+        (r, 10.0, 50.0, edge(Direction::Left)),
+        (r, 190.0, 50.0, edge(Direction::Right)),
+        (r, 100.0, 5.0, edge(Direction::Up)),
+        (r, 100.0, 95.0, edge(Direction::Down)),
+        // 20 px from the left (10 % of the width) beats 15 px from the top (15 % of
+        // the height): in pixels the top is nearer.
+        (r, 20.0, 15.0, edge(Direction::Left)),
+        (r, 40.0, 5.0, edge(Direction::Up)),
+    ];
+    for (area, x, y, expected) in cases {
+        assert_eq!(zone(area, x, y), expected, "{area:?} at {x},{y}");
+    }
 }
 
 #[test]
@@ -172,13 +170,8 @@ fn target_over_the_tab_bar_is_a_tab_or_a_new_tab() {
         target(&layout, Some(&bar), PaneId(0), empty, y, any),
         Some(DropTarget::NewTab)
     );
-}
-
-#[test]
-fn no_target_over_the_settings_tab() {
-    let bar = bar(2);
     let (x, y) = center(bar.settings);
-    assert_eq!(target(&panes(), Some(&bar), PaneId(0), x, y, any), None);
+    assert_eq!(target(&layout, Some(&bar), PaneId(0), x, y, any), None);
 }
 
 #[test]
@@ -218,15 +211,11 @@ fn highlight_covers_the_side_half_the_pane_the_slot_or_the_button() {
         highlight(DropTarget::NewTab, &layout, Some(&bar)),
         Some(bar.new_tab)
     );
-}
-
-#[test]
-fn highlight_of_an_unknown_pane_or_tab_is_none() {
-    let layout = panes();
+    // An unknown pane or tab, or no bar.
     assert_eq!(
         highlight(DropTarget::Center { pane: PaneId(9) }, &layout, None),
         None
     );
-    assert_eq!(highlight(DropTarget::Tab(5), &layout, Some(&bar(2))), None);
+    assert_eq!(highlight(DropTarget::Tab(5), &layout, Some(&bar)), None);
     assert_eq!(highlight(DropTarget::NewTab, &layout, None), None);
 }

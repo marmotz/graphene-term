@@ -74,31 +74,6 @@ fn non_interactive_prune_without_yes_lists_keys_but_does_not_modify_them() {
 }
 
 #[test]
-fn prune_yes_removes_unknown_keys_without_launching_the_gui() {
-    let root = config_dir();
-    let config = root.join("graphene");
-    fs::create_dir_all(&config).unwrap();
-    let file = config.join("config.toml");
-    fs::write(
-        &file,
-        "language = \"fr\"\n[font]\nfuture_option = 1\nsize = 16\n",
-    )
-    .unwrap();
-
-    let output = run_prune(&root, true);
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let contents = fs::read_to_string(file).unwrap();
-    assert!(contents.contains("language = \"fr\""));
-    assert!(contents.contains("size = 16"));
-    assert!(!contents.contains("future_option"));
-    fs::remove_dir_all(root).unwrap();
-}
-
-#[test]
 fn prune_dispatch_leaves_invalid_toml_untouched() {
     let root = config_dir();
     let config = root.join("graphene");
@@ -115,13 +90,13 @@ fn prune_dispatch_leaves_invalid_toml_untouched() {
 }
 
 #[test]
-fn prune_yes_cleans_both_files_with_prefixed_keys() {
+fn prune_yes_removes_the_unknown_keys_of_both_files_without_launching_the_gui() {
     let root = config_dir();
     let config = root.join("graphene");
     fs::create_dir_all(&config).unwrap();
     fs::write(
         config.join("config.toml"),
-        "future_root = 1\nlanguage = \"fr\"\n",
+        "future_root = 1\nlanguage = \"fr\"\n[font]\nfuture_option = 1\nsize = 16\n",
     )
     .unwrap();
     fs::write(
@@ -142,10 +117,10 @@ fn prune_yes_cleans_both_files_with_prefixed_keys() {
     let shortcuts = fs::read_to_string(config.join("keybindings.toml")).unwrap();
     assert!(shortcuts.contains("\"Ctrl+Alt+T\" = \"new_tab\""));
     assert!(!shortcuts.contains("future"));
-    assert!(
-        !fs::read_to_string(config.join("config.toml"))
-            .unwrap()
-            .contains("future_root")
-    );
+    let contents = fs::read_to_string(config.join("config.toml")).unwrap();
+    assert!(contents.contains("language = \"fr\""));
+    assert!(contents.contains("size = 16"));
+    assert!(!contents.contains("future_root"));
+    assert!(!contents.contains("future_option"));
     fs::remove_dir_all(root).unwrap();
 }

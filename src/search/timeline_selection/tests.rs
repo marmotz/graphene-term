@@ -94,41 +94,29 @@ fn continuation_indent_is_only_dropped_in_the_input() {
     );
 }
 
-/// Whole lines from the command of the first block into its output, on the frozen
-/// grids too when `frozen`.
-fn lines_over_two_grids(session: &mut Session, frozen: bool) {
-    if frozen {
-        session.timeline.freeze_view(&session.term);
-    }
-    let mut selection = TimelineSelection::new(
-        SelectionType::Lines,
-        at(RowSource::Header(ONE), 0, 2, Side::Left),
-        &session.timeline,
-        &session.term,
-    );
-    selection.update(at(RowSource::Output(ONE), 1, 0, Side::Right), &session.term);
-    if frozen {
-        apply_shown(Some(&selection), &mut session.timeline);
-    } else {
-        apply(Some(&selection), &mut session.term, &mut session.timeline);
-    }
-}
-
 #[test]
 fn whole_lines_over_two_grids_have_no_blank_line_between_them() {
-    let mut session = two_blocks();
-    lines_over_two_grids(&mut session, false);
-    assert_eq!(copied(&session).as_deref(), Some("$ one\n1a\n1b"));
-}
-
-#[test]
-fn whole_lines_over_two_frozen_grids_have_no_blank_line_between_them() {
-    let mut session = two_blocks();
-    lines_over_two_grids(&mut session, true);
-    assert_eq!(
-        shown_text(&session.timeline).as_deref(),
-        Some("$ one\n1a\n1b")
-    );
+    for frozen in [false, true] {
+        let mut session = two_blocks();
+        if frozen {
+            session.timeline.freeze_view(&session.term);
+        }
+        let mut selection = TimelineSelection::new(
+            SelectionType::Lines,
+            at(RowSource::Header(ONE), 0, 2, Side::Left),
+            &session.timeline,
+            &session.term,
+        );
+        selection.update(at(RowSource::Output(ONE), 1, 0, Side::Right), &session.term);
+        let text = if frozen {
+            apply_shown(Some(&selection), &mut session.timeline);
+            shown_text(&session.timeline)
+        } else {
+            apply(Some(&selection), &mut session.term, &mut session.timeline);
+            copied(&session)
+        };
+        assert_eq!(text.as_deref(), Some("$ one\n1a\n1b"), "frozen: {frozen}");
+    }
 }
 
 #[test]

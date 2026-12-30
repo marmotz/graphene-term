@@ -1,17 +1,30 @@
+use std::sync::OnceLock;
+
 use super::*;
 
 const SIZE: u32 = 64;
 const WHITE: [f32; 4] = [1.0, 1.0, 1.0, 1.0];
 
+/// The GPU device, opened once for every test. `None` when no adapter is available.
+fn device() -> Option<&'static (wgpu::Device, wgpu::Queue)> {
+    static DEVICE: OnceLock<Option<(wgpu::Device, wgpu::Queue)>> = OnceLock::new();
+    DEVICE
+        .get_or_init(|| {
+            let instance =
+                wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+            let adapter = pollster::block_on(
+                instance.request_adapter(&wgpu::RequestAdapterOptions::default()),
+            )
+            .ok()?;
+            pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default())).ok()
+        })
+        .as_ref()
+}
+
 /// Draws `rects` over a black `SIZE` x `SIZE` target and reads it back as RGBA rows.
 /// `None` when no GPU adapter is available.
 fn draw(rects: &[RectInstance]) -> Option<Vec<u8>> {
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-    let adapter =
-        pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default()))
-            .ok()?;
-    let (device, queue) =
-        pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default())).ok()?;
+    let (device, queue) = device()?;
     let format = wgpu::TextureFormat::Rgba8Unorm;
     let texture = device.create_texture(&wgpu::TextureDescriptor {
         label: None,
@@ -28,8 +41,8 @@ fn draw(rects: &[RectInstance]) -> Option<Vec<u8>> {
         view_formats: &[],
     });
     let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-    let mut renderer = RectRenderer::new(&device, format);
-    renderer.prepare(&device, &queue, (SIZE, SIZE), rects);
+    let mut renderer = RectRenderer::new(device, format);
+    renderer.prepare(device, queue, (SIZE, SIZE), rects);
 
     let bytes_per_row = SIZE * 4;
     let buffer = device.create_buffer(&wgpu::BufferDescriptor {

@@ -3,23 +3,18 @@ use crate::help::guide::{self, GuideLang};
 use crate::help::theme::{DARK, LIGHT};
 
 #[test]
-fn narrow_tables_stretch_to_the_width() {
+fn the_columns_of_a_table_fit_its_width() {
+    // Narrow, they stretch.
     let widths = fit_columns(&[100.0, 200.0], &[50.0, 50.0], 600.0);
     assert_eq!(widths, vec![200.0, 400.0]);
-}
-
-#[test]
-fn wide_tables_give_each_column_its_longest_word_then_share_the_rest() {
+    // Wide, each gets its longest word, then they share the rest.
     let widths = fit_columns(&[200.0, 900.0], &[120.0, 100.0], 420.0);
     let total: f32 = widths.iter().sum();
     assert!((total - 420.0).abs() < 0.01, "{widths:?}");
     assert!(widths[0] >= 120.0 && widths[1] >= 100.0, "{widths:?}");
     // The long column takes most of the rest: it lacks the most.
     assert!(widths[1] > widths[0], "{widths:?}");
-}
-
-#[test]
-fn a_table_too_narrow_for_its_words_keeps_them_whole() {
+    // Too narrow for their words, they keep them whole.
     let widths = fit_columns(&[400.0, 400.0], &[150.0, 200.0], 300.0);
     assert_eq!(widths, vec![150.0, 200.0]);
     assert_eq!(fit_columns(&[], &[], 100.0), Vec::<f32>::new());
@@ -83,22 +78,25 @@ fn draw(
 
 #[test]
 fn every_page_stays_in_its_column() {
-    // The shade changes the colors only.
-    for &(page, markdown) in GuideLang::En.pages() {
-        for width in [280.0, 680.0] {
-            {
-                let (shapes, _) = draw(&doc(markdown), &LIGHT, width, &[], None);
-                assert!(!shapes.is_empty(), "{page}");
-                for bounds in shapes {
-                    assert!(bounds.left() >= 100.0 - 1.5, "{page} {width}: {bounds:?}");
-                    assert!(
-                        bounds.right() <= 100.0 + width + 1.5,
-                        "{page} {width}: {bounds:?}"
-                    );
-                }
+    // A thread per page and width: the long pages take seconds to lay out in a debug
+    // build. The shade changes the colors only.
+    std::thread::scope(|scope| {
+        for &(page, markdown) in GuideLang::En.pages() {
+            for width in [280.0, 680.0] {
+                scope.spawn(move || {
+                    let (shapes, _) = draw(&doc(markdown), &LIGHT, width, &[], None);
+                    assert!(!shapes.is_empty(), "{page}");
+                    for bounds in shapes {
+                        assert!(bounds.left() >= 100.0 - 1.5, "{page} {width}: {bounds:?}");
+                        assert!(
+                            bounds.right() <= 100.0 + width + 1.5,
+                            "{page} {width}: {bounds:?}"
+                        );
+                    }
+                });
             }
         }
-    }
+    });
 }
 
 #[test]

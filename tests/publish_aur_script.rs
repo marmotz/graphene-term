@@ -210,41 +210,30 @@ fn identical_files_succeed_without_a_commit() {
 }
 
 #[test]
-fn older_version_on_the_aur_is_updated() {
-    let sandbox = Sandbox::new();
-    sandbox.publish("0.5.0-1");
+fn a_higher_version_or_revision_is_published() {
+    for (old, new, extra) in [
+        ("0.5.0-1", "0.5.1-1", ""),
+        ("0.5.1-1", "0.5.1-2", "# fixed\n"),
+        // Compared as numbers.
+        ("0.9.0-9", "0.10.0-1", ""),
+    ] {
+        let sandbox = Sandbox::new();
+        sandbox.publish(old);
 
-    let output = sandbox.run(&sandbox.files("0.5.1-1", ""));
+        let output = sandbox.run(&sandbox.files(new, extra));
 
-    assert_success(&output);
-    assert_eq!(
-        sandbox.commits(),
-        ["Update to 0.5.1-1", "Update to 0.5.0-1"]
-    );
-    assert!(sandbox.published(".SRCINFO").contains("pkgver = 0.5.1"));
-}
-
-#[test]
-fn raised_revision_is_published() {
-    let sandbox = Sandbox::new();
-    sandbox.publish("0.5.1-1");
-
-    let output = sandbox.run(&sandbox.files("0.5.1-2", "# fixed\n"));
-
-    assert_success(&output);
-    assert_eq!(
-        sandbox.commits(),
-        ["Update to 0.5.1-2", "Update to 0.5.1-1"]
-    );
-}
-
-#[test]
-fn versions_are_compared_numerically() {
-    let sandbox = Sandbox::new();
-    sandbox.publish("0.9.0-9");
-
-    assert_success(&sandbox.run(&sandbox.files("0.10.0-1", "")));
-    assert_eq!(sandbox.commits()[0], "Update to 0.10.0-1");
+        assert_success(&output);
+        assert_eq!(
+            sandbox.commits(),
+            [format!("Update to {new}"), format!("Update to {old}")]
+        );
+        let (pkgver, pkgrel) = new.rsplit_once('-').unwrap();
+        let srcinfo = sandbox.published(".SRCINFO");
+        assert!(
+            srcinfo.contains(&format!("pkgver = {pkgver}\n\tpkgrel = {pkgrel}\n")),
+            "{srcinfo}"
+        );
+    }
 }
 
 #[test]

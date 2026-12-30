@@ -73,15 +73,6 @@ fn all_messages_covers_every_variant() {
     );
 }
 
-#[test]
-fn every_message_has_a_text_in_every_language() {
-    for lang in LANGS {
-        for msg in all_messages() {
-            assert!(!text(lang, &msg).trim().is_empty(), "{lang:?} {msg:?}");
-        }
-    }
-}
-
 /// Identifiers of the messages defined in the Fluent file of `lang`.
 fn message_ids(lang: Lang) -> Vec<&'static str> {
     let resource = fluent_syntax::parser::parse(lang.source())
@@ -240,6 +231,23 @@ fn every_translation_keeps_its_parent_selector_keys() {
             Lang::EnUs | Lang::EnGb | Lang::FrCa | Lang::Es => &[],
         };
         assert_eq!(local_only, expected_local_only, "{lang:?}");
+        // French, German and Italian pluralize it with both forms; the reference and
+        // Spanish use wording that does not need a plural selector.
+        let more = matches!(lang, Lang::Fr | Lang::De | Lang::It).then(|| {
+            vec![SelectorSchema {
+                selector: "$more".into(),
+                keys: plural_categories(lang)
+                    .iter()
+                    .map(|key| (*key).to_owned())
+                    .collect(),
+                default: "other".into(),
+            }]
+        });
+        assert_eq!(
+            local_selectors.get("more-config-errors"),
+            more.as_ref(),
+            "{lang:?}"
+        );
 
         for (id, expected) in &expected {
             // A regional variant may omit a whole message and inherit it.
@@ -252,31 +260,6 @@ fn every_translation_keeps_its_parent_selector_keys() {
                 "{lang:?} changes the selector keys of {id} from {parent:?}"
             );
         }
-    }
-}
-
-#[test]
-fn localized_plural_selector_keeps_both_forms() {
-    for lang in [Lang::Fr, Lang::De, Lang::It] {
-        let selectors = selector_schemas(lang.source());
-        let expected = vec![SelectorSchema {
-            selector: "$more".into(),
-            keys: plural_categories(lang)
-                .iter()
-                .map(|key| (*key).to_owned())
-                .collect(),
-            default: "other".into(),
-        }];
-        assert_eq!(
-            selectors.get("more-config-errors"),
-            Some(&expected),
-            "{lang:?}"
-        );
-    }
-    // The reference and Spanish use wording that does not need a plural selector.
-    for lang in [Lang::EnUs, Lang::EnGb, Lang::FrCa, Lang::Es] {
-        let selectors = selector_schemas(lang.source());
-        assert!(!selectors.contains_key("more-config-errors"), "{lang:?}");
     }
 }
 
@@ -360,8 +343,11 @@ fn every_message_of_a_variant_formats_without_error_and_differs_from_its_parent(
         let bundle = bundle(lang);
         let ids = message_ids(lang);
         assert!(!ids.is_empty(), "{lang:?} defines no message");
-        for msg in all_messages() {
-            let (id, args) = fluent(&msg);
+        let messages = all_messages();
+        for msg in &messages {
+            // Inherited or not, every message has a text.
+            assert!(!text(lang, msg).trim().is_empty(), "{lang:?} {msg:?}");
+            let (id, args) = fluent(msg);
             if !ids.contains(&id) {
                 continue;
             }
@@ -370,7 +356,7 @@ fn every_message_of_a_variant_formats_without_error_and_differs_from_its_parent(
         }
         // A variant only keeps its differences: the rest falls back.
         for id in &ids {
-            let differs = all_messages()
+            let differs = messages
                 .iter()
                 .filter(|msg| fluent(msg).0 == *id)
                 .any(|msg| text(lang, msg) != text(parent, msg));
@@ -666,38 +652,28 @@ fn messages_with_values_include_them() {
 }
 
 #[test]
-fn detect_takes_the_language_before_territory_and_encoding() {
-    assert_eq!(Lang::from_locale(None, None, Some("fr_FR.UTF-8")), Lang::Fr);
-    assert_eq!(Lang::from_locale(None, None, Some("fr")), Lang::Fr);
-    assert_eq!(Lang::from_locale(None, None, Some("fr.UTF-8")), Lang::Fr);
-    assert_eq!(Lang::from_locale(None, None, Some("fr_BE@euro")), Lang::Fr);
-    assert_eq!(
-        Lang::from_locale(None, None, Some("en_US.UTF-8")),
-        Lang::EnUs
-    );
-}
-
-#[test]
-fn detect_reads_the_region_of_a_regional_variant() {
-    let detect = |locale| Lang::from_locale(None, None, Some(locale));
-    assert_eq!(detect("fr_CA.UTF-8"), Lang::FrCa);
-    assert_eq!(detect("fr-CA"), Lang::FrCa);
-    assert_eq!(detect("fr_ca"), Lang::FrCa);
-    assert_eq!(detect("fr_CA@euro"), Lang::FrCa);
-    assert_eq!(detect("en_GB"), Lang::EnGb);
-    assert_eq!(detect("en_GB.UTF-8"), Lang::EnGb);
-    // A region without a variant gives the base language.
-    assert_eq!(detect("fr_BE"), Lang::Fr);
-    assert_eq!(detect("en_AU"), Lang::EnUs);
-    // The region belongs to the language: `CA` alone is not French.
-    assert_eq!(detect("en_CA"), Lang::EnUs);
-    assert_eq!(detect("de_GB"), Lang::De);
-}
-
-#[test]
-fn detect_reads_spanish_german_and_italian_whatever_the_region() {
-    let detect = |locale| Lang::from_locale(None, None, Some(locale));
+fn detect_reads_the_language_and_the_region_of_a_locale() {
     for (locale, lang) in [
+        // The language comes before the territory and the encoding.
+        ("fr_FR.UTF-8", Lang::Fr),
+        ("fr", Lang::Fr),
+        ("fr.UTF-8", Lang::Fr),
+        ("fr_BE@euro", Lang::Fr),
+        ("en_US.UTF-8", Lang::EnUs),
+        // The region of a regional variant.
+        ("fr_CA.UTF-8", Lang::FrCa),
+        ("fr-CA", Lang::FrCa),
+        ("fr_ca", Lang::FrCa),
+        ("fr_CA@euro", Lang::FrCa),
+        ("en_GB", Lang::EnGb),
+        ("en_GB.UTF-8", Lang::EnGb),
+        // A region without a variant gives the base language.
+        ("fr_BE", Lang::Fr),
+        ("en_AU", Lang::EnUs),
+        // The region belongs to the language: `CA` alone is not French.
+        ("en_CA", Lang::EnUs),
+        ("de_GB", Lang::De),
+        // Spanish, German and Italian whatever the region.
         ("es_ES.UTF-8", Lang::Es),
         ("es_MX", Lang::Es),
         ("es-419", Lang::Es),
@@ -708,16 +684,16 @@ fn detect_reads_spanish_german_and_italian_whatever_the_region() {
         ("it_IT.UTF-8", Lang::It),
         ("it_CH@euro", Lang::It),
     ] {
-        assert_eq!(detect(locale), lang, "{locale}");
+        assert_eq!(
+            Lang::from_locale(None, None, Some(locale)),
+            lang,
+            "{locale}"
+        );
     }
-    assert_eq!(
-        Lang::from_locale_or_system(None, None, None, Some("de-DE")),
-        Lang::De
-    );
 }
 
 #[test]
-fn detect_precedence_is_lc_all_then_lc_messages_then_lang() {
+fn detect_precedence_is_lc_all_then_lc_messages_then_lang_skipping_empty_values() {
     let fr = Some("fr_FR.UTF-8");
     let de = Some("de_DE.UTF-8");
     assert_eq!(Lang::from_locale(fr, de, de), Lang::Fr);
@@ -725,17 +701,16 @@ fn detect_precedence_is_lc_all_then_lc_messages_then_lang() {
     assert_eq!(Lang::from_locale(None, fr, de), Lang::Fr);
     assert_eq!(Lang::from_locale(None, de, fr), Lang::De);
     assert_eq!(Lang::from_locale(None, None, fr), Lang::Fr);
-}
-
-#[test]
-fn detect_skips_empty_values() {
-    let fr = Some("fr_FR.UTF-8");
     assert_eq!(Lang::from_locale(Some(""), Some(""), fr), Lang::Fr);
     assert_eq!(Lang::from_locale(Some(""), fr, Some("en_US")), Lang::Fr);
 }
 
 #[test]
 fn detect_uses_the_system_language_without_locale_variables() {
+    assert_eq!(
+        Lang::from_locale_or_system(None, None, None, Some("de-DE")),
+        Lang::De
+    );
     assert_eq!(
         Lang::from_locale_or_system(None, None, None, Some("fr-FR")),
         Lang::Fr

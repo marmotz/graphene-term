@@ -23,6 +23,11 @@ fn a_click_selects_one_block() {
     selection.press(timeline, BlockId(2), false, false);
     assert_eq!(ids(&selection, timeline), [2]);
     assert_eq!(selection.focus(timeline), Some(BlockId(2)));
+
+    // Shift without an anchor is a click too.
+    let mut selection = BlockSelection::default();
+    selection.press(timeline, BlockId(2), true, false);
+    assert_eq!(selection, BlockSelection::single(BlockId(2)));
 }
 
 #[test]
@@ -39,14 +44,6 @@ fn shift_extends_from_the_anchor_both_ways() {
     let current = timeline.current().id;
     selection.press(timeline, current, true, false);
     assert_eq!(ids(&selection, timeline), [1, 2, 3, current.0]);
-}
-
-#[test]
-fn shift_without_anchor_is_a_click() {
-    let timeline = &blocks().timeline;
-    let mut selection = BlockSelection::default();
-    selection.press(timeline, BlockId(2), true, false);
-    assert_eq!(selection, BlockSelection::single(BlockId(2)));
 }
 
 #[test]

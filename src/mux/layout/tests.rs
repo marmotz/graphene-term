@@ -63,7 +63,18 @@ fn layout() -> Layout {
 
 #[test]
 fn a_layout_comes_back_from_its_blob() {
-    let layout = layout();
+    // With its restored output and its ssh connections.
+    let link: Link = serde_json::from_str(
+        r#"{"id":1,"token":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","parent":null,
+            "host":"me@prod","home":"/home/me","closed":false}"#,
+    )
+    .unwrap();
+    let mut layout = layout();
+    let pane = layout.panes[0].as_mut().unwrap();
+    pane.restored = vec![Fingerprint([1; 32]), Fingerprint([255; 32])];
+    pane.links = vec![link];
+    // The token of a connection stays out of the logs.
+    assert!(!format!("{:?}", pane.links).contains("aaaa"));
     assert_eq!(Layout::from_blob(&layout.to_blob()), Some(layout));
 }
 
@@ -77,32 +88,6 @@ fn a_pane_layout_of_an_older_version_is_still_read() {
     assert!(pane.links.is_empty());
     assert!(pane.private.is_empty());
     assert!(pane.restored.is_empty());
-}
-
-#[test]
-fn the_restored_output_of_a_pane_comes_back_from_the_blob() {
-    let restored = vec![Fingerprint([1; 32]), Fingerprint([255; 32])];
-    let mut layout = layout();
-    layout.panes[0].as_mut().unwrap().restored = restored.clone();
-
-    let read = Layout::from_blob(&layout.to_blob()).unwrap();
-
-    assert_eq!(read.panes[0].as_ref().unwrap().restored, restored);
-}
-
-#[test]
-fn the_ssh_connections_of_a_pane_come_back_from_the_blob() {
-    let link: Link = serde_json::from_str(
-        r#"{"id":1,"token":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","parent":null,
-            "host":"me@prod","home":"/home/me","closed":false}"#,
-    )
-    .unwrap();
-    let mut layout = layout();
-    layout.panes[0].as_mut().unwrap().links = vec![link.clone()];
-    let read = Layout::from_blob(&layout.to_blob()).unwrap();
-    assert_eq!(read.panes[0].as_ref().unwrap().links, [link]);
-    // Its token stays out of the logs.
-    assert!(!format!("{:?}", read.panes[0].as_ref().unwrap().links).contains("aaaa"));
 }
 
 #[test]

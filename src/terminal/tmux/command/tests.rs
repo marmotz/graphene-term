@@ -28,16 +28,13 @@ fn quotes_an_argument() {
 }
 
 #[test]
-fn sends_keys_in_hexadecimal() {
+fn sends_keys_in_hexadecimal_cut_in_several_commands() {
     assert_eq!(
         send_keys(3, b"\x1b[A\xff"),
         ["send-keys -t %3 -H 1b 5b 41 ff"]
     );
     assert!(send_keys(3, b"").is_empty());
-}
 
-#[test]
-fn cuts_long_keys_in_several_commands() {
     let bytes: Vec<u8> = (0..=255).cycle().take(1000).collect();
     for pane in [0, u32::MAX] {
         let commands = send_keys(pane, &bytes);

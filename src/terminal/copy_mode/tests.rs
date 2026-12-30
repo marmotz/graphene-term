@@ -62,15 +62,12 @@ fn finished() -> Session {
 }
 
 #[test]
-fn the_cursor_starts_on_the_last_visible_row() {
+fn the_cursor_starts_on_the_selected_block_or_else_the_last_visible_row() {
     let mut session = finished();
     let mode = enter(&mut session, None);
     assert_eq!(mode.cursor(), at(RowSource::Live, 0, 0));
     assert_eq!(mode.block(), session.timeline.current().id);
-}
 
-#[test]
-fn the_cursor_starts_on_the_selected_block() {
     let mut session = finished();
     let mode = enter(&mut session, Some(FIRST));
     assert_eq!(mode.cursor(), header(0, 0));
@@ -296,6 +293,7 @@ fn a_block_evicted_under_the_cursor_gives_it_to_the_oldest_left() {
     session.command("a", &["a1", "a2"], 0);
     session.command("b", &["b1"], 0);
     let mut mode = enter(&mut session, Some(FIRST));
+    select(&mut session, &mut mode, CopySelect::Lines);
     session.command("c", &["c1", "c2", "c3", "c4"], 0);
     assert!(!session.timeline.contains(FIRST), "the block is evicted");
 
@@ -304,6 +302,8 @@ fn a_block_evicted_under_the_cursor_gives_it_to_the_oldest_left() {
     assert_ne!(mode.block(), FIRST);
     let oldest = view::block_ids(&session.timeline, &session.term)[0];
     assert_eq!(mode.block(), oldest);
+    // The selection went with the block.
+    assert_eq!(selected(&mut session, &mode), None);
 }
 
 fn selected(session: &mut Session, mode: &CopyMode) -> Option<String> {
@@ -330,18 +330,11 @@ fn table() -> Session {
 }
 
 #[test]
-fn nothing_is_selected_until_asked() {
-    let mut session = finished();
-    let mut mode = enter(&mut session, Some(FIRST));
-    press(&mut session, &mut mode, &[Down, Right]);
-    assert_eq!(selected(&mut session, &mode), None);
-}
-
-#[test]
 fn characters_are_selected_both_ends_included_in_either_direction() {
     let mut session = table();
     let mut mode = enter(&mut session, Some(FIRST));
     press(&mut session, &mut mode, &[Down, Right]);
+    assert_eq!(selected(&mut session, &mode), None, "nothing until asked");
     select(&mut session, &mut mode, CopySelect::Chars);
     assert_eq!(selected(&mut session, &mode).as_deref(), Some("b"));
     press(&mut session, &mut mode, &[Down]);
@@ -484,20 +477,6 @@ fn a_folded_running_block_copies_its_output_even_once_finished() {
 }
 
 #[test]
-fn an_evicted_block_takes_its_selection_with_it() {
-    let mut session = Session::sized(20, 10, 6);
-    session.command("a", &["a1", "a2"], 0);
-    session.command("b", &["b1"], 0);
-    let mut mode = enter(&mut session, Some(FIRST));
-    select(&mut session, &mut mode, CopySelect::Lines);
-    session.command("c", &["c1", "c2", "c3", "c4"], 0);
-
-    assert!(mode.settle(&mut session.timeline, &session.term));
-
-    assert_eq!(selected(&mut session, &mode), None);
-}
-
-#[test]
 fn the_selection_is_drawn_on_the_header_and_on_the_output() {
     let mut session = table();
     let mut mode = enter(&mut session, Some(FIRST));
@@ -622,16 +601,12 @@ fn the_block_of_the_cursor_folds_and_unfolds() {
     fold(&mut session, &mut mode);
     assert!(!session.timeline.is_folded(FIRST));
     assert_eq!(mode.cursor(), output(0, 0));
-}
 
-#[test]
-fn a_block_without_output_does_not_fold() {
+    // A block without output does not fold.
     let (mut session, _) = two_commands();
     let prompt = session.timeline.current().id;
     let mut mode = enter(&mut session, None);
-
     fold(&mut session, &mut mode);
-
     assert!(!session.timeline.is_folded(prompt));
 }
 

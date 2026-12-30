@@ -47,26 +47,17 @@ fn file_medium_reads_a_range_and_keeps_the_file() {
 }
 
 #[test]
-fn file_medium_refuses_a_fifo_without_blocking() {
-    let path = temp_path("fifo");
-    let c_path = CString::new(path.to_str().unwrap()).unwrap();
-    // SAFETY: valid NUL-terminated path.
-    assert_eq!(unsafe { libc::mkfifo(c_path.as_ptr(), 0o600) }, 0);
-    let err = load(&command("t=f"), &encoded(&path)).unwrap_err();
-    assert_eq!(err.code, "EBADF");
-    std::fs::remove_file(&path).unwrap();
-}
-
-#[test]
-fn a_fifo_sent_as_a_temporary_file_is_refused_and_kept() {
-    let path = temp_path("temp-fifo");
-    let c_path = CString::new(path.to_str().unwrap()).unwrap();
-    // SAFETY: valid NUL-terminated path.
-    assert_eq!(unsafe { libc::mkfifo(c_path.as_ptr(), 0o600) }, 0);
-    let err = load(&command("t=t"), &encoded(&path)).unwrap_err();
-    assert_eq!(err, Error::unreadable());
-    assert!(path.exists());
-    std::fs::remove_file(&path).unwrap();
+fn a_fifo_is_refused_without_blocking_and_kept() {
+    for (name, control) in [("fifo", "t=f"), ("temp-fifo", "t=t")] {
+        let path = temp_path(name);
+        let c_path = CString::new(path.to_str().unwrap()).unwrap();
+        // SAFETY: valid NUL-terminated path.
+        assert_eq!(unsafe { libc::mkfifo(c_path.as_ptr(), 0o600) }, 0);
+        let err = load(&command(control), &encoded(&path)).unwrap_err();
+        assert_eq!(err, Error::unreadable(), "{control}");
+        assert!(path.exists(), "{control}");
+        std::fs::remove_file(&path).unwrap();
+    }
 }
 
 #[test]

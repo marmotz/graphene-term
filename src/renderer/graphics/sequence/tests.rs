@@ -113,20 +113,16 @@ fn passes_dcs_with_too_many_params() {
 }
 
 #[test]
-fn drops_an_oversize_payload_and_recovers() {
-    let mut splitter = Splitter::with_limit(4);
+fn a_payload_is_kept_up_to_the_limit_and_dropped_past_it() {
+    let out = split(&mut Splitter::with_limit(4), &[b"\x1b_Gabcd\x1b\\"]);
+    assert_eq!(out, [Out::Kitty(b"abcd".to_vec())]);
+
+    // The splitter recovers after an oversize payload.
     let out = split(
-        &mut splitter,
+        &mut Splitter::with_limit(4),
         &[b"a\x1b_Gabc", b"defgh\x1b", b"\\b\x1b_Gok\x1b\\c"],
     );
     assert_eq!(out, [vt(b"ab"), Out::Kitty(b"ok".to_vec()), vt(b"c")]);
-}
-
-#[test]
-fn keeps_a_payload_at_the_limit() {
-    let mut splitter = Splitter::with_limit(4);
-    let out = split(&mut splitter, &[b"\x1b_Gabcd\x1b\\"]);
-    assert_eq!(out, [Out::Kitty(b"abcd".to_vec())]);
 }
 
 #[test]

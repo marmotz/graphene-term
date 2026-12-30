@@ -59,10 +59,7 @@ fn a_trigger_is_added_after_the_others_and_to_a_missing_file() {
     let text = run("add", FILE, &[TriggerOp::Add(trigger("x"))]);
     assert!(text.starts_with(FILE), "{text}");
     assert_eq!(parse_triggers(&text).0.len(), 3);
-}
 
-#[test]
-fn an_added_trigger_follows_the_comments_ending_the_file() {
     let text = run(
         "add-trailing",
         "# only a comment\n",

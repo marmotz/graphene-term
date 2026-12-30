@@ -60,45 +60,31 @@ fn unjustified_count(config: &str) -> usize {
 }
 
 #[test]
-fn an_exception_with_a_reason_is_justified() {
-    assert_eq!(
-        unjustified_count(
-            r#"
-            [advisories]
-            ignore = [
+fn only_an_exception_with_a_reason_is_justified() {
+    for (ignore, unjustified) in [
+        (
+            r#"[
                 { id = "RUSTSEC-2026-0001", reason = "Not reachable, waiting for 1.2." },
                 { crate = "name@1.0.0", reason = "Yanked by mistake." },
-            ]
-            "#
+            ]"#,
+            0,
         ),
-        0
-    );
-    assert_eq!(unjustified_count("[advisories]\nignore = []"), 0);
-}
-
-#[test]
-fn a_bare_advisory_id_is_not_justified() {
-    assert_eq!(
-        unjustified_count("[advisories]\nignore = [\"RUSTSEC-2026-0001\"]"),
-        1
-    );
-}
-
-#[test]
-fn an_exception_with_a_missing_or_empty_reason_is_not_justified() {
-    assert_eq!(
-        unjustified_count(
-            r#"
-            [advisories]
-            ignore = [
+        ("[]", 0),
+        // A bare advisory id.
+        (r#"["RUSTSEC-2026-0001"]"#, 1),
+        // A missing or empty reason.
+        (
+            r#"[
                 { id = "RUSTSEC-2026-0001" },
                 { id = "RUSTSEC-2026-0002", reason = "" },
                 { id = "RUSTSEC-2026-0003", reason = "  " },
-            ]
-            "#
+            ]"#,
+            3,
         ),
-        3
-    );
+    ] {
+        let config = format!("[advisories]\nignore = {ignore}");
+        assert_eq!(unjustified_count(&config), unjustified, "{config}");
+    }
 }
 
 #[test]

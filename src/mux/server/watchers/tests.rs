@@ -30,12 +30,9 @@ fn a_window_opens_detaches_and_closes_once() {
     assert_eq!(told(&detached, &open), [(1, Change::WindowOpened)]);
     assert_eq!(told(&open, &[]), [(1, Change::WindowClosed)]);
     assert_eq!(told(&detached, &[]), [(1, Change::WindowClosed)]);
-}
-
-#[test]
-fn a_window_taken_back_during_the_turn_is_told_detached_then_opened() {
+    // Taken back during the turn: told detached, then opened.
     assert_eq!(
-        told(&[(1, Some(1))], &[(1, Some(2))]),
+        told(&open, &[(1, Some(2))]),
         [(1, Change::WindowDetached), (1, Change::WindowOpened)]
     );
 }

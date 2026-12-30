@@ -9,9 +9,9 @@ const ALT: ModifiersState = ModifiersState::ALT;
 const SUPER: ModifiersState = ModifiersState::SUPER;
 
 #[test]
-fn typing_and_editing_keys_belong_to_a_text_field() {
+fn a_text_field_takes_typing_and_editing_keys_and_leaves_the_shortcuts() {
     let named = KeyId::Named;
-    for (key, mods) in [
+    let edits = [
         (KeyId::Char('1'), NONE),
         (KeyId::Char('t'), SHIFT),
         (named(NamedKey::Tab), NONE),
@@ -28,15 +28,8 @@ fn typing_and_editing_keys_belong_to_a_text_field() {
         (named(NamedKey::End), CTRL),
         (named(NamedKey::Backspace), ALT),
         (named(NamedKey::Delete), CTRL),
-    ] {
-        assert!(edits_text(key, mods), "{key:?} {mods:?}");
-    }
-}
-
-#[test]
-fn other_combinations_are_shortcuts_even_in_a_text_field() {
-    let named = KeyId::Named;
-    for (key, mods) in [
+    ];
+    let shortcuts = [
         (KeyId::Digit(1), ALT),
         (KeyId::Char('t'), CTRL | SHIFT),
         (KeyId::Char('a'), ALT),
@@ -46,13 +39,16 @@ fn other_combinations_are_shortcuts_even_in_a_text_field() {
         (named(NamedKey::Tab), CTRL),
         (named(NamedKey::F2), NONE),
         (named(NamedKey::F12), SHIFT),
-    ] {
-        assert!(!edits_text(key, mods), "{key:?} {mods:?}");
+    ];
+    for (keys, expected) in [(&edits[..], true), (&shortcuts[..], false)] {
+        for &(key, mods) in keys {
+            assert_eq!(edits_text(key, mods), expected, "{key:?} {mods:?}");
+        }
     }
 }
 
 #[test]
-fn the_close_tab_shortcut_closes_the_settings() {
+fn the_close_tab_shortcut_closes_the_settings_unless_a_focused_field_edits_with_it() {
     let shortcut = Shortcut::parse("Ctrl+Shift+W").ok();
     for focused in [false, true] {
         assert!(closes_settings(Some(Action::CloseTab), shortcut, focused));
@@ -60,11 +56,8 @@ fn the_close_tab_shortcut_closes_the_settings() {
     for action in [None, Some(Action::NewTab), Some(Action::Quit)] {
         assert!(!closes_settings(action, shortcut, false), "{action:?}");
     }
-}
 
-#[test]
-fn a_focused_field_keeps_a_close_shortcut_which_edits_its_text() {
-    let shortcut = Shortcut::parse("Ctrl+X").ok();
-    assert!(!closes_settings(Some(Action::CloseTab), shortcut, true));
-    assert!(closes_settings(Some(Action::CloseTab), shortcut, false));
+    let editing = Shortcut::parse("Ctrl+X").ok();
+    assert!(!closes_settings(Some(Action::CloseTab), editing, true));
+    assert!(closes_settings(Some(Action::CloseTab), editing, false));
 }

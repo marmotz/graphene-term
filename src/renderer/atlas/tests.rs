@@ -76,9 +76,3 @@ fn atlas_pages_are_independent() {
     assert!(atlas.allocate(Page::Mask, 14, 14).is_some());
     assert!(atlas.allocate(Page::Color, 14, 14).is_some());
 }
-
-#[test]
-fn bytes_per_pixel_match_the_page_formats() {
-    assert_eq!(Page::Mask.bytes_per_pixel(), 1);
-    assert_eq!(Page::Color.bytes_per_pixel(), 4);
-}

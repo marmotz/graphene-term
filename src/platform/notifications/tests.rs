@@ -136,10 +136,7 @@ fn a_finished_command_tells_its_status_command_and_duration() {
         shown(&finished("make", Status::Unknown, 12), None, Lang::Fr),
         ("Commande terminée".into(), "make · 12 s".into())
     );
-}
-
-#[test]
-fn a_finished_command_without_command_line_shows_only_its_duration() {
+    // Without a command line, only the duration.
     assert_eq!(
         shown(&finished("", Status::Success, 75), Some("zsh"), Lang::EnUs).1,
         "1 min 15 s"

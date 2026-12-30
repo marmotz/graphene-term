@@ -162,10 +162,7 @@ fn progress_sits_on_the_bottom_edge_of_its_tab() {
         assert_eq!(progress.view, view(40));
         assert_eq!(progress.colors, progress_colors());
     }
-}
-
-#[test]
-fn progress_bar_scales_with_the_window() {
+    // It scales with the window.
     let hidpi = UiMetrics {
         line_height: 36.0,
         scale: 2.0,
@@ -212,16 +209,6 @@ fn the_settings_button_is_a_square_before_the_tabs() {
     let single = top(2000.0, &titles(1), 0, METRICS);
     assert_eq!(single.tabs.len(), 1);
     assert_eq!(single.hit(5.0, 15.0), Some(TabBarHit::Settings));
-}
-
-#[test]
-fn bar_height_is_a_text_line_and_its_padding() {
-    assert_eq!(METRICS.bar_height(), 30.0);
-    let hidpi = UiMetrics {
-        line_height: 36.0,
-        scale: 2.0,
-    };
-    assert_eq!(hidpi.bar_height(), 60.0);
 }
 
 #[test]
@@ -281,19 +268,6 @@ fn a_badge_takes_its_room_from_the_title() {
 }
 
 #[test]
-fn a_dragged_tab_keeps_its_badge() {
-    let mut bar = top(2000.0, &titles(3), 0, METRICS);
-    bar.set_badges(&[4, 0, 0]);
-    let to = bar.dragged(0, 400.0);
-    assert_eq!(to, 2);
-    let dragged = bar.tabs.last().unwrap();
-    assert_eq!(dragged.title, "tab 0");
-    assert_eq!(dragged.badge, 4);
-    assert!(dragged.pill.is_some());
-    assert!(bar.tabs[..2].iter().all(|t| t.pill.is_none()));
-}
-
-#[test]
 fn hit_finds_the_settings_the_tab_its_close_button_and_the_new_tab_button() {
     let bar = top(2000.0, &titles(2), 0, METRICS);
     assert_eq!(bar.hit(5.0, 15.0), Some(TabBarHit::Settings));
@@ -321,8 +295,9 @@ fn drop_index_is_the_slot_under_the_dragged_tab_center() {
 }
 
 #[test]
-fn dragged_tab_follows_the_mouse_and_the_others_shift() {
+fn dragged_tab_follows_the_mouse_with_its_badge_and_the_others_shift() {
     let mut bar = top(2000.0, &titles(3), 0, METRICS);
+    bar.set_badges(&[4, 0, 0]);
     // Tab 0 dragged right, its center over the last slot.
     let to = bar.dragged(0, 400.0);
     assert_eq!(to, 2);
@@ -336,6 +311,10 @@ fn dragged_tab_follows_the_mouse_and_the_others_shift() {
         [("tab 1", 30.0), ("tab 2", 250.0), ("tab 0", 400.0)]
     );
     assert!(bar.tabs[2].active);
+    let dragged = bar.tabs.last().unwrap();
+    assert_eq!(dragged.badge, 4);
+    assert!(dragged.pill.is_some());
+    assert!(bar.tabs[..2].iter().all(|t| t.pill.is_none()));
 }
 
 #[test]
@@ -363,43 +342,31 @@ fn thickness_is_a_line_high_or_a_tab_wide() {
     );
     // A side bar never takes more than a third of a narrow window.
     assert_eq!(thickness(TabBarPosition::Left, 300.0, METRICS), 100.0);
+    // A line and its padding follow the scale factor.
+    let hidpi = UiMetrics {
+        line_height: 36.0,
+        scale: 2.0,
+    };
+    assert_eq!(METRICS.bar_height(), 30.0);
+    assert_eq!(hidpi.bar_height(), 60.0);
 }
 
 #[test]
-fn bar_sits_on_its_edge() {
+fn bar_sits_on_its_edge_and_shares_the_window_with_the_content() {
     let rect = |x, y, width, height| Rect {
         x,
         y,
         width,
         height,
     };
-    assert_eq!(
-        bar_at(TabBarPosition::Top, 2).rect,
-        rect(0.0, 0.0, 1000.0, 30.0)
-    );
-    assert_eq!(
-        bar_at(TabBarPosition::Bottom, 2).rect,
-        rect(0.0, 570.0, 1000.0, 30.0)
-    );
-    assert_eq!(
-        bar_at(TabBarPosition::Left, 2).rect,
-        rect(0.0, 0.0, 220.0, 600.0)
-    );
-    assert_eq!(
-        bar_at(TabBarPosition::Right, 2).rect,
-        rect(780.0, 0.0, 220.0, 600.0)
-    );
-}
-
-#[test]
-fn bar_and_content_area_share_the_window() {
-    for position in [
-        TabBarPosition::Top,
-        TabBarPosition::Bottom,
-        TabBarPosition::Left,
-        TabBarPosition::Right,
+    for (position, expected) in [
+        (TabBarPosition::Top, rect(0.0, 0.0, 1000.0, 30.0)),
+        (TabBarPosition::Bottom, rect(0.0, 570.0, 1000.0, 30.0)),
+        (TabBarPosition::Left, rect(0.0, 0.0, 220.0, 600.0)),
+        (TabBarPosition::Right, rect(780.0, 0.0, 220.0, 600.0)),
     ] {
         let bar = bar_at(position, 2);
+        assert_eq!(bar.rect, expected, "{position:?}");
         let area = position.content_area(window(), thickness(position, 1000.0, METRICS));
         assert_eq!(
             bar.rect.width * bar.rect.height + area.width * area.height,

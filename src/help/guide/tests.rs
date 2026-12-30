@@ -100,18 +100,10 @@ fn the_pages_are_exactly_the_files_of_each_folder() {
             .map(|(name, _)| (*name).to_owned())
             .collect();
         assert_eq!(pages, files, "{lang:?}");
-    }
-}
-
-#[test]
-fn each_page_is_the_file_of_its_name() {
-    for lang in GuideLang::ALL {
+        // Each page holds the text of the file of its name.
         for (name, markdown) in lang.pages() {
-            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("docs")
-                .join(lang.folder())
-                .join(name);
-            assert_eq!(*markdown, std::fs::read_to_string(path).unwrap());
+            let text = std::fs::read_to_string(dir.join(name)).unwrap();
+            assert_eq!(*markdown, text, "{lang:?} {name}");
         }
     }
 }
@@ -198,31 +190,32 @@ fn slugs_are_those_of_github() {
 
 #[test]
 fn every_heading_gets_its_anchor_and_duplicates_a_suffix() {
-    let markdown = "# Title\n\nText.\n\n## `[font]`\n\n## Usage\n\n### Usage\n\n## Usage\n";
-    assert_eq!(
-        with_anchors(markdown),
-        "# Title {#title}\n\nText.\n\n## `[font]` {#font}\n\n## Usage {#usage}\n\n\
-             ### Usage {#usage-1}\n\n## Usage {#usage-2}\n"
-    );
-}
-
-#[test]
-fn lines_of_a_code_block_are_not_headings() {
-    let markdown = "# Configuration\n\n```toml\n# [font]\n## Size in points\n```\n";
-    assert_eq!(
-        with_anchors(markdown),
-        "# Configuration {#configuration}\n\n```toml\n# [font]\n## Size in points\n```\n"
-    );
-}
-
-#[test]
-fn a_heading_at_the_end_of_the_file_gets_its_anchor() {
-    assert_eq!(with_anchors("Text.\n\n## End"), "Text.\n\n## End {#end}");
+    for (markdown, anchored) in [
+        (
+            "# Title\n\nText.\n\n## `[font]`\n\n## Usage\n\n### Usage\n\n## Usage\n",
+            "# Title {#title}\n\nText.\n\n## `[font]` {#font}\n\n## Usage {#usage}\n\n\
+             ### Usage {#usage-1}\n\n## Usage {#usage-2}\n",
+        ),
+        // The lines of a code block are not headings.
+        (
+            "# Configuration\n\n```toml\n# [font]\n## Size in points\n```\n",
+            "# Configuration {#configuration}\n\n```toml\n# [font]\n## Size in points\n```\n",
+        ),
+        // A heading at the end of the file, without a line break.
+        ("Text.\n\n## End", "Text.\n\n## End {#end}"),
+    ] {
+        assert_eq!(with_anchors(markdown), anchored, "{markdown:?}");
+    }
 }
 
 #[test]
 fn the_anchors_used_by_the_guide_exist() {
     for lang in GuideLang::ALL {
+        let anchored: std::collections::HashMap<&str, String> = lang
+            .pages()
+            .iter()
+            .map(|&(name, markdown)| (name, with_anchors(markdown)))
+            .collect();
         for &(page, markdown) in lang.pages() {
             for (event, _) in Parser::new(markdown).into_offset_iter() {
                 let Event::Start(Tag::Link { dest_url, .. }) = event else {
@@ -235,10 +228,9 @@ fn the_anchors_used_by_the_guide_exist() {
                 else {
                     continue;
                 };
-                let (_, target_markdown) = lang.page(target).unwrap();
                 let wanted = format!("{{#{anchor}}}");
                 assert!(
-                    with_anchors(target_markdown).contains(&wanted),
+                    anchored[target].contains(&wanted),
                     "{lang:?} {page}: {dest_url}"
                 );
             }
@@ -306,10 +298,6 @@ fn links_out_of_the_guide_open_online() {
         resolve(GuideLang::Fr, "README.md", "unknown.md"),
         LinkTarget::Browser(format!("{ONLINE}/docs/fr/unknown.md"))
     );
-}
-
-#[test]
-fn a_page_is_found_online_in_its_language() {
     assert_eq!(
         GuideLang::Fr.online("themes.md"),
         format!("{ONLINE}/docs/fr/themes.md")

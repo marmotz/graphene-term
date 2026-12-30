@@ -62,11 +62,8 @@ fn set_on_the_default_file_keeps_every_comment_and_only_adds_the_key() {
     assert!(text.starts_with(&defaults), "{text}");
     assert_eq!(added_lines(&defaults, &text), ["[font]", "size = 16.0"]);
     assert_eq!(parse_config(&text).font.size, 16.0);
-}
 
-#[test]
-fn set_on_the_root_keeps_every_comment() {
-    let defaults = default_file_text();
+    // A root key.
     let mut config = edit(&defaults);
     config.set(&["language"], "fr").unwrap();
     let text = config.to_string();
@@ -167,18 +164,12 @@ fn remove_drops_a_key_and_an_emptied_keybindings_table() {
     assert_eq!(config.to_string(), "[font]\nsize = 12.0\n");
     config.remove(&["font", "size"]);
     assert_eq!(config.to_string(), "[font]\n");
-}
 
-#[test]
-fn remove_keeps_a_commented_keybindings_table() {
-    let text = "# My shortcuts.\n[keybindings]\n\"Ctrl+X\" = \"copy\"\n";
-    let mut config = edit(text);
+    // A commented table stays.
+    let mut config = edit("# My shortcuts.\n[keybindings]\n\"Ctrl+X\" = \"copy\"\n");
     config.remove(&["keybindings", "Ctrl+X"]);
     assert_eq!(config.to_string(), "# My shortcuts.\n[keybindings]\n");
-}
-
-#[test]
-fn remove_of_a_missing_key_changes_nothing() {
+    // A missing key changes nothing.
     let text = "# Note.\n[font]\nsize = 12.0\n";
     let mut config = edit(text);
     config.remove(&["window", "padding"]);
@@ -272,27 +263,20 @@ fn value_reads_a_nested_key() {
 }
 
 #[test]
-fn write_leaves_an_invalid_file_untouched() {
-    let (directory, path) = temporary_config(Some("[font\n"));
-    let error = write(&path, default_file_text, |config| {
-        config.set(&["font", "size"], 20.0)
-    })
-    .unwrap_err();
-    assert_eq!(error.kind, ConfigErrorKind::Syntax);
-    assert_eq!(fs::read_to_string(&path).unwrap(), "[font\n");
-    remove_temporary_config(directory);
-}
-
-#[test]
-fn write_keeps_the_file_when_the_change_fails() {
-    let (directory, path) = temporary_config(Some("font = 3\n"));
-    let error = write(&path, default_file_text, |config| {
-        config.set(&["font", "size"], 20.0)
-    })
-    .unwrap_err();
-    assert_eq!(error.kind, ConfigErrorKind::InvalidValue);
-    assert_eq!(fs::read_to_string(&path).unwrap(), "font = 3\n");
-    remove_temporary_config(directory);
+fn write_keeps_an_invalid_file_and_one_the_change_fails_on() {
+    for (original, kind) in [
+        ("[font\n", ConfigErrorKind::Syntax),
+        ("font = 3\n", ConfigErrorKind::InvalidValue),
+    ] {
+        let (directory, path) = temporary_config(Some(original));
+        let error = write(&path, default_file_text, |config| {
+            config.set(&["font", "size"], 20.0)
+        })
+        .unwrap_err();
+        assert_eq!(error.kind, kind, "{original}");
+        assert_eq!(fs::read_to_string(&path).unwrap(), original);
+        remove_temporary_config(directory);
+    }
 }
 
 #[test]

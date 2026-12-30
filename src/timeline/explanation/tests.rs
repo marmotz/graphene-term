@@ -64,13 +64,16 @@ fn a_failure_is_explained_with_its_command_and_button() {
 }
 
 #[test]
-fn nothing_is_explained_with_the_tips_off_nor_without_a_diagnosis() {
+fn nothing_is_explained_with_the_tips_off_a_fold_or_without_a_diagnosis() {
     let mut session = full_disk();
     session.timeline.set_explanations(None);
     assert_eq!(explanation(&session), None);
     assert!(!sources(&session, 20).contains(&RowSource::Explanation(BlockId(0))));
 
     session.timeline.set_explanations(Some(Lang::EnUs));
+    session.timeline.toggle_fold(BlockId(0));
+    assert_eq!(explanation(&session), None);
+
     session.command("false", &[], 1);
     assert_eq!(explanation(&session), None);
 }
@@ -84,13 +87,6 @@ fn only_the_last_command_is_explained_past_empty_and_cancelled_lines() {
     assert_eq!(explanation(&session).map(|e| e.block), Some(BlockId(0)));
 
     session.command("true", &[], 0);
-    assert_eq!(explanation(&session), None);
-}
-
-#[test]
-fn a_folded_block_has_no_explanation() {
-    let mut session = full_disk();
-    session.timeline.toggle_fold(BlockId(0));
     assert_eq!(explanation(&session), None);
 }
 
@@ -203,16 +199,12 @@ fn the_run_button_follows_the_insert_button() {
 }
 
 #[test]
-fn a_command_not_shown_as_it_is_cannot_be_run() {
+fn a_command_hidden_or_cut_by_the_pane_cannot_be_run() {
     let hidden = row_of("ls -la 'a\u{202e}b'", 60).expect("row");
     assert_eq!(kinds(&hidden), [ButtonKind::Insert]);
-    let cut = row_of("ls -la '/a/very/long/path'", 24).expect("row");
-    assert_eq!(kinds(&cut), [ButtonKind::Insert]);
-}
-
-#[test]
-fn a_command_wider_than_the_pane_is_cut_before_the_button() {
+    // Wider than the pane: cut before the button.
     let row = row_of("ls -la '/a/very/long/path'", 24).expect("row");
+    assert_eq!(kinds(&row), [ButtonKind::Insert]);
     assert_eq!(row.shown, "ls -la '/a/…");
     assert_eq!(row.buttons[0].column + row.buttons[0].width, 24);
     assert_eq!(row.command, "ls -la '/a/very/long/path'");

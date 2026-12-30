@@ -177,15 +177,11 @@ fn refusal_is_told_apart_from_other_errors() {
 }
 
 #[test]
-fn config_dir_prefers_xdg_config_home() {
+fn config_dir_prefers_xdg_config_home_and_falls_back_to_home() {
     assert_eq!(
         config_dir_from(Some("/xdg".into()), Some("/home/u".into())),
         Some(PathBuf::from("/xdg/graphene"))
     );
-}
-
-#[test]
-fn config_dir_falls_back_to_home() {
     #[cfg(target_os = "macos")]
     let expected = Some(PathBuf::from(
         "/home/u/Library/Application Support/graphene",
@@ -206,15 +202,11 @@ fn config_dir_falls_back_to_home() {
 }
 
 #[test]
-fn state_dir_prefers_xdg_state_home() {
+fn state_dir_prefers_xdg_state_home_and_falls_back_to_home() {
     assert_eq!(
         state_dir_from(Some("/xdg".into()), Some("/home/u".into())),
         Some(PathBuf::from("/xdg/graphene"))
     );
-}
-
-#[test]
-fn state_dir_falls_back_to_home() {
     #[cfg(target_os = "macos")]
     let expected = Some(PathBuf::from(
         "/home/u/Library/Application Support/graphene",

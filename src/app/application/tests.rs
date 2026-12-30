@@ -43,29 +43,16 @@ fn the_quick_terminal_only_takes_back_the_window_it_is_given() {
     };
     assert!(asked.control.is_some());
     assert!(!takes_back_detached(&WindowMode::Normal, false, &asked));
-}
-
-#[test]
-fn a_window_opened_by_ctl_does_not_restore_the_saved_session() {
-    let saved = |restore: &Restore| {
-        saved_session(
-            WindowStartup::Session,
-            false,
-            GridSize::default(),
-            restore,
-            false,
-        )
-    };
-    assert_eq!(
-        saved(&Restore::default()),
-        SavedSession::Kept { reopen: true }
-    );
-    let asked = Restore {
-        control: ControlLaunch::parse("00000000-0000-0000-0000-000000000007", None).ok(),
+    // Nor does a new window.
+    let new_window = Restore {
+        new_window: Some(NewWindow::default()),
         ..Restore::default()
     };
-    assert!(asked.control.is_some());
-    assert_eq!(saved(&asked), SavedSession::Outside);
+    assert!(!takes_back_detached(
+        &WindowMode::Normal,
+        false,
+        &new_window
+    ));
 }
 
 #[test]
@@ -86,30 +73,47 @@ fn the_layout_comes_from_the_command_line_or_from_ctl() {
 }
 
 #[test]
-fn a_launch_that_opens_something_else_leaves_the_saved_session_alone() {
-    let saved = |startup, program, layout: Option<&str>, taken_back| {
-        let restore = Restore {
-            layout: layout.map(str::to_owned),
-            ..Restore::default()
-        };
-        saved_session(startup, program, GridSize::default(), &restore, taken_back)
+fn a_launch_that_opens_something_else_does_not_reopen_the_saved_session() {
+    let saved = |startup, program, restore: &Restore, taken_back| {
+        saved_session(startup, program, GridSize::default(), restore, taken_back)
     };
     let session = WindowStartup::Session;
-    assert_eq!(saved(session, true, None, false), SavedSession::Outside);
-    for (startup, layout, taken_back) in [
-        (session, Some("dev"), false),
-        (session, None, true),
-        (WindowStartup::Fresh, None, false),
+    let plain = Restore::default();
+    assert_eq!(
+        saved(session, false, &plain, false),
+        SavedSession::Kept { reopen: true }
+    );
+    assert_eq!(saved(session, true, &plain, false), SavedSession::Outside);
+    let asked = Restore {
+        control: ControlLaunch::parse("00000000-0000-0000-0000-000000000007", None).ok(),
+        ..Restore::default()
+    };
+    assert!(asked.control.is_some());
+    assert_eq!(saved(session, false, &asked, false), SavedSession::Outside);
+    let layout = Restore {
+        layout: Some("dev".to_owned()),
+        ..Restore::default()
+    };
+    let new_window = Restore {
+        new_window: Some(NewWindow::default()),
+        ..Restore::default()
+    };
+    for (case, startup, restore, taken_back) in [
+        ("layout", session, &layout, false),
+        ("taken back", session, &plain, true),
+        ("fresh", WindowStartup::Fresh, &plain, false),
+        ("new window", session, &new_window, false),
     ] {
         assert_eq!(
-            saved(startup, false, layout, taken_back),
-            SavedSession::Kept { reopen: false }
+            saved(startup, false, restore, taken_back),
+            SavedSession::Kept { reopen: false },
+            "{case}"
         );
     }
 }
 
 #[test]
-fn grid_size_gives_the_window_size_holding_that_grid() {
+fn grid_size_gives_the_window_size_holding_the_dimensions_it_sets() {
     let cell = CellSize {
         width: 9.0,
         height: 19.0,
@@ -128,15 +132,8 @@ fn grid_size_gives_the_window_size_holding_that_grid() {
     };
     let layout = GridLayout::new(content, cell, 8.0);
     assert_eq!((layout.columns, layout.lines), (100, 30));
-}
 
-#[test]
-fn grid_size_keeps_the_dimension_it_leaves_unset() {
-    let cell = CellSize {
-        width: 9.0,
-        height: 19.0,
-    };
-    let current = PhysicalSize::new(1000, 700);
+    // A dimension left unset is kept.
     let only_lines = GridSize {
         columns: None,
         lines: Some(30),
@@ -163,14 +160,9 @@ fn macos_window_transparent_only_below_full_opacity() {
 }
 
 #[test]
-fn events_of_the_terminal_window_go_to_the_session() {
+fn only_events_of_the_terminal_window_go_to_the_session() {
     let terminal = WindowId::from(1);
     assert_eq!(route(terminal, Some(terminal)), Route::Session);
-}
-
-#[test]
-fn events_of_an_unknown_window_are_dropped() {
-    let terminal = WindowId::from(1);
     assert_eq!(route(WindowId::from(2), Some(terminal)), Route::Unknown);
     assert_eq!(route(terminal, None), Route::Unknown);
 }
@@ -275,19 +267,22 @@ const REMEMBERED: WindowState = WindowState {
 };
 
 #[test]
-fn default_mode_uses_the_configured_size() {
-    let config = window_config(StartupMode::Default);
-    let expected = (LogicalSize::new(960, 600), false);
-    assert_eq!(initial_window(&config, None), expected);
-    assert_eq!(initial_window(&config, Some(REMEMBERED)), expected);
-}
-
-#[test]
-fn maximized_mode_keeps_the_configured_size_for_unmaximizing() {
-    let config = window_config(StartupMode::Maximized);
-    let expected = (LogicalSize::new(960, 600), true);
-    assert_eq!(initial_window(&config, None), expected);
-    assert_eq!(initial_window(&config, Some(REMEMBERED)), expected);
+fn without_a_remembered_window_the_configured_size_is_used() {
+    for (mode, last, maximized) in [
+        (StartupMode::Default, None, false),
+        (StartupMode::Default, Some(REMEMBERED), false),
+        // Kept for unmaximizing.
+        (StartupMode::Maximized, None, true),
+        (StartupMode::Maximized, Some(REMEMBERED), true),
+        (StartupMode::Remember, None, false),
+    ] {
+        assert_eq!(
+            initial_window(&window_config(mode), last),
+            (LogicalSize::new(960, 600), maximized),
+            "{mode:?} {}",
+            last.is_some()
+        );
+    }
 }
 
 #[test]
@@ -330,15 +325,6 @@ fn a_reopened_window_keeps_its_size_whatever_the_startup_mode() {
             initial_window(&config, Some(REMEMBERED))
         );
     }
-}
-
-#[test]
-fn remember_mode_without_state_is_the_default() {
-    let config = window_config(StartupMode::Remember);
-    assert_eq!(
-        initial_window(&config, None),
-        (LogicalSize::new(960, 600), false)
-    );
 }
 
 #[test]
@@ -397,25 +383,6 @@ fn a_launch_running_a_program_stays_out_of_the_saved_session() {
     assert!(session.saver.is_none());
     assert!(session.restored.is_none());
     assert_eq!(session.opening, Opening::Fresh);
-}
-
-#[test]
-fn a_new_window_takes_nothing_back_and_reopens_nothing_but_is_saved() {
-    let restore = Restore {
-        new_window: Some(NewWindow::default()),
-        ..Restore::default()
-    };
-    assert!(!takes_back_detached(&WindowMode::Normal, false, &restore));
-    assert_eq!(
-        saved_session(
-            WindowStartup::Session,
-            false,
-            GridSize::default(),
-            &restore,
-            false
-        ),
-        SavedSession::Kept { reopen: false }
-    );
 }
 
 #[test]

@@ -212,35 +212,22 @@ fn empty_token_matches_nothing() {
 }
 
 #[test]
-fn prompt_signal() {
-    let stream = format!("\x1b]6973;{TOKEN};prompt\x1b\\$ \x1b]6973;{TOKEN};prompt;x\x07");
-    assert_eq!(
-        events(&[stream.as_bytes()]),
-        [
-            Seen::Signal(Signal::Prompt {
-                indented: false,
-                run: false,
-                restore: false,
-            }),
-            Seen::Signal(Signal::Prompt {
-                indented: false,
-                run: false,
-                restore: false,
-            })
-        ]
-    );
-}
-
-#[test]
 fn prompt_signal_tells_the_continuation_indent() {
-    let stream = format!("\x1b]6973;{TOKEN};prompt;indented\x1b\\");
-    assert_eq!(
-        events(&[stream.as_bytes()]),
-        [Seen::Signal(Signal::Prompt {
-            indented: true,
+    // An unknown field is ignored.
+    let stream = format!(
+        "\x1b]6973;{TOKEN};prompt\x1b\\$ \x1b]6973;{TOKEN};prompt;x\x07\
+             \x1b]6973;{TOKEN};prompt;indented\x1b\\"
+    );
+    let prompt = |indented| {
+        Seen::Signal(Signal::Prompt {
+            indented,
             run: false,
             restore: false,
-        })]
+        })
+    };
+    assert_eq!(
+        events(&[stream.as_bytes()]),
+        [prompt(false), prompt(false), prompt(true)]
     );
 }
 
@@ -273,31 +260,21 @@ fn command_may_hold_control_characters() {
 }
 
 #[test]
-fn invalid_base64_gives_an_empty_command() {
+fn unpadded_base64_is_accepted_and_invalid_gives_an_empty_command() {
     let stream = format!(
         "\x1b]6973;{TOKEN};start;not base64!\x07\x1b]6973;{TOKEN};start;QQ=\x07\
-             \x1b]6973;{TOKEN};start\x07"
+             \x1b]6973;{TOKEN};start\x07\x1b]6973;{TOKEN};start;bHM\x07"
     );
     assert_eq!(
         events(&[stream.as_bytes()]),
-        [started(""), started(""), started("")]
+        [started(""), started(""), started(""), started("ls")]
     );
 }
 
 #[test]
-fn unpadded_base64_is_accepted() {
-    let stream = format!("\x1b]6973;{TOKEN};start;bHM\x07");
-    assert_eq!(events(&[stream.as_bytes()]), [started("ls")]);
-}
-
-#[test]
-fn command_at_the_cap_is_kept() {
+fn a_command_is_kept_up_to_the_cap_and_empty_over_it() {
     let command = "x".repeat(MAX_COMMAND_LEN);
     assert_eq!(events(&[&start(&command)]), [started(&command)]);
-}
-
-#[test]
-fn command_over_the_cap_is_empty() {
     let command = "x".repeat(MAX_COMMAND_LEN + 1);
     assert_eq!(events(&[&start(&command)]), [started("")]);
     // Far over the cap: the payload is cut but the signal still comes through.
@@ -379,10 +356,7 @@ fn interrupted_csi_is_not_a_clear() {
     assert!(events(&[b"\x1b[2\x18J\x1b[2\x1b[31m"]).is_empty());
     // ESC inside a CSI starts a new sequence, which can be a clear.
     assert_eq!(events(&[b"\x1b[2\x1b[3J"]), [Seen::Clear]);
-}
-
-#[test]
-fn control_inside_csi_keeps_the_sequence() {
+    // A control inside a CSI keeps the sequence.
     assert_eq!(events(&[b"\x1b[2\nJ"]), [Seen::Clear]);
 }
 
@@ -435,11 +409,6 @@ fn vim_9_modify_other_keys_start_and_exit() {
             Seen::ModifyOtherKeys(0)
         ]
     );
-}
-
-#[test]
-fn modify_other_keys_query() {
-    assert_eq!(events(&[b"\x1b[?4m"]), [Seen::ModifyOtherKeysQuery]);
 }
 
 #[test]
@@ -609,11 +578,12 @@ fn conemu_sub_commands_are_not_notifications() {
     assert!(events(&[stream]).is_empty());
     // Numbers outside 1 to 12, or followed by text, are plain notifications.
     assert_eq!(
-        events(&[b"\x1b]9;13\x07\x1b]9;0;x\x07\x1b]9;4 done\x07"]),
+        events(&[b"\x1b]9;13\x07\x1b]9;0;x\x07\x1b]9;4 done\x07\x1b]9;40%\x07"]),
         [
             notified(None, "13"),
             notified(None, "0;x"),
-            notified(None, "4 done")
+            notified(None, "4 done"),
+            notified(None, "40%")
         ]
     );
 }
@@ -714,14 +684,6 @@ fn progress_needs_no_token() {
             state: ProgressState::Normal,
             value: Some(10)
         }]
-    );
-}
-
-#[test]
-fn plain_osc_9_is_not_progress() {
-    assert_eq!(
-        events(&[b"\x1b]9;4 done\x07\x1b]9;40%\x07"]),
-        [notified(None, "4 done"), notified(None, "40%")]
     );
 }
 

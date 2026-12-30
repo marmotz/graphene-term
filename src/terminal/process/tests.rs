@@ -2,27 +2,23 @@ use super::*;
 
 #[test]
 fn tpgid_is_the_sixth_field_after_comm() {
-    let stat = "1234 (zsh) S 1000 1234 1234 34816 5678 4194304 0 0";
-    assert_eq!(parse_tpgid(stat), Some(5678));
-}
-
-#[test]
-fn tpgid_survives_spaces_and_parentheses_in_comm() {
-    let stat = "42 (my (odd) prog) R 1 42 42 34817 99 0 0";
-    assert_eq!(parse_tpgid(stat), Some(99));
-}
-
-#[test]
-fn tpgid_without_a_terminal_is_minus_one() {
-    assert_eq!(parse_tpgid("7 (daemon) S 1 7 7 0 -1 0"), Some(-1));
-}
-
-#[test]
-fn malformed_stat_has_no_tpgid() {
-    assert_eq!(parse_tpgid(""), None);
-    assert_eq!(parse_tpgid("1234 zsh S 1000 1234 1234 34816 5678"), None);
-    assert_eq!(parse_tpgid("1234 (zsh) S 1000"), None);
-    assert_eq!(parse_tpgid("1234 (zsh) S 1000 1234 1234 34816 abc"), None);
+    for (stat, tpgid) in [
+        (
+            "1234 (zsh) S 1000 1234 1234 34816 5678 4194304 0 0",
+            Some(5678),
+        ),
+        // Spaces and parentheses in comm.
+        ("42 (my (odd) prog) R 1 42 42 34817 99 0 0", Some(99)),
+        // Without a terminal.
+        ("7 (daemon) S 1 7 7 0 -1 0", Some(-1)),
+        // Malformed.
+        ("", None),
+        ("1234 zsh S 1000 1234 1234 34816 5678", None),
+        ("1234 (zsh) S 1000", None),
+        ("1234 (zsh) S 1000 1234 1234 34816 abc", None),
+    ] {
+        assert_eq!(parse_tpgid(stat), tpgid, "{stat:?}");
+    }
 }
 
 #[test]
@@ -40,17 +36,10 @@ fn own_process_has_a_user() {
 }
 
 #[test]
-fn shell_in_the_foreground_has_no_program() {
+fn only_another_group_in_the_foreground_is_a_program() {
     assert_eq!(foreground_group(1234, 1234), None);
-}
-
-#[test]
-fn other_group_in_the_foreground_is_a_program() {
     assert_eq!(foreground_group(1234, 5678), Some(5678));
-}
-
-#[test]
-fn missing_terminal_group_is_no_program() {
+    // Without a terminal group.
     assert_eq!(foreground_group(1234, -1), None);
     assert_eq!(foreground_group(1234, 0), None);
 }

@@ -69,17 +69,14 @@ fn presses_and_the_wheel_go_to_egui_over_its_area_unless_an_overlay_is_open() {
 }
 
 #[test]
-fn the_window_draws_and_closes_alone() {
+fn the_window_draws_and_closes_alone_and_shares_the_other_events() {
     for kind in [EventKind::Redraw, EventKind::Close] {
         assert_eq!(
             egui_route(kind, state(false, true, true)),
             route(false, true)
         );
     }
-}
-
-#[test]
-fn moves_releases_and_window_changes_go_to_both() {
+    // Moves, releases and window changes.
     assert_eq!(
         egui_route(EventKind::Other, state(false, false, true)),
         route(true, true)

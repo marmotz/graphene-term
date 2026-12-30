@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use super::*;
 use crate::config::Config;
 use crate::input::platform::Platform;
@@ -62,9 +64,14 @@ fn the_places_found_are_those_of_the_text_shown() {
 #[test]
 fn every_box_title_finds_its_section() {
     let model = model("");
+    // A language writing a title like another one would give the same answer again.
+    let mut searched = BTreeSet::new();
     for lang in i18n::LANGS {
         for title in SettingsGroup::ALL {
             let text = i18n::text(lang, &Msg::Settings(SettingsMsg::SettingsGroup(title)));
+            if !searched.insert((format!("{title:?}"), text.to_string())) {
+                continue;
+            }
             let found = search(&model, lang, &text);
             let of =
                 |section: &SettingsSection| targets(&found, *section).contains(&Target::Box(title));
@@ -92,10 +99,16 @@ fn every_shown_field_is_found_by_its_label_its_hint_and_its_key() {
         model(""),
         model("[theme]\nlight = \"gruvbox-light\"\ndark = \"gruvbox-dark\"\n"),
     ];
+    // Texts already searched for a field: a language writing it like another one, and
+    // the key, which no language changes, would give the same answer again.
+    let mut searched = BTreeSet::new();
     for lang in i18n::LANGS {
         for field in Field::ALL {
-            let shown: Vec<_> = models.iter().filter(|m| m.visible(field)).collect();
-            assert!(!shown.is_empty(), "{field:?}");
+            // The second model is only for the fields the first one hides.
+            let model = models
+                .iter()
+                .find(|model| model.visible(field))
+                .unwrap_or_else(|| panic!("{field:?} is never shown"));
             let texts = [
                 Msg::Settings(SettingsMsg::Field(field)),
                 Msg::Settings(SettingsMsg::FieldHint(field)),
@@ -104,15 +117,16 @@ fn every_shown_field_is_found_by_its_label_its_hint_and_its_key() {
             .into_iter()
             .chain(model::key(field));
             for text in texts {
-                for model in &shown {
-                    let found = search(model, lang, &text);
-                    for section in SettingsSection::ALL {
-                        assert_eq!(
-                            targets(&found, section).contains(&Target::Field(field)),
-                            model::section_fields(section).contains(&field),
-                            "{lang:?} {text:?} {section:?}"
-                        );
-                    }
+                if !searched.insert((field, text.clone())) {
+                    continue;
+                }
+                let found = search(model, lang, &text);
+                for section in SettingsSection::ALL {
+                    assert_eq!(
+                        targets(&found, section).contains(&Target::Field(field)),
+                        model::section_fields(section).contains(&field),
+                        "{lang:?} {text:?} {section:?}"
+                    );
                 }
             }
         }
@@ -122,6 +136,8 @@ fn every_shown_field_is_found_by_its_label_its_hint_and_its_key() {
 #[test]
 fn every_action_group_and_title_of_the_keyboard_section_is_found_by_its_name() {
     let model = model("");
+    // A language writing a name like another one would give the same answer again.
+    let mut searched = BTreeSet::new();
     for lang in i18n::LANGS {
         let actions = model
             .binding_rows()
@@ -137,12 +153,15 @@ fn every_action_group_and_title_of_the_keyboard_section_is_found_by_its_name() {
             (Msg::Settings(SettingsMsg::ModesHint), Target::Modes),
         ];
         for (name, target) in actions.chain(groups).chain(titles) {
-            let text = i18n::text(lang, &name);
-            let found = search(&model, lang, &text);
-            assert!(
-                targets(&found, SettingsSection::Keyboard).contains(&target),
-                "{lang:?} {target:?}: {found:?}"
-            );
+            let text = i18n::text(lang, &name).into_string();
+            if !searched.insert((format!("{target:?}"), text.clone())) {
+                continue;
+            }
+            // The keyboard section alone: searching every section for each name
+            // costs much more.
+            let query = Query::new(&text).expect("a search");
+            let found = keyboard_targets(&model, lang, &query);
+            assert!(found.contains(&target), "{lang:?} {target:?}: {found:?}");
         }
     }
     // The shortcuts themselves are values, not names.
@@ -181,10 +200,15 @@ fn a_mode_is_found_by_its_name_its_keys_and_what_they_run() {
 #[test]
 fn the_fixed_texts_of_the_boxes_find_their_section() {
     let model = model("");
+    // A language writing a text like another one would give the same answer again.
+    let mut searched = BTreeSet::new();
     for lang in i18n::LANGS {
         for section in SettingsSection::ALL {
             for msg in model.box_texts(section) {
                 let text = i18n::text(lang, &msg).into_string();
+                if !searched.insert((format!("{section:?}"), text.clone())) {
+                    continue;
+                }
                 let found = search(&model, lang, &text);
                 assert!(
                     targets(&found, section).contains(&Target::Text(text.clone())),

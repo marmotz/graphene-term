@@ -12,7 +12,8 @@ fn the_pane_with_the_keyboard_enters_the_mode_with_it() {
 }
 
 #[test]
-fn the_pane_leaves_with_the_mode_without_touching_another_one() {
+fn the_pane_leaves_the_mode_and_is_reset_when_something_else_ended_it() {
+    // The mode ended by itself: no pane is touched.
     assert_eq!(
         follow(false, Some(A), Some(A), true),
         Follow::Leave {
@@ -20,10 +21,6 @@ fn the_pane_leaves_with_the_mode_without_touching_another_one() {
             reset: false
         }
     );
-}
-
-#[test]
-fn another_pane_a_box_or_a_resize_leaves_the_mode() {
     let leave = Follow::Leave {
         pane: A,
         reset: true,

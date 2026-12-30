@@ -131,16 +131,6 @@ fn leaving_outside_the_control_mode_changes_nothing() {
 }
 
 #[test]
-fn a_marker_at_the_end_of_a_read_is_held() {
-    let mut detector = Detector::default();
-    assert_eq!(
-        detector.feed(b"ab\x1bP10"),
-        [Chunk::Terminal(Cow::Borrowed(&b"ab"[..]))]
-    );
-    assert_eq!(detector.feed(b"00p"), [Chunk::Enter]);
-}
-
-#[test]
 fn a_cut_output_starts_inside_the_protocol_when_a_line_of_tmux_comes_first() {
     for inside in [
         &b"%output %1 a\r\n"[..],

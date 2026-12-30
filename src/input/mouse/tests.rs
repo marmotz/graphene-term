@@ -30,7 +30,7 @@ fn sgr_press_and_release_use_real_button() {
 }
 
 #[test]
-fn x10_press_and_release() {
+fn x10_press_and_release_keeps_modifiers() {
     let mode = TermMode::MOUSE_REPORT_CLICK;
     assert_eq!(
         encode(MouseEvent::Press(Button::Right), 0, 1, NONE, mode),
@@ -39,6 +39,16 @@ fn x10_press_and_release() {
     assert_eq!(
         encode(MouseEvent::Release(Button::Right), 0, 1, NONE, mode),
         Some(vec![0x1b, b'[', b'M', 32 + 3, 33, 34])
+    );
+    assert_eq!(
+        encode(
+            MouseEvent::Release(Button::Middle),
+            0,
+            0,
+            ModifiersState::CONTROL,
+            mode
+        ),
+        Some(vec![0x1b, b'[', b'M', 32 + 16 + 3, 33, 33])
     );
 }
 
@@ -121,20 +131,6 @@ fn alt_and_ctrl_bits_never_shift() {
             mode
         ),
         Some(b"\x1b[<24;1;1M".to_vec())
-    );
-}
-
-#[test]
-fn x10_release_keeps_modifiers() {
-    assert_eq!(
-        encode(
-            MouseEvent::Release(Button::Middle),
-            0,
-            0,
-            ModifiersState::CONTROL,
-            TermMode::MOUSE_REPORT_CLICK
-        ),
-        Some(vec![0x1b, b'[', b'M', 32 + 16 + 3, 33, 33])
     );
 }
 
@@ -262,7 +258,7 @@ fn reporter_owner_kept_when_shift_pressed_mid_drag() {
 }
 
 #[test]
-fn wheel_reported_once_per_line_in_mouse_mode() {
+fn wheel_is_reported_once_per_line_in_mouse_mode() {
     let mode = sgr(TermMode::MOUSE_REPORT_CLICK);
     assert_eq!(
         wheel_bytes(2, 0, 0, NONE, mode),
@@ -272,23 +268,12 @@ fn wheel_reported_once_per_line_in_mouse_mode() {
         wheel_bytes(-1, 4, 2, NONE, mode),
         Some(b"\x1b[<65;5;3M".to_vec())
     );
-}
-
-#[test]
-fn wheel_reported_before_alternate_scroll() {
-    let mode =
-        sgr(TermMode::MOUSE_REPORT_CLICK) | TermMode::ALT_SCREEN | TermMode::ALTERNATE_SCROLL;
+    // The report comes before the alternate scroll.
+    let alternate = mode | TermMode::ALT_SCREEN | TermMode::ALTERNATE_SCROLL;
     assert_eq!(
-        wheel_bytes(1, 0, 0, NONE, mode),
+        wheel_bytes(1, 0, 0, NONE, alternate),
         Some(b"\x1b[<64;1;1M".to_vec())
     );
-}
-
-#[test]
-fn shift_wheel_in_mouse_mode_scrolls_history() {
-    let mode =
-        sgr(TermMode::MOUSE_REPORT_CLICK) | TermMode::ALT_SCREEN | TermMode::ALTERNATE_SCROLL;
-    assert_eq!(wheel_bytes(1, 0, 0, ModifiersState::SHIFT, mode), None);
 }
 
 #[test]
@@ -305,19 +290,27 @@ fn wheel_arrows_on_alternate_screen_without_mouse_mode() {
 }
 
 #[test]
-fn wheel_scrolls_history_otherwise() {
-    assert_eq!(wheel_bytes(1, 0, 0, NONE, TermMode::empty()), None);
-    assert_eq!(wheel_bytes(1, 0, 0, NONE, TermMode::ALT_SCREEN), None);
+fn wheel_scrolls_history_without_a_report_nor_arrows() {
+    let alternate =
+        sgr(TermMode::MOUSE_REPORT_CLICK) | TermMode::ALT_SCREEN | TermMode::ALTERNATE_SCROLL;
+    for (lines, column, mods, mode) in [
+        (1, 0, NONE, TermMode::empty()),
+        (1, 0, NONE, TermMode::ALT_SCREEN),
+        // `Shift` in mouse mode.
+        (1, 0, ModifiersState::SHIFT, alternate),
+        // Out of the X10 range.
+        (1, 300, NONE, TermMode::MOUSE_REPORT_CLICK),
+    ] {
+        assert_eq!(
+            wheel_bytes(lines, column, 0, mods, mode),
+            None,
+            "column {column} {mods:?} {mode:?}"
+        );
+    }
 }
 
 #[test]
-fn wheel_out_of_x10_range_scrolls_history() {
-    let mode = TermMode::MOUSE_REPORT_CLICK;
-    assert_eq!(wheel_bytes(1, 300, 0, NONE, mode), None);
-}
-
-#[test]
-fn pointer_is_arrow_while_the_application_captures_the_mouse() {
+fn pointer_is_an_arrow_in_mouse_mode_and_a_hand_over_a_fold_chevron() {
     assert_eq!(pointer_icon(TermMode::empty(), false), CursorIcon::Text);
     assert_eq!(pointer_icon(TermMode::ALT_SCREEN, false), CursorIcon::Text);
     for mode in [
@@ -328,10 +321,7 @@ fn pointer_is_arrow_while_the_application_captures_the_mouse() {
     ] {
         assert_eq!(pointer_icon(mode, false), CursorIcon::Default);
     }
-}
-
-#[test]
-fn pointer_is_a_hand_over_a_fold_chevron_even_while_the_application_captures_the_mouse() {
+    // The chevron wins, even while the application captures the mouse.
     assert_eq!(pointer_icon(TermMode::empty(), true), CursorIcon::Pointer);
     assert_eq!(
         pointer_icon(TermMode::MOUSE_REPORT_CLICK, true),
@@ -351,7 +341,7 @@ fn cell(source: RowSource, block: Option<u64>) -> Hit {
 }
 
 #[test]
-fn mouse_is_reported_over_the_live_rows_only() {
+fn mouse_is_reported_over_the_live_rows_or_the_whole_alternate_screen() {
     assert!(reports_at(&cell(RowSource::Live, Some(3)), false));
     for hit in [
         cell(RowSource::Header(BlockId(3)), Some(3)),
@@ -364,10 +354,7 @@ fn mouse_is_reported_over_the_live_rows_only() {
     ] {
         assert!(!reports_at(&hit, false), "{hit:?}");
     }
-}
-
-#[test]
-fn mouse_is_reported_over_the_whole_window_on_the_alternate_screen() {
+    // On the alternate screen, the whole window.
     for hit in [
         cell(RowSource::Live, None),
         Hit::Margin { row: 0 },
@@ -378,7 +365,7 @@ fn mouse_is_reported_over_the_whole_window_on_the_alternate_screen() {
 }
 
 #[test]
-fn wheel_scrolls_the_block_under_the_pointer_when_it_can_scroll() {
+fn wheel_scrolls_the_block_under_the_pointer_when_it_can_else_the_timeline() {
     let scrollable = |id: BlockId| id == BlockId(2);
     for source in [
         RowSource::Header(BlockId(2)),
@@ -390,11 +377,6 @@ fn wheel_scrolls_the_block_under_the_pointer_when_it_can_scroll() {
             ScrollTarget::Block(BlockId(2))
         );
     }
-}
-
-#[test]
-fn wheel_scrolls_the_timeline_elsewhere() {
-    let scrollable = |id: BlockId| id == BlockId(2);
     for hit in [
         // A short block.
         cell(RowSource::Output(BlockId(1)), Some(1)),

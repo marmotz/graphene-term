@@ -1,6 +1,5 @@
 use super::*;
 
-/// A config directory holding the profile `work`.
 fn launch(file: std::ffi::OsString) -> Launch {
     Launch {
         program: "/usr/bin/vim".into(),
@@ -36,6 +35,7 @@ fn an_editor_command_that_is_not_utf8_is_not_run() {
     ));
 }
 
+/// A config directory holding the profile `work`.
 fn config_dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("graphene-launch-{name}-{}", std::process::id()));
     std::fs::create_dir_all(dir.join("profiles")).unwrap();
@@ -125,12 +125,9 @@ fn what_a_pane_is_asked_to_start_with_wins_over_the_profile() {
 }
 
 #[test]
-fn split_inherits_the_font_offset_of_the_active_pane() {
+fn only_a_split_inherits_the_font_offset_of_the_active_pane() {
     assert_eq!(NewPane::Split.font_offset(3.0), 3.0);
     assert_eq!(NewPane::Split.font_offset(-2.0), -2.0);
-}
-
-#[test]
-fn new_tab_starts_at_the_configured_size() {
+    // A new tab starts at the configured size.
     assert_eq!(NewPane::Tab.font_offset(3.0), 0.0);
 }

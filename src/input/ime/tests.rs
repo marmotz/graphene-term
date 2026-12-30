@@ -33,13 +33,8 @@ fn a_preedit_starts_and_updates_the_composition() {
     assert!(effect.redraw);
     assert_eq!(composition.preedit().map(|p| p.text.as_str()), Some("你"));
     assert_eq!(composition.preedit().and_then(|p| p.cursor), None);
-}
-
-#[test]
-fn the_same_preedit_again_needs_no_redraw() {
-    let mut composition = Composition::default();
-    composition.event(preedit("ka", Some((2, 2))), 1);
-    assert!(!composition.event(preedit("ka", Some((2, 2))), 1).redraw);
+    // The same preedit again needs no redraw.
+    assert!(!composition.event(preedit("你", None), 1).redraw);
 }
 
 #[test]
@@ -189,61 +184,36 @@ fn committed_text_is_broadcast_to_every_target() {
 }
 
 #[test]
-fn at_the_prompt_committed_text_replaces_the_selection() {
-    let mut workspace = Workspace::new();
-    let id = workspace.allocate_id();
-    workspace.new_tab(
-        id,
-        Fake {
-            rich: true,
-            selection: true,
-            ..Fake::default()
-        },
-    );
+fn committed_text_replaces_the_selection_only_at_the_prompt() {
+    // `rich` is at the prompt.
+    for (rich, selection, replaces) in [
+        (true, true, true),
+        (true, false, false),
+        (false, true, false),
+    ] {
+        let mut workspace = Workspace::new();
+        let id = workspace.allocate_id();
+        workspace.new_tab(
+            id,
+            Fake {
+                rich,
+                selection,
+                ..Fake::default()
+            },
+        );
 
-    commit_to_panes(&mut workspace, "日本", ModifiersState::empty());
+        commit_to_panes(&mut workspace, "日本", ModifiersState::empty());
 
-    let pane = workspace.pane(id).unwrap();
-    assert_eq!(pane.replaced, vec!["日本".as_bytes().to_vec()]);
-    assert!(pane.typed.is_empty());
-}
-
-#[test]
-fn at_the_prompt_without_selection_committed_text_is_typed() {
-    let mut workspace = Workspace::new();
-    let id = workspace.allocate_id();
-    workspace.new_tab(
-        id,
-        Fake {
-            rich: true,
-            ..Fake::default()
-        },
-    );
-
-    commit_to_panes(&mut workspace, "日本", ModifiersState::empty());
-
-    let pane = workspace.pane(id).unwrap();
-    assert!(pane.replaced.is_empty());
-    assert_eq!(pane.typed, vec!["日本".as_bytes().to_vec()]);
-}
-
-#[test]
-fn outside_the_prompt_a_selection_is_not_replaced() {
-    let mut workspace = Workspace::new();
-    let id = workspace.allocate_id();
-    workspace.new_tab(
-        id,
-        Fake {
-            selection: true,
-            ..Fake::default()
-        },
-    );
-
-    commit_to_panes(&mut workspace, "a", ModifiersState::empty());
-
-    let pane = workspace.pane(id).unwrap();
-    assert!(pane.replaced.is_empty());
-    assert_eq!(pane.typed, vec![b"a".to_vec()]);
+        let pane = workspace.pane(id).unwrap();
+        let text = vec!["日本".as_bytes().to_vec()];
+        let (replaced, typed) = if replaces {
+            (text, Vec::new())
+        } else {
+            (Vec::new(), text)
+        };
+        assert_eq!(pane.replaced, replaced, "{rich} {selection}");
+        assert_eq!(pane.typed, typed, "{rich} {selection}");
+    }
 }
 
 #[test]

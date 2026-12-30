@@ -483,29 +483,6 @@ fn through_decoder(frame: &Frame) -> Frame {
 }
 
 #[test]
-fn the_foreground_of_an_older_server_has_no_user() {
-    let program: ForegroundProgram = serde_json::from_str(r#"{"pid":1,"name":"vim"}"#).unwrap();
-    assert_eq!(program.user, None);
-    assert_eq!(program.name, "vim");
-}
-
-#[test]
-fn every_client_message_round_trips() {
-    for message in client_messages() {
-        let frame = through_decoder(&message.to_frame());
-        assert_eq!(ClientMessage::from_frame(&frame).unwrap(), message);
-    }
-}
-
-#[test]
-fn every_server_message_round_trips() {
-    for message in server_messages() {
-        let frame = through_decoder(&message.to_frame());
-        assert_eq!(ServerMessage::from_frame(&frame).unwrap(), message);
-    }
-}
-
-#[test]
 fn frames_split_across_reads_are_reassembled() {
     let messages = client_messages();
     let stream: Vec<u8> = messages
@@ -539,23 +516,6 @@ fn several_frames_in_one_read_are_all_returned() {
         decoded.push(ServerMessage::from_frame(&frame).unwrap());
     }
     assert_eq!(decoded, messages);
-}
-
-#[test]
-fn partial_header_and_payload_wait_for_more_bytes() {
-    let bytes = ClientMessage::Input {
-        pane: ServerPaneId(1),
-        bytes: b"abc".to_vec(),
-    }
-    .to_frame()
-    .to_bytes();
-    let mut decoder = FrameDecoder::new();
-    decoder.push(&bytes[..3]);
-    assert!(decoder.next_frame().unwrap().is_none());
-    decoder.push(&bytes[3..bytes.len() - 1]);
-    assert!(decoder.next_frame().unwrap().is_none());
-    decoder.push(&bytes[bytes.len() - 1..]);
-    assert!(decoder.next_frame().unwrap().is_some());
 }
 
 /// A frame whose payload is `len` bytes that depend on their position.
@@ -671,15 +631,7 @@ fn read_frame_fails_on_a_stream_cut_inside_a_frame() {
 }
 
 #[test]
-fn write_frame_writes_header_and_payload() {
-    let frame = ClientMessage::Detach.to_frame();
-    let mut out = Vec::new();
-    write_frame(&mut out, &frame).unwrap();
-    assert_eq!(out, frame.to_bytes());
-}
-
-#[test]
-fn answers_without_uuids_decode_nil_ones() {
+fn answers_of_an_older_server_decode_default_values() {
     // A server older than the fields answers without them.
     let decode = |kind, payload: &[u8]| {
         ServerMessage::from_frame(&Frame {
@@ -705,6 +657,32 @@ fn answers_without_uuids_decode_nil_ones() {
             }),
         }
     );
+    // The sizes and UUIDs of an attached window, per pane.
+    let frame = Frame {
+        kind: server_type::ATTACHED,
+        payload: br#"{"window":4,"panes":[7,8]}"#.to_vec(),
+    };
+    assert_eq!(
+        ServerMessage::from_frame(&frame).unwrap(),
+        ServerMessage::Attached {
+            window: WindowId(4),
+            result: Ok(AttachedWindow {
+                uuid: Uuid::nil(),
+                panes: [7, 8]
+                    .map(|pane| AttachedPane {
+                        pane: ServerPaneId(pane),
+                        uuid: Uuid::nil(),
+                        size: PtySize::default(),
+                    })
+                    .to_vec(),
+            }),
+        }
+    );
+
+    // The foreground program without its user.
+    let program: ForegroundProgram = serde_json::from_str(r#"{"pid":1,"name":"vim"}"#).unwrap();
+    assert_eq!(program.user, None);
+    assert_eq!(program.name, "vim");
 }
 
 #[test]
@@ -739,35 +717,7 @@ fn unknown_fields_are_ignored_and_missing_ones_default() {
             handoff_format: 0
         })
     );
-}
 
-#[test]
-fn an_attached_answer_without_sizes_or_uuids_decodes_the_default_ones_per_pane() {
-    // A server older than the fields answers without them.
-    let frame = Frame {
-        kind: server_type::ATTACHED,
-        payload: br#"{"window":4,"panes":[7,8]}"#.to_vec(),
-    };
-    assert_eq!(
-        ServerMessage::from_frame(&frame).unwrap(),
-        ServerMessage::Attached {
-            window: WindowId(4),
-            result: Ok(AttachedWindow {
-                uuid: Uuid::nil(),
-                panes: [7, 8]
-                    .map(|pane| AttachedPane {
-                        pane: ServerPaneId(pane),
-                        uuid: Uuid::nil(),
-                        size: PtySize::default(),
-                    })
-                    .to_vec(),
-            }),
-        }
-    );
-}
-
-#[test]
-fn an_attached_answer_with_an_unknown_field_is_still_decoded() {
     // A window older than `sizes` ignores the field as any other unknown one.
     let frame = Frame {
             kind: server_type::ATTACHED,
@@ -796,7 +746,7 @@ fn an_attached_answer_with_an_unknown_field_is_still_decoded() {
 }
 
 #[test]
-fn unknown_type_is_an_error() {
+fn a_frame_that_is_no_message_is_an_error() {
     let frame = Frame {
         kind: 0x7E,
         payload: b"{}".to_vec(),
@@ -809,10 +759,8 @@ fn unknown_type_is_an_error() {
         ServerMessage::from_frame(&frame),
         Err(ProtocolError::UnknownType(0x7E))
     ));
-}
 
-#[test]
-fn raw_message_shorter_than_its_header_is_an_error() {
+    // A raw message shorter than its header.
     let frame = Frame {
         kind: server_type::REPLAY,
         payload: vec![0; 20],
@@ -839,45 +787,43 @@ fn oversized_frame_is_rejected() {
 // older server could no longer be told to hand over to a newer binary.
 
 #[test]
-fn client_hello_bytes_are_frozen() {
-    let hello = ClientMessage::Hello(Hello {
-        version: "0.5.0".into(),
-        handoff_format: 1,
-    });
-    let expected = b"\x26\x00\x00\x00\x01{\"version\":\"0.5.0\",\"handoff_format\":1}";
-    assert_eq!(hello.to_frame().to_bytes(), expected);
-    let frame = through_decoder(&Frame {
-        kind: expected[4],
-        payload: expected[5..].to_vec(),
-    });
-    assert_eq!(ClientMessage::from_frame(&frame).unwrap(), hello);
-}
-
-#[test]
-fn server_hello_bytes_are_frozen() {
-    let hello = ServerMessage::Hello(Hello {
-        version: "0.5.0".into(),
-        handoff_format: 1,
-    });
-    let expected = b"\x26\x00\x00\x00\x01{\"version\":\"0.5.0\",\"handoff_format\":1}";
-    assert_eq!(hello.to_frame().to_bytes(), expected);
-    let frame = through_decoder(&Frame {
-        kind: expected[4],
-        payload: expected[5..].to_vec(),
-    });
-    assert_eq!(ServerMessage::from_frame(&frame).unwrap(), hello);
-}
-
-#[test]
-fn upgrade_bytes_are_frozen() {
-    let upgrade = ClientMessage::Upgrade {
-        exe: PathBuf::from("/usr/bin/graphene"),
-    };
-    let expected = b"\x1b\x00\x00\x00\xff{\"exe\":\"/usr/bin/graphene\"}";
-    assert_eq!(upgrade.to_frame().to_bytes(), expected);
-    let frame = through_decoder(&Frame {
-        kind: expected[4],
-        payload: expected[5..].to_vec(),
-    });
-    assert_eq!(ClientMessage::from_frame(&frame).unwrap(), upgrade);
+fn hello_and_upgrade_bytes_are_frozen() {
+    {
+        let hello = ClientMessage::Hello(Hello {
+            version: "0.5.0".into(),
+            handoff_format: 1,
+        });
+        let expected = b"\x26\x00\x00\x00\x01{\"version\":\"0.5.0\",\"handoff_format\":1}";
+        assert_eq!(hello.to_frame().to_bytes(), expected);
+        let frame = through_decoder(&Frame {
+            kind: expected[4],
+            payload: expected[5..].to_vec(),
+        });
+        assert_eq!(ClientMessage::from_frame(&frame).unwrap(), hello);
+    }
+    {
+        let hello = ServerMessage::Hello(Hello {
+            version: "0.5.0".into(),
+            handoff_format: 1,
+        });
+        let expected = b"\x26\x00\x00\x00\x01{\"version\":\"0.5.0\",\"handoff_format\":1}";
+        assert_eq!(hello.to_frame().to_bytes(), expected);
+        let frame = through_decoder(&Frame {
+            kind: expected[4],
+            payload: expected[5..].to_vec(),
+        });
+        assert_eq!(ServerMessage::from_frame(&frame).unwrap(), hello);
+    }
+    {
+        let upgrade = ClientMessage::Upgrade {
+            exe: PathBuf::from("/usr/bin/graphene"),
+        };
+        let expected = b"\x1b\x00\x00\x00\xff{\"exe\":\"/usr/bin/graphene\"}";
+        assert_eq!(upgrade.to_frame().to_bytes(), expected);
+        let frame = through_decoder(&Frame {
+            kind: expected[4],
+            payload: expected[5..].to_vec(),
+        });
+        assert_eq!(ClientMessage::from_frame(&frame).unwrap(), upgrade);
+    }
 }

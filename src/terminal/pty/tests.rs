@@ -555,32 +555,25 @@ fn a_reader_seeked_to_an_offset_counts_from_there() {
 }
 
 #[test]
-fn feed_matches_direct_advance() {
-    let bytes = b"hello\r\n\x1b[31mred\x1b[0m\x1b[2;3Hx\x1b]0;title\x07end";
+fn feed_matches_direct_advance_even_for_a_split_sequence() {
+    let cases: [&[&[u8]]; 2] = [
+        &[b"hello\r\n\x1b[31mred\x1b[0m\x1b[2;3Hx\x1b]0;title\x07end"],
+        &[b"ab\x1b[", b"3;5Hz"],
+    ];
+    for reads in cases {
+        let mut fed = term();
+        let mut processor = Processor::new();
+        for read in reads {
+            feed(&mut processor, &mut fed, read);
+        }
 
-    let mut fed = term();
-    let mut processor = Processor::new();
-    feed(&mut processor, &mut fed, bytes);
+        let mut direct = term();
+        Processor::<alacritty_terminal::vte::ansi::StdSyncHandler>::new()
+            .advance(&mut direct, &reads.concat());
 
-    let mut direct = term();
-    Processor::<alacritty_terminal::vte::ansi::StdSyncHandler>::new().advance(&mut direct, bytes);
-
-    assert_eq!(screen(&fed), screen(&direct));
-    assert_eq!(fed.grid().cursor.point, direct.grid().cursor.point);
-}
-
-#[test]
-fn feed_handles_a_sequence_split_across_calls() {
-    let mut split = term();
-    let mut processor = Processor::new();
-    feed(&mut processor, &mut split, b"ab\x1b[");
-    feed(&mut processor, &mut split, b"3;5Hz");
-
-    let mut whole = term();
-    Processor::<alacritty_terminal::vte::ansi::StdSyncHandler>::new()
-        .advance(&mut whole, b"ab\x1b[3;5Hz");
-
-    assert_eq!(screen(&split), screen(&whole));
+        assert_eq!(screen(&fed), screen(&direct), "{reads:?}");
+        assert_eq!(fed.grid().cursor.point, direct.grid().cursor.point);
+    }
 }
 
 /// Feeds `bytes` to a fresh 20x5 session through `process`, `split` bytes per read.
@@ -736,17 +729,22 @@ fn handle_output_replies_to_the_version_query() {
 }
 
 #[test]
-fn full_reset_turns_modify_other_keys_off() {
-    let (_, _, keyboard, _) = handle_with_keyboard(b"\x1b[>4;2m\x1bcx", 1);
-    assert_eq!(keyboard.modify_other_keys.level(), 0);
-    let (_, _, keyboard, _) = handle_with_keyboard(b"\x1bc\x1b[>4;2m", 1);
-    assert_eq!(keyboard.modify_other_keys.level(), 2);
-}
-
-#[test]
-fn modify_other_keys_level_is_kept_on_the_alternate_screen() {
-    let (_, _, keyboard, _) = handle_with_keyboard(b"\x1b[>4;2m\x1b[?1049h\x1b[?1049l", 3);
-    assert_eq!(keyboard.modify_other_keys.level(), 2);
+fn the_modify_other_keys_level_is_dropped_by_a_full_reset_only() {
+    let cases: [(&[u8], u8); 3] = [
+        (b"\x1b[>4;2m\x1bcx", 0),
+        (b"\x1bc\x1b[>4;2m", 2),
+        // Kept on the alternate screen.
+        (b"\x1b[>4;2m\x1b[?1049h\x1b[?1049l", 2),
+    ];
+    for (bytes, level) in cases {
+        let (_, _, keyboard, _) = handle_with_keyboard(bytes, 1);
+        assert_eq!(
+            keyboard.modify_other_keys.level(),
+            level,
+            "{}",
+            bytes.escape_ascii()
+        );
+    }
 }
 
 #[test]
@@ -841,6 +839,8 @@ impl Write for Partial {
 #[test]
 fn write_queue_resumes_partial_writes_in_order() {
     let mut queue = WriteQueue::default();
+    queue.push(Cow::Borrowed(b""));
+    assert!(!queue.needs_write(), "empty input is ignored");
     queue.push(Cow::Borrowed(b"hello "));
     queue.push(Cow::Owned(b"world".to_vec()));
     let mut writer = Partial {
@@ -860,14 +860,7 @@ fn write_queue_resumes_partial_writes_in_order() {
 }
 
 #[test]
-fn write_queue_ignores_empty_input() {
-    let mut queue = WriteQueue::default();
-    queue.push(Cow::Borrowed(b""));
-    assert!(!queue.needs_write());
-}
-
-#[test]
-fn write_queue_stops_when_the_writer_accepts_nothing() {
+fn write_queue_keeps_what_a_full_or_broken_writer_did_not_take() {
     struct Full;
     impl Write for Full {
         fn write(&mut self, _: &[u8]) -> io::Result<usize> {
@@ -877,15 +870,6 @@ fn write_queue_stops_when_the_writer_accepts_nothing() {
             Ok(())
         }
     }
-
-    let mut queue = WriteQueue::default();
-    queue.push(Cow::Borrowed(b"x"));
-    queue.flush(&mut Full).unwrap();
-    assert!(queue.needs_write());
-}
-
-#[test]
-fn write_queue_returns_real_errors() {
     struct Broken;
     impl Write for Broken {
         fn write(&mut self, _: &[u8]) -> io::Result<usize> {
@@ -898,6 +882,8 @@ fn write_queue_returns_real_errors() {
 
     let mut queue = WriteQueue::default();
     queue.push(Cow::Borrowed(b"x"));
+    queue.flush(&mut Full).unwrap();
+    assert!(queue.needs_write());
     assert!(queue.flush(&mut Broken).is_err());
     assert!(queue.needs_write());
 }
@@ -987,7 +973,7 @@ fn run_in_busy_pty(script: &str, input: &'static [u8], busy: std::time::Duration
 /// The program is gone before the terminal can be locked: its output is still shown.
 #[test]
 fn real_pty_keeps_the_last_output_of_a_program_that_exited() {
-    let busy = std::time::Duration::from_millis(500);
+    let busy = std::time::Duration::from_millis(100);
     let text = run_in_busy_pty("printf 'last words'", b"", busy);
     assert!(text.contains("last words"), "{text:?}");
 }
@@ -998,42 +984,38 @@ fn real_pty_round_trip_until_child_exit() {
     assert!(text.contains("got:abc"), "{text:?}");
 }
 
+/// Each script reads the reply to its query and prints it with `ESC` as `E`.
 #[test]
-fn real_pty_modify_other_keys_query_gets_its_reply() {
-    // The reply is 7 bytes: `ESC [ > 4 ; 2 m`, printed with `ESC` as `E`.
-    let text = run_in_pty(
-        "stty -icanon -echo; \
+fn real_pty_queries_get_their_replies() {
+    let cases = [
+        // modifyOtherKeys: 7 bytes, `ESC [ > 4 ; 2 m`.
+        (
+            "stty -icanon -echo; \
              printf '\\033[>4;2m\\033[?4m'; \
              r=$(dd bs=1 count=7 2>/dev/null); \
              printf 'got:%s' \"$r\" | tr '\\033' E",
-        b"",
-    );
-    assert!(text.contains("got:E[>4;2m"), "{text:?}");
-}
-
-#[test]
-fn real_pty_kitty_keyboard_query_gets_the_pushed_mode() {
-    // Each reply is 5 bytes, `ESC [ ? <flags> u`, printed with `ESC` as `E`: no
-    // flag first, then the "disambiguate escape codes" flag pushed by `CSI > 1 u`.
-    let text = run_in_pty(
-        "stty -icanon -echo; \
+            "got:E[>4;2m",
+        ),
+        // Kitty keyboard: 5 bytes each, `ESC [ ? <flags> u`, no flag first, then the
+        // "disambiguate escape codes" flag pushed by `CSI > 1 u`.
+        (
+            "stty -icanon -echo; \
              printf '\\033[?u'; a=$(dd bs=1 count=5 2>/dev/null); \
              printf '\\033[>1u\\033[?u'; b=$(dd bs=1 count=5 2>/dev/null); \
              printf 'got:%s%s' \"$a\" \"$b\" | tr '\\033' E",
-        b"",
-    );
-    assert!(text.contains("got:E[?0uE[?1u"), "{text:?}");
-}
-
-#[test]
-fn real_pty_kitty_query_gets_its_reply() {
-    // The reply is 12 bytes: `ESC _ G i=31;OK ESC \`, printed with `ESC` as `E`.
-    let text = run_in_pty(
-        "stty -icanon -echo; \
+            "got:E[?0uE[?1u",
+        ),
+        // Kitty graphics: 12 bytes, `ESC _ G i=31;OK ESC \`.
+        (
+            "stty -icanon -echo; \
              printf '\\033_Ga=q,i=31,f=24,s=1,v=1;AAAA\\033\\\\'; \
              r=$(dd bs=1 count=12 2>/dev/null); \
              printf 'got:%s' \"$r\" | tr '\\033' E",
-        b"",
-    );
-    assert!(text.contains("got:E_Gi=31;OKE\\"), "{text:?}");
+            "got:E_Gi=31;OKE\\",
+        ),
+    ];
+    for (script, reply) in cases {
+        let text = run_in_pty(script, b"");
+        assert!(text.contains(reply), "{reply}: {text:?}");
+    }
 }

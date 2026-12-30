@@ -21,22 +21,17 @@ fn no_hidden_start_unless_enabled_with_a_hotkey_where_supported() {
 }
 
 #[test]
-fn hidden_start_again_when_a_reload_sets_the_hotkey_of_an_enabled_quick_terminal() {
+fn hidden_start_again_when_a_reload_completes_an_enabled_quick_terminal_with_a_hotkey() {
     let on = |old: (bool, &str), new: (bool, &str)| {
         hidden_start_turned_on(&quick(old.0, old.1, false), &quick(new.0, new.1, false))
     };
+    // The hotkey is set.
     assert!(on((true, ""), (true, "Ctrl+`")));
     assert!(!on((true, "Ctrl+`"), (true, "Ctrl+F12")));
     assert!(!on((true, "Ctrl+`"), (true, "")));
     assert!(!on((true, ""), (true, "")));
     assert!(!on((false, ""), (false, "Ctrl+`")));
-}
-
-#[test]
-fn hidden_start_again_when_a_reload_enables_a_quick_terminal_with_a_hotkey() {
-    let on = |old: (bool, &str), new: (bool, &str)| {
-        hidden_start_turned_on(&quick(old.0, old.1, false), &quick(new.0, new.1, false))
-    };
+    // The quick terminal is enabled.
     assert!(on((false, "Ctrl+`"), (true, "Ctrl+`")));
     assert!(on((false, ""), (true, "Ctrl+`")));
     assert!(!on((false, ""), (true, "")));
@@ -52,17 +47,14 @@ fn autostart_is_effective_only_for_an_enabled_quick_terminal() {
 }
 
 #[test]
-fn autostart_syncs_at_start_and_when_a_reload_changes_it() {
+fn autostart_syncs_at_start_and_when_a_reload_changes_it_where_supported() {
     assert!(wants_autostart_sync(None, true, true));
     assert!(wants_autostart_sync(None, false, true));
     assert!(wants_autostart_sync(Some(false), true, true));
     assert!(wants_autostart_sync(Some(true), false, true));
     assert!(!wants_autostart_sync(Some(true), true, true));
     assert!(!wants_autostart_sync(Some(false), false, true));
-}
-
-#[test]
-fn no_autostart_sync_where_unsupported() {
+    // Unsupported.
     assert!(!wants_autostart_sync(None, true, false));
     assert!(!wants_autostart_sync(None, false, false));
     assert!(!wants_autostart_sync(Some(false), true, false));

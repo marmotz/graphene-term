@@ -6,22 +6,18 @@ fn shown(state: ProgressState, value: u8) -> Option<Shown> {
 }
 
 #[test]
-fn a_value_is_the_progress_hint() {
-    assert_eq!(hint_values(shown(ProgressState::Normal, 0)), (0, 0));
-    assert_eq!(hint_values(shown(ProgressState::Normal, 42)), (42, 0));
-    assert_eq!(hint_values(shown(ProgressState::Error, 60)), (60, 0));
-    assert_eq!(hint_values(shown(ProgressState::Paused, 30)), (30, 0));
-    assert_eq!(hint_values(shown(ProgressState::Normal, 100)), (100, 0));
-}
-
-#[test]
-fn an_indeterminate_progress_pulses() {
-    assert_eq!(hint_values(shown(ProgressState::Indeterminate, 0)), (0, 1));
-}
-
-#[test]
-fn no_progress_clears_both_hints() {
-    assert_eq!(hint_values(None), (0, 0));
+fn a_value_is_the_progress_hint_and_an_indeterminate_one_pulses() {
+    for (progress, hints) in [
+        (shown(ProgressState::Normal, 0), (0, 0)),
+        (shown(ProgressState::Normal, 42), (42, 0)),
+        (shown(ProgressState::Error, 60), (60, 0)),
+        (shown(ProgressState::Paused, 30), (30, 0)),
+        (shown(ProgressState::Normal, 100), (100, 0)),
+        (shown(ProgressState::Indeterminate, 0), (0, 1)),
+        (None, (0, 0)),
+    ] {
+        assert_eq!(hint_values(progress), hints, "{hints:?}");
+    }
 }
 
 fn cardinal(connection: &RustConnection, window: u32, atom: u32) -> Vec<u32> {

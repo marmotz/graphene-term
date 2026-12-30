@@ -197,9 +197,13 @@ fn a_layout_prints_the_ids_of_all_it_opened() {
 }
 
 #[test]
-fn close_and_focus_only_take_a_target() {
+fn close_focus_show_and_hide_only_take_a_target() {
     assert_eq!(action(&["close", "--tab", ID]).0, Action::Close);
     assert_eq!(action(&["focus"]).0, Action::Focus);
+    assert_eq!(action(&["show", "--window", ID]), (Action::Show, false));
+    let quick = action(&["hide", "--match", "kind:quick"]);
+    assert_eq!(quick, (Action::Hide, false));
+    assert!(parsed(&["hide", "--title", "a"]).is_err());
 }
 
 #[test]
@@ -317,15 +321,6 @@ fn an_event_is_printed_on_one_line() {
             "duration_ms": 1250,
         })
     );
-}
-
-#[test]
-fn show_takes_a_target_and_no_option() {
-    assert_eq!(action(&["show", "--window", ID]), (Action::Show, false));
-    assert_eq!(output(Reply::Done, false), "");
-    let quick = action(&["hide", "--match", "kind:quick"]);
-    assert_eq!(quick, (Action::Hide, false));
-    assert!(parsed(&["hide", "--title", "a"]).is_err());
 }
 
 #[test]

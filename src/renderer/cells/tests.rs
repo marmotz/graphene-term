@@ -59,41 +59,64 @@ fn groups_are_resolved_in_order_into_their_own_ranges() {
     assert_eq!(out[2].uv, [x.region.x as f32, x.region.y as f32]);
 }
 
-#[test]
-fn frame_is_resolved_again_after_an_atlas_reset() {
+/// An atlas with room for two glyphs only, and four characters not yet in it: the third
+/// one resets it.
+fn nearly_full_atlas() -> (Glyphs, String) {
     const ATLAS: u32 = 64;
-    let chars: Vec<char> = ('A'..='Z').chain('0'..='9').collect();
+    let chars: String = ('A'..='Z').chain('0'..='9').collect();
     let key = |c: char| GlyphKey::grid(c, SIZE, false, false);
     // How many of `chars` fit a fresh atlas before it resets.
     let mut probe = Glyphs::with_atlas_size(&FontOptions::default(), FONT_SIZE, ATLAS);
     let capacity = chars
-        .iter()
-        .position(|&c| {
+        .chars()
+        .position(|c| {
             probe.get(key(c));
             probe.generation() > 0
         })
         .expect("the atlas never filled up");
     assert!(capacity >= 2 && capacity + 2 <= chars.len(), "{capacity}");
 
-    // Leave room for two glyphs: the third glyph of the frame resets the atlas.
     let mut glyphs = Glyphs::with_atlas_size(&FontOptions::default(), FONT_SIZE, ATLAS);
-    for &c in &chars[..capacity - 2] {
+    for c in chars[..capacity - 2].chars() {
         glyphs.get(key(c));
     }
-    let grid: Vec<_> = chars[capacity - 2..capacity + 2]
-        .iter()
+    (glyphs, chars[capacity - 2..capacity + 2].to_owned())
+}
+
+/// Every quad points to the region its glyph holds in the current atlas.
+fn assert_in_the_atlas(glyphs: &mut Glyphs, quads: &[CellInstance], text: &str) {
+    assert_eq!(quads.len(), text.len());
+    for (quad, c) in quads.iter().zip(text.chars()) {
+        let glyph = glyphs.get(GlyphKey::grid(c, SIZE, false, false)).unwrap();
+        assert_eq!(quad.uv, [glyph.region.x as f32, glyph.region.y as f32]);
+    }
+}
+
+#[test]
+fn frame_is_resolved_again_after_an_atlas_reset() {
+    // Glyphs drawn cell by cell.
+    let (mut glyphs, text) = nearly_full_atlas();
+    let grid: Vec<_> = text
+        .chars()
         .enumerate()
-        .map(|(i, &c)| item(c, [i as f32 * 10.0, 0.0]))
+        .map(|(i, c)| item(c, [i as f32 * 10.0, 0.0]))
         .collect();
     let mut out = Vec::new();
     resolve_groups(&mut glyphs, &[GlyphGroup::from(grid.as_slice())], &mut out);
     assert_eq!(glyphs.generation(), 1, "the frame did not reset the atlas");
-    // Every quad points to the region its glyph holds in the current atlas.
-    assert_eq!(out.len(), grid.len());
-    for (quad, item) in out.iter().zip(&grid) {
-        let glyph = glyphs.get(item.key).unwrap();
-        assert_eq!(quad.uv, [glyph.region.x as f32, glyph.region.y as f32]);
-    }
+    assert_in_the_atlas(&mut glyphs, &out, &text);
+
+    // Glyphs drawn as a run.
+    let (mut glyphs, text) = nearly_full_atlas();
+    let runs = [run(&text, [0.0, 0.0], 10.0)];
+    let mut out = Vec::new();
+    let groups = [GlyphGroup {
+        glyphs: &[],
+        runs: &runs,
+    }];
+    resolve_groups(&mut glyphs, &groups, &mut out);
+    assert_eq!(glyphs.generation(), 1, "the run did not reset the atlas");
+    assert_in_the_atlas(&mut glyphs, &out, &text);
 }
 
 const RED: [f32; 4] = [1.0, 0.0, 0.0, 1.0];
@@ -200,43 +223,6 @@ fn group_runs_follow_its_glyphs_in_its_range() {
     let ranges = resolve_groups(&mut glyphs, &groups, &mut out);
     assert_eq!(ranges, [0..3, 3..3, 3..4]);
     assert_eq!(out[1..3], resolved_runs(&mut glyphs, &runs)[..]);
-}
-
-#[test]
-fn runs_are_resolved_again_after_an_atlas_reset() {
-    const ATLAS: u32 = 64;
-    let chars: String = ('A'..='Z').chain('0'..='9').collect();
-    let key = |c: char| GlyphKey::grid(c, SIZE, false, false);
-    let mut probe = Glyphs::with_atlas_size(&FontOptions::default(), FONT_SIZE, ATLAS);
-    let capacity = chars
-        .chars()
-        .position(|c| {
-            probe.get(key(c));
-            probe.generation() > 0
-        })
-        .expect("the atlas never filled up");
-    assert!(capacity >= 2 && capacity + 2 <= chars.len(), "{capacity}");
-
-    // Leave room for two glyphs: the third glyph of the run resets the atlas.
-    let mut glyphs = Glyphs::with_atlas_size(&FontOptions::default(), FONT_SIZE, ATLAS);
-    for c in chars[..capacity - 2].chars() {
-        glyphs.get(key(c));
-    }
-    let text = &chars[capacity - 2..capacity + 2];
-    let runs = [run(text, [0.0, 0.0], 10.0)];
-    let mut out = Vec::new();
-    let groups = [GlyphGroup {
-        glyphs: &[],
-        runs: &runs,
-    }];
-    resolve_groups(&mut glyphs, &groups, &mut out);
-    assert_eq!(glyphs.generation(), 1, "the run did not reset the atlas");
-    // Every quad points to the region its glyph holds in the current atlas.
-    assert_eq!(out.len(), text.len());
-    for (quad, c) in out.iter().zip(text.chars()) {
-        let glyph = glyphs.get(key(c)).unwrap();
-        assert_eq!(quad.uv, [glyph.region.x as f32, glyph.region.y as f32]);
-    }
 }
 
 /// The quads of the characters of `text` drawn alone from the cells `cells`, `advance`

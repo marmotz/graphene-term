@@ -59,15 +59,12 @@ fn visuals_take_the_theme_colors() {
         widgets.hovered.bg_stroke.color,
         Color32::from_rgb(250, 100, 0)
     );
-}
 
-#[test]
-fn a_light_background_gives_light_visuals() {
-    let palette = Palette {
+    let light = Palette {
         background: rgb(0xff, 0xff, 0xf0),
         ..Palette::default()
     };
-    assert!(!visuals(&palette).dark_mode);
+    assert!(!super::visuals(&light).dark_mode);
 }
 
 #[test]
@@ -85,25 +82,17 @@ fn a_selection_as_strong_as_the_accent_is_replaced_under_selected_controls() {
 }
 
 #[test]
-fn the_high_contrast_themes_keep_selected_controls_readable() {
+fn the_high_contrast_themes_keep_selected_controls_and_secondary_texts_readable() {
     for name in ["graphene-contrast-dark", "graphene-contrast-light"] {
         let palette = crate::theme::load(name, None).0;
         let visuals = visuals(&palette);
-        let fill = visuals.selection.bg_fill;
-        let fill = rgb(fill.r(), fill.g(), fill.b());
+        let as_rgb = |color: Color32| rgb(color.r(), color.g(), color.b());
+        let fill = as_rgb(visuals.selection.bg_fill);
         // The accent writes the selected entries, the text the filled buttons.
         for text in [palette.ui.palette_match, palette.foreground] {
             let ratio = contrast_ratio(text, fill);
             assert!(ratio >= 4.5, "{name}: {ratio}");
         }
-    }
-}
-
-#[test]
-fn the_high_contrast_themes_write_secondary_texts_at_the_strong_ratio() {
-    for name in ["graphene-contrast-dark", "graphene-contrast-light"] {
-        let visuals = visuals(&crate::theme::load(name, None).0);
-        let as_rgb = |color: Color32| rgb(color.r(), color.g(), color.b());
         let texts = [
             visuals.weak_text_color(),
             visuals.warn_fg_color,

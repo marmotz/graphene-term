@@ -604,16 +604,14 @@ fn page(items: &[Item]) -> (Vec<&str>, Option<&[Item]>) {
 }
 
 #[test]
-fn themes_that_fit_are_listed_without_more() {
-    let themes = themes_named(5);
-    let items = theme_pages(&themes, 5, Lang::EnUs);
+fn themes_that_do_not_fit_continue_under_more() {
+    // Themes that fit are listed without "More...".
+    let few = themes_named(5);
+    let items = theme_pages(&few, 5, Lang::EnUs);
     let (names, more) = page(&items);
     assert_eq!(names.len(), 5);
     assert!(more.is_none());
-}
 
-#[test]
-fn themes_that_do_not_fit_continue_under_more() {
     let themes = themes_named(100);
     let items = theme_pages(&themes, 30, Lang::EnUs);
     let mut all = Vec::new();

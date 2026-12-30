@@ -35,26 +35,10 @@ fn panes(bar: &TabBarLayout) -> Layout {
 }
 
 #[test]
-fn finds_the_close_button_of_a_tab() {
-    let bar = tab_bar();
-    let close = bar.tabs[1].close;
-    assert_eq!(
-        button_at(
-            Some(&bar),
-            &panes(&bar),
-            close.x + 1.0,
-            close.y + 1.0,
-            METRICS
-        ),
-        Some(ChromeButton::TabClose(1))
-    );
-}
-
-#[test]
-fn finds_the_close_button_of_a_pane_bar() {
+fn finds_the_close_buttons_and_the_new_tab_button() {
     let bar = tab_bar();
     let panes = panes(&bar);
-    let close = PaneBarLayout::new(
+    let pane_close = PaneBarLayout::new(
         PaneId(2),
         panes.panes[1].1,
         String::new(),
@@ -63,30 +47,24 @@ fn finds_the_close_button_of_a_pane_bar() {
         METRICS,
     )
     .close;
-    let (x, y) = (close.x + 1.0, close.y + 1.0);
-    assert_eq!(
-        button_at(Some(&bar), &panes, x, y, METRICS),
-        Some(ChromeButton::PaneClose(PaneId(2)))
-    );
-    assert_eq!(
-        button_at(None, &panes, x, y, METRICS),
-        Some(ChromeButton::PaneClose(PaneId(2)))
-    );
-}
-
-#[test]
-fn finds_the_new_tab_button() {
-    let bar = tab_bar();
-    let plus = bar.new_tab;
+    for (button, expected) in [
+        (bar.tabs[1].close, ChromeButton::TabClose(1)),
+        (pane_close, ChromeButton::PaneClose(PaneId(2))),
+        (bar.new_tab, ChromeButton::NewTab),
+    ] {
+        let (x, y) = (button.x + 1.0, button.y + 1.0);
+        assert_eq!(button_at(Some(&bar), &panes, x, y, METRICS), Some(expected));
+    }
+    // The pane bars have their button without a tab bar.
     assert_eq!(
         button_at(
-            Some(&bar),
-            &panes(&bar),
-            plus.x + 1.0,
-            plus.y + 1.0,
+            None,
+            &panes,
+            pane_close.x + 1.0,
+            pane_close.y + 1.0,
             METRICS
         ),
-        Some(ChromeButton::NewTab)
+        Some(ChromeButton::PaneClose(PaneId(2)))
     );
 }
 

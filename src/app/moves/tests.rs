@@ -15,12 +15,8 @@ fn facts() -> TabFacts {
 }
 
 #[test]
-fn a_tab_of_the_server_can_leave_its_window() {
+fn only_a_tab_of_the_server_can_leave_its_window() {
     assert!(facts().can_leave());
-}
-
-#[test]
-fn some_tabs_stay_where_they_are() {
     for stays in [
         TabFacts {
             quick: true,

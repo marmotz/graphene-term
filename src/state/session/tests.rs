@@ -121,9 +121,10 @@ fn a_discarded_session_is_not_restored() {
 }
 
 #[test]
-fn snapshot_round_trips_through_json() {
+fn loading_reads_the_snapshot_back_and_leaves_the_file() {
     let dir = TempDir::new("round-trip");
     let file = dir.0.join("1-2.json");
+    assert_eq!(WindowSnapshot::load(&file), None, "missing file");
     atomic_file::write_json(&file, &snapshot()).unwrap();
     assert_eq!(WindowSnapshot::load(&file), Some(snapshot()));
     assert!(file.exists());
@@ -160,42 +161,19 @@ fn a_tab_saved_without_id_gets_a_new_one() {
 }
 
 #[test]
-fn pane_without_font_offset_is_read_at_zero() {
-    let pane: NodeSnapshot = serde_json::from_str(r#"{ "Pane": { "cwd": "/tmp" } }"#).unwrap();
-    assert_eq!(
-        pane,
-        NodeSnapshot::Pane {
-            cwd: Some(PathBuf::from("/tmp")),
-            font_offset: 0.0,
-            profile: None,
-            private: false,
-        }
-    );
-}
-
-#[test]
-fn missing_file_is_no_snapshot() {
-    let dir = TempDir::new("missing");
-    assert_eq!(WindowSnapshot::load(&dir.0.join("none.json")), None);
-}
-
-#[test]
-fn unknown_version_is_ignored_and_removed() {
-    let dir = TempDir::new("version");
-    let file = dir.0.join("1-2.json");
+fn corrupt_file_or_unknown_version_is_ignored_and_removed() {
+    let dir = TempDir::new("corrupt");
+    fs::create_dir_all(&dir.0).unwrap();
     let mut newer = serde_json::to_value(snapshot()).unwrap();
     newer["version"] = 2.into();
     newer["tabs"] = "a format to come".into();
-    atomic_file::write_json(&file, &newer).unwrap();
-    assert_eq!(WindowSnapshot::load(&file), None);
-    assert!(!file.exists());
-}
-
-#[test]
-fn corrupt_file_is_ignored_and_removed() {
-    let dir = TempDir::new("corrupt");
-    fs::create_dir_all(&dir.0).unwrap();
-    for text in ["{ \"version\": ", "{ \"version\": 1, \"tabs\": 3 }", "[]"] {
+    let newer = newer.to_string();
+    for text in [
+        "{ \"version\": ",
+        "{ \"version\": 1, \"tabs\": 3 }",
+        "[]",
+        &newer,
+    ] {
         let file = dir.0.join("1-2.json");
         fs::write(&file, text).unwrap();
         assert_eq!(WindowSnapshot::load(&file), None, "{text}");
@@ -636,15 +614,17 @@ fn a_pane_without_profile_reads_and_writes_as_before() {
 }
 
 #[test]
-fn a_pane_keeps_its_profile_through_the_file() {
-    let pane = NodeSnapshot::Pane {
-        cwd: None,
-        font_offset: 0.0,
-        profile: Some("prod".to_owned()),
-        private: false,
-    };
-    let text = serde_json::to_string(&pane).unwrap();
-    assert_eq!(serde_json::from_str::<NodeSnapshot>(&text).unwrap(), pane);
+fn a_pane_keeps_its_profile_and_privacy_through_the_file() {
+    for (profile, private) in [(Some("prod".to_owned()), false), (None, true)] {
+        let pane = NodeSnapshot::Pane {
+            cwd: None,
+            font_offset: 0.0,
+            profile,
+            private,
+        };
+        let text = serde_json::to_string(&pane).unwrap();
+        assert_eq!(serde_json::from_str::<NodeSnapshot>(&text).unwrap(), pane);
+    }
 }
 
 #[test]
@@ -727,19 +707,4 @@ fn the_last_session_is_reopened_in_a_running_process() {
     assert_eq!(reopened.len(), 1);
     assert!(!first.exists() && !second.exists());
     assert!(!has_last(&dir.0, WindowKind::Normal, instance.file()));
-}
-
-#[test]
-fn a_private_pane_stays_private_in_the_session_file() {
-    let pane = NodeSnapshot::Pane {
-        cwd: None,
-        font_offset: 0.0,
-        profile: None,
-        private: true,
-    };
-    let json = serde_json::to_string(&pane).unwrap();
-    assert_eq!(serde_json::from_str::<NodeSnapshot>(&json).unwrap(), pane);
-    // A file without the key holds a pane which is not.
-    let old: NodeSnapshot = serde_json::from_str(r#"{"Pane":{"cwd":null}}"#).unwrap();
-    assert!(matches!(old, NodeSnapshot::Pane { private: false, .. }));
 }

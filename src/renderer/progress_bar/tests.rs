@@ -56,22 +56,14 @@ fn pieces(state: ProgressState, value: u8, color: u8) -> Vec<(f32, f32)> {
 }
 
 #[test]
-fn bar_fills_up_to_the_value_in_the_state_color() {
+fn bar_fills_up_to_the_value_in_the_state_color_and_pattern() {
     assert_eq!(pieces(ProgressState::Normal, 50, 10), [(10.0, 100.0)]);
-}
-
-#[test]
-fn error_fill_is_dashed() {
-    // Dashes of 8 pixels, gaps of 4, the last one cut at the end of the fill.
+    // Error: dashes of 8 pixels, gaps of 4, the last one cut at the end of the fill.
     assert_eq!(
         pieces(ProgressState::Error, 15, 20),
         [(10.0, 8.0), (22.0, 8.0), (34.0, 6.0)]
     );
-}
-
-#[test]
-fn paused_fill_has_two_notches_near_its_end() {
-    // Notches of 4 pixels at 94 and 102, 4 pixels apart.
+    // Paused: notches of 4 pixels at 94 and 102, 4 pixels apart.
     assert_eq!(
         pieces(ProgressState::Paused, 50, 30),
         [(10.0, 84.0), (98.0, 4.0), (106.0, 4.0)]

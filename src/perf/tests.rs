@@ -23,16 +23,9 @@ fn redraw_stats_report_each_series_then_start_over() {
 }
 
 #[test]
-fn frames_before_the_first_output_are_ignored() {
+fn the_first_output_and_the_frame_after_it_are_reported_once() {
     let mut first = FirstFrame::default();
-    assert!(!first.frame_drawn());
-    assert!(first.output());
-    assert!(first.frame_drawn());
-}
-
-#[test]
-fn first_output_and_frame_are_reported_once() {
-    let mut first = FirstFrame::default();
+    assert!(!first.frame_drawn(), "no output yet");
     assert!(first.output());
     assert!(!first.output());
     assert!(first.frame_drawn());

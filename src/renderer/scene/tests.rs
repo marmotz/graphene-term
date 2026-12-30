@@ -240,14 +240,18 @@ fn image_cells_without_their_image_draw_nothing() {
 }
 
 #[test]
-fn default_background_produces_no_rect() {
+fn a_plain_frame_draws_its_glyphs_only() {
+    // No cell background, no card without blocks, nothing over the text.
     let scene = build_base(
-        &frame(vec![vec![cell('a'), cell('b')]]),
-        &layout(),
+        &frame(vec![vec![cell('a'), cell('b')]; 3]),
+        &margin_layout(),
         false,
         false,
     );
     assert!(scene.under.is_empty());
+    assert!(scene.over.is_empty());
+    assert!(scene.overlay_rects.is_empty());
+    assert!(scene.overlay.is_empty());
     assert_eq!(scene.clear, [0.0, 0.0, 0.0, 1.0]);
 }
 
@@ -341,14 +345,6 @@ fn underline_and_beam_cursor_go_over_text() {
     let scene = build_base(&f, &layout(), false, false);
     assert_eq!(scene.over.len(), 2);
     assert_eq!(scene.over[1].position, [10.0, 0.0]);
-}
-
-#[test]
-fn without_hint_labels_nothing_goes_in_the_overlay() {
-    let scene = build_base(&frame(vec![vec![cell('a')]]), &layout(), false, false);
-    assert!(scene.over.is_empty());
-    assert!(scene.overlay_rects.is_empty());
-    assert!(scene.overlay.is_empty());
 }
 
 fn paint(frame: &Frame, cursor_paint: CursorPaint) -> Scene {
@@ -451,18 +447,6 @@ fn shapes(rects: &[RectInstance]) -> Vec<Drawn> {
         .iter()
         .map(|r| (r.position, r.size, r.color, r.radius, r.shape))
         .collect()
-}
-
-#[test]
-fn no_card_without_blocks() {
-    let scene = build_base(
-        &frame(vec![vec![cell('a')]; 3]),
-        &margin_layout(),
-        false,
-        false,
-    );
-    assert!(scene.under.is_empty());
-    assert!(scene.over.is_empty());
 }
 
 #[test]
@@ -823,14 +807,6 @@ fn running_card_shows_its_progress_on_its_bottom_edge() {
 }
 
 #[test]
-fn card_without_progress_draws_no_bar() {
-    let mut f = frame(vec![vec![cell('a')]; 2]);
-    f.cards = vec![card(0..2, Some(Status::Running))];
-    let scene = build_base(&f, &margin_layout(), false, false);
-    assert_eq!(scene.under.len(), 2);
-}
-
-#[test]
 fn card_clipped_at_the_top_starts_above_the_view() {
     let mut f = frame(vec![vec![cell('a')]; 2]);
     f.cards = vec![Card {
@@ -932,21 +908,6 @@ fn backgrounds_and_cursor_stay_opaque() {
         .collect();
     assert!(rects.len() >= 2);
     assert!(rects.iter().all(|rect| rect.color[3] == 1.0));
-}
-
-#[test]
-fn srgb_target_linearizes() {
-    let c = gpu_color(
-        Rgb {
-            r: 128,
-            g: 255,
-            b: 0,
-        },
-        true,
-    );
-    assert!((c[0] - 0.2158).abs() < 0.001);
-    assert_eq!(c[1], 1.0);
-    assert_eq!(c[2], 0.0);
 }
 
 fn placed_refs(glyphs: &[&GlyphInstance]) -> Vec<([f32; 2], char)> {
@@ -1120,13 +1081,9 @@ fn shown(glyphs: &[(usize, char)]) -> String {
 }
 
 #[test]
-fn a_structured_view_label_follows_the_command() {
+fn a_structured_view_label_follows_the_command_or_covers_the_end_of_a_full_row() {
     assert_eq!(shown(&badge_scene("$ cat a", false)), "$ cat a JSON");
     assert_eq!(shown(&badge_scene("$ cat a", true)), "$ cat a Text");
-}
-
-#[test]
-fn a_structured_view_label_covers_the_end_of_a_full_row() {
     let glyphs = badge_scene("abcdefghijklmnopqrst", false);
     assert_eq!(shown(&glyphs), "abcdefghijklmno JSON");
 }

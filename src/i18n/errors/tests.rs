@@ -53,8 +53,8 @@ fn config_index(detail: &ConfigMsg) -> usize {
         ConfigMsg::HotkeyNoKey(_) => 15,
         ConfigMsg::HotkeyTaken(_) => 16,
         ConfigMsg::HotkeyFailed(_) => 17,
-        ConfigMsg::HotkeyNoPortal(_) => 23,
-        ConfigMsg::HotkeyRefused(_) => 24,
+        ConfigMsg::HotkeyNoPortal(_) => 40,
+        ConfigMsg::HotkeyRefused(_) => 41,
         ConfigMsg::NoConfigDir => 18,
         ConfigMsg::UnknownEffect { .. } => 19,
         ConfigMsg::EffectShader { .. } => 20,
@@ -79,7 +79,7 @@ fn config_index(detail: &ConfigMsg) -> usize {
         ConfigMsg::MustBeTableList(_) => 39,
     }
 }
-const CONFIG_COUNT: usize = 40;
+const CONFIG_COUNT: usize = 42;
 
 /// Index of the reason, through an exhaustive match: a new variant fails to
 /// compile here until `reasons` covers it.

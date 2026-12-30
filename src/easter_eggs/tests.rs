@@ -30,20 +30,13 @@ fn clicked(start: Instant, offsets: &[u64]) -> (bool, usize) {
 }
 
 #[test]
-fn six_quick_clicks_unlock_nothing() {
+fn only_seven_clicks_within_two_seconds_unlock() {
     let (unlocked, _) = clicked(Instant::now(), &[0, 100, 200, 300, 400, 500]);
-    assert!(!unlocked);
-}
-
-#[test]
-fn seven_clicks_within_two_seconds_unlock() {
+    assert!(!unlocked, "six quick clicks");
     let (unlocked, _) = clicked(Instant::now(), &[0, 100, 200, 300, 400, 500, 1900]);
-    assert!(unlocked);
-}
-
-#[test]
-fn seven_spread_clicks_unlock_nothing_and_old_ones_are_dropped() {
+    assert!(unlocked, "seven clicks");
+    // Spread, they unlock nothing and the old ones are dropped.
     let (unlocked, left) = clicked(Instant::now(), &[0, 400, 800, 1200, 1600, 2000, 2400]);
-    assert!(!unlocked);
+    assert!(!unlocked, "seven spread clicks");
     assert_eq!(left, 5);
 }

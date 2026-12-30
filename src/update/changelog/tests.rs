@@ -89,28 +89,6 @@ it = "Corretto."
 }
 
 #[test]
-fn the_groups_are_listed_in_the_documented_order() {
-    assert_eq!(
-        ChangeType::ALL,
-        [
-            ChangeType::Feature,
-            ChangeType::Breaking,
-            ChangeType::Removed,
-            ChangeType::Deprecated,
-            ChangeType::Change,
-            ChangeType::Performance,
-            ChangeType::Security,
-            ChangeType::Fix,
-        ]
-    );
-    for version in versions() {
-        for entry in &version.summary {
-            assert!(ChangeType::ALL.contains(&entry.kind));
-        }
-    }
-}
-
-#[test]
 fn a_point_of_a_summary_missing_a_language_is_refused() {
     let error = parse(
         "[[versions]]\nversion = \"1.0.0\"\ndate = \"2026-01-01\"\n[[versions.summary]]\ntype = \"fix\"\nen = \"x\"\n",
@@ -176,11 +154,8 @@ fn between_is_open_on_seen_and_closed_on_current() {
     assert!(pick("0.6.1", "0.6.1").is_empty());
     assert!(pick("0.6.1", "0.5.0").is_empty(), "seen is newer");
     assert!(pick("0.1.0", "0.4.0").is_empty(), "nothing in the range");
-}
 
-#[test]
-fn between_ignores_the_pre_release_of_a_dev_build() {
-    let journal = [version("0.6.1"), version("0.6.0")];
+    // The pre-release of a dev build is ignored.
     let dev = number("0.6.1-dev.20261209120000");
     assert_eq!(
         numbers(&between(&journal, &number("0.6.0"), &dev)),

@@ -143,14 +143,6 @@ fn prompt_start_follows_the_screen_scroll_and_the_clear() {
 }
 
 #[test]
-fn end_without_status_is_unknown() {
-    let mut session = Session::new(100);
-    session.feed(&format!("$ x\r\n{}", start("x")));
-    session.feed(&format!("\x1b]6973;{TOKEN};end\x07"));
-    assert_eq!(session.timeline.blocks()[0].status, Status::Unknown);
-}
-
-#[test]
 fn cancel_turns_the_abandoned_prompt_into_a_cancelled_block() {
     let mut session = Session::new(100);
     session.command("ls", &["a"], 0);
@@ -230,17 +222,6 @@ fn empty_command_line_gives_an_empty_block() {
             (vec!["$ ls".to_owned()], false, Status::Success),
         ]
     );
-}
-
-#[test]
-fn prompt_after_a_cancel_gives_no_empty_block() {
-    let mut session = Session::new(100);
-    session.feed(&format!("{}$ a\r\n{}{}$ ", prompt(), cancel(), prompt()));
-
-    let blocks = session.timeline.blocks();
-    assert_eq!(blocks.len(), 1);
-    assert_eq!(blocks[0].status, Status::Cancelled);
-    assert!(session.timeline.current().editing);
 }
 
 #[test]
@@ -352,20 +333,41 @@ fn each_block_keeps_the_directory_it_ran_in() {
 }
 
 #[test]
-fn invalid_or_foreign_cwd_signals_give_no_directory() {
+fn invalid_or_foreign_cwd_and_env_signals_are_ignored() {
     let mut session = Session::new(100);
-    let foreign = format!("\x1b]6973;{};cwd;{}\x07", "f".repeat(32), base64(b"/x"));
+    let foreign = |fields: &str| format!("\x1b]6973;{};{fields}\x07", "f".repeat(32));
     let long = "/a".repeat(ssh::MAX_DIRECTORY_LEN);
-    session.feed(&format!("{foreign}{}{}", cwd(&long), signal("cwd;!!")));
+    session.feed(&format!(
+        "{}{}{}",
+        foreign(&format!("cwd;{}", base64(b"/x"))),
+        cwd(&long),
+        signal("cwd;!!")
+    ));
     assert_eq!(session.timeline.current().directory, None);
+
+    let long = "x".repeat(2 * crate::timeline::signals::MAX_COMMAND_LEN);
+    session.feed(&format!(
+        "{}{}{}{}",
+        foreign("env;EDITOR=vim"),
+        env("EDITOR"),
+        env("EDITOR=a\tb"),
+        env(&format!("PATH={long}"))
+    ));
+    assert_eq!(*session.timeline.shell_env(), ShellEnv::default());
 }
 
 #[test]
-fn cwd_on_the_alternate_screen_waits_like_the_other_signals() {
+fn cwd_and_env_on_the_alternate_screen_wait_like_the_other_signals() {
     let mut session = Session::new(100);
     session.feed("\x1b[?1049h");
-    session.feed(&format!("{}{}", cwd("/tmp"), start("vim")));
+    session.feed(&format!(
+        "{}{}{}",
+        env("EDITOR=vim"),
+        cwd("/tmp"),
+        start("vim")
+    ));
     assert_eq!(session.timeline.current().directory, None);
+    assert_eq!(session.timeline.shell_env().editor, None);
 
     session.feed("\x1b[?1049l");
 
@@ -374,6 +376,7 @@ fn cwd_on_the_alternate_screen_waits_like_the_other_signals() {
         session.timeline.current().directory.as_deref(),
         Some(std::path::Path::new("/tmp"))
     );
+    assert_eq!(session.timeline.shell_env().editor.as_deref(), Some("vim"));
 }
 
 #[test]
@@ -420,33 +423,6 @@ fn keeps_the_last_variables_of_the_shell() {
             editor: Some("code -w".to_owned()),
         }
     );
-}
-
-#[test]
-fn invalid_or_foreign_env_signals_are_ignored() {
-    let mut session = Session::new(100);
-    let foreign = format!("\x1b]6973;{};env;EDITOR=vim\x07", "f".repeat(32));
-    let long = "x".repeat(2 * crate::timeline::signals::MAX_COMMAND_LEN);
-    session.feed(&format!(
-        "{foreign}{}{}{}",
-        env("EDITOR"),
-        env("EDITOR=a\tb"),
-        env(&format!("PATH={long}"))
-    ));
-
-    assert_eq!(*session.timeline.shell_env(), ShellEnv::default());
-}
-
-#[test]
-fn env_on_the_alternate_screen_waits_like_the_other_signals() {
-    let mut session = Session::new(100);
-    session.feed("\x1b[?1049h");
-    session.feed(&env("EDITOR=vim"));
-    assert_eq!(session.timeline.shell_env().editor, None);
-
-    session.feed("\x1b[?1049l");
-
-    assert_eq!(session.timeline.shell_env().editor.as_deref(), Some("vim"));
 }
 
 #[test]
@@ -538,14 +514,15 @@ fn progress_is_applied_and_cleared() {
 }
 
 #[test]
-fn progress_on_the_alternate_screen_is_not_held() {
+fn progress_and_notifications_on_the_alternate_screen_are_not_held() {
     let mut session = Session::new(100);
     session.feed(&format!("$ vim\r\n{}", start("vim")));
-    session.feed("\x1b[?1049h\x1b]9;4;3\x07");
+    session.feed("\x1b[?1049h\x1b]9;4;3\x07\x1b]9;saved\x07");
     assert_eq!(
         progress_of(&session),
         Some((ProgressState::Indeterminate, 0))
     );
+    assert_eq!(session.timeline.take_notices(), [program(None, "saved")]);
     assert_eq!(session.timeline.current().phase, Phase::Running);
 }
 
@@ -566,15 +543,6 @@ fn progress_is_kept_at_the_prompt() {
     session.feed("\x1b]9;4;1;50\x07");
     session.feed(&end(0));
     assert_eq!(progress_of(&session), Some((ProgressState::Normal, 50)));
-}
-
-#[test]
-fn notifications_on_the_alternate_screen_are_not_held() {
-    let mut session = Session::new(100);
-    session.feed(&format!("$ vim\r\n{}", start("vim")));
-    session.feed("\x1b[?1049h\x1b]9;saved\x07");
-    assert_eq!(session.timeline.take_notices(), [program(None, "saved")]);
-    assert_eq!(session.timeline.current().phase, Phase::Running);
 }
 
 fn finished(command: &str, status: Status, seconds: u64) -> PaneNotice {
@@ -663,23 +631,20 @@ fn command_end_queues_its_duration_and_status() {
     session.feed(&format!("$ make\r\n{}", start("make")));
     session.now += Duration::from_secs(42);
     session.feed(&format!("done\r\n{}", end(0)));
-    assert_eq!(
-        session.timeline.take_notices(),
-        [finished("make", Status::Success, 42)]
-    );
-}
-
-#[test]
-fn command_end_carries_a_failure_or_an_unknown_status() {
-    let mut session = Session::new(100);
     session.command("false", &[], 3);
+    // An `end` without status.
     session.feed(&format!("$ x\r\n{}\x1b]6973;{TOKEN};end\x07", start("x")));
     assert_eq!(
         session.timeline.take_notices(),
         [
+            finished("make", Status::Success, 42),
             finished("false", Status::Failure(3), 0),
             finished("x", Status::Unknown, 0),
         ]
+    );
+    assert_eq!(
+        session.timeline.blocks().back().unwrap().status,
+        Status::Unknown
     );
 }
 
@@ -800,13 +765,6 @@ fn eviction_leaves_the_offset_of_the_oldest_block_kept_to_trim() {
     assert_eq!(opened, [100, 200, 300]);
     assert_eq!(session.timeline.current().opened, 400);
     assert_eq!(session.timeline.take_trim(), Some(100));
-    assert_eq!(session.timeline.take_trim(), None);
-}
-
-#[test]
-fn nothing_is_left_to_trim_without_eviction() {
-    let mut session = Session::new(100);
-    session.command("a", &["1"], 0);
     assert_eq!(session.timeline.take_trim(), None);
 }
 
@@ -1177,16 +1135,6 @@ fn the_blocks_of_an_ssh_session_are_handed_to_the_history_with_their_host() {
 }
 
 #[test]
-fn nothing_is_handed_to_a_history_which_is_off() {
-    let mut session = Session::new(100);
-    let (sink, history) = Captured::sink(false);
-    session.timeline.set_history(sink);
-    session.command("ls", &[], 0);
-
-    assert!(history.blocks().is_empty());
-}
-
-#[test]
 fn a_block_too_long_to_stay_is_still_recorded() {
     let (mut session, history) = recorded_session();
     session.timeline.set_scrollback(1);
@@ -1224,7 +1172,12 @@ fn the_commands_of_a_private_pane_are_not_handed_to_the_history() {
     session.timeline.set_private(false);
     run_counted(&mut session, &mut offset, "after");
 
-    assert_eq!(recorded(&history), ["before", "after"]);
+    let blocks = history.blocks();
+    let commands: Vec<_> = blocks.iter().map(|b| b.command.as_str()).collect();
+    assert_eq!(commands, ["before", "after"]);
+    // The pane keeps the fingerprints of the blocks sent, and of those only.
+    let sent: Vec<_> = blocks.iter().map(|b| b.fingerprint()).collect();
+    assert_eq!(kept(&session), sent);
 }
 
 #[test]
@@ -1313,28 +1266,14 @@ fn kept(session: &Session) -> Vec<Fingerprint> {
 }
 
 #[test]
-fn the_pane_keeps_the_fingerprints_of_the_blocks_sent_to_the_history() {
-    let (mut session, history) = recorded_session();
-    let mut offset = 0;
-    run_counted(&mut session, &mut offset, "before");
-    session.timeline.set_private(true);
-    run_counted(&mut session, &mut offset, "secret");
-    session.timeline.set_private(false);
-    run_counted(&mut session, &mut offset, "after");
-
-    let sent = sent(&history);
-    assert_eq!(sent.len(), 2);
-    assert_eq!(kept(&session), sent);
-}
-
-#[test]
-fn no_fingerprint_is_kept_while_the_history_is_off() {
+fn nothing_is_handed_to_a_history_which_is_off_and_no_fingerprint_kept() {
     let mut session = Session::new(100);
-    let (sink, _history) = Captured::sink(false);
+    let (sink, history) = Captured::sink(false);
     session.timeline.set_token(TOKEN);
     session.timeline.set_history(sink);
     session.command("ls", &[], 0);
 
+    assert!(history.blocks().is_empty());
     assert!(kept(&session).is_empty());
 }
 

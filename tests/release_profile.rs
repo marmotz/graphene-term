@@ -12,16 +12,11 @@ fn release_profile() -> Table {
 }
 
 #[test]
-fn release_builds_optimize_the_whole_program() {
+fn release_builds_optimize_the_whole_program_and_keep_function_names() {
     let profile = release_profile();
 
     assert_eq!(profile.get("lto"), Some(&Value::from("fat")));
     assert_eq!(profile.get("codegen-units"), Some(&Value::from(1)));
-}
-
-#[test]
-fn release_builds_keep_the_function_names_of_error_traces() {
-    let profile = release_profile();
 
     // "symbols" (or `true`) would leave backtraces and crash reports without names.
     assert_eq!(profile.get("strip"), Some(&Value::from("debuginfo")));

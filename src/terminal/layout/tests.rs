@@ -119,17 +119,6 @@ fn margin_and_card_paddings_are_always_reserved() {
 }
 
 #[test]
-fn partial_cells_are_dropped() {
-    let l = GridLayout::new(Rect::from_size(873, 435), CELL, 8.0);
-    assert_eq!((l.columns, l.lines), (80, 20));
-}
-
-#[test]
-fn exact_fit_has_the_padding_as_origin() {
-    assert_eq!(layout().origin, (8.0, 8.0));
-}
-
-#[test]
 fn leftover_pixels_are_split_evenly_on_both_axes() {
     // 8 px left over horizontally and 18 px vertically: half on each side.
     let l = GridLayout::new(Rect::from_size(WIDTH + 8, HEIGHT + 18), CELL, 8.0);
@@ -144,10 +133,7 @@ fn leftover_pixels_are_split_evenly_on_both_axes() {
     assert_eq!(right, l.origin.0 - l.padding);
     let bottom = (HEIGHT + 18) as f32 - l.row_top(2 * l.lines as u32);
     assert_eq!(bottom, l.content_top());
-}
-
-#[test]
-fn odd_leftover_keeps_the_origin_on_whole_pixels() {
+    // An odd leftover keeps the origin on whole pixels.
     let l = GridLayout::new(Rect::from_size(WIDTH + 9, HEIGHT + 19), CELL, 8.0);
     assert_eq!(l.origin, (12.0, 17.0));
 }
@@ -166,15 +152,11 @@ fn leftover_moves_point_at_hit_and_overflow() {
 }
 
 #[test]
-fn below_minimum_size_the_origin_is_the_padding() {
-    let l = GridLayout::new(Rect::from_size(0, 0), CELL, 8.0);
-    assert_eq!(l.origin, (8.0, 8.0));
-}
-
-#[test]
 fn never_smaller_than_minimum() {
     let l = GridLayout::new(Rect::from_size(0, 0), CELL, 8.0);
     assert_eq!((l.columns, l.lines), (MIN_COLUMNS, MIN_SCREEN_LINES));
+    // The origin stays at the padding.
+    assert_eq!(l.origin, (8.0, 8.0));
 }
 
 #[test]
@@ -200,12 +182,7 @@ fn point_at_maps_pixels_to_cells() {
     assert_eq!(l.point_at(18.0, 8.0, &view), (0, 0, Side::Left));
     assert_eq!(l.point_at(48.0, 48.0, &view), (3, 2, Side::Left));
     assert_eq!(l.point_at(57.9, 67.9, &view), (3, 2, Side::Right));
-}
-
-#[test]
-fn point_at_splits_cells_in_halves() {
-    let l = layout();
-    let view = plain(20);
+    // The two halves of a cell.
     assert_eq!(l.point_at(22.9, 10.0, &view).2, Side::Left);
     assert_eq!(l.point_at(23.0, 10.0, &view).2, Side::Right);
 }

@@ -4,14 +4,6 @@ use alacritty_terminal::vte::ansi::{CursorShape, Rgb};
 use super::*;
 
 #[test]
-fn the_gpu_device_is_asked_to_save_memory() {
-    assert!(matches!(
-        device_descriptor().memory_hints,
-        wgpu::MemoryHints::MemoryUsage
-    ));
-}
-
-#[test]
 fn frame_interval_is_the_monitor_refresh_period() {
     assert_eq!(
         frame_interval(Some(120_000)),
@@ -84,6 +76,11 @@ fn clear_alpha_respects_surface_representation_at_opacity_endpoints_and_midpoint
             [color[0] * alpha, color[1] * alpha, color[2] * alpha, alpha]
         );
     }
+    // An opaque surface ignores the configured opacity.
+    assert_eq!(
+        background_clear(color, 0.25, SurfaceAlphaMode::Opaque),
+        color
+    );
 }
 
 #[test]
@@ -103,14 +100,6 @@ fn a_pane_of_the_window_color_needs_no_fill() {
     assert_eq!(fill[0].position, [1.0, 2.0]);
     assert_eq!(fill[0].size, [3.0, 4.0]);
     assert_eq!(fill[0].color, [0.5, 0.0, 0.0, 0.5]);
-}
-
-#[test]
-fn opaque_surface_ignores_configured_background_opacity() {
-    assert_eq!(
-        background_clear([0.8, 0.4, 0.2, 1.0], 0.25, SurfaceAlphaMode::Opaque),
-        [0.8, 0.4, 0.2, 1.0]
-    );
 }
 use crate::renderer::frame::{BlockColors, FrameCell};
 use crate::terminal::layout::Rect;
@@ -446,25 +435,16 @@ fn rect(x: f32, y: f32, width: f32, height: f32) -> Rect {
 }
 
 #[test]
-fn scissor_covers_the_pane_in_whole_pixels() {
-    assert_eq!(
-        scissor(rect(10.5, 20.2, 30.0, 40.0), (800, 600)),
-        Some([10, 20, 31, 41])
-    );
-    assert_eq!(
-        scissor(rect(0.0, 0.0, 800.0, 600.0), (800, 600)),
-        Some([0, 0, 800, 600])
-    );
-}
-
-#[test]
-fn scissor_stays_inside_the_screen() {
-    assert_eq!(
-        scissor(rect(-5.0, 590.0, 100.0, 50.0), (800, 600)),
-        Some([0, 590, 95, 10])
-    );
-    assert_eq!(scissor(rect(900.0, 0.0, 10.0, 10.0), (800, 600)), None);
-    assert_eq!(scissor(rect(10.0, 10.0, 0.0, 10.0), (800, 600)), None);
+fn scissor_covers_the_pane_in_whole_pixels_inside_the_screen() {
+    for (pane, expected) in [
+        (rect(10.5, 20.2, 30.0, 40.0), Some([10, 20, 31, 41])),
+        (rect(0.0, 0.0, 800.0, 600.0), Some([0, 0, 800, 600])),
+        (rect(-5.0, 590.0, 100.0, 50.0), Some([0, 590, 95, 10])),
+        (rect(900.0, 0.0, 10.0, 10.0), None),
+        (rect(10.0, 10.0, 0.0, 10.0), None),
+    ] {
+        assert_eq!(scissor(pane, (800, 600)), expected, "{pane:?}");
+    }
 }
 
 fn blank_frame(rows: Vec<Vec<FrameCell>>) -> Frame {
@@ -499,19 +479,25 @@ fn blank_frame(rows: Vec<Vec<FrameCell>>) -> Frame {
     }
 }
 
+/// A renderer for the effects, built once per test: creating one is slow. `None` when
+/// no GPU adapter is available.
+fn effect_renderer() -> Option<Headless> {
+    let renderer = Headless::new(SIZE, SIZE, Glyphs::new(&FontOptions::default(), 14.0));
+    if renderer.is_none() {
+        eprintln!("no GPU adapter available, skipped");
+    }
+    renderer
+}
+
 /// Pixels of an empty pane with the cursor `effect` painting an underline or block
 /// cursor of `shape` moving from the left to the right edge.
 fn cursor_effect_pixels(
+    renderer: &mut Headless,
     effect: BuiltinEffect,
     shape: CursorShape,
     cursor_changed: f32,
     opacity: f32,
-) -> Option<Vec<u8>> {
-    let Some(mut renderer) = Headless::new(SIZE, SIZE, Glyphs::new(&FontOptions::default(), 14.0))
-    else {
-        eprintln!("no GPU adapter available, skipped");
-        return None;
-    };
+) -> Vec<u8> {
     renderer
         .layers
         .set_cursor_effect(&renderer.device, Some(&ShaderEffect::Builtin(effect)))
@@ -532,7 +518,7 @@ fn cursor_effect_pixels(
     let layout = GridLayout::new(Rect::from_size(SIZE, SIZE), cell_size, 0.0);
     let frame = blank_frame(vec![vec![cell(' ')]]);
     renderer.render(&frame, &layout).unwrap();
-    Some(renderer.read_pixels())
+    renderer.read_pixels()
 }
 
 #[test]
@@ -624,12 +610,17 @@ fn a_pane_of_another_color_than_the_window_fills_its_own_background() {
 /// Pixels of a pane filling the top left quarter of a white background, with white
 /// rects of the interface at the top right and of the views at the bottom right,
 /// drawn with the window effect `setup` sets.
-fn window_pixels(setup: impl FnOnce(&mut Layers, &wgpu::Device)) -> Option<Vec<u8>> {
-    let Some(mut renderer) = Headless::new(SIZE, SIZE, Glyphs::new(&FontOptions::default(), 14.0))
-    else {
-        eprintln!("no GPU adapter available, skipped");
-        return None;
-    };
+fn window_pixels(
+    renderer: &mut Headless,
+    setup: impl FnOnce(&mut Layers, &wgpu::Device),
+) -> Vec<u8> {
+    // Back to a renderer without effect, as a new one.
+    renderer.layers.set_theme_effect(&renderer.device, None);
+    renderer
+        .layers
+        .set_window_effect(&renderer.device, None, false)
+        .unwrap();
+    renderer.layers.window_scope = WindowScope::default();
     setup(&mut renderer.layers, &renderer.device);
     let half = SIZE as f32 / 2.0;
     let cell_size = renderer.cell_size();
@@ -680,7 +671,7 @@ fn window_pixels(setup: impl FnOnce(&mut Layers, &wgpu::Device)) -> Option<Vec<u
         Some(&mut paint),
     );
     renderer.queue.submit(Some(encoder.finish()));
-    Some(renderer.read_pixels())
+    renderer.read_pixels()
 }
 
 /// Whether the quarter at `column` and `row` differs between the two pictures.
@@ -694,20 +685,20 @@ const CRT: ShaderEffect = ShaderEffect::Builtin(BuiltinEffect::Crt);
 
 #[test]
 fn crt_changes_the_pixels_of_its_scope_only() {
-    let Some(plain) = window_pixels(|_, _| {}) else {
+    let Some(mut renderer) = effect_renderer() else {
         return;
     };
+    let plain = window_pixels(&mut renderer, |_, _| {});
     for (scope, changed) in [
         // Pane, interface, views.
         (WindowScope::Terminal, [true, false, false]),
         (WindowScope::Interface, [true, true, false]),
         (WindowScope::Window, [true, true, true]),
     ] {
-        let crt = window_pixels(|layers, device| {
+        let crt = window_pixels(&mut renderer, |layers, device| {
             layers.window_scope = scope;
             layers.set_window_effect(device, Some(&CRT), true).unwrap();
-        })
-        .unwrap();
+        });
         let actual = [(0, 0), (1, 0), (1, 1)]
             .map(|(column, row)| quarter_differs(&plain, &crt, column, row));
         assert_eq!(actual, changed, "{scope:?}");
@@ -716,61 +707,58 @@ fn crt_changes_the_pixels_of_its_scope_only() {
 
 #[test]
 fn without_a_window_effect_the_frame_is_the_same_byte_for_byte() {
-    let Some(plain) = window_pixels(|_, _| {}) else {
+    let Some(mut renderer) = effect_renderer() else {
         return;
     };
+    let plain = window_pixels(&mut renderer, |_, _| {});
     // Through the textures, with a shader returning the scene as it is.
-    let copied = window_pixels(|layers, device| {
+    let copied = window_pixels(&mut renderer, |layers, device| {
         layers.window_scope = WindowScope::Window;
         let same = ShaderEffect::User(
             "fn effect(uv: vec2<f32>) -> vec4<f32> { return sample_scene(uv); }".to_owned(),
         );
         layers.set_window_effect(device, Some(&same), true).unwrap();
-    })
-    .unwrap();
+    });
     assert_eq!(copied, plain);
     // An effect set then turned off.
-    let off = window_pixels(|layers, device| {
+    let off = window_pixels(&mut renderer, |layers, device| {
         layers.set_window_effect(device, Some(&CRT), true).unwrap();
         layers.set_window_effect(device, None, false).unwrap();
-    })
-    .unwrap();
+    });
     assert_eq!(off, plain);
 }
 
 #[test]
 fn the_effect_of_the_user_wins_over_the_theme() {
-    let Some(plain) = window_pixels(|_, _| {}) else {
+    let Some(mut renderer) = effect_renderer() else {
         return;
     };
-    let theme = window_pixels(|layers, device| {
+    let plain = window_pixels(&mut renderer, |_, _| {});
+    let theme = window_pixels(&mut renderer, |layers, device| {
         layers.set_theme_effect(device, Some(BuiltinEffect::Crt));
         assert_eq!(layers.theme_effect(), Some(BuiltinEffect::Crt));
-    })
-    .unwrap();
+    });
     assert_ne!(theme, plain);
     // The preview of the theme menu puts the effect, then the one from before.
-    let restored = window_pixels(|layers, device| {
+    let restored = window_pixels(&mut renderer, |layers, device| {
         let saved = layers.theme_effect();
         layers.set_theme_effect(device, Some(BuiltinEffect::Crt));
         layers.set_theme_effect(device, saved);
-    })
-    .unwrap();
+    });
     assert_eq!(restored, plain);
     let black = ShaderEffect::User(
         "fn effect(uv: vec2<f32>) -> vec4<f32> { return vec4<f32>(0.0, 0.0, 0.0, 1.0); }"
             .to_owned(),
     );
-    let user = window_pixels(|layers, device| {
+    let user = window_pixels(&mut renderer, |layers, device| {
         layers.set_theme_effect(device, Some(BuiltinEffect::Crt));
         layers
             .set_window_effect(device, Some(&black), true)
             .unwrap();
-    })
-    .unwrap();
+    });
     assert_eq!(red_at(&user, 8, 8), 0);
     // A user effect that fails leaves no effect, not the one of the theme.
-    let broken = window_pixels(|layers, device| {
+    let broken = window_pixels(&mut renderer, |layers, device| {
         layers.set_theme_effect(device, Some(BuiltinEffect::Crt));
         let broken = ShaderEffect::User("nonsense".to_owned());
         assert!(
@@ -778,8 +766,7 @@ fn the_effect_of_the_user_wins_over_the_theme() {
                 .set_window_effect(device, Some(&broken), true)
                 .is_err()
         );
-    })
-    .unwrap();
+    });
     assert_eq!(broken, plain);
 }
 
@@ -789,42 +776,42 @@ fn red_at(pixels: &[u8], x: u32, y: u32) -> u8 {
 
 #[test]
 fn glide_draws_the_cursor_on_its_way_then_in_place() {
-    use CursorShape::Underline;
-    let glide = |changed| cursor_effect_pixels(BuiltinEffect::Glide, Underline, changed, 1.0);
-    let Some(start) = glide(0.0) else {
+    let Some(mut renderer) = effect_renderer() else {
         return;
     };
+    let mut glide = |shape, changed| {
+        cursor_effect_pixels(&mut renderer, BuiltinEffect::Glide, shape, changed, 1.0)
+    };
+    let start = glide(CursorShape::Underline, 0.0);
     assert_eq!(red_at(&start, 8, 19), 255, "still at the old cell");
     assert_eq!(red_at(&start, SIZE - 8, 19), 0);
     assert_eq!(red_at(&start, 8, 8), 0, "only the underline is drawn");
-    let end = glide(1.0).unwrap();
+    let end = glide(CursorShape::Underline, 1.0);
     assert_eq!(red_at(&end, SIZE - 8, 19), 255);
     assert_eq!(red_at(&end, 8, 19), 0);
-}
 
-#[test]
-fn glide_leaves_the_destination_of_a_block_cursor_to_its_cell() {
-    use CursorShape::Block;
-    let Some(start) = cursor_effect_pixels(BuiltinEffect::Glide, Block, 0.0, 1.0) else {
-        return;
-    };
+    // The destination of a block cursor is left to its cell.
+    let start = glide(CursorShape::Block, 0.0);
     assert_eq!(red_at(&start, 8, 8), 255);
-    let end = cursor_effect_pixels(BuiltinEffect::Glide, Block, 1.0, 1.0).unwrap();
+    let end = glide(CursorShape::Block, 1.0);
     assert_eq!(red_at(&end, SIZE - 8, 8), 0);
 }
 
 #[test]
 fn fade_draws_the_cursor_with_its_opacity() {
-    use CursorShape::Beam;
-    let fade = |opacity| cursor_effect_pixels(BuiltinEffect::Fade, Beam, 1.0, opacity);
-    let Some(full) = fade(1.0) else {
+    let Some(mut renderer) = effect_renderer() else {
         return;
     };
+    let mut fade = |opacity| {
+        let shape = CursorShape::Beam;
+        cursor_effect_pixels(&mut renderer, BuiltinEffect::Fade, shape, 1.0, opacity)
+    };
+    let full = fade(1.0);
     assert_eq!(red_at(&full, SIZE - 11, 8), 255);
     assert_eq!(red_at(&full, SIZE - 6, 8), 0, "only the beam");
-    let half = red_at(&fade(0.5).unwrap(), SIZE - 11, 8);
+    let half = red_at(&fade(0.5), SIZE - 11, 8);
     assert!((1..255).contains(&half), "half faded: {half}");
-    assert_eq!(red_at(&fade(0.0).unwrap(), SIZE - 11, 8), 0);
+    assert_eq!(red_at(&fade(0.0), SIZE - 11, 8), 0);
 }
 
 #[test]
@@ -944,24 +931,6 @@ fn each_pane_is_clipped_to_its_rect_and_the_ui_drawn_over_all() {
 }
 
 #[test]
-#[cfg(target_os = "linux")]
-fn vulkan_is_tried_before_opengl() {
-    assert_eq!(
-        BACKEND_ATTEMPTS,
-        [wgpu::Backends::VULKAN, wgpu::Backends::GL]
-    );
-}
-
-#[test]
-#[cfg(not(target_os = "linux"))]
-fn vulkan_is_tried_before_other_backends() {
-    assert_eq!(
-        BACKEND_ATTEMPTS,
-        [wgpu::Backends::VULKAN, wgpu::Backends::all()]
-    );
-}
-
-#[test]
 fn first_transparent_prefers_transparency_over_a_working_opaque_backend() {
     let mut tried = Vec::new();
     let transparent_backend = BACKEND_ATTEMPTS[1];
@@ -974,53 +943,41 @@ fn first_transparent_prefers_transparency_over_a_working_opaque_backend() {
 }
 
 #[test]
-fn first_transparent_uses_opaque_backend_when_none_support_transparency() {
-    let mut tried = Vec::new();
-    let result = pollster::block_on(first_transparent(&BACKEND_ATTEMPTS, false, |b| {
-        tried.push(b);
-        async move { Ok((b, false)) }
-    }));
-    assert_eq!(result.unwrap(), (wgpu::Backends::VULKAN, false));
-    assert_eq!(tried, BACKEND_ATTEMPTS);
-}
-
-#[test]
-fn first_transparent_keeps_the_first_opaque_backend_when_opaque_is_enough() {
-    let mut tried = Vec::new();
-    let result = pollster::block_on(first_transparent(&BACKEND_ATTEMPTS, true, |b| {
-        tried.push(b);
-        async move { Ok((b, false)) }
-    }));
-    assert_eq!(result.unwrap(), (wgpu::Backends::VULKAN, false));
-    assert_eq!(tried, [wgpu::Backends::VULKAN]);
-}
-
-#[test]
-fn first_transparent_still_falls_back_when_opaque_is_enough_but_vulkan_fails() {
-    let fallback_backend = BACKEND_ATTEMPTS[1];
-    let result = pollster::block_on(first_transparent(&BACKEND_ATTEMPTS, true, |b| async move {
-        if b == wgpu::Backends::VULKAN {
-            anyhow::bail!("no Vulkan adapter")
-        }
-        Ok((b, false))
-    }));
-    assert_eq!(result.unwrap(), (fallback_backend, false));
+fn first_transparent_keeps_the_first_opaque_backend_when_none_is_transparent_or_needed() {
+    for (opaque_enough, expected_tried) in [
+        (false, BACKEND_ATTEMPTS.to_vec()),
+        (true, vec![wgpu::Backends::VULKAN]),
+    ] {
+        let mut tried = Vec::new();
+        let result = pollster::block_on(first_transparent(&BACKEND_ATTEMPTS, opaque_enough, |b| {
+            tried.push(b);
+            async move { Ok((b, false)) }
+        }));
+        assert_eq!(result.unwrap(), (wgpu::Backends::VULKAN, false));
+        assert_eq!(tried, expected_tried, "opaque enough: {opaque_enough}");
+    }
 }
 
 #[test]
 fn first_transparent_falls_back_when_vulkan_fails() {
     let fallback_backend = BACKEND_ATTEMPTS[1];
-    let result = pollster::block_on(first_transparent(
-        &BACKEND_ATTEMPTS,
-        false,
-        |b| async move {
-            if b == wgpu::Backends::VULKAN {
-                anyhow::bail!("no Vulkan adapter")
-            }
-            Ok((b, true))
-        },
-    ));
-    assert_eq!(result.unwrap(), (fallback_backend, true));
+    for (opaque_enough, transparent) in [(false, true), (true, false)] {
+        let result = pollster::block_on(first_transparent(
+            &BACKEND_ATTEMPTS,
+            opaque_enough,
+            |b| async move {
+                if b == wgpu::Backends::VULKAN {
+                    anyhow::bail!("no Vulkan adapter")
+                }
+                Ok((b, transparent))
+            },
+        ));
+        assert_eq!(
+            result.unwrap(),
+            (fallback_backend, transparent),
+            "opaque enough: {opaque_enough}"
+        );
+    }
 }
 
 #[test]

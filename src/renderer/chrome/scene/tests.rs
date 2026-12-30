@@ -107,12 +107,19 @@ fn several_panes_draw_the_dividers_then_the_active_border() {
 }
 
 #[test]
-fn unknown_active_pane_draws_only_the_dividers() {
+fn an_unknown_active_pane_and_a_tmux_window_draw_only_the_dividers() {
     for active in [Some(PaneId(9)), None] {
         let rects = pane_rects(&two_columns(), active, &colors(), false);
         assert_eq!(rects.len(), 1);
         assert_eq!(rects[0].color[3], DIVIDER_OPACITY);
     }
+    // In a tmux window, the title tells the active pane.
+    let layout = Layout {
+        title_bar: Some(18.0),
+        ..two_columns()
+    };
+    let rects = pane_rects(&layout, Some(PaneId(2)), &tab_colors(), false);
+    assert_eq!(rects.len(), 1);
 }
 
 #[test]
@@ -156,17 +163,6 @@ fn drop_highlight_is_a_translucent_accent_rect_after_the_panes() {
 }
 
 const LABEL: Rgb = Rgb { r: 70, g: 0, b: 0 };
-
-#[test]
-fn a_tmux_window_draws_its_dividers_but_no_active_border() {
-    let layout = Layout {
-        title_bar: Some(18.0),
-        ..two_columns()
-    };
-    let rects = pane_rects(&layout, Some(PaneId(2)), &tab_colors(), false);
-    // The divider alone: the title tells the active pane.
-    assert_eq!(rects.len(), 1);
-}
 
 #[test]
 fn pane_bars_are_a_tint_of_the_terminal_background_and_the_title_tells_the_active_one() {

@@ -64,60 +64,26 @@ fn a_labelled_target_can_be_checked_from_the_menu() {
 }
 
 #[test]
-fn urls_and_links_are_offered_to_open() {
-    let explicit = target(
-        "the docs",
-        Kind::Explicit {
-            uri: "https://example.com".to_owned(),
-        },
-    );
-    assert_eq!(actions(&[url("https://example.com"), explicit]), ALL);
-    let items = menu_items(
-        &[url("http://a.example")],
-        None,
-        |_, _| false,
-        false,
-        Lang::EnUs,
-    );
-    assert_eq!(
-        labels(&items),
-        [
-            ("Copy".to_owned(), Some('c')),
-            ("Open".to_owned(), Some('o')),
-            ("Insert".to_owned(), Some('i')),
-        ]
-    );
-}
-
-#[test]
-fn open_needs_every_target_to_be_openable() {
-    let number = target("4242", Kind::Number);
-    assert_eq!(actions(&[url("https://example.com"), number]), NO_OPEN);
-    let elsewhere = target(
-        "file",
-        Kind::Explicit {
-            uri: "file://elsewhere/etc/passwd".to_owned(),
-        },
-    );
-    assert_eq!(actions(&[elsewhere]), NO_OPEN);
-}
-
-#[test]
-fn a_link_which_asks_first_is_still_offered_to_open() {
-    let ssh = target(
-        "host",
-        Kind::Explicit {
-            uri: "ssh://host".to_owned(),
-        },
-    );
-    assert_eq!(actions(&[url("https://example.com"), ssh]), ALL);
-    let option = target(
-        "run",
-        Kind::Explicit {
-            uri: "-a".to_owned(),
-        },
-    );
-    assert_eq!(actions(&[option]), NO_OPEN);
+fn open_is_offered_only_when_every_target_can_be_opened() {
+    let explicit = |uri: &str| {
+        target(
+            "text",
+            Kind::Explicit {
+                uri: uri.to_owned(),
+            },
+        )
+    };
+    let web = || url("https://example.com");
+    for (targets, expected) in [
+        (vec![web(), explicit("https://example.com")], &ALL[..]),
+        (vec![web(), target("4242", Kind::Number)], &NO_OPEN[..]),
+        (vec![explicit("file://elsewhere/etc/passwd")], &NO_OPEN[..]),
+        // A link which asks first is still offered.
+        (vec![web(), explicit("ssh://host")], &ALL[..]),
+        (vec![explicit("-a")], &NO_OPEN[..]),
+    ] {
+        assert_eq!(actions(&targets), expected, "{targets:?}");
+    }
 }
 
 #[test]
@@ -205,34 +171,33 @@ fn the_menu_goes_under_the_first_visible_cell_of_the_target() {
 
 #[test]
 fn a_target_blocked_where_it_is_shown_is_not_offered_to_open() {
-    let items = menu_items(
-        &[url("file:///etc/passwd")],
-        None,
-        |_, _| true,
-        false,
-        Lang::EnUs,
+    let entries = |target: Target, blocked: bool| {
+        labels(&menu_items(
+            &[target],
+            None,
+            |_, _| blocked,
+            false,
+            Lang::EnUs,
+        ))
+    };
+    let entry = |label: &str, key| (label.to_owned(), Some(key));
+    assert_eq!(
+        entries(url("http://a.example"), false),
+        [entry("Copy", 'c'), entry("Open", 'o'), entry("Insert", 'i')]
     );
     assert_eq!(
-        labels(&items),
-        [
-            ("Copy".to_owned(), Some('c')),
-            ("Insert".to_owned(), Some('i')),
-        ]
+        entries(url("file:///etc/passwd"), true),
+        [entry("Copy", 'c'), entry("Insert", 'i')]
     );
 }
 
 #[test]
-fn each_entry_in_the_mode_has_its_own_lookup_key() {
+fn each_entry_in_the_mode_has_its_own_lookup_key_not_waited_for_yet() {
     let mut state = HintState::new(HintsConfig::default());
     let first = state.next_key(PaneId(1));
     let second = state.next_key(PaneId(1));
     assert_eq!((first.pane, first.entry), (PaneId(1), 1));
     assert_eq!((second.pane, second.entry), (PaneId(1), 2));
-}
-
-#[test]
-fn no_lookup_is_waited_for_before_one_is_started() {
-    let mut state = HintState::default();
-    let key = state.next_key(PaneId(1));
-    assert!(!state.waits_for(key));
+    // No lookup is waited for before one is started.
+    assert!(!state.waits_for(second));
 }

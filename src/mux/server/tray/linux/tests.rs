@@ -14,6 +14,7 @@ fn label(properties: &HashMap<String, OwnedVariant>) -> String {
 fn the_layout_lists_the_entries_under_the_root() {
     let root = layout(&entries(), 0, -1, &[]).unwrap();
     assert_eq!(root.id, 0);
+    assert_eq!(root.signature().to_string(), "(ia{sv}av)");
     assert!(root.properties.contains_key("children-display"));
     assert_eq!(root.children.len(), 2);
     let first: zbus::Structure = root.children[0].try_clone().unwrap().try_into().unwrap();
@@ -34,16 +35,6 @@ fn the_properties_asked_for_are_the_only_ones_sent() {
     assert_eq!(label(&all), "Reopen");
     let some = entry_properties(entry, &["label".into(), "unknown".into()]);
     assert_eq!(some.len(), 1);
-}
-
-#[test]
-fn the_layout_has_the_signature_of_the_interface() {
-    let (_, node) = (MENU_REVISION, layout(&entries(), 0, -1, &[]).unwrap());
-    assert_eq!(node.signature().to_string(), "(ia{sv}av)");
-    assert_eq!(
-        notify_args(0, "b", "Reopen").signature().to_string(),
-        "(susssasa{sv}i)"
-    );
 }
 
 #[test]
@@ -74,6 +65,10 @@ fn the_notification_reopens_graphene() {
     assert_eq!(actions, ["default", "Reopen", "reopen", "Reopen"]);
     assert_eq!(hints["desktop-entry"], Variant::from("graphene"));
     assert_eq!(timeout, -1);
+    assert_eq!(
+        notify_args(0, "b", "Reopen").signature().to_string(),
+        "(susssasa{sv}i)"
+    );
     assert!(reopens("default"));
     assert!(reopens("reopen"));
     assert!(!reopens("other"));

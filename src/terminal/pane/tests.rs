@@ -91,19 +91,14 @@ fn fallback_title_is_read_at_most_once_per_refresh_interval() {
 }
 
 #[test]
-fn same_cell_count_needs_no_shell_resize() {
+fn the_shell_is_resized_only_when_the_cells_change() {
+    let base = layout(800, 600);
     // A few pixels more than the cell width do not add a column.
-    assert!(!cells_changed(&layout(800, 600), &layout(801, 605)));
-}
-
-#[test]
-fn other_cell_count_needs_a_shell_resize() {
-    assert!(cells_changed(&layout(800, 600), &layout(900, 600)));
-    assert!(cells_changed(&layout(800, 600), &layout(800, 700)));
-}
-
-#[test]
-fn other_cell_size_needs_a_shell_resize() {
+    assert!(!cells_changed(&base, &layout(801, 605)));
+    // Other cell count.
+    assert!(cells_changed(&base, &layout(900, 600)));
+    assert!(cells_changed(&base, &layout(800, 700)));
+    // Other cell size.
     let bigger = GridLayout::new(
         Rect::from_size(800, 600),
         CellSize {
@@ -112,7 +107,19 @@ fn other_cell_size_needs_a_shell_resize() {
         },
         8.0,
     );
-    assert!(cells_changed(&layout(800, 600), &bigger));
+    assert!(cells_changed(&base, &bigger));
+    // Moved, with the same size.
+    let moved = GridLayout::new(
+        Rect {
+            x: 400.0,
+            y: 30.0,
+            width: 800.0,
+            height: 600.0,
+        },
+        base.cell,
+        8.0,
+    );
+    assert!(!cells_changed(&base, &moved));
 }
 
 #[test]
@@ -125,42 +132,14 @@ fn pane_font_size_adds_the_offset_within_the_allowed_sizes() {
 }
 
 #[test]
-fn a_step_moves_the_offset_by_one_point() {
+fn a_step_moves_the_offset_within_the_bounds() {
     assert_eq!(stepped_font_offset(14.0, 0.0, 1.0), 1.0);
     assert_eq!(stepped_font_offset(14.0, 1.0, -1.0), 0.0);
     assert_eq!(stepped_font_offset(14.0, 0.0, -3.0), -3.0);
-}
-
-#[test]
-fn a_step_past_a_bound_keeps_the_offset_in_the_bounds() {
     // At the largest size, a larger step changes nothing.
     assert_eq!(stepped_font_offset(70.0, 2.0, 1.0), 2.0);
     assert_eq!(stepped_font_offset(MAX_FONT_SIZE, 0.0, 1.0), 0.0);
     assert_eq!(stepped_font_offset(7.0, -1.0, -1.0), -1.0);
-}
-
-#[test]
-fn offset_is_kept_when_the_configured_size_changes() {
-    // The pane stays 2 points above the configuration.
-    assert_eq!(pane_font_size(14.0, 2.0), 16.0);
-    assert_eq!(pane_font_size(12.0, 2.0), 14.0);
-    // A pane following the configuration takes the new size.
-    assert_eq!(pane_font_size(12.0, 0.0), 12.0);
-}
-
-#[test]
-fn moved_rect_with_same_size_needs_no_shell_resize() {
-    let moved = GridLayout::new(
-        Rect {
-            x: 400.0,
-            y: 30.0,
-            width: 800.0,
-            height: 600.0,
-        },
-        layout(800, 600).cell,
-        8.0,
-    );
-    assert!(!cells_changed(&layout(800, 600), &moved));
 }
 
 fn finished_block() -> TimelineSession {
@@ -376,14 +355,11 @@ fn exit_message_stays_on_the_cursor_line_at_column_zero() {
 }
 
 #[test]
-fn hold_off_closes_with_the_program() {
+fn a_held_pane_shows_the_message_once_and_another_closes() {
     let mut hold = Hold::Off;
     assert_eq!(hold.program_ended(), HoldStep::Close);
     assert_eq!(hold, Hold::Off);
-}
 
-#[test]
-fn hold_armed_shows_the_message_once_for_child_exit_then_exit() {
     let mut hold = Hold::Armed;
     // `ChildExit`, then the `Exit` that always follows.
     assert_eq!(hold.program_ended(), HoldStep::ShowExit);

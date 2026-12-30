@@ -220,7 +220,7 @@ fn the_published_cask_is_valid_ruby() {
 }
 
 #[test]
-fn the_same_release_is_not_published_twice() {
+fn the_same_release_is_published_again_only_when_its_cask_changes() {
     let sandbox = Sandbox::new();
     sandbox.publish("v0.10.0");
 
@@ -233,38 +233,23 @@ fn the_same_release_is_not_published_twice() {
         stderr(&output)
     );
     assert_eq!(sandbox.commits().len(), 2);
-}
 
-#[test]
-fn a_corrected_cask_of_the_same_version_is_published() {
-    let sandbox = Sandbox::new();
-    sandbox.publish("v0.10.0");
+    // A corrected cask of the same version.
     sandbox.release(
         "v0.10.0",
         &[("aarch64-apple-darwin", 'c'), ("x86_64-apple-darwin", 'b')],
     );
-
     assert_success(&sandbox.run("v0.10.0"));
-
     assert!(sandbox.published(CASK).contains(&"c".repeat(64)));
     assert_eq!(sandbox.commits().len(), 3);
 }
 
 #[test]
-fn versions_are_compared_numerically() {
+fn versions_are_compared_numerically_and_a_newer_cask_is_kept() {
     let sandbox = Sandbox::new();
     sandbox.publish("v0.9.0");
-
     sandbox.publish("v0.10.0");
-
     assert!(sandbox.published(CASK).contains("version \"0.10.0\""));
-}
-
-#[test]
-fn a_newer_cask_is_kept() {
-    let sandbox = Sandbox::new();
-    sandbox.publish("v0.10.0");
-    sandbox.full_release("v0.9.0");
 
     let output = sandbox.run("v0.9.0");
 
@@ -273,30 +258,19 @@ fn a_newer_cask_is_kept() {
 }
 
 #[test]
-fn a_release_without_both_disk_images_is_refused() {
+fn a_tag_without_a_complete_stable_release_is_refused() {
     let sandbox = Sandbox::new();
     sandbox.release("v0.10.0", &[("aarch64-apple-darwin", 'a')]);
 
-    let output = sandbox.run("v0.10.0");
-
-    assert_failure(&output, "graphene-v0.10.0-x86_64-apple-darwin.dmg");
-    assert_eq!(sandbox.commits(), ["Add README"]);
-}
-
-#[test]
-fn a_missing_release_is_refused() {
-    let sandbox = Sandbox::new();
-
-    assert_failure(&sandbox.run("v0.10.0"), "cannot download SHA256SUMS");
-}
-
-#[test]
-fn a_development_tag_is_refused() {
-    let sandbox = Sandbox::new();
-
-    let output = sandbox.run("v0.10.0-dev.20261113205256");
-
-    assert_failure(&output, "unexpected tag");
+    for (tag, message) in [
+        ("v0.10.0", "graphene-v0.10.0-x86_64-apple-darwin.dmg"),
+        // No release at all, then a development one.
+        ("v0.11.0", "cannot download SHA256SUMS"),
+        ("v0.10.0-dev.20261113205256", "unexpected tag"),
+    ] {
+        assert_failure(&sandbox.run(tag), message);
+        assert_eq!(sandbox.commits(), ["Add README"], "{tag}");
+    }
 }
 
 #[test]

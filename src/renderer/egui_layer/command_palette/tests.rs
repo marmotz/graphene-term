@@ -203,6 +203,12 @@ fn the_empty_query_shows_the_hint_the_rows_and_the_foot() {
         drawn.text("Ctrl+Shift+E").rect.right(),
         "the label ends where the shortcuts end"
     );
+    // A row shows the icon of its group left of its label.
+    let icon = drawn.text(&panes_icon()).rect;
+    let label = drawn.text("Split right").rect;
+    assert!(icon.right() <= label.left(), "{icon:?} vs {label:?}");
+    assert_eq!(label.left() - PADDING - TEXT_PADDING, ICON_WIDTH);
+    assert!((icon.center().y - label.center().y).abs() < 1.0);
 }
 
 #[test]
@@ -340,16 +346,6 @@ fn an_empty_list_leaves_the_field_and_the_foot() {
     let texts: Vec<&str> = drawn.texts.iter().map(|text| text.text.as_str()).collect();
     assert_eq!(texts, ["zzz", "Help", "F1"]);
     assert!(drawn.fills_of(red(4)).is_empty());
-}
-
-#[test]
-fn a_row_shows_the_icon_of_its_group_left_of_its_label() {
-    let drawn = draw(&palette(split_entries()));
-    let icon = drawn.text(&panes_icon()).rect;
-    let label = drawn.text("Split right").rect;
-    assert!(icon.right() <= label.left(), "{icon:?} vs {label:?}");
-    assert_eq!(label.left() - PADDING - TEXT_PADDING, ICON_WIDTH);
-    assert!((icon.center().y - label.center().y).abs() < 1.0);
 }
 
 #[test]

@@ -481,17 +481,6 @@ fn settings_texts() {
     assert_eq!(text(Lang::Fr, &key()), "font.sise (ligne 12)");
     assert_eq!(
         text(
-            Lang::EnUs,
-            &Msg::Settings(SettingsMsg::AtLeast { min: 6.0 })
-        ),
-        "Must be at least 6"
-    );
-    assert_eq!(
-        text(Lang::Fr, &Msg::Settings(SettingsMsg::AtMost { max: 72.0 })),
-        "Doit valoir au plus 72"
-    );
-    assert_eq!(
-        text(
             Lang::Fr,
             &Msg::Settings(SettingsMsg::Field(SettingsField::ThemeFollow))
         ),

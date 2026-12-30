@@ -43,23 +43,23 @@ fn toml_needs_an_object_without_null_nor_huge_integer() {
 }
 
 #[test]
-fn an_array_of_objects_is_tabular() {
-    let data = tree(r#"[{"b":1,"a":"x,y"},{"c":null,"b":false}]"#);
-    assert_eq!(written(&data, Target::Csv), "b,a,c\n1,\"x,y\",\nfalse,,\n");
-    assert_eq!(
-        written(&data, Target::Markdown),
-        "| b | a | c |\n| --- | --- | --- |\n| 1 | x,y |  |\n| false |  |  |\n"
-    );
-}
-
-#[test]
-fn an_array_of_arrays_is_tabular() {
-    let data = tree(r#"[[1,"a"],[2]]"#);
-    assert_eq!(written(&data, Target::Csv), "1,a\n2,\n");
-    assert_eq!(
-        written(&data, Target::Markdown),
-        "| 1 | 2 |\n| --- | --- |\n| 1 | a |\n| 2 |  |\n"
-    );
+fn an_array_of_objects_or_of_arrays_is_tabular() {
+    for (source, csv, markdown) in [
+        (
+            r#"[{"b":1,"a":"x,y"},{"c":null,"b":false}]"#,
+            "b,a,c\n1,\"x,y\",\nfalse,,\n",
+            "| b | a | c |\n| --- | --- | --- |\n| 1 | x,y |  |\n| false |  |  |\n",
+        ),
+        (
+            r#"[[1,"a"],[2]]"#,
+            "1,a\n2,\n",
+            "| 1 | 2 |\n| --- | --- |\n| 1 | a |\n| 2 |  |\n",
+        ),
+    ] {
+        let data = tree(source);
+        assert_eq!(written(&data, Target::Csv), csv, "{source}");
+        assert_eq!(written(&data, Target::Markdown), markdown, "{source}");
+    }
 }
 
 #[test]

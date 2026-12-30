@@ -146,11 +146,7 @@ fn the_site_is_tested_then_built_from_its_lock_file() {
             "the step {name} must run `{command}`"
         );
     }
-}
-
-/// The build of the site is what checks its links.
-#[test]
-fn the_build_of_the_site_checks_its_links() {
+    // The build of the site is what checks its links.
     let package = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/site/package.json"))
         .expect("site/package.json");
     let build = package

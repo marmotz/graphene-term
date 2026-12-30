@@ -20,9 +20,6 @@ fn the_mark_stands_between_the_tabs_the_drop_falls_between() {
     assert_eq!(mark_area(target(false, (40, 10))), [128, 50, 4, 30]);
     assert_eq!(mark_area(target(false, (180, 10))), [328, 50, 4, 30]);
     assert_eq!(mark_area(target(false, (790, 10))), [528, 50, 4, 30]);
-}
-
-#[test]
-fn the_mark_of_a_side_bar_lies_between_the_stacked_tabs() {
+    // On a side bar, the tabs are stacked.
     assert_eq!(mark_area(target(true, (10, 180))), [100, 278, 800, 4]);
 }

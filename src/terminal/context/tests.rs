@@ -10,7 +10,7 @@ fn level(host: &str, cwd: &str) -> Level {
 }
 
 #[test]
-fn an_ssh_session_gives_its_user_host_and_directory() {
+fn a_remote_context_comes_from_the_ssh_level_and_the_command_line() {
     let context = RuleContext::remote(
         &level("root@prod", "/srv/app"),
         Some("LANG=C /usr/bin/vim x"),
@@ -20,10 +20,8 @@ fn an_ssh_session_gives_its_user_host_and_directory() {
     assert_eq!(context.dir.as_deref(), Some("/srv/app"));
     assert_eq!(context.home.as_deref(), Some("/home/deploy"));
     assert_eq!(context.command.as_deref(), Some("vim"));
-}
 
-#[test]
-fn an_ssh_prompt_has_no_command_nor_an_unknown_directory() {
+    // At a prompt, without a user nor a known directory.
     let context = RuleContext::remote(&level("prod", ""), None);
     assert_eq!(context.user, None);
     assert_eq!(context.host.as_deref(), Some("prod"));

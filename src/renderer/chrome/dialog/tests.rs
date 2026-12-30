@@ -27,7 +27,7 @@ fn keep_dialog(programs: &[&str]) -> ConfirmClose {
 }
 
 #[test]
-fn messages_for_one_program() {
+fn messages_name_the_target_and_the_running_programs() {
     let dialog = confirm(Target::Pane(PaneId(1)), &["vim"]);
     assert_eq!(dialog.title(Lang::EnUs), "Close this pane?");
     assert_eq!(dialog.message(Lang::EnUs), "vim is still running");
@@ -36,10 +36,7 @@ fn messages_for_one_program() {
         dialog.message(Lang::Fr),
         "vim est toujours en cours d'exécution"
     );
-}
 
-#[test]
-fn messages_for_several_programs() {
     let dialog = confirm(Target::Window, &["vim", "cargo"]);
     assert_eq!(dialog.title(Lang::EnUs), "Close the window?");
     assert_eq!(
@@ -120,13 +117,9 @@ fn restarting_with_local_programs_asks_without_offering_to_keep_them() {
 }
 
 #[test]
-fn a_close_without_program_does_not_ask() {
+fn a_close_asks_only_with_running_programs_and_lists_them_in_order() {
     assert_eq!(ConfirmClose::request(Target::Window, [None, None]), None);
     assert_eq!(ConfirmClose::request(Target::Pane(PaneId(0)), []), None);
-}
-
-#[test]
-fn a_close_asks_with_the_running_programs_in_order() {
     let request = ConfirmClose::request(
         Target::Window,
         [Some("vim".into()), None, Some("cargo".into())],
@@ -160,35 +153,30 @@ fn workspace() -> Workspace<()> {
 }
 
 #[test]
-fn a_pane_target_is_that_pane_while_it_is_open() {
-    let mut workspace = workspace();
-    let target = Target::Pane(PaneId(2));
-    assert_eq!(target.panes(&workspace), [PaneId(2)]);
-    workspace.close_pane(PaneId(2)).unwrap();
-    assert!(target.panes(&workspace).is_empty());
-}
-
-#[test]
-fn a_tab_target_is_its_panes_at_request_time() {
-    let mut workspace = workspace();
-    let target = Target::tab(&workspace, 0).unwrap();
-    assert_eq!(target, Target::Tab(vec![PaneId(0), PaneId(2)]));
-    assert_eq!(Target::tab(&workspace, 2), None);
-    workspace.close_pane(PaneId(0)).unwrap();
-    assert_eq!(target.panes(&workspace), [PaneId(2)]);
-}
-
-#[test]
-fn the_window_target_is_every_pane() {
-    let workspace = workspace();
+fn a_target_names_its_panes() {
     assert_eq!(
-        Target::Window.panes(&workspace),
+        Target::Window.panes(&workspace()),
         [PaneId(0), PaneId(2), PaneId(1)]
     );
+
+    // A pane, while it is open.
+    let mut open = workspace();
+    let target = Target::Pane(PaneId(2));
+    assert_eq!(target.panes(&open), [PaneId(2)]);
+    open.close_pane(PaneId(2)).unwrap();
+    assert!(target.panes(&open).is_empty());
+
+    // A tab, its panes at request time.
+    let mut open = workspace();
+    let target = Target::tab(&open, 0).unwrap();
+    assert_eq!(target, Target::Tab(vec![PaneId(0), PaneId(2)]));
+    assert_eq!(Target::tab(&open, 2), None);
+    open.close_pane(PaneId(0)).unwrap();
+    assert_eq!(target.panes(&open), [PaneId(2)]);
 }
 
 #[test]
-fn enter_closes_and_escape_cancels() {
+fn enter_accepts_escape_cancels_and_space_toggles_the_box_of_the_keep_dialog() {
     let mut dialog = confirm(Target::Pane(PaneId(0)), &["vim"]);
     assert_eq!(dialog.key(&Key::Named(NamedKey::Enter)), Some(Answer::Stop));
     assert_eq!(
@@ -200,10 +188,8 @@ fn enter_closes_and_escape_cancels() {
     // Without the box, Space changes nothing.
     assert_eq!(dialog.key(&Key::Named(NamedKey::Space)), None);
     assert!(!dialog.dont_ask);
-}
 
-#[test]
-fn the_keep_dialog_keeps_on_enter_and_toggles_its_box_on_space() {
+    // The dialog that keeps the programs has the box.
     let mut dialog = keep_dialog(&["vim"]);
     assert_eq!(dialog.key(&Key::Named(NamedKey::Enter)), Some(Answer::Keep));
     assert_eq!(dialog.key(&Key::Named(NamedKey::Space)), None);
@@ -300,7 +286,7 @@ fn the_ssh_dialog_keeps_cached_on_enter_and_cancels_on_escape() {
 }
 
 #[test]
-fn the_ssh_dialog_names_the_host_and_offers_three_modes() {
+fn the_ssh_dialog_names_the_hosts_and_offers_three_modes() {
     let content = DialogContent::ssh(&ssh_from(None), Lang::EnUs);
     assert_eq!(content.title, "Shell integration on me@db");
     assert!(content.secondary_message);
@@ -315,10 +301,7 @@ fn the_ssh_dialog_names_the_host_and_offers_three_modes() {
         ]
     );
     assert_eq!(content.default, Answer::Ssh(SshMode::Cache));
-}
 
-#[test]
-fn the_ssh_dialog_says_which_host_asks() {
     let content = DialogContent::ssh(&ssh_from(Some("me@prod")), Lang::EnUs);
     assert_eq!(content.origin.as_deref(), Some("Requested from me@prod"));
 }

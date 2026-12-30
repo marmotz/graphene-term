@@ -18,13 +18,9 @@ fn blanks_around_the_name_are_allowed() {
 }
 
 #[test]
-fn is_name_follows_the_identifier_syntax() {
+fn names_follow_the_identifier_syntax() {
     assert!(is_name("a-b_9"));
     assert!(!is_name("") && !is_name("9a") && !is_name("a b"));
-}
-
-#[test]
-fn names_follow_the_identifier_syntax() {
     assert_eq!(names("{{_a-b9}}"), ["_a-b9"]);
     assert!(names("{{9a}} {{-a}} {{}} {{ }} {{a b}} {{a.b}} {{é}}").is_empty());
 }
@@ -42,35 +38,33 @@ fn a_parameter_follows_an_extra_brace() {
     assert_eq!(fill("{{{x}}}", &values(&[("x", "1")])), "{1}");
 }
 
-#[test]
-fn fill_replaces_every_occurrence() {
-    let filled = fill(
-        "a {{x}} b {{ x }} {{y}}",
-        &values(&[("x", "1"), ("y", "2")]),
-    );
-    assert_eq!(filled, "a 1 b 1 2");
-}
+/// Text, parameter values, filled text.
+type FillCase = (
+    &'static str,
+    &'static [(&'static str, &'static str)],
+    &'static str,
+);
 
 #[test]
-fn a_missing_value_becomes_empty() {
-    assert_eq!(fill("a{{x}}b", &values(&[])), "ab");
-}
-
-#[test]
-fn a_value_is_not_read_again_as_a_parameter() {
-    assert_eq!(
-        fill("{{x}}", &values(&[("x", "{{y}}"), ("y", "no")])),
-        "{{y}}"
-    );
-}
-
-#[test]
-fn multi_line_and_non_ascii_text_is_kept() {
-    assert_eq!(fill("é\n{{x}}\nü", &values(&[("x", "-")])), "é\n-\nü");
-}
-
-#[test]
-fn a_command_without_parameters_is_unchanged() {
+fn fill_replaces_the_parameters_and_keeps_the_rest() {
+    let cases: [FillCase; 5] = [
+        // Every occurrence.
+        (
+            "a {{x}} b {{ x }} {{y}}",
+            &[("x", "1"), ("y", "2")],
+            "a 1 b 1 2",
+        ),
+        // A missing value becomes empty.
+        ("a{{x}}b", &[], "ab"),
+        // A value is not read again as a parameter.
+        ("{{x}}", &[("x", "{{y}}"), ("y", "no")], "{{y}}"),
+        // Multi-line and non-ASCII text.
+        ("é\n{{x}}\nü", &[("x", "-")], "é\n-\nü"),
+        // No parameter.
+        ("ls -la", &[], "ls -la"),
+    ];
+    for (command, pairs, expected) in cases {
+        assert_eq!(fill(command, &values(pairs)), expected, "{command:?}");
+    }
     assert!(names("ls -la").is_empty());
-    assert_eq!(fill("ls -la", &values(&[])), "ls -la");
 }

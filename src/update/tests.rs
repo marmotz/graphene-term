@@ -19,39 +19,32 @@ fn range(seen: &str, current: &str) -> Range {
 #[test]
 fn a_first_launch_records_the_version_and_opens_nothing() {
     let current = Version::parse("0.6.1").unwrap();
-    for whats_new in [true, false] {
+    // A seen value that is not a version is a first launch.
+    for (seen_version, whats_new) in [(None, true), (None, false), (Some("soon"), true)] {
         assert_eq!(
-            whats_new_due(&seen(None), &current, whats_new),
+            whats_new_due(&seen(seen_version), &current, whats_new),
             WhatsNew {
                 record: Some("0.6.1".to_owned()),
                 open: None,
-            }
+            },
+            "{seen_version:?} {whats_new}"
         );
     }
 }
 
 #[test]
-fn an_older_seen_version_opens_the_changes_after_it() {
+fn an_older_seen_version_opens_the_changes_after_it_unless_turned_off() {
     let current = Version::parse("0.6.1").unwrap();
-    assert_eq!(
-        whats_new_due(&seen(Some("0.5.0")), &current, true),
-        WhatsNew {
-            record: Some("0.6.1".to_owned()),
-            open: Some(range("0.5.0", "0.6.1")),
-        }
-    );
-}
-
-#[test]
-fn an_older_seen_version_with_the_setting_off_only_records() {
-    let current = Version::parse("0.6.1").unwrap();
-    assert_eq!(
-        whats_new_due(&seen(Some("0.5.0")), &current, false),
-        WhatsNew {
-            record: Some("0.6.1".to_owned()),
-            open: None,
-        }
-    );
+    for (whats_new, open) in [(true, Some(range("0.5.0", "0.6.1"))), (false, None)] {
+        assert_eq!(
+            whats_new_due(&seen(Some("0.5.0")), &current, whats_new),
+            WhatsNew {
+                record: Some("0.6.1".to_owned()),
+                open,
+            },
+            "{whats_new}"
+        );
+    }
 }
 
 #[test]
@@ -84,18 +77,6 @@ fn a_dev_build_counts_as_its_release() {
         whats_new_due(&seen(None), &dev, true).record.as_deref(),
         Some("0.6.1"),
         "the record has no pre-release part"
-    );
-}
-
-#[test]
-fn a_seen_value_that_is_not_a_version_is_a_first_launch() {
-    let current = Version::parse("0.6.1").unwrap();
-    assert_eq!(
-        whats_new_due(&seen(Some("soon")), &current, true),
-        WhatsNew {
-            record: Some("0.6.1".to_owned()),
-            open: None,
-        }
     );
 }
 
@@ -188,81 +169,49 @@ fn parse_tag_strips_the_v_prefix() {
 }
 
 #[test]
-fn notice_newer_release() {
-    let current = version("0.1.0-dev.20261101000000");
-    let stable = release("v0.1.1");
-    let pre_release = release("v0.1.1-dev.20261112000000");
-    assert_eq!(notice(&current, Some(&stable), None), Some(stable));
-    assert_eq!(
-        notice(&current, Some(&pre_release), None),
-        Some(pre_release)
-    );
+fn a_notice_is_given_only_for_a_newer_release_that_is_not_ignored() {
+    const DEV: &str = "0.1.0-dev.20261112000000";
+    // Running version, latest release, ignored tag, whether it is notified.
+    let cases = [
+        ("0.1.0-dev.20261101000000", "v0.1.1", None, true),
+        (
+            "0.1.0-dev.20261101000000",
+            "v0.1.1-dev.20261112000000",
+            None,
+            true,
+        ),
+        (DEV, "v0.1.0-dev.20261120000000", None, false),
+        (DEV, "v0.1.0-dev.20261112000000", None, false),
+        (DEV, "v0.1.0-dev.20261101000000", None, false),
+        (DEV, "v0.0.9", None, false),
+        // The release of a dev build.
+        (DEV, "v0.1.0", None, false),
+        ("0.1.0", "v0.1.0", None, false),
+        ("0.1.0", "v0.1.1", None, true),
+        ("0.1.0", "v0.2.0", Some("v0.2.0"), false),
+        ("0.1.0", "v0.3.0", Some("v0.2.0"), true),
+        // Not a version.
+        ("0.1.0", "latest", None, false),
+    ];
+    for (current, tag, ignored, notified) in cases {
+        let latest = release(tag);
+        assert_eq!(
+            notice(&version(current), Some(&latest), ignored),
+            notified.then(|| latest.clone()),
+            "{current} {tag} {ignored:?}"
+        );
+    }
+    assert_eq!(notice(&version(DEV), None, None), None);
 }
 
 #[test]
-fn notice_equal_or_older_release() {
-    let current = version("0.1.0-dev.20261112000000");
-    let later = release("v0.1.0-dev.20261120000000");
-    let equal = release("v0.1.0-dev.20261112000000");
-    let older = release("v0.1.0-dev.20261101000000");
-    let previous = release("v0.0.9");
-    assert_eq!(notice(&current, Some(&later), None), None);
-    assert_eq!(notice(&current, Some(&equal), None), None);
-    assert_eq!(notice(&current, Some(&older), None), None);
-    assert_eq!(notice(&current, Some(&previous), None), None);
-    assert_eq!(notice(&current, None, None), None);
-}
-
-#[test]
-fn notice_stable_build() {
-    let current = version("0.1.0");
-    let newer = release("v0.1.1");
-    assert_eq!(notice(&current, Some(&release("v0.1.0")), None), None);
-    assert_eq!(notice(&current, Some(&newer), None), Some(newer));
-}
-
-#[test]
-fn notice_ignored_release() {
-    let current = version("0.1.0");
-    let latest = release("v0.2.0");
-    assert_eq!(notice(&current, Some(&latest), Some("v0.2.0")), None);
-}
-
-#[test]
-fn notice_release_newer_than_the_ignored_one() {
-    let current = version("0.1.0");
-    let latest = release("v0.3.0");
-    assert_eq!(
-        notice(&current, Some(&latest), Some("v0.2.0")),
-        Some(latest)
-    );
-}
-
-#[test]
-fn notice_skips_the_release_of_a_dev_build() {
-    let current = version("0.1.0-dev.20261112000000");
-    let latest = release("v0.1.0");
-    assert_eq!(notice(&current, Some(&latest), None), None);
-}
-
-#[test]
-fn notice_skips_a_tag_that_is_not_a_version() {
-    let current = version("0.1.0");
-    assert_eq!(notice(&current, Some(&release("latest")), None), None);
-}
-
-#[test]
-fn select_latest_takes_the_highest_version() {
+fn select_latest_takes_the_highest_version_but_no_draft_nor_unparsable_tag() {
     let releases = [
         github("v0.1.0-dev.20261101000000", false),
         github("v0.1.0", false),
         github("v0.1.0-dev.20261112000000", false),
     ];
     assert_eq!(select_latest(&releases), Some(release("v0.1.0")));
-}
-
-#[test]
-fn select_latest_skips_drafts_and_unparsable_tags() {
     let releases = [
         github("v0.1.0-dev.20261101000000", false),
         github("v0.2.0", true),
@@ -277,15 +226,12 @@ fn select_latest_skips_drafts_and_unparsable_tags() {
 }
 
 #[test]
-fn parse_recorded_github_response() {
+fn parse_response_reads_the_answer_of_each_channel() {
     assert_eq!(
         parse_response(Channel::Dev, FIXTURE).unwrap(),
         Some(release("v0.1.0-dev.4"))
     );
-}
 
-#[test]
-fn parse_latest_release_response() {
     let releases: Vec<serde_json::Value> = serde_json::from_str(FIXTURE).unwrap();
     let mut latest = releases[1].clone();
     latest["tag_name"] = "v0.1.0".into();
@@ -330,30 +276,23 @@ fn endpoints_per_channel() {
 }
 
 #[test]
-fn interval_auto_depends_on_the_channel() {
-    assert_eq!(
-        interval(UpdateInterval::Auto, Channel::Dev),
-        Duration::from_secs(6 * 3_600)
-    );
-    assert_eq!(
-        interval(UpdateInterval::Auto, Channel::Stable),
-        Duration::from_secs(24 * 3_600)
-    );
-}
-
-#[test]
-fn fixed_intervals_ignore_the_channel() {
-    let expected = [
-        (UpdateInterval::Hours6, 6),
-        (UpdateInterval::Hours12, 12),
-        (UpdateInterval::Hours24, 24),
-        (UpdateInterval::Days2, 48),
-        (UpdateInterval::Days3, 72),
-        (UpdateInterval::Week1, 168),
+fn only_the_auto_interval_depends_on_the_channel() {
+    let cases = [
+        (UpdateInterval::Auto, 6, 24),
+        (UpdateInterval::Hours6, 6, 6),
+        (UpdateInterval::Hours12, 12, 12),
+        (UpdateInterval::Hours24, 24, 24),
+        (UpdateInterval::Days2, 48, 48),
+        (UpdateInterval::Days3, 72, 72),
+        (UpdateInterval::Week1, 168, 168),
     ];
-    for (value, hours) in expected {
-        for channel in [Channel::Dev, Channel::Stable] {
-            assert_eq!(interval(value, channel), Duration::from_secs(hours * 3_600));
+    for (value, dev, stable) in cases {
+        for (channel, hours) in [(Channel::Dev, dev), (Channel::Stable, stable)] {
+            assert_eq!(
+                interval(value, channel),
+                Duration::from_secs(hours * 3_600),
+                "{value:?}"
+            );
         }
     }
 }

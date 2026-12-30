@@ -45,69 +45,26 @@ use alacritty_terminal::term::test::TermSize;
 use alacritty_terminal::term::{Config, Term};
 use alacritty_terminal::vte::ansi::Processor;
 
-/// Left press on `point` in one grid: with `Shift` held, extends the existing
-/// selection; otherwise starts a new one whose kind depends on the click count. A
-/// single click starts an empty selection, which renders nothing.
-fn start_selection<T>(
-    term: &mut Term<T>,
-    point: Point,
-    side: Side,
-    clicks: u8,
-    mods: ModifiersState,
-) {
-    match term.selection.as_mut() {
-        Some(selection) if mods.shift_key() => selection.update(point, side),
-        _ => {
-            term.selection = Some(Selection::new(
-                selection_type(clicks, mods, Platform::Linux),
-                point,
-                side,
-            ))
-        }
-    }
-}
-
-/// Left release in one grid: an empty selection (click without drag) is cleared and
-/// `None` returned; otherwise returns the cleaned selected text.
-fn finish_selection<T>(term: &mut Term<T>) -> Option<String> {
-    if term.selection.as_ref().is_none_or(Selection::is_empty) {
-        term.selection = None;
-        return None;
-    }
-    selected_text(term)
-}
-
 fn point(line: i32, column: usize) -> Point {
     Point::new(Line(line), Column(column))
 }
 
 #[test]
-fn auto_scroll_is_idle_inside_the_grid() {
-    assert_eq!(auto_scroll_delta(0, TermMode::empty()), 0);
-}
-
-#[test]
-fn auto_scroll_goes_up_into_history_above_the_grid() {
-    assert_eq!(auto_scroll_delta(-1, TermMode::empty()), 1);
-    assert_eq!(auto_scroll_delta(-3, TermMode::empty()), 3);
-}
-
-#[test]
-fn auto_scroll_goes_down_below_the_grid() {
-    assert_eq!(auto_scroll_delta(1, TermMode::empty()), -1);
-    assert_eq!(auto_scroll_delta(4, TermMode::empty()), -4);
-}
-
-#[test]
-fn auto_scroll_is_capped() {
-    assert_eq!(
-        auto_scroll_delta(-50, TermMode::empty()),
-        AUTO_SCROLL_MAX_LINES
-    );
-    assert_eq!(
-        auto_scroll_delta(50, TermMode::empty()),
-        -AUTO_SCROLL_MAX_LINES
-    );
+fn auto_scroll_follows_the_side_of_the_grid_up_to_a_cap() {
+    for (row, lines) in [
+        // Inside the grid.
+        (0, 0),
+        // Above: up into history.
+        (-1, 1),
+        (-3, 3),
+        // Below: down.
+        (1, -1),
+        (4, -4),
+        (-50, AUTO_SCROLL_MAX_LINES),
+        (50, -AUTO_SCROLL_MAX_LINES),
+    ] {
+        assert_eq!(auto_scroll_delta(row, TermMode::empty()), lines, "{row}");
+    }
 }
 
 #[test]
@@ -120,6 +77,7 @@ fn auto_scroll_is_disabled_on_alternate_screen() {
 fn counts_consecutive_clicks_on_same_cell() {
     let mut tracker = ClickTracker::default();
     let t0 = Instant::now();
+    assert_eq!(tracker.count(), 0);
     assert_eq!(tracker.click(point(0, 0), t0), 1);
     assert_eq!(
         tracker.click(point(0, 0), t0 + Duration::from_millis(200)),
@@ -133,44 +91,27 @@ fn counts_consecutive_clicks_on_same_cell() {
 }
 
 #[test]
-fn fourth_click_starts_over() {
-    let mut tracker = ClickTracker::default();
+fn a_fourth_a_slow_or_a_moved_click_starts_over() {
     let t0 = Instant::now();
+    let mut tracker = ClickTracker::default();
     for _ in 0..3 {
         tracker.click(point(0, 0), t0);
     }
-    assert_eq!(tracker.click(point(0, 0), t0), 1);
+    assert_eq!(tracker.click(point(0, 0), t0), 1, "fourth");
     assert_eq!(tracker.click(point(0, 0), t0), 2);
-}
 
-#[test]
-fn slow_click_starts_over() {
     let mut tracker = ClickTracker::default();
-    let t0 = Instant::now();
     tracker.click(point(0, 0), t0);
     assert_eq!(
         tracker.click(point(0, 0), t0 + Duration::from_millis(401)),
-        1
+        1,
+        "slow"
     );
-}
 
-#[test]
-fn click_on_other_cell_starts_over() {
     let mut tracker = ClickTracker::default();
-    let t0 = Instant::now();
     tracker.click(point(0, 0), t0);
-    assert_eq!(tracker.click(point(0, 1), t0), 1);
-    assert_eq!(tracker.click(point(1, 1), t0), 1);
-}
-
-#[test]
-fn counts_clicks_on_any_spot_kind() {
-    let mut tracker: ClickTracker<u64> = ClickTracker::default();
-    let t0 = Instant::now();
-    assert_eq!(tracker.count(), 0);
-    assert_eq!(tracker.click(7, t0), 1);
-    assert_eq!(tracker.click(7, t0 + Duration::from_millis(300)), 2);
-    assert_eq!(tracker.click(8, t0 + Duration::from_millis(350)), 1);
+    assert_eq!(tracker.click(point(0, 1), t0), 1, "other column");
+    assert_eq!(tracker.click(point(1, 1), t0), 1, "other line");
 }
 
 #[test]
@@ -182,15 +123,13 @@ fn selection_type_per_click_count() {
     ] {
         let kind = |clicks, mods| selection_type(clicks, mods, platform);
         assert_eq!(kind(1, none), SelectionType::Simple);
+        assert_eq!(kind(1, ModifiersState::SHIFT), SelectionType::Simple);
         assert_eq!(kind(1, block), SelectionType::Block);
         assert_eq!(kind(2, none), SelectionType::Semantic);
         assert_eq!(kind(2, block), SelectionType::Semantic);
         assert_eq!(kind(3, none), SelectionType::Lines);
     }
-}
-
-#[test]
-fn on_mac_ctrl_and_cmd_do_not_select_a_rectangle() {
+    // On Mac, `Ctrl` and `Cmd` do not select a rectangle.
     for mods in [ModifiersState::CONTROL, ModifiersState::SUPER] {
         assert_eq!(
             selection_type(1, mods, Platform::Mac),
@@ -207,42 +146,33 @@ fn an_option_click_on_mac_does_not_place_the_cursor() {
 }
 
 #[test]
-fn removes_trailing_spaces() {
-    assert_eq!(clean_copied_text("foo   \nbar\t \n"), "foo\nbar");
+fn trailing_blanks_and_newlines_are_removed_but_not_glyphs() {
+    for (text, expected) in [
+        ("foo   \nbar\t \n", "foo\nbar"),
+        ("ls -la\n\n\n", "ls -la"),
+        ("\n", ""),
+        // Powerline glyphs and combining characters stay.
+        (
+            " \u{e0b0} main \u{f418} cafe\u{301}  \n",
+            "\u{e0b0} main \u{f418} cafe\u{301}",
+        ),
+    ] {
+        assert_eq!(clean_copied_text(text), expected, "{text:?}");
+    }
 }
 
 #[test]
-fn removes_every_trailing_newline() {
-    assert_eq!(clean_copied_text("ls -la\n\n\n"), "ls -la");
-    assert_eq!(clean_copied_text("\n"), "");
-}
-
-#[test]
-fn dedents_common_indentation() {
-    assert_eq!(
-        clean_copied_text("    fn a() {\n        b();\n    }"),
-        "fn a() {\n    b();\n}"
-    );
-}
-
-#[test]
-fn dedent_ignores_blank_lines() {
-    assert_eq!(clean_copied_text("    a\n\n  \n    b"), "a\n\n\nb");
-}
-
-#[test]
-fn dedent_compares_tabs_and_spaces_literally() {
-    assert_eq!(clean_copied_text("\t  a\n\t b"), " a\nb");
-    assert_eq!(clean_copied_text("\ta\n    b"), "\ta\n    b");
-}
-
-#[test]
-fn keeps_powerline_glyphs_and_combining_chars() {
-    let text = " \u{e0b0} main \u{f418} cafe\u{301}  \n";
-    assert_eq!(
-        clean_copied_text(text),
-        "\u{e0b0} main \u{f418} cafe\u{301}"
-    );
+fn common_indentation_is_removed() {
+    for (text, expected) in [
+        ("    fn a() {\n        b();\n    }", "fn a() {\n    b();\n}"),
+        // Blank lines are ignored.
+        ("    a\n\n  \n    b", "a\n\n\nb"),
+        // Tabs and spaces are compared literally.
+        ("\t  a\n\t b", " a\nb"),
+        ("\ta\n    b", "\ta\n    b"),
+    ] {
+        assert_eq!(clean_copied_text(text), expected, "{text:?}");
+    }
 }
 
 #[test]
@@ -295,143 +225,31 @@ fn clicks_are_reserved_only_in_mouse_mode_without_shift() {
 }
 
 #[test]
-fn single_click_without_drag_clears_the_selection() {
-    let mut term = term_with(20, 2, b"hello world");
-    start_selection(
-        &mut term,
-        point(0, 3),
-        Side::Left,
-        1,
-        ModifiersState::empty(),
-    );
-    assert!(term.selection.is_some());
-    assert_eq!(finish_selection(&mut term), None);
-    assert!(term.selection.is_none());
-}
-
-#[test]
-fn drag_selects_cells() {
-    let mut term = term_with(20, 2, b"hello world");
-    start_selection(
-        &mut term,
-        point(0, 0),
-        Side::Left,
-        1,
-        ModifiersState::empty(),
-    );
-    term.selection
-        .as_mut()
-        .unwrap()
-        .update(point(0, 4), Side::Right);
-    assert_eq!(finish_selection(&mut term).as_deref(), Some("hello"));
-    assert!(term.selection.is_some());
-}
-
-#[test]
-fn double_click_selects_a_word() {
-    let mut term = term_with(20, 2, b"hello world");
-    start_selection(
-        &mut term,
-        point(0, 8),
-        Side::Left,
-        2,
-        ModifiersState::empty(),
-    );
-    assert_eq!(finish_selection(&mut term).as_deref(), Some("world"));
-}
-
-#[test]
-fn shift_click_extends_the_existing_selection() {
-    let mut term = term_with(20, 2, b"hello world");
-    start_selection(
-        &mut term,
-        point(0, 0),
-        Side::Left,
-        1,
-        ModifiersState::empty(),
-    );
-    term.selection
-        .as_mut()
-        .unwrap()
-        .update(point(0, 1), Side::Right);
-    start_selection(
-        &mut term,
-        point(0, 7),
-        Side::Right,
-        1,
-        ModifiersState::SHIFT,
-    );
-    assert_eq!(selected_text(&term).as_deref(), Some("hello wo"));
-}
-
-#[test]
-fn shift_click_without_selection_starts_one() {
-    let mut term = term_with(20, 2, b"hello world");
-    start_selection(&mut term, point(0, 2), Side::Left, 1, ModifiersState::SHIFT);
-    let selection = term.selection.as_ref().unwrap();
-    assert_eq!(selection.ty, SelectionType::Simple);
-}
-
-#[test]
 fn wrapped_line_is_copied_as_one_line() {
     let mut term = term_with(10, 3, b"abcdefghijklmno");
-    start_selection(
-        &mut term,
-        point(0, 0),
-        Side::Left,
-        1,
-        ModifiersState::empty(),
-    );
-    term.selection
-        .as_mut()
-        .unwrap()
-        .update(point(1, 4), Side::Right);
-    assert_eq!(
-        finish_selection(&mut term).as_deref(),
-        Some("abcdefghijklmno")
-    );
+    select(&mut term, point(0, 0), point(1, 4));
+    assert_eq!(selected_text(&term).as_deref(), Some("abcdefghijklmno"));
 }
 
 #[test]
 fn line_selection_is_copied_without_trailing_newline() {
     let mut term = term_with(10, 3, b"  abcdefghijklmno\r\nnext");
-    start_selection(
-        &mut term,
+    term.selection = Some(Selection::new(
+        SelectionType::Lines,
         point(1, 2),
         Side::Left,
-        3,
-        ModifiersState::empty(),
-    );
+    ));
     assert_eq!(
         term.selection_to_string().as_deref(),
         Some("  abcdefghijklmno\n")
     );
-    assert_eq!(
-        finish_selection(&mut term).as_deref(),
-        Some("abcdefghijklmno")
-    );
-}
-
-#[test]
-fn no_selection_has_no_text() {
-    let term = term_with(10, 2, b"abc");
-    assert_eq!(selected_text(&term), None);
+    assert_eq!(selected_text(&term).as_deref(), Some("abcdefghijklmno"));
 }
 
 /// `term` with "hello" selected on the first line and its snapshot.
 fn snapshot_of_hello(content: &[u8]) -> (Term<VoidListener>, SelectionSnapshot) {
     let mut term = term_with(20, 3, content);
-    start_selection(
-        &mut term,
-        point(0, 0),
-        Side::Left,
-        1,
-        ModifiersState::empty(),
-    );
-    term.selection
-        .as_mut()
-        .unwrap()
-        .update(point(0, 4), Side::Right);
+    select(&mut term, point(0, 0), point(0, 4));
     let snapshot = SelectionSnapshot::capture(&term).unwrap();
     (term, snapshot)
 }
@@ -444,14 +262,13 @@ fn feed(term: &mut Term<VoidListener>, bytes: &[u8]) {
 #[test]
 fn empty_selection_has_no_snapshot() {
     let mut term = term_with(20, 2, b"hello");
+    assert_eq!(selected_text(&term), None);
     assert!(SelectionSnapshot::capture(&term).is_none());
-    start_selection(
-        &mut term,
+    term.selection = Some(Selection::new(
+        SelectionType::Simple,
         point(0, 0),
         Side::Left,
-        1,
-        ModifiersState::empty(),
-    );
+    ));
     assert!(SelectionSnapshot::capture(&term).is_none());
 }
 

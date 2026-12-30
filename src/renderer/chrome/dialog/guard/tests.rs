@@ -106,6 +106,11 @@ fn a_request_is_abandoned_once_all_its_panes_are_gone() {
     let request = paste("ls\n");
     assert!(!request.abandoned(|id| id == PaneId(2)));
     assert!(request.abandoned(|_| false));
+    // A copy and links are those of one pane.
+    for request in [copy("text"), opening(&["ssh://host"])] {
+        assert!(!request.abandoned(|id| id == PaneId(1)));
+        assert!(request.abandoned(|id| id == PaneId(2)));
+    }
 }
 
 fn copy(text: &str) -> GuardRequest {
@@ -134,13 +139,6 @@ fn the_preview_of_a_copy_writes_out_what_reaches_the_clipboard() {
     assert_eq!(copy("").preview, Preview::default());
 }
 
-#[test]
-fn a_clipboard_write_is_abandoned_once_its_pane_is_gone() {
-    let request = copy("text");
-    assert!(!request.abandoned(|id| id == PaneId(1)));
-    assert!(request.abandoned(|id| id == PaneId(2)));
-}
-
 fn opening(addresses: &[&str]) -> GuardRequest {
     GuardRequest::open_links(addresses.iter().map(|&a| a.to_owned()).collect(), PaneId(1))
 }
@@ -156,8 +154,6 @@ fn opening_links_asks_with_cancel_focused_and_counts_the_addresses() {
         opening(&["a:1", "b:2"]).title(Lang::EnUs),
         "Open these 2 addresses?"
     );
-    assert!(!request.abandoned(|id| id == PaneId(1)));
-    assert!(request.abandoned(|_| false));
 }
 
 #[test]

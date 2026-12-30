@@ -246,15 +246,10 @@ fn restored_blocks_have_no_place_in_the_output_of_the_pane() {
     session.timeline.toggle_fold(restored);
     session.timeline.fold_opened(&[0]);
     assert!(!session.timeline.is_folded(restored));
-}
 
-#[test]
-fn dropping_restored_blocks_trims_nothing_of_the_output() {
-    let mut session = reopened(&["a"]);
-    restore(&mut session, &[record("a", "1", Some(0))]);
-
+    // Dropping them trims nothing of the output. A bookmarked block would stay.
+    session.timeline.remove_bookmark(restored);
     session.timeline.set_scrollback(0);
-
     assert!(session.timeline.blocks().is_empty());
     assert_eq!(session.timeline.take_trim(), None);
 }

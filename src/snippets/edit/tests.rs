@@ -521,12 +521,24 @@ fn deleting_the_last_snippet_deletes_the_file() {
 }
 
 #[test]
-fn a_file_that_mixes_the_two_forms_is_refused_untouched() {
-    let temp = Temp::new("mixed");
-    let text = "command = \"a\"\n\n[[snippets]]\nname = \"b\"\ncommand = \"b\"\n";
-    let file = temp.write("m.toml", text);
-    assert!(message(save_at(&file, None, &snippet("c", "c"))).contains("cannot be mixed"));
-    assert_eq!(read(&file), text);
+fn a_file_of_an_unsupported_shape_is_refused_untouched() {
+    let temp = Temp::new("shape");
+    for (name, text, reason) in [
+        // The two forms mixed.
+        (
+            "m.toml",
+            "command = \"a\"\n\n[[snippets]]\nname = \"b\"\ncommand = \"b\"\n",
+            "cannot be mixed",
+        ),
+        ("n.toml", "snippets = \"a\"\n", "array of tables"),
+    ] {
+        let file = temp.write(name, text);
+        assert!(
+            message(save_at(&file, None, &snippet("c", "c"))).contains(reason),
+            "{name}"
+        );
+        assert_eq!(read(&file), text);
+    }
 }
 
 #[test]
@@ -536,14 +548,6 @@ fn an_invalid_file_is_refused_untouched() {
     let error = save_at(&file, None, &snippet("c", "c")).unwrap_err();
     assert_eq!(error.kind, crate::config::ConfigErrorKind::Syntax);
     assert_eq!(read(&file), "command = \n");
-}
-
-#[test]
-fn a_snippets_key_that_is_not_an_array_of_tables_is_refused() {
-    let temp = Temp::new("not-array");
-    let file = temp.write("n.toml", "snippets = \"a\"\n");
-    assert!(message(save_at(&file, None, &snippet("c", "c"))).contains("array of tables"));
-    assert_eq!(read(&file), "snippets = \"a\"\n");
 }
 
 #[test]

@@ -188,11 +188,11 @@ fn a_mode_name_is_refused_or_creates_and_renames_the_mode() {
 }
 
 /// The texts of the keyboard section on a screen tall enough to draw it all.
-fn mode_texts(view: View, keybindings: &str) -> Vec<(String, Rect)> {
+fn mode_texts(ctx: &egui::Context, view: View, keybindings: &str) -> Vec<(String, Rect)> {
+    forget(ctx);
     let mut view = view;
     view.section = SettingsSection::Keyboard;
     let model = model_with_keybindings(keybindings);
-    let ctx = context();
     let input = egui::RawInput {
         screen_rect: Some(Rect::from_min_size(
             egui::Pos2::ZERO,
@@ -227,6 +227,7 @@ fn a_captured_sequence_enters_a_mode_after_enter() {
     let mut view = View::default();
     view.modes_ui.unfolded.insert("resize".into());
     let texts = mode_texts(
+        &context(),
         view,
         "[keybindings]\n\"Ctrl+A R\" = \"switch_mode:resize\"\n",
     );
@@ -286,7 +287,8 @@ fn the_actions_of_a_new_mode_key_are_filtered_by_name() {
 
 #[test]
 fn the_modes_are_listed_with_their_keys_once_unfolded() {
-    let folded = mode_texts(View::default(), "");
+    let ctx = context();
+    let folded = mode_texts(&ctx, View::default(), "");
     for title in [
         "Modes", "New mode", "Resize", "Panes", "Tabs", "Scroll", "Copy",
     ] {
@@ -297,6 +299,7 @@ fn the_modes_are_listed_with_their_keys_once_unfolded() {
     let mut view = View::default();
     view.modes_ui.unfolded.insert("git".into());
     let texts = mode_texts(
+        &ctx,
         view,
         "[modes.git]\n\"C\" = \"copy\"\n\"X\" = \"exit_mode\"\n",
     );
@@ -314,7 +317,7 @@ fn the_modes_are_listed_with_their_keys_once_unfolded() {
 
     let mut view = View::default();
     view.modes_ui.unfolded.insert("resize".into());
-    let texts = mode_texts(view, "[modes.resize]\n\"Q\" = \"exit_mode\"\n");
+    let texts = mode_texts(&ctx, view, "[modes.resize]\n\"Q\" = \"exit_mode\"\n");
     assert_eq!(count(&texts, "Restore"), 1, "{texts:?}");
     assert_eq!(count(&texts, "Rename"), 0);
 }
@@ -322,17 +325,20 @@ fn the_modes_are_listed_with_their_keys_once_unfolded() {
 #[test]
 fn escape_alone_cancels_the_capture() {
     let model = model("");
-    let mut view = View {
-        capturing: Some(Capture::Bind(Action::DetachPane.into(), Vec::new())),
-        ..View::default()
-    };
     let escape = Key::Named(NamedKey::Escape);
     let physical = PhysicalKey::Code(KeyCode::Escape);
-    assert_eq!(
-        view.captured_key(&model, &escape, physical, ModifiersState::empty()),
-        vec![]
-    );
-    assert!(!view.capturing());
+    let mut view = View::default();
+    for capture in [
+        Capture::Bind(Action::DetachPane.into(), Vec::new()),
+        // The keys typed are dropped.
+        keys_typed(Action::DetachPane, &["Ctrl+Alt+A"]),
+        Capture::Field(Field::QuickTerminalHotkey),
+    ] {
+        view.capturing = Some(capture.clone());
+        let changes = view.captured_key(&model, &escape, physical, ModifiersState::empty());
+        assert_eq!(changes, vec![], "{capture:?}");
+        assert!(!view.capturing(), "{capture:?}");
+    }
     // With a modifier, Escape is a shortcut.
     view.capturing = Some(Capture::Bind(Action::DetachPane.into(), Vec::new()));
     view.captured_key(&model, &escape, physical, ModifiersState::SHIFT);
@@ -379,20 +385,6 @@ fn the_keys_of_a_sequence_accumulate_until_enter() {
 }
 
 #[test]
-fn escape_drops_the_keys_typed() {
-    let model = model("");
-    let mut view = View {
-        capturing: Some(keys_typed(Action::DetachPane, &["Ctrl+Alt+A"])),
-        ..View::default()
-    };
-    let escape = Key::Named(NamedKey::Escape);
-    let physical = PhysicalKey::Code(KeyCode::Escape);
-    let changes = view.captured_key(&model, &escape, physical, ModifiersState::empty());
-    assert_eq!(changes, vec![]);
-    assert!(!view.capturing());
-}
-
-#[test]
 fn a_sequence_starting_with_a_shortcut_is_a_conflict() {
     let model = model("");
     // "Ctrl+Shift+T" opens a tab.
@@ -412,7 +404,7 @@ fn a_sequence_starting_with_a_shortcut_is_a_conflict() {
 }
 
 #[test]
-fn a_shortcut_starting_a_sequence_is_a_conflict() {
+fn a_shortcut_starting_a_sequence_or_entering_a_mode_is_a_conflict() {
     let model = model_with_keys("\"Ctrl+Alt+A V\" = \"split_right\"\n");
     assert_eq!(
         model.add_shortcut(Action::DetachPane, Shortcut::parse("Ctrl+Alt+A").unwrap()),
@@ -420,10 +412,7 @@ fn a_shortcut_starting_a_sequence_is_a_conflict() {
             KeySequence::parse("Ctrl+Alt+A V").unwrap()
         ))
     );
-}
 
-#[test]
-fn a_sequence_entering_a_mode_waits_for_replace() {
     let model = model_with_keys("\"Ctrl+Alt+A R\" = \"switch_mode:resize\"\n");
     let sequence = KeySequence::parse("Ctrl+Alt+A R").unwrap();
     assert!(matches!(
@@ -508,7 +497,7 @@ fn the_text_filter_keeps_the_actions_whose_name_contains_it() {
 }
 
 #[test]
-fn changing_the_filter_cancels_the_shortcut_being_edited() {
+fn changing_the_filter_cancels_the_shortcut_being_edited_or_searched() {
     let mut view = View {
         capturing: Some(Capture::Bind(Action::NextTab.into(), Vec::new())),
         conflict: Some(Conflict {
@@ -522,17 +511,25 @@ fn changing_the_filter_cancels_the_shortcut_being_edited() {
     assert_eq!(view.filter, ShortcutFilter::Text("tab".into()));
     assert!(!view.capturing());
     assert_eq!(view.conflict, None);
+
+    view.capturing = Some(Capture::Search);
+    view.set_filter(ShortcutFilter::Text("tab".into()), [Action::NewTab.into()]);
+    assert!(!view.capturing());
 }
 
 #[test]
-fn changing_section_clears_the_filter_and_focuses_it_in_shortcuts() {
+fn changing_section_clears_the_filter_and_shows_the_shortcuts_folded_with_the_focus() {
     let mut view = View {
         filter: ShortcutFilter::Text("tab".into()),
+        unfolded: BTreeSet::from([Group::Actions(ActionGroup::Tabs)]),
+        unfolded_before_filter: Some(BTreeSet::from([Group::Actions(ActionGroup::Font)])),
         ..View::default()
     };
     view.select_section(SettingsSection::Keyboard);
     assert_eq!(view.filter, ShortcutFilter::None);
     assert!(view.focus_filter);
+    assert!(view.unfolded.is_empty());
+    assert_eq!(view.unfolded_before_filter, None);
     view.filter = ShortcutFilter::Text("tab".into());
     view.select_section(SettingsSection::Theme);
     assert_eq!(view.filter, ShortcutFilter::None);
@@ -540,26 +537,18 @@ fn changing_section_clears_the_filter_and_focuses_it_in_shortcuts() {
 }
 
 #[test]
-fn the_help_shows_the_shortcuts_section_but_keeps_it_when_shown_already() {
-    let mut view = View::default();
+fn a_section_asked_from_elsewhere_drops_the_search_but_keeps_the_page_shown_already() {
+    let mut view = View {
+        search: "font".into(),
+        ..View::default()
+    };
     assert_eq!(view.show_section(SettingsSection::Keyboard), None);
     assert_eq!(view.section, SettingsSection::Keyboard);
+    assert_eq!(view.search, "");
     assert!(view.focus_filter);
     view.filter = ShortcutFilter::Text("tab".into());
     view.show_section(SettingsSection::Keyboard);
     assert_eq!(view.filter, ShortcutFilter::Text("tab".into()));
-}
-
-#[test]
-fn the_shortcuts_section_opens_with_every_group_folded() {
-    let mut view = View {
-        unfolded: BTreeSet::from([Group::Actions(ActionGroup::Tabs)]),
-        unfolded_before_filter: Some(BTreeSet::from([Group::Actions(ActionGroup::Font)])),
-        ..View::default()
-    };
-    view.select_section(SettingsSection::Keyboard);
-    assert!(view.unfolded.is_empty());
-    assert_eq!(view.unfolded_before_filter, None);
 }
 
 #[test]
@@ -717,11 +706,16 @@ fn grouped_rows_follow_the_groups_then_the_list_order() {
     }
 }
 
-/// An egui context with the fonts of the layer, without the system faces.
 fn context() -> egui::Context {
     let ctx = egui::Context::default();
     ctx.set_fonts(fonts::definitions(fonts::Faces::default()));
     ctx
+}
+
+/// Forgets what `ctx` remembers of the views drawn with it, as a new context would, but
+/// keeps its fonts: rasterising their glyphs again is most of the cost of a frame.
+fn forget(ctx: &egui::Context) {
+    ctx.memory_mut(|memory| *memory = egui::Memory::default());
 }
 
 #[test]
@@ -873,20 +867,13 @@ fn the_sidebar_icons_are_twice_the_text_and_centered_on_the_names() {
 
 #[test]
 fn the_section_names_fit_one_line_in_every_language() {
-    for lang in [
-        Lang::EnUs,
-        Lang::EnGb,
-        Lang::Fr,
-        Lang::FrCa,
-        Lang::Es,
-        Lang::De,
-        Lang::It,
-    ] {
-        let model = model("");
-        let mut view = View::default();
-        let ctx = context();
+    let model = model("");
+    let ctx = context();
+    for lang in i18n::LANGS {
+        forget(&ctx);
         // The text sizes of the window, larger than those of egui.
         ctx.all_styles_mut(|style| style.text_styles = fonts::text_styles());
+        let mut view = View::default();
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
             view.show(ui, lang, &model);
         });
@@ -935,16 +922,21 @@ fn a_low_window_keeps_the_version_below_the_sections() {
 }
 
 #[test]
-fn the_settings_area_keeps_a_margin_on_both_sides() {
+fn every_section_keeps_its_margins_and_only_the_updates_one_has_the_version_log_button() {
+    let button = i18n::text(Lang::Fr, &Msg::Terminal(TerminalMsg::WhatsNewTitle));
+    let ctx = context();
     for section in SettingsSection::ALL {
-        let (texts, width) = section_texts(View::default(), section, "");
+        let (texts, width) = section_texts_in(&ctx, View::default(), section, "");
+        let texts = in_section(&texts);
         let margin = f32::from(CONTENT_MARGIN);
-        for (text, rect) in in_section(&texts) {
+        for (text, rect) in &texts {
             assert!(
                 rect.left() >= SIDEBAR_WIDTH + margin && rect.right() <= width - margin,
                 "{section:?}: {text:?} {rect:?}"
             );
         }
+        let buttons = usize::from(section == SettingsSection::Updates);
+        assert_eq!(count(&texts, &button), buttons, "{section:?}");
     }
 }
 
@@ -1220,16 +1212,6 @@ fn typed_text_replaces_a_searched_shortcut() {
 }
 
 #[test]
-fn a_new_filter_stops_the_shortcut_search() {
-    let mut view = View {
-        capturing: Some(Capture::Search),
-        ..View::default()
-    };
-    view.set_filter(ShortcutFilter::Text("tab".into()), [Action::NewTab.into()]);
-    assert!(!view.capturing());
-}
-
-#[test]
 fn escape_dismisses_a_conflict_before_closing() {
     let mut view = View {
         conflict: Some(Conflict {
@@ -1264,6 +1246,7 @@ fn a_shortcut_of_another_action_waits_for_replace() {
             other: ShortcutConflict::Binding(Action::NewTab.into()),
         })
     );
+    assert!(view.added.is_empty(), "nothing written before Replace");
 }
 
 #[test]
@@ -1291,34 +1274,40 @@ fn a_locked_shortcuts_file_cancels_the_capture() {
 }
 
 #[test]
-fn a_locked_config_file_keeps_the_capture() {
-    let model = model("[font\n");
-    assert!(model.locked().is_some());
-    assert!(model.shortcuts_locked().is_none());
+fn a_locked_config_file_keeps_the_shortcut_capture_and_cancels_the_hotkey_one() {
+    let shortcuts = model("[font\n");
+    assert!(shortcuts.locked().is_some());
+    assert!(shortcuts.shortcuts_locked().is_none());
     let mut view = View {
         capturing: Some(Capture::Bind(Action::DetachPane.into(), Vec::new())),
         ..View::default()
     };
     let (key, physical) = letter("d", KeyCode::KeyD);
-    view.captured_key(&model, &key, physical, CTRL_ALT);
-    assert_eq!(enter(&mut view, &model).len(), 1);
+    view.captured_key(&shortcuts, &key, physical, CTRL_ALT);
+    assert_eq!(enter(&mut view, &shortcuts).len(), 1);
+
+    let hotkey = model("[quick_terminal\n");
+    assert!(hotkey.locked().is_some());
+    view.capturing = Some(Capture::Field(Field::QuickTerminalHotkey));
+    assert_eq!(view.captured_key(&hotkey, &key, physical, CTRL_ALT), vec![]);
+    assert!(!view.capturing());
 }
 
 #[test]
-fn the_quick_terminal_switch_writes_its_key() {
+fn the_switches_heading_a_section_write_their_key() {
     let model = model("");
-    let mut view = View::default();
-    let mut changes = Vec::new();
-    view.write_input(
-        &model,
-        Field::QuickTerminalEnabled,
-        Input::Toggle(true),
-        &mut changes,
-    );
-    assert_eq!(
-        changes,
-        vec![set(&["quick_terminal", "enabled"], Value::Bool(true))]
-    );
+    for (field, on, key) in [
+        (
+            Field::QuickTerminalEnabled,
+            true,
+            ["quick_terminal", "enabled"],
+        ),
+        (Field::SnippetsProject, false, ["snippets", "project"]),
+    ] {
+        let mut changes = Vec::new();
+        View::default().write_input(&model, field, Input::Toggle(on), &mut changes);
+        assert_eq!(changes, vec![set(&key, Value::Bool(on))], "{field:?}");
+    }
 }
 
 #[test]
@@ -1374,29 +1363,41 @@ fn the_file_paths_switch_heads_the_open_rules_which_stay_editable_when_off() {
 }
 
 #[test]
-fn the_open_rules_fit_the_default_window_in_every_language() {
-    let toml = "[links]\n\
-                    open = [{ extensions = [\"md\"], command = \"nvim {file}\" }]\n";
-    for lang in i18n::LANGS {
+fn the_open_rules_and_hint_patterns_fit_the_default_window_in_every_language() {
+    let ctx = context();
+    let size = Config::default().window;
+    let screen = Rect::from_min_size(Pos2::ZERO, Vec2::new(size.width as f32, size.height as f32));
+    for (section, toml) in [
+        (
+            SettingsSection::Links,
+            "[links]\nopen = [{ extensions = [\"md\"], command = \"nvim {file}\" }]\n",
+        ),
+        (
+            SettingsSection::Hints,
+            "[hints]\npatterns = [{ name = \"ref\", regex = \"R[0-9]+\" }]\n",
+        ),
+    ] {
         let model = model(toml);
-        let mut view = View {
-            section: SettingsSection::Links,
-            ..View::default()
-        };
-        let ctx = context();
-        let size = Config::default().window;
-        let screen =
-            Rect::from_min_size(Pos2::ZERO, Vec2::new(size.width as f32, size.height as f32));
-        let input = egui::RawInput {
-            screen_rect: Some(screen),
-            ..egui::RawInput::default()
-        };
-        let mut output = ctx.run_ui(input, |ui| {
-            view.show(ui, lang, &model);
-        });
-        output.textures_delta.clear();
-        let remove = rect_of(&drawn_texts(&output), "\u{d7}");
-        assert!(remove.right() < screen.right(), "{lang:?}: {remove:?}");
+        for lang in i18n::LANGS {
+            forget(&ctx);
+            let mut view = View {
+                section,
+                ..View::default()
+            };
+            let input = egui::RawInput {
+                screen_rect: Some(screen),
+                ..egui::RawInput::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                view.show(ui, lang, &model);
+            });
+            output.textures_delta.clear();
+            let remove = rect_of(&drawn_texts(&output), "\u{d7}");
+            assert!(
+                remove.right() < screen.right(),
+                "{section:?} {lang:?}: {remove:?}"
+            );
+        }
     }
 }
 
@@ -1466,32 +1467,6 @@ fn the_hint_patterns_table_has_one_line_per_pattern() {
 }
 
 #[test]
-fn the_hint_patterns_fit_the_default_window_in_every_language() {
-    let toml = "[hints]\npatterns = [{ name = \"ref\", regex = \"R[0-9]+\" }]\n";
-    for lang in i18n::LANGS {
-        let model = model(toml);
-        let mut view = View {
-            section: SettingsSection::Hints,
-            ..View::default()
-        };
-        let ctx = context();
-        let size = Config::default().window;
-        let screen =
-            Rect::from_min_size(Pos2::ZERO, Vec2::new(size.width as f32, size.height as f32));
-        let input = egui::RawInput {
-            screen_rect: Some(screen),
-            ..egui::RawInput::default()
-        };
-        let mut output = ctx.run_ui(input, |ui| {
-            view.show(ui, lang, &model);
-        });
-        output.textures_delta.clear();
-        let remove = rect_of(&drawn_texts(&output), "\u{d7}");
-        assert!(remove.right() < screen.right(), "{lang:?}: {remove:?}");
-    }
-}
-
-#[test]
 fn a_links_section_without_rules_says_so() {
     let empty = i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::OpenRulesEmpty)).into_string();
     let (texts, _) = section_texts(View::default(), SettingsSection::Links, "");
@@ -1510,6 +1485,10 @@ fn the_quick_terminal_switch_heads_its_section_above_its_hint() {
         .find(|&&field| field != Field::QuickTerminalEnabled)
         .unwrap();
     let next = i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::Field(*next)));
+    let explained = i18n::text(
+        Lang::Fr,
+        &Msg::Settings(SettingsMsg::FieldHint(Field::QuickTerminalEnabled)),
+    );
 
     let (texts, _) = section_texts(View::default(), SettingsSection::QuickTerminal, "");
     assert_eq!(count(&texts, &switch), 1);
@@ -1527,6 +1506,17 @@ fn the_quick_terminal_switch_heads_its_section_above_its_hint() {
         hint_rect.bottom() < next_rect.top(),
         "{hint_rect:?} vs {next_rect:?}"
     );
+    // The switch explains itself between it and the disabled hint.
+    assert_eq!(count(&texts, &explained), 1);
+    let explained = rect_of(&texts, &explained);
+    assert!(
+        switch_rect.bottom() <= explained.top(),
+        "{switch_rect:?} vs {explained:?}"
+    );
+    assert!(
+        explained.bottom() <= hint_rect.top(),
+        "{explained:?} vs {hint_rect:?}"
+    );
 
     let enabled = "[quick_terminal]\nenabled = true\n";
     let (texts, _) = section_texts(View::default(), SettingsSection::QuickTerminal, enabled);
@@ -1534,31 +1524,9 @@ fn the_quick_terminal_switch_heads_its_section_above_its_hint() {
 }
 
 #[test]
-fn the_quick_terminal_switch_explains_itself_between_it_and_the_disabled_hint() {
-    let field = Field::QuickTerminalEnabled;
-    let switch = i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::Field(field)));
-    let explained = i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::FieldHint(field)));
-    let disabled = i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::QuickTerminalDisabled));
-    let (texts, _) = section_texts(View::default(), SettingsSection::QuickTerminal, "");
-    assert_eq!(count(&texts, &explained), 1);
-    let (switch, explained, disabled) = (
-        rect_of(&texts, &switch),
-        rect_of(&texts, &explained),
-        rect_of(&texts, &disabled),
-    );
-    assert!(
-        switch.bottom() <= explained.top(),
-        "{switch:?} vs {explained:?}"
-    );
-    assert!(
-        explained.bottom() <= disabled.top(),
-        "{explained:?} vs {disabled:?}"
-    );
-}
-
-#[test]
 fn each_field_explains_itself_under_its_control_above_the_next_field() {
     let more = i18n::text(Lang::Fr, &Msg::Terminal(TerminalMsg::HelpLearnMore));
+    let ctx = context();
     for toml in [
         "",
         "[theme]\nlight = \"graphene-day\"\ndark = \"graphene-night\"\n",
@@ -1575,7 +1543,7 @@ fn each_field_explains_itself_under_its_control_above_the_next_field() {
                         && !EFFECT_SWITCHES.contains(&field)
                 })
                 .collect();
-            let (texts, _) = section_texts(View::default(), section, toml);
+            let (texts, _) = section_texts_in(&ctx, View::default(), section, toml);
             let texts = in_section(&texts);
             let links = count(&texts, &more);
             // The switch of the quick terminal and the switch of the snippets (the
@@ -1791,18 +1759,6 @@ fn the_updates_section_ends_with_the_version_log_button_under_its_last_hint() {
 }
 
 #[test]
-fn the_version_log_button_is_only_in_the_updates_section() {
-    let button = i18n::text(Lang::Fr, &Msg::Terminal(TerminalMsg::WhatsNewTitle));
-    for section in SettingsSection::ALL {
-        if section == SettingsSection::Updates {
-            continue;
-        }
-        let (texts, _) = section_texts(View::default(), section, "");
-        assert_eq!(count(&in_section(&texts), &button), 0, "{section:?}");
-    }
-}
-
-#[test]
 fn a_click_on_the_version_log_button_asks_for_the_whole_log() {
     let model = model("");
     let mut view = View {
@@ -1884,8 +1840,9 @@ fn the_notification_limits_fit_the_default_window_in_every_language() {
     let model = model(
         "[notifications]\ncommand_threshold = 77\n[notifications.rate_limit]\nburst_count = 88\nper_second = 99\n",
     );
+    let ctx = context();
     for lang in i18n::LANGS {
-        let ctx = context();
+        forget(&ctx);
         ctx.all_styles_mut(|style| {
             style.text_styles = crate::renderer::egui_layer::fonts::text_styles();
         });
@@ -1988,37 +1945,6 @@ fn a_hotkey_already_set_is_replaced_and_the_same_one_writes_nothing() {
 }
 
 #[test]
-fn escape_alone_cancels_the_hotkey_capture() {
-    let model = model("");
-    let mut view = View {
-        capturing: Some(Capture::Field(Field::QuickTerminalHotkey)),
-        ..View::default()
-    };
-    let (escape, physical) = (
-        Key::Named(NamedKey::Escape),
-        PhysicalKey::Code(KeyCode::Escape),
-    );
-    assert_eq!(
-        view.captured_key(&model, &escape, physical, ModifiersState::empty()),
-        vec![]
-    );
-    assert!(!view.capturing());
-}
-
-#[test]
-fn a_locked_config_file_cancels_the_hotkey_capture() {
-    let model = model("[quick_terminal\n");
-    assert!(model.locked().is_some());
-    let mut view = View {
-        capturing: Some(Capture::Field(Field::QuickTerminalHotkey)),
-        ..View::default()
-    };
-    let (key, physical) = letter("d", KeyCode::KeyD);
-    assert_eq!(view.captured_key(&model, &key, physical, CTRL_ALT), vec![]);
-    assert!(!view.capturing());
-}
-
-#[test]
 fn added_shortcuts_come_last_in_the_order_they_were_added() {
     let model = model("");
     let mut view = View {
@@ -2054,27 +1980,12 @@ fn added_shortcuts_come_last_in_the_order_they_were_added() {
     assert_eq!(shortcuts, [copy, f7, added]);
 }
 
-#[test]
-fn a_conflict_marks_nothing_added_before_replace() {
-    let model = model("");
-    let mut view = View {
-        capturing: Some(Capture::Bind(Action::NextTab.into(), Vec::new())),
-        ..View::default()
-    };
-    let (key, physical) = letter("T", KeyCode::KeyT);
-    let mods = ModifiersState::CONTROL | ModifiersState::SHIFT;
-    view.captured_key(&model, &key, physical, mods);
-    enter(&mut view, &model);
-    assert!(view.conflict.is_some());
-    assert!(view.added.is_empty(), "nothing written before Replace");
-}
-
 fn labels(names: &[&str]) -> Vec<UiText> {
     names.iter().map(|name| UiText::user(*name)).collect()
 }
 
 #[test]
-fn typing_finds_the_first_choice_starting_with_the_text() {
+fn typing_finds_the_first_choice_starting_with_the_text_until_a_pause() {
     let labels = labels(&["DejaVu Sans Mono", "Fira Code", "Fira Mono", "Hack"]);
     let mut search = Search::default();
     assert!(!search.type_text("", 10.0, &labels));
@@ -2087,16 +1998,10 @@ fn typing_finds_the_first_choice_starting_with_the_text() {
     assert!(!search.type_text("x", 10.8, &labels));
     assert_eq!(search.found, Some(2));
     assert_eq!(search.text, "fIRA Mx");
-}
-
-#[test]
-fn typing_after_a_pause_starts_a_new_search() {
-    let labels = labels(&["Fira Code", "Hack"]);
-    let mut search = Search::default();
-    search.type_text("f", 1.0, &labels);
-    assert!(search.type_text("h", 1.0 + SEARCH_TIMEOUT + 0.1, &labels));
+    // After a pause, a new search starts.
+    assert!(search.type_text("h", 10.8 + SEARCH_TIMEOUT + 0.1, &labels));
     assert_eq!(search.text, "h");
-    assert_eq!(search.found, Some(1));
+    assert_eq!(search.found, Some(3));
 }
 
 const RED: Rgb = Rgb { r: 255, g: 0, b: 0 };
@@ -2119,6 +2024,10 @@ fn a_color_is_written_once_when_its_picker_closes() {
     );
     assert_eq!(view.picker_frame(key, Some(RED), BLUE, false), None);
     assert_eq!(view.shown_color(key, Some(RED)), Some(RED));
+    // Closed on the saved color: nothing to write.
+    view.picker_frame(key, Some(RED), GREEN, true);
+    view.picker_frame(key, Some(RED), RED, true);
+    assert_eq!(view.picker_frame(key, Some(RED), RED, false), None);
 }
 
 fn typed(view: &mut View, key: ColorKey, text: &str) {
@@ -2141,11 +2050,7 @@ fn a_typed_or_pasted_code_is_written_when_its_field_loses_focus() {
         );
         assert_eq!(view.hex, None);
     }
-}
-
-#[test]
-fn a_typed_code_equal_to_the_file_writes_nothing() {
-    let mut view = View::default();
+    // The code of the file writes nothing.
     typed(&mut view, ColorKey::Background, "#ff0000");
     assert_eq!(view.commit_hex(ColorKey::Background, Some(RED)), None);
     assert_eq!(view.hex, None);
@@ -2168,15 +2073,6 @@ fn an_invalid_code_stays_shown_with_its_error() {
     // A reload drops it.
     view.reset_inputs();
     assert_eq!(view.hex, None);
-}
-
-#[test]
-fn a_picker_closed_on_the_saved_color_writes_nothing() {
-    let mut view = View::default();
-    let key = ColorKey::Background;
-    view.picker_frame(key, Some(RED), GREEN, true);
-    view.picker_frame(key, Some(RED), RED, true);
-    assert_eq!(view.picker_frame(key, Some(RED), RED, false), None);
 }
 
 #[test]
@@ -2516,9 +2412,9 @@ fn each_group_is_a_titled_box_holding_its_fields_with_aligned_controls() {
 #[test]
 fn a_section_with_one_group_is_one_box_without_a_title() {
     for section in [SettingsSection::Effects, SettingsSection::Keyboard] {
-        let (_, boxes) = boxes(section);
+        let (texts, boxes) = boxes(section);
         assert!(!boxes.is_empty(), "{section:?}");
-        let (texts, frame) = (self::boxes(section).0, boxes[0]);
+        let frame = boxes[0];
         for &field in model::section_fields(section) {
             let hint = rect_of(
                 &texts,
@@ -2555,14 +2451,20 @@ fn shortcut_texts(view: View) -> (Vec<(String, Rect)>, f32) {
 
 /// The texts drawn by one frame of `section` in `view` with the config `toml`,
 /// with their rects, and the screen width.
-fn section_texts(
+fn section_texts(view: View, section: SettingsSection, toml: &str) -> (Vec<(String, Rect)>, f32) {
+    section_texts_in(&context(), view, section, toml)
+}
+
+/// Like [`section_texts`], reusing `ctx`.
+fn section_texts_in(
+    ctx: &egui::Context,
     mut view: View,
     section: SettingsSection,
     toml: &str,
 ) -> (Vec<(String, Rect)>, f32) {
+    forget(ctx);
     view.section = section;
     let model = model(toml);
-    let ctx = context();
     let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
         view.show(ui, Lang::Fr, &model);
     });
@@ -3021,39 +2923,29 @@ fn the_add_button_becomes_a_cancel_mark_while_capturing() {
 }
 
 #[test]
-fn a_square_button_is_as_wide_as_it_is_tall() {
-    let ctx = context();
-    let mut sizes = Vec::new();
-    let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
-        for mark in [ADD_MARK, CHIP_REMOVE] {
-            sizes.push(square_button(ui, mark).rect.size());
+fn a_square_button_is_as_wide_as_it_is_tall_with_any_text_size() {
+    for settings_sizes in [false, true] {
+        let ctx = context();
+        if settings_sizes {
+            ctx.all_styles_mut(|style| {
+                style.text_styles = crate::renderer::egui_layer::fonts::text_styles()
+            });
         }
-    });
-    output.textures_delta.clear();
-    assert_eq!(sizes.len(), 2);
-    for size in sizes {
-        assert_eq!(size.x, size.y, "{size:?}");
-    }
-}
-
-#[test]
-fn a_square_button_stays_square_with_the_settings_text_size() {
-    let ctx = context();
-    ctx.all_styles_mut(|style| {
-        style.text_styles = crate::renderer::egui_layer::fonts::text_styles()
-    });
-    let mut sizes = Vec::new();
-    let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
-        let interact = ui.spacing().interact_size.y;
-        for mark in [ADD_MARK, CHIP_REMOVE] {
-            sizes.push((square_button(ui, mark).rect.size(), interact));
+        let mut sizes = Vec::new();
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let interact = ui.spacing().interact_size.y;
+            for mark in [ADD_MARK, CHIP_REMOVE] {
+                sizes.push((square_button(ui, mark).rect.size(), interact));
+            }
+        });
+        output.textures_delta.clear();
+        assert_eq!(sizes.len(), 2);
+        for (size, interact) in sizes {
+            assert_eq!(size.x, size.y, "{size:?}");
+            if settings_sizes {
+                assert!(size.y > interact, "font must drive the height: {size:?}");
+            }
         }
-    });
-    output.textures_delta.clear();
-    assert_eq!(sizes.len(), 2);
-    for (size, interact) in sizes {
-        assert!(size.y > interact, "font must drive the height: {size:?}");
-        assert_eq!(size.x, size.y, "{size:?}");
     }
 }
 
@@ -3104,22 +2996,15 @@ fn set(path: &[&str], value: Value) -> Change {
 const HIDDEN: &str = crate::easter_eggs::HIDDEN_THEME;
 
 #[test]
-fn six_clicks_on_the_version_unlock_nothing() {
+fn clicks_on_the_version_too_few_or_too_spread_unlock_nothing() {
     let model = model("");
-    let mut view = View::default();
-    let edits = version_clicks(&mut view, &model, &[0, 100, 200, 300, 400, 500]);
-    assert_eq!(edits, Edits::default());
-}
-
-#[test]
-fn seven_spread_clicks_on_the_version_unlock_nothing() {
-    let model = model("");
-    let mut view = View::default();
-    let offsets = [0, 400, 800, 1200, 1600, 2000, 2400];
-    assert_eq!(
-        version_clicks(&mut view, &model, &offsets),
-        Edits::default()
-    );
+    for offsets in [
+        &[0, 100, 200, 300, 400, 500][..],
+        &[0, 400, 800, 1200, 1600, 2000, 2400],
+    ] {
+        let edits = version_clicks(&mut View::default(), &model, offsets);
+        assert_eq!(edits, Edits::default(), "{offsets:?}");
+    }
 }
 
 #[test]
@@ -3296,23 +3181,6 @@ fn open_advanced(ctx: &egui::Context, view: &mut View, model: &SettingsModel, la
 
 fn fr(msg: Msg) -> String {
     i18n::text(Lang::Fr, &msg).into_string()
-}
-
-#[test]
-fn the_snippets_switch_writes_its_key() {
-    let model = model("");
-    let mut view = View::default();
-    let mut changes = Vec::new();
-    view.write_input(
-        &model,
-        Field::SnippetsProject,
-        Input::Toggle(false),
-        &mut changes,
-    );
-    assert_eq!(
-        changes,
-        vec![set(&["snippets", "project"], Value::Bool(false))]
-    );
 }
 
 #[test]
@@ -3700,7 +3568,9 @@ fn the_snippets_section_fits_the_default_window_in_every_language() {
         "command = \"deploy {{env}}\"\ndescription = \"Ships it\"\n",
     );
     dir.write("global/a/b.toml", "command = [");
+    let ctx = context();
     for lang in i18n::LANGS {
+        forget(&ctx);
         let model = snippets_model("", &dir, Some(dir.0.join("global")));
         let snippet = model.snippet_roots()[0].tree.files[0].snippets[0].clone();
         let mut view = View::default();
@@ -3710,7 +3580,6 @@ fn the_snippets_section_fits_the_default_window_in_every_language() {
             dir.0.join("global"),
             &snippet,
         ));
-        let ctx = context();
         open_advanced(&ctx, &mut view, &model, lang);
         let (texts, width) = snippets_texts_in(&ctx, &mut view, &model, lang);
         for (text, rect) in &texts {
@@ -3873,10 +3742,11 @@ fn a_search_finding_the_keyboard_section_keeps_the_focus() {
 }
 
 /// `view` in the keyboard section after a frame searching for `text`.
-fn search_keyboard(view: &mut View, model: &SettingsModel, text: &str) {
+fn search_keyboard(ctx: &egui::Context, view: &mut View, model: &SettingsModel, text: &str) {
+    forget(ctx);
     view.section = SettingsSection::Keyboard;
     view.search = text.into();
-    drawn(&context(), view, model, 1600.0);
+    drawn(ctx, view, model, 1600.0);
 }
 
 #[test]
@@ -3901,29 +3771,31 @@ fn a_search_finding_actions_narrows_the_shortcuts_and_keeps_the_focus() {
 
 #[test]
 fn a_search_finding_only_settings_leaves_the_shortcuts_whole() {
+    let ctx = context();
     let model = model("");
     let mut view = View::default();
-    search_keyboard(&mut view, &model, "keyboard.ime");
+    search_keyboard(&ctx, &mut view, &model, "keyboard.ime");
     assert_eq!(view.filter, ShortcutFilter::None);
     // Nor does it touch the filter of the user.
     let typed = ShortcutFilter::Text("police".into());
     view.set_filter(typed.clone(), []);
-    search_keyboard(&mut view, &model, "keyboard.im");
+    search_keyboard(&ctx, &mut view, &model, "keyboard.im");
     assert_eq!(view.filter, typed);
 }
 
 #[test]
 fn clearing_the_search_gives_back_the_filter_of_the_user() {
+    let ctx = context();
     let model = model("");
     let font = BTreeSet::from([Group::Actions(ActionGroup::Font)]);
     let typed = ShortcutFilter::Text("police".into());
     let mut view = View::default();
     view.set_filter(typed.clone(), [Action::FontSizeIncrease.into()]);
     for text in ["onglet", "onglet suivant"] {
-        search_keyboard(&mut view, &model, text);
+        search_keyboard(&ctx, &mut view, &model, text);
         assert_eq!(view.filter, ShortcutFilter::Text(text.into()));
     }
-    search_keyboard(&mut view, &model, "");
+    search_keyboard(&ctx, &mut view, &model, "");
     assert_eq!(view.filter, typed);
     assert_eq!(view.unfolded, font);
     // Then clearing that filter folds the list as it was.
@@ -3931,39 +3803,41 @@ fn clearing_the_search_gives_back_the_filter_of_the_user() {
     assert!(view.unfolded.is_empty());
 
     // Without a filter before, none stays.
-    search_keyboard(&mut view, &model, "onglet");
+    search_keyboard(&ctx, &mut view, &model, "onglet");
     view.show_section(SettingsSection::Keyboard);
-    search_keyboard(&mut view, &model, "");
+    search_keyboard(&ctx, &mut view, &model, "");
     assert_eq!(view.filter, ShortcutFilter::None);
     assert!(view.unfolded.is_empty());
 }
 
 #[test]
 fn a_filter_changed_during_a_search_stays_after_it() {
+    let ctx = context();
     let model = model("");
     let mut view = View::default();
-    search_keyboard(&mut view, &model, "onglet");
+    search_keyboard(&ctx, &mut view, &model, "onglet");
     let typed = ShortcutFilter::Text("police".into());
     view.set_filter(typed.clone(), []);
-    search_keyboard(&mut view, &model, "onglet");
+    search_keyboard(&ctx, &mut view, &model, "onglet");
     assert_eq!(view.filter, typed);
-    search_keyboard(&mut view, &model, "");
+    search_keyboard(&ctx, &mut view, &model, "");
     assert_eq!(view.filter, typed);
 }
 
 #[test]
 fn a_search_unfolds_the_modes_it_finds_until_it_changes() {
+    let ctx = context();
     let model = model_with_keybindings(
         "[modes.git]\n\"F7\" = \"copy\"\n[modes.work]\n\"F8\" = \"paste\"\n",
     );
     let mut view = View::default();
     view.modes_ui.unfolded.insert("work".into());
-    search_keyboard(&mut view, &model, "f7");
+    search_keyboard(&ctx, &mut view, &model, "f7");
     let both = BTreeSet::from(["git".to_owned(), "work".to_owned()]);
     assert_eq!(view.modes_ui.unfolded, both);
     assert_eq!(view.filter, ShortcutFilter::None);
     view.capturing = Some(Capture::ModeKey("git".into(), mode_target("copy")));
-    search_keyboard(&mut view, &model, "keyboard.ime");
+    search_keyboard(&ctx, &mut view, &model, "keyboard.ime");
     assert_eq!(view.modes_ui.unfolded, BTreeSet::from(["work".to_owned()]));
     // No key is captured for a mode no longer shown.
     assert!(!view.capturing());
@@ -4077,17 +3951,6 @@ fn the_button_of_the_search_field_empties_it() {
     assert_eq!(view.search, "");
     frame(&ctx, &mut view, &model, vec![]);
     assert!(view.in_empty_search());
-}
-
-#[test]
-fn a_section_asked_from_elsewhere_is_shown_without_the_search() {
-    let mut view = View {
-        search: "font".into(),
-        ..View::default()
-    };
-    view.show_section(SettingsSection::Keyboard);
-    assert_eq!(view.section, SettingsSection::Keyboard);
-    assert_eq!(view.search, "");
 }
 
 const FOUND: Color32 = Color32::from_rgb(1, 2, 3);
@@ -4271,10 +4134,15 @@ fn the_fixed_texts_of_the_own_boxes_are_highlighted() {
     for section in [SettingsSection::Profiles, SettingsSection::Layouts] {
         assert!(lists.box_texts(section).len() > model("").box_texts(section).len());
     }
+    // The last two models only add texts to the first one.
+    let mut searched = BTreeSet::new();
     for model in [model(""), full, lists] {
         for section in SettingsSection::ALL {
             for msg in model.box_texts(section) {
                 let text = french(msg);
+                if !searched.insert((format!("{section:?}"), text.clone())) {
+                    continue;
+                }
                 let mut view = view_searching(section, &text);
                 let parts = highlighted(&drawn(&ctx, &mut view, &model, 4000.0));
                 assert!(
@@ -4743,7 +4611,9 @@ fn a_location_without_snippet_says_so_and_still_offers_to_create_some() {
 fn each_field_of_the_snippet_form_is_explained_under_its_control() {
     let dir = SnippetDir::new("hints");
     let file = dir.write("global/deploy.toml", SHIP_FILE);
+    let ctx = context();
     for lang in i18n::LANGS {
+        forget(&ctx);
         let model = snippets_model("", &dir, Some(dir.0.join("global")));
         let snippet = model.snippet_roots()[0].tree.files[0].snippets[0].clone();
         let mut view = View::default();
@@ -4752,7 +4622,6 @@ fn each_field_of_the_snippet_form_is_explained_under_its_control() {
             dir.0.join("global"),
             &snippet,
         ));
-        let ctx = context();
         open_advanced(&ctx, &mut view, &model, lang);
         let (texts, _) = snippets_texts_in(&ctx, &mut view, &model, lang);
         let text = |msg: Msg| i18n::text(lang, &msg).into_string();

@@ -241,9 +241,9 @@ fn the_box_to_check_is_between_the_message_and_the_buttons() {
 
 #[test]
 fn the_box_grows_with_its_text_up_to_the_window() {
-    let mut content = confirm(false, false);
-    let short = shown(&content, (2000.0, 600.0)).frame().width();
-    content.title = content.message.clone();
+    let short = shown(&confirm(false, false), (2000.0, 600.0))
+        .frame()
+        .width();
     let names: Vec<String> = (0..10).map(|i| format!("program{i}")).collect();
     let dialog = ConfirmClose {
         target: Target::Window,

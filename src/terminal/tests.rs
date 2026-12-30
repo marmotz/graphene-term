@@ -147,21 +147,17 @@ fn injection() -> Option<shell_integration::Injection> {
 }
 
 #[test]
-fn a_program_runs_as_is_without_the_shell_integration() {
+fn a_launch_is_the_program_else_the_integrated_shell_else_the_default_one() {
+    // A program runs as is, without the shell integration.
     let program = Some(vec!["cat".to_owned(), "file.txt".to_owned()]);
-    let launch = launch(program, || panic!("the integration must not be prepared"));
     assert_eq!(
-        launch,
+        launch(program, || panic!("the integration must not be prepared")),
         Some(Launch {
             program: "cat".to_owned(),
             args: vec!["file.txt".to_owned()],
             env: Vec::new(),
         })
     );
-}
-
-#[test]
-fn without_a_program_the_shell_starts_with_its_integration() {
     assert_eq!(
         launch(None, injection),
         Some(Launch {
@@ -170,10 +166,6 @@ fn without_a_program_the_shell_starts_with_its_integration() {
             env: vec![("ZDOTDIR".to_owned(), "/tmp/hooks".to_owned())],
         })
     );
-}
-
-#[test]
-fn without_a_program_nor_integration_the_default_shell_starts() {
     assert_eq!(launch(None, || None), None);
 }
 

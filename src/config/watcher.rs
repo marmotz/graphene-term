@@ -32,6 +32,11 @@ pub const DEBOUNCE: Duration = Duration::from_millis(100);
 /// called once per burst of changes. A directory that does not exist, or a watcher
 /// that cannot start, is logged and leaves hot reload off.
 pub fn spawn(dir: PathBuf, on_change: impl Fn() + Send + 'static) {
+    spawn_debounced(dir, DEBOUNCE, on_change);
+}
+
+/// [`spawn`] with a given quiet time, shortened by the tests.
+fn spawn_debounced(dir: PathBuf, delay: Duration, on_change: impl Fn() + Send + 'static) {
     if !dir.is_dir() {
         log::warn!(
             "{} does not exist: configuration hot reload is off",
@@ -42,7 +47,7 @@ pub fn spawn(dir: PathBuf, on_change: impl Fn() + Send + 'static) {
     let spawned = std::thread::Builder::new()
         .name("config-watcher".into())
         .spawn(move || {
-            if let Err(error) = watch(&dir, on_change) {
+            if let Err(error) = watch(&dir, delay, on_change) {
                 log::warn!(
                     "cannot watch {}: {error}: configuration hot reload is off",
                     dir.display()
@@ -55,7 +60,7 @@ pub fn spawn(dir: PathBuf, on_change: impl Fn() + Send + 'static) {
 }
 
 /// Runs the watcher until its channel closes.
-fn watch(dir: &Path, on_change: impl Fn()) -> notify::Result<()> {
+fn watch(dir: &Path, delay: Duration, on_change: impl Fn()) -> notify::Result<()> {
     let (sender, receiver) = mpsc::channel();
     // FSEvents can coalesce atomic editor renames on macOS without reporting the new
     // path reliably. Poll the small settings directory instead so replace saves reload.
@@ -75,7 +80,7 @@ fn watch(dir: &Path, on_change: impl Fn()) -> notify::Result<()> {
         dir.join(PROFILES_DIR),
         dir.join(LAYOUTS_DIR),
     ];
-    let mut debounce = Debounce::new(DEBOUNCE);
+    let mut debounce = Debounce::new(delay);
     let mut links = Links::default();
     links.refresh(dir, &mut watcher);
     loop {

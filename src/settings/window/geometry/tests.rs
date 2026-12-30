@@ -33,17 +33,9 @@ fn the_window_comes_back_with_its_size_and_place() {
     assert_eq!(loaded, geometry);
     assert_eq!((loaded.state.width, loaded.state.height), (800, 600));
     assert_eq!(loaded.position(["DP-1"].into_iter()), Some((40, 60)));
+    // A screen unplugged leaves the place to the system.
+    assert_eq!(loaded.position(["DP-2"].into_iter()), None);
     std::fs::remove_dir_all(file.parent().unwrap()).unwrap();
-}
-
-#[test]
-fn a_screen_unplugged_leaves_the_place_to_the_system() {
-    let geometry = Geometry {
-        placement: Some(placement("DP-2")),
-        ..Geometry::default()
-    };
-
-    assert_eq!(geometry.position(["DP-1"].into_iter()), None);
 }
 
 #[test]

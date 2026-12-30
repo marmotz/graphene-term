@@ -103,6 +103,11 @@ fn apply_sets_and_clears() {
             updated: now
         }
     );
+    // Another report refreshes the time.
+    let later = now + Duration::from_secs(5);
+    let report_again = report(ProgressState::Normal, Some(41));
+    let refreshed = Progress::apply(Some(progress), report_again, later).unwrap();
+    assert_eq!(refreshed.updated, later);
     assert_eq!(
         Progress::apply(Some(progress), ProgressReport::Clear, now),
         None
@@ -143,15 +148,6 @@ fn indeterminate_ignores_its_value() {
 }
 
 #[test]
-fn apply_refreshes_the_time() {
-    let start = Instant::now();
-    let later = start + Duration::from_secs(5);
-    let current = Progress::apply(None, report(ProgressState::Normal, Some(1)), start);
-    let progress = Progress::apply(current, report(ProgressState::Normal, Some(2)), later).unwrap();
-    assert_eq!(progress.updated, later);
-}
-
-#[test]
 fn expires_after_the_timeout() {
     let start = Instant::now();
     let progress = Progress::apply(None, report(ProgressState::Normal, Some(1)), start).unwrap();
@@ -176,7 +172,7 @@ fn indeterminate_offset_loops_over_the_period() {
 }
 
 #[test]
-fn view_keeps_the_state_and_value_without_offset_when_still() {
+fn a_view_has_an_offset_only_when_indeterminate() {
     let progress = Progress {
         state: ProgressState::Paused,
         value: 40,
@@ -191,17 +187,12 @@ fn view_keeps_the_state_and_value_without_offset_when_still() {
             offset: 0.0,
         }
     );
-}
-
-#[test]
-fn view_of_an_indeterminate_progress_has_the_animated_offset() {
-    let progress = Progress {
+    let indeterminate = Progress {
         state: ProgressState::Indeterminate,
-        value: 0,
-        updated: Instant::now(),
+        ..progress
     };
     assert_eq!(
-        ProgressView::new(progress, INDETERMINATE_PERIOD / 2).offset,
+        ProgressView::new(indeterminate, INDETERMINATE_PERIOD / 2).offset,
         0.5
     );
 }
