@@ -481,6 +481,10 @@ fn the_tab_color_of_a_profile_is_picked_from_a_list_with_its_hint_below() {
         .map(|(_, rect)| *rect)
         .expect("the hint");
     assert!(label.right() < field.left(), "{label:?} vs {field:?}");
+    assert!(
+        (label.center().y - field.center().y).abs() <= 2.0,
+        "{label:?} vs {field:?}"
+    );
     assert!(field.bottom() <= hint.top(), "{field:?} vs {hint:?}");
     assert!(hint.bottom() < window.label(ProfileMsg::FontFamily).top());
     // A long hint must wrap instead of widening its column past the window.

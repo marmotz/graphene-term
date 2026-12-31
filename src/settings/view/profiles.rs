@@ -366,7 +366,17 @@ impl View {
 
                 self.marks
                     .label(ui, self.marks.text(label(ProfileMsg::TabColor)));
-                ui.vertical(|ui| self.tab_color(ui, lang, model, name, profile, ops));
+                self.tab_color(ui, lang, model, name, profile, ops);
+                ui.end_row();
+
+                // The hint has a row of its own, so that the label stays level with the
+                // list. A column takes the width of a label on one line.
+                ui.allocate_space(egui::Vec2::ZERO);
+                ui.scope(|ui| {
+                    ui.set_max_width(FIELD_WIDTH);
+                    let hint = self.marks.text(label(ProfileMsg::TabColorHint));
+                    self.marks.wrapped(ui, hint.weak().small());
+                });
                 ui.end_row();
 
                 self.marks
@@ -590,7 +600,7 @@ impl View {
         }
     }
 
-    /// The color given to the tabs: none, a named one or a free one, then what it does.
+    /// The color given to the tabs: none, a named one or a free one.
     fn tab_color(
         &mut self,
         ui: &mut Ui,
@@ -656,12 +666,6 @@ impl View {
                 Some(named) => swatch(ui, color32(named.resolve(&palette))),
                 None => {}
             }
-        });
-        let hint = self.marks.text(label(ProfileMsg::TabColorHint));
-        // A column of the grid takes the width of a label on one line.
-        ui.scope(|ui| {
-            ui.set_max_width(FIELD_WIDTH);
-            self.marks.wrapped(ui, hint.weak().small());
         });
     }
 
