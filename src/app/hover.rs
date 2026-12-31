@@ -11,6 +11,7 @@ use crate::platform::editor::{self, Plan};
 use crate::platform::opener;
 use crate::renderer::chrome::dialog::GuardRequest;
 use crate::renderer::chrome::search_bar::SearchBarHit;
+use crate::renderer::chrome::selection_bar::SelectionBarHit;
 use crate::renderer::chrome::tip::TipHit;
 use crate::renderer::chrome::tmux_card::TmuxCardHit;
 use crate::renderer::chrome::tooltip::TooltipLayout;
@@ -58,6 +59,8 @@ pub(super) struct Hover {
     pub(super) bar_button: Option<(PaneId, BarButton)>,
     /// Block whose checkbox is under the pointer, drawn hovered.
     pub(super) checkbox: Option<(PaneId, BlockId)>,
+    /// Button of a selection bar under the pointer, drawn hovered.
+    pub(super) selection_bar: Option<(PaneId, SelectionBarHit)>,
     /// Block whose status bar is under the pointer, drawn wider and named by a tooltip.
     pub(super) status_bar: Option<(PaneId, BlockId)>,
     /// Pane whose Insert button, under a failed block, is under the pointer.
@@ -214,6 +217,12 @@ impl Session {
                 SearchBarHit::Bar => winit::window::CursorIcon::Default,
                 _ => winit::window::CursorIcon::Pointer,
             }
+        } else if let Some((_, hit)) = self.selection_bar_at(&layout, x, y) {
+            if hit == SelectionBarHit::Bar {
+                winit::window::CursorIcon::Default
+            } else {
+                winit::window::CursorIcon::Pointer
+            }
         } else if self.tmux_card_under_mouse().is_some() {
             winit::window::CursorIcon::Default
         } else {
@@ -281,6 +290,7 @@ impl Session {
             || self.tip_under_mouse().is_some()
             || layout.divider_at(x, y).is_some()
             || self.search_bar_at(&layout, x, y).is_some()
+            || self.selection_bar_at(&layout, x, y).is_some()
         {
             return None;
         }
@@ -292,12 +302,33 @@ impl Session {
         Some((id, block))
     }
 
+    /// Updates the button of a selection bar drawn hovered. Whether the pointer is on a
+    /// bar.
+    fn update_selection_bar_hover(&mut self) -> bool {
+        let selection_bar = if self.overlay.is_some() || self.drag.is_some() {
+            None
+        } else {
+            let (x, y) = self.mouse_pixel();
+            let layout = self.shown_layout();
+            self.selection_bar_at(&layout, x, y)
+        };
+        if selection_bar != self.hover.selection_bar {
+            self.hover.selection_bar = selection_bar;
+            self.window.request_redraw();
+        }
+        selection_bar.is_some()
+    }
+
     /// Looks the link under the mouse up again when the grid cell under it changed, or
     /// always with `force` (the content may have changed). No link while an overlay is
     /// open or a gesture is in progress. Redraws when the link changed.
     pub(super) fn update_hover(&mut self, force: bool) {
-        let covered =
-            self.overlay.is_some() || self.drag.is_some() || self.tmux_card_under_mouse().is_some();
+        let over_selection_bar = self.update_selection_bar_hover();
+        // Nothing under the selection bar is hovered.
+        let covered = self.overlay.is_some()
+            || self.drag.is_some()
+            || over_selection_bar
+            || self.tmux_card_under_mouse().is_some();
         let cell = if covered {
             None
         } else {
@@ -542,6 +573,7 @@ impl Session {
         if self.hover.card.take().is_some()
             | self.hover.bar_button.take().is_some()
             | self.hover.checkbox.take().is_some()
+            | self.hover.selection_bar.take().is_some()
             | self.hover.status_bar.take().is_some()
             | self.assistant.hovered.take().is_some()
         {

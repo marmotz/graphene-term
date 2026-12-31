@@ -4,6 +4,7 @@ use std::time::Instant;
 
 use crate::renderer::chrome::pane_bar::{self, PaneBarLayout};
 use crate::renderer::chrome::search_bar::SearchBarLayout;
+use crate::renderer::chrome::selection_bar::SelectionBarLayout;
 use crate::renderer::chrome::tab_bar::TabBarLayout;
 use crate::renderer::chrome::tmux_card::TmuxCardLayout;
 use crate::renderer::scene::gpu_color;
@@ -20,6 +21,7 @@ use super::super::{Drag, Session};
 pub(super) struct Bars {
     pub(super) panes: Vec<PaneBarLayout>,
     pub(super) search: Vec<SearchBarLayout>,
+    pub(super) selection: Vec<SelectionBarLayout>,
     pub(super) tmux_cards: Vec<TmuxCardLayout>,
     /// Contents of the private panes, marked with a padlock behind their text.
     pub(super) private: Vec<Rect>,
@@ -34,6 +36,7 @@ impl Session {
         let mut panes = self.pane_bars(layout, active);
         hover_pane_button(self.hover.button, &mut panes);
         let search = self.search_bars(layout);
+        let selection = self.selection_bars(layout);
         let tmux_cards = self.tmux_cards(layout);
         let height = pane_bar::height_in(layout, self.ui_metrics(UiFont::Chrome));
         let private = layout
@@ -47,6 +50,7 @@ impl Session {
         Bars {
             panes,
             search,
+            selection,
             tmux_cards,
             private,
             tab_bar_rect,

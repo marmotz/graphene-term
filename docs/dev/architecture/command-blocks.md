@@ -206,6 +206,9 @@ Part of the [architecture](../architecture.md).
   `frame::offer_checkboxes` shows it on the hovered card, or on every card while blocks
   are selected; `GridLayout::with_checkbox` turns a cell hit into `Hit::Checkbox`, and
   `Card::right_columns` keeps the name, label and host left of it.
+- While blocks are selected, `chrome::selection_bar` floats at the bottom of the pane
+  (`Pane::selection_bar_state`, none over the alternate screen). `app/pointer.rs` takes
+  its presses before the ones of the grid, and nothing under it is hovered.
 - An open structured view (`Block::structured.view`, or `Current::structured`) replaces the output as the body of
   its block (`RowSource::Structured`), so the cap, the scrolls, the selection and the
   search treat it like an output. `Timeline::reflow` draws it again when the pane width,

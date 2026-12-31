@@ -210,6 +210,12 @@ only show while blocks are selected, at the end of the first line of each block,
 last three columns. The prompt and full-screen programs have none, and a window too narrow
 to hold the checkbox beside the exit code leaves it out.
 
+While blocks are selected, a bar at the bottom of the pane shows how many, with three
+buttons. **Copy** copies the text of the selected blocks, **Export** opens the
+[export window](#exporting-blocks) on them, and is greyed out while none of them has a
+finished command, and **Cancel** deselects all. The bar floats over the last lines without
+moving them, and a program using the mouse gets none of its clicks.
+
 The current block, the last one of the pane (the running command or the prompt waiting
 for input), can be selected too: `Ctrl+Shift+PageDown` moves to it from the last
 finished block, and selects it directly when no block is selected. On the current

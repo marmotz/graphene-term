@@ -25,7 +25,8 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   [themes](docs/en/themes.md#translucent-background).
 - **Command blocks**: each command and its output form a block with its exit status,
   and a header line with when it started, how long it ran and its exit code;
-  select one or several with their checkboxes, clicks or the right-click menu, copy, fold and unfold them, or use the buttons of the block
+  select one or several with their checkboxes, clicks or the right-click menu, copy or export them
+  from the selection bar, fold and unfold them, or use the buttons of the block
   under the pointer to copy its command or its output and open its menu; a failed one
   also has a dashed stripe, told apart without colors:
   [command blocks](docs/en/command-blocks.md).

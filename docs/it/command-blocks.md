@@ -215,6 +215,12 @@ della prima riga di ogni blocco, sopra le sue ultime tre colonne. Il prompt e i 
 schermo intero non ne hanno, e una finestra troppo stretta per la casella accanto al codice
 di uscita la omette.
 
+Finché ci sono blocchi selezionati, una barra in fondo al riquadro ne mostra il numero,
+con tre pulsanti. **Copia** copia il testo dei blocchi selezionati, **Esporta** apre la
+[finestra di esportazione](#esportare-blocchi) su di essi, ed è disattivato finché nessuno ha un
+comando terminato, e **Annulla** deseleziona tutto. La barra galleggia sulle ultime righe
+senza spostarle, e un programma che usa il mouse non riceve nessuno dei suoi clic.
+
 Anche il blocco corrente, l'ultimo del riquadro (il comando in esecuzione o il prompt
 in attesa di input), può essere selezionato: `Ctrl+Shift+PageDown` ci arriva
 dall'ultimo blocco terminato, e lo seleziona direttamente quando nessun blocco è

@@ -85,6 +85,11 @@ filter-count = { $total ->
    *[other] { $shown } / { $total } lignes
 }
 block-menu = Menu du bloc
+blocks-selected = { $count ->
+    [one] 1 bloc sélectionné
+   *[other] { $count } blocs sélectionnés
+}
+selection-export = Exporter
 block-status-bar = Clic : sélectionner le bloc · Maj+clic : une suite · { $modifier }+clic : ajouter ou retirer
 name-bookmark = Nommer le signet
 previous-bookmark = Signet précédent

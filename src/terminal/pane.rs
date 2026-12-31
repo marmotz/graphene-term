@@ -1589,6 +1589,16 @@ impl Pane {
             .is_empty()
     }
 
+    /// What the selection bar shows: the number of selected blocks and whether one of
+    /// them can be exported. `None` without a selection, and over a full-screen program,
+    /// which shows no block.
+    pub fn selection_bar_state(&self) -> Option<(usize, bool)> {
+        if self.mode().contains(TermMode::ALT_SCREEN) {
+            return None;
+        }
+        selection_bar_state(&lock(&self.terminal.timeline), &self.block_selection)
+    }
+
     /// Empties the block selection, leaving a text selection alone.
     pub fn clear_block_selection(&mut self) {
         if !self.block_selection.is_empty() {
@@ -2414,6 +2424,13 @@ fn changed_blocks(
 
 fn block_text_of(timeline: &Timeline, id: BlockId, part: Part) -> Option<String> {
     block_actions::text(timeline, id, part)
+}
+
+/// The number of selected blocks still in the timeline and whether one of them can be
+/// exported; `None` without any.
+fn selection_bar_state(timeline: &Timeline, selection: &BlockSelection) -> Option<(usize, bool)> {
+    let blocks = selection.present(timeline);
+    (!blocks.is_empty()).then(|| (blocks.len(), export::exportable(timeline, &blocks)))
 }
 
 /// A click on a block of the selection targets the whole selection, elsewhere the

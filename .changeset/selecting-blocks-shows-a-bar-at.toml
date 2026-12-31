@@ -1,0 +1,6 @@
+type = "change"
+guide = "command-blocks.md#selecting-a-block"
+
+en = """
+Selecting blocks shows a bar at the bottom of the pane with their number and buttons to copy them, export them or cancel the selection.
+"""

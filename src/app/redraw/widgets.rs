@@ -20,8 +20,8 @@ use crate::renderer::egui_layer::bubbles::Bubble;
 use crate::renderer::egui_layer::command_palette::PaletteClick;
 use crate::renderer::egui_layer::dialog_box::DialogClick;
 use crate::renderer::egui_layer::{
-    EguiLayer, Painted, banner, bubbles, modal, pane_bar, rect_in_points, search_bar, tab_bar,
-    tmux_card,
+    EguiLayer, Painted, banner, bubbles, modal, pane_bar, rect_in_points, search_bar,
+    selection_bar, tab_bar, tmux_card,
 };
 use crate::settings::Requests;
 use crate::snippets::fill::FillOutcome;
@@ -368,6 +368,13 @@ fn chrome_shapes(
             chrome: line,
             title: chrome.title_line_height,
         },
+        scale,
+    ));
+    shapes.extend(selection_bar::selection_bars(
+        ctx,
+        &chrome.bars.selection,
+        colors,
+        line,
         scale,
     ));
     let search = search_bar::search_bars(

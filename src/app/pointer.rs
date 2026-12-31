@@ -11,9 +11,11 @@ use winit::keyboard::ModifiersState;
 use crate::assistant::Action as Asked;
 use crate::input::mouse;
 use crate::input::platform::Platform;
+use crate::renderer::chrome::context_menu::BlockTarget;
 use crate::renderer::chrome::dialog::Target;
 use crate::renderer::chrome::pane_bar::{self, PaneBarAction, PaneBarHit};
 use crate::renderer::chrome::search_bar::SearchBarHit;
+use crate::renderer::chrome::selection_bar::SelectionBarHit;
 use crate::renderer::chrome::tab_bar::TabDrop;
 use crate::search::selection;
 use crate::terminal::PaneId;
@@ -111,6 +113,13 @@ impl Session {
         if let Some((pane, hit)) = self.search_bar_at(&layout, x, y) {
             if button == mouse::Button::Left {
                 self.search_bar_press(pane, hit);
+            }
+            return;
+        }
+        // So does the selection bar, at the bottom.
+        if let Some((pane, hit)) = self.selection_bar_at(&layout, x, y) {
+            if button == mouse::Button::Left {
+                self.selection_bar_press(pane, hit);
             }
             return;
         }
@@ -318,6 +327,28 @@ impl Session {
         };
         let text = pane.block_text_of(block, part);
         self.set_clipboard(text);
+    }
+
+    /// A left press on `hit` in the selection bar of `pane`: the pane takes the focus,
+    /// then the button acts. Never reported to the application.
+    fn selection_bar_press(&mut self, pane: PaneId, hit: SelectionBarHit) {
+        if self.workspace.active_pane_id() != Some(pane) {
+            self.focus_pane(pane);
+        }
+        match hit {
+            SelectionBarHit::Copy => self.copy(),
+            SelectionBarHit::Export => self.open_export(BlockTarget::Selection),
+            SelectionBarHit::Cancel => {
+                if let Some(pane) = self.workspace.pane_mut(pane) {
+                    pane.clear_block_selection();
+                }
+                self.window.request_redraw();
+            }
+            SelectionBarHit::Bar => {}
+        }
+        // The bar may be gone: what was under it is hovered again on the next move.
+        self.update_hover(false);
+        self.update_pointer();
     }
 
     /// A left press with `Ctrl` (`Cmd` on macOS) in the content of `target`: when it is the broadcast
@@ -779,7 +810,8 @@ impl Session {
             return;
         }
         let modifiers = self.modifiers;
-        let over_active = self.pane_under_mouse() == self.workspace.active_pane_id();
+        let over_active = self.pane_under_mouse() == self.workspace.active_pane_id()
+            && self.hover.selection_bar.is_none();
         let Some(pane) = self.workspace.active_pane_mut() else {
             return;
         };

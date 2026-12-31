@@ -60,6 +60,8 @@ pub(in crate::i18n) fn all_messages() -> Vec<TerminalMsg> {
         TerminalMsg::FilterLines { shown: 2 },
         TerminalMsg::FilterCount { shown: 2, total: 9 },
         TerminalMsg::BlockMenu,
+        TerminalMsg::BlocksSelected { count: 2 },
+        TerminalMsg::SelectionExport,
         TerminalMsg::BlockStatusBar {
             modifier: "Ctrl".into(),
         },

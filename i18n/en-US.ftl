@@ -87,6 +87,11 @@ filter-count = { $total ->
    *[other] { $shown } / { $total } lines
 }
 block-menu = Block menu
+blocks-selected = { $count ->
+    [one] 1 block selected
+   *[other] { $count } blocks selected
+}
+selection-export = Export
 # Tooltip of the status bar of a block, on the left. $modifier: the key held to add or
 # remove a block, Ctrl or Cmd.
 block-status-bar = Click: select the block · Shift+click: range · { $modifier }+click: add or remove

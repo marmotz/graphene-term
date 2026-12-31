@@ -214,6 +214,13 @@ seleccionados, al final de la primera línea de cada bloque, sobre sus tres últ
 columnas. El prompt y los programas a pantalla completa no tienen, y una ventana demasiado
 estrecha para la casilla junto al código de salida la omite.
 
+Mientras haya bloques seleccionados, una barra en la parte inferior del panel muestra
+cuántos son, con tres botones. **Copiar** copia el texto de los bloques seleccionados,
+**Exportar** abre la [ventana de exportación](#exportar-bloques) con ellos, y aparece atenuado
+mientras ninguno tenga un comando terminado, y **Cancelar** deselecciona todo. La barra
+flota sobre las últimas líneas sin moverlas, y un programa que use el ratón no recibe
+ninguno de sus clics.
+
 El bloque actual, el último del panel (el comando en ejecución o el prompt que espera
 una entrada), también se puede seleccionar: `Ctrl+Shift+PageDown` va a él desde el
 último bloque terminado, y lo selecciona directamente cuando no hay ningún bloque

@@ -389,6 +389,7 @@ src/
       pane_bar.rs      egui painting of the pane title bars from their layouts
       precompile.rs    egui's wgpu renderer built on a thread while the window starts
       search_bar.rs    egui painting of the search bars from their layouts
+      selection_bar.rs  egui painting of the selection bars from their layouts
       search_box.rs    search field shared by the help panel and the settings
       snippet_box.rs   egui drawing of the box filling a snippet: texts, command in the
                        terminal colors, clicks on its values; snippet_box/grid.rs puts the
@@ -424,6 +425,8 @@ src/
                        colors of the pane bars (pure)
       search_bar.rs    pane search bar: layout at the top right of the content, narrow layouts
                        dropping the selectors then the toggles, hit-testing (pure)
+      selection_bar.rs  bar of the selected blocks: layout at the bottom of the pane content,
+                       narrow layouts shortening the count, hit-testing (pure)
       tab_bar.rs       tab bar layout, hit-testing (pure)
       tab_bar/
         groups.rs      group labels of the bar, where a dragged tab or group lands (pure)

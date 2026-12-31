@@ -333,6 +333,33 @@ fn menu_targets_the_selection_only_from_one_of_its_blocks() {
 }
 
 #[test]
+fn the_selection_bar_counts_the_blocks_and_exports_finished_commands_only() {
+    let mut session = finished_block();
+    let current = session.timeline.current().id;
+    assert_eq!(
+        selection_bar_state(&session.timeline, &BlockSelection::default()),
+        None
+    );
+    session.feed(&format!("$ make\r\n{}", start("make")));
+    let running = BlockSelection::single(current);
+    assert_eq!(
+        selection_bar_state(&session.timeline, &running),
+        Some((1, false))
+    );
+    let mut both = BlockSelection::single(BlockId(0));
+    both.press(&session.timeline, current, false, true);
+    assert_eq!(
+        selection_bar_state(&session.timeline, &both),
+        Some((2, true))
+    );
+    // A block gone from the timeline is not counted.
+    assert_eq!(
+        selection_bar_state(&session.timeline, &BlockSelection::single(BlockId(42))),
+        None
+    );
+}
+
+#[test]
 fn folding_several_blocks_folds_all_then_unfolds_all() {
     let mut session = TimelineSession::sized(40, 10, 1000);
     session.command("a", &["1"], 0);

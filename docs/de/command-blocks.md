@@ -218,6 +218,13 @@ Zeile jedes Blocks, über deren letzten drei Spalten. Der Prompt und Vollbildpro
 keines, und ein Fenster, das zu schmal für das Kästchen neben dem Exit-Code ist, lässt es
 weg.
 
+Solange Blöcke ausgewählt sind, zeigt eine Leiste unten im Bereich ihre Anzahl mit drei
+Schaltflächen. **Kopieren** kopiert den Text der ausgewählten Blöcke, **Exportieren**
+öffnet das [Exportfenster](#blöcke-exportieren) für sie und ist ausgegraut, solange keiner einen
+beendeten Befehl hat, und **Abbrechen** hebt die Auswahl auf. Die Leiste schwebt über den
+letzten Zeilen, ohne sie zu verschieben, und ein Programm, das die Maus nutzt, erhält
+keinen ihrer Klicks.
+
 Der aktuelle Block, der letzte des Bereichs (der laufende Befehl oder der Prompt, der auf
 eine Eingabe wartet), kann ebenfalls ausgewählt werden: `Ctrl+Shift+PageDown` springt
 vom letzten beendeten Block zu ihm und wählt ihn direkt aus, wenn kein Block ausgewählt

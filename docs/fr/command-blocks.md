@@ -215,6 +215,12 @@ les cases n’apparaissent que pendant une sélection, à la fin de la première
 bloc, par-dessus ses trois dernières colonnes. L’invite et les programmes en plein écran
 n’en ont pas, et une fenêtre trop étroite pour la case à côté du code de sortie l’omet.
 
+Tant que des blocs sont sélectionnés, une barre en bas du panneau affiche leur nombre,
+avec trois boutons. **Copier** copie le texte des blocs sélectionnés, **Exporter** ouvre la
+[fenêtre d'export](#exporter-des-blocs) sur ces blocs, et reste grisé tant qu'aucun n'a de commande
+terminée, et **Annuler** désélectionne tout. La barre flotte sur les dernières lignes sans
+les déplacer, et un programme qui utilise la souris ne reçoit aucun de ses clics.
+
 Le bloc en cours, le dernier du pane (la commande qui tourne ou l'invite en attente de
 saisie), se sélectionne aussi : `Ctrl+Shift+PageDown` y mène depuis le dernier bloc
 terminé, et le sélectionne directement quand aucun bloc ne l'est. Sur le bloc en cours,
