@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use alacritty_terminal::event::VoidListener;
-use alacritty_terminal::grid::{Dimensions, GridCell};
+use alacritty_terminal::grid::{Dimensions, Grid, GridCell};
 use alacritty_terminal::index::{Column, Line};
 use alacritty_terminal::term::Term;
 use alacritty_terminal::term::cell::{Cell, Flags};
@@ -81,17 +81,30 @@ fn text_of(cells: &[Cell]) -> String {
 /// The logical lines of the frozen output `output`, top to bottom.
 pub fn logical_lines(output: &Term<VoidListener>) -> Vec<Arc<LogicalLine>> {
     let grid = output.grid();
+    let last = Line(grid.screen_lines() as i32 - 1);
+    joined(grid, Line(0), last, true)
+}
+
+/// The logical lines of the rows `first` to `last` of the live grid `grid`, the last
+/// one left out when it goes on below `last`: it is still being written.
+pub fn complete_lines(grid: &Grid<Cell>, first: Line, last: Line) -> Vec<Arc<LogicalLine>> {
+    joined(grid, first, last, false)
+}
+
+/// The rows `first` to `last` of `grid`, the wrapped ones joined. A line going on below
+/// `last` is taken as it is with `partial`, left out otherwise.
+fn joined(grid: &Grid<Cell>, first: Line, last: Line, partial: bool) -> Vec<Arc<LogicalLine>> {
     let columns = grid.columns();
     let mut lines = Vec::new();
     let mut cells: Vec<Cell> = Vec::new();
-    for line in 0..grid.screen_lines() {
-        let row = &grid[Line(line as i32)];
+    for line in first.0..=last.0 {
+        let row = &grid[Line(line)];
         cells.extend((0..columns).map(|column| row[Column(column)].clone()));
         let wrapped = row[Column(columns - 1)].flags.contains(Flags::WRAPLINE);
-        if let Some(last) = cells.last_mut() {
-            last.flags.remove(Flags::WRAPLINE);
+        if let Some(end) = cells.last_mut() {
+            end.flags.remove(Flags::WRAPLINE);
         }
-        if wrapped && line + 1 < grid.screen_lines() {
+        if wrapped && (line < last.0 || !partial) {
             continue;
         }
         while cells.last().is_some_and(GridCell::is_empty) {

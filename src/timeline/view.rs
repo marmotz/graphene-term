@@ -327,21 +327,13 @@ fn shapes<L>(timeline: &Timeline, live: &Term<L>) -> Vec<Shape> {
                 first: Line(0),
                 rows: block.header.screen_lines(),
             }),
-            tools: block.filter.view.as_ref().map(|view| Part {
-                source: RowSource::Filtered(block.id),
-                first: Line(0),
-                rows: view.control_rows(),
-            }),
+            tools: block
+                .filter
+                .view
+                .as_ref()
+                .map(|view| controls_part(block.id, view.control_rows())),
             body: match (&block.filter.view, &block.structured.view) {
-                (Some(view), _) => {
-                    let controls = view.control_rows();
-                    let rows = view.grid.screen_lines() - controls;
-                    (rows > 0).then_some(Part {
-                        source: RowSource::Filtered(block.id),
-                        first: Line(controls as i32),
-                        rows,
-                    })
-                }
+                (Some(view), _) => result_part(block.id, &view.grid, view.control_rows()),
                 (None, Some(view)) => Some(Part {
                     source: RowSource::Structured(block.id),
                     first: Line(0),
@@ -379,24 +371,48 @@ fn shapes<L>(timeline: &Timeline, live: &Term<L>) -> Vec<Shape> {
         id: current.id,
         bar: timeline.has_bar(current.id),
         header,
-        tools: None,
-        body: Some(match &current.structured.view {
-            Some(view) => Part {
+        tools: current
+            .filter
+            .view
+            .as_ref()
+            .map(|view| controls_part(current.id, view.control_rows())),
+        body: match (&current.filter.view, &current.structured.view) {
+            (Some(view), _) => result_part(current.id, &view.grid, view.control_rows()),
+            (None, Some(view)) => Some(Part {
                 source: RowSource::Structured(current.id),
                 first: Line(0),
                 rows: view.grid.screen_lines(),
-            },
-            None => Part {
+            }),
+            (None, None) => Some(Part {
                 source: RowSource::Live,
                 first,
                 rows,
-            },
-        }),
+            }),
+        },
         folded: current.folded,
         scroll: current.scroll,
         explanation: 0,
     });
     shapes
+}
+
+/// The rows of the controls of the filter of block `id`.
+fn controls_part(id: BlockId, controls: usize) -> Part {
+    Part {
+        source: RowSource::Filtered(id),
+        first: Line(0),
+        rows: controls,
+    }
+}
+
+/// The rows of the result of the filter of block `id`, under its `controls` rows.
+fn result_part(id: BlockId, grid: &Term<VoidListener>, controls: usize) -> Option<Part> {
+    let rows = grid.screen_lines() - controls;
+    (rows > 0).then_some(Part {
+        source: RowSource::Filtered(id),
+        first: Line(controls as i32),
+        rows,
+    })
 }
 
 /// The block which was current when the view was frozen, from its copy. Its fold and
@@ -415,15 +431,16 @@ fn frozen_shape(timeline: &Timeline, frozen: &FrozenView) -> Shape {
             .as_ref()
             .map(|header| whole(RowSource::Header(id), header)),
     };
-    let body = match &frozen.structured {
-        Some(view) => whole(RowSource::Structured(id), view),
-        None => {
+    let body = match (&frozen.filtered, &frozen.structured) {
+        (Some((grid, controls)), _) => result_part(id, grid, *controls),
+        (None, Some(view)) => Some(whole(RowSource::Structured(id), view)),
+        (None, None) => {
             let (first, rows) = current_part(frozen.phase, &frozen.live);
-            Part {
+            Some(Part {
                 source: RowSource::Live,
                 first,
                 rows,
-            }
+            })
         }
     };
     let scroll = if id == timeline.current().id {
@@ -437,8 +454,11 @@ fn frozen_shape(timeline: &Timeline, frozen: &FrozenView) -> Shape {
         id,
         bar: frozen.bar,
         header,
-        tools: None,
-        body: Some(body),
+        tools: frozen
+            .filtered
+            .as_ref()
+            .map(|(_, controls)| controls_part(id, *controls)),
+        body,
         folded: timeline.is_folded(id),
         scroll,
         explanation: 0,
@@ -1034,7 +1054,7 @@ pub fn frozen_term(timeline: &Timeline, source: RowSource) -> Option<&Term<VoidL
             .structured(id)
             .and_then(|structured| structured.view.as_ref())
             .map(|view| &view.grid),
-        RowSource::Filtered(id) => timeline.filter_view(id).map(|view| &view.grid),
+        RowSource::Filtered(id) => timeline.filtered_grid(id).map(|(grid, _)| grid),
         RowSource::Live | RowSource::Bar(_) | RowSource::Summary(_) | RowSource::Explanation(_) => {
             None
         }

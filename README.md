@@ -51,8 +51,8 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
 - **Structured view**: show JSON, YAML, TOML, CSV or column aligned outputs as a tree or a
   table inside their block, even while the command runs for line by line formats, with a label or `Ctrl+Shift+J`, then fold, sort and filter it, and copy or export from the right-click menu:
   [structured view](docs/en/command-blocks.md#structured-view).
-- **Output filter**: narrow down the output of a finished command without running it again,
-  with chained text or regex steps, keeping or excluding lines with their context
+- **Output filter**: narrow down the output of a command without running it again, even while
+  it runs, with chained text or regex steps, keeping or excluding lines with their context
   (`Ctrl+Shift+L`), then copy the result or the equivalent shell command:
   [filtering an output](docs/en/command-blocks.md#filtering-an-output).
 - **History search** with `Ctrl+Shift+F`: every match highlighted, case, regex and

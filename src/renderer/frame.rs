@@ -287,15 +287,22 @@ pub fn labels(decoration: RowDecoration, lang: Lang) -> (String, Vec<(Range<usiz
 }
 
 /// Whether the filter of the output of block `id` is open, on the view row showing
-/// `line` of its header when it takes the label: the last one of a finished block with
-/// something to filter.
+/// `line` of its header when it takes the label: the last one of a block with something
+/// to filter.
 fn filter_label(timeline: &Timeline, id: BlockId, line: Line) -> Option<bool> {
-    let block = timeline.block(id)?;
-    if line.0 + 1 != block.header.screen_lines() as i32 || !timeline.filterable(id) {
+    let (header, rows) = match timeline.block(id) {
+        Some(block) => (&block.header, block.output.screen_lines()),
+        None => {
+            let current = timeline.current();
+            let header = current.header.as_ref().filter(|_| current.id == id)?;
+            (header, timeline.current_rows())
+        }
+    };
+    if line.0 + 1 != header.screen_lines() as i32 || !timeline.filterable(id) {
         return None;
     }
-    let open = block.filter.view.is_some();
-    (open || block.output.screen_lines() >= FILTER_LABEL_ROWS).then_some(open)
+    let open = timeline.filter_view(id).is_some();
+    (open || rows >= FILTER_LABEL_ROWS).then_some(open)
 }
 
 /// The badge of the view row showing `line` of the header of block `id`: its last one.
@@ -1317,8 +1324,8 @@ pub fn marks<T>(
 /// Whether `line` of the filter of block `id` shows its result, under the controls.
 fn is_result(timeline: &Timeline, id: BlockId, line: Line) -> bool {
     timeline
-        .filter_view(id)
-        .is_some_and(|view| line.0 >= view.control_rows() as i32)
+        .filtered_grid(id)
+        .is_some_and(|(_, controls)| line.0 >= controls as i32)
 }
 
 /// Scroll indicator of the card over the view rows `rows`: its block's output rows in

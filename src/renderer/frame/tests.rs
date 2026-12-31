@@ -1998,7 +1998,24 @@ fn an_output_of_several_rows_has_a_filter_label_after_the_format_one() {
         ]
     );
 
-    assert!(session.timeline.toggle_filter(BlockId(0), 40));
+    assert!(
+        session
+            .timeline
+            .toggle_filter(BlockId(0), &session.term, 40)
+    );
     assert_eq!(labels_of(&session)[0].filter, Some(true));
     assert_eq!(Label::Filter { open: true }.text(Lang::EnUs), "Text");
+}
+
+#[test]
+fn a_running_command_takes_the_filter_label_from_two_complete_lines() {
+    let mut session = Session::sized(40, 10, 1000);
+    session.feed(&format!("$ tail\r\n{}one\r\n", start("tail")));
+    let id = session.timeline.current().id;
+    let label = |session: &Session| filter_label(&session.timeline, id, Line(0));
+    assert_eq!(label(&session), None);
+    session.feed("two\r\n");
+    assert_eq!(label(&session), Some(false));
+    assert!(session.timeline.toggle_filter(id, &session.term, 40));
+    assert_eq!(label(&session), Some(true));
 }

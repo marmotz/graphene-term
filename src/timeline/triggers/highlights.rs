@@ -43,14 +43,16 @@ pub fn highlights<L>(timeline: &mut Timeline, view: &[ViewRow], live: &Term<L>) 
                         search_lines(&block.output, &mut highlighting, first, last)
                     }),
                     RowSource::Filtered(id) => {
-                        timeline.filter_view(id).map_or_else(Vec::new, |view| {
-                            // Never the controls.
-                            let first = first.max(Line(view.control_rows() as i32));
-                            if first > last {
-                                return Vec::new();
-                            }
-                            search_lines(&view.grid, &mut highlighting, first, last)
-                        })
+                        timeline
+                            .filtered_grid(id)
+                            .map_or_else(Vec::new, |(grid, controls)| {
+                                // Never the controls.
+                                let first = first.max(Line(controls as i32));
+                                if first > last {
+                                    return Vec::new();
+                                }
+                                search_lines(grid, &mut highlighting, first, last)
+                            })
                     }
                     RowSource::Live
                         if timeline.shown_phase() == Phase::Running

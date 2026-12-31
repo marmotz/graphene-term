@@ -50,8 +50,8 @@ panneaux.
 - **Vue structurée** : affichez les sorties JSON, YAML, TOML, CSV ou alignées en colonnes
   en arbre ou en tableau dans leur bloc, pendant même la commande pour les formats lus ligne à ligne, par une étiquette ou `Ctrl+Shift+J`, puis repliez, triez et filtrez, et copiez ou exportez par le menu du clic droit :
   [vue structurée](docs/fr/command-blocks.md#vue-structurée).
-- **Filtre de sortie** : affinez la sortie d'une commande terminée sans la relancer, par des
-  étapes texte ou regex enchaînées, qui gardent ou excluent des lignes avec leur contexte
+- **Filtre de sortie** : affinez la sortie d'une commande sans la relancer, même pendant
+  qu'elle s'exécute, par des étapes texte ou regex enchaînées, qui gardent ou excluent des lignes avec leur contexte
   (`Ctrl+Shift+L`), puis copiez le résultat ou la commande shell équivalente :
   [filtrer une sortie](docs/fr/command-blocks.md#filtrer-une-sortie).
 - **Export de blocs** : copiez les blocs sélectionnés en Markdown, en HTML en couleurs, en

@@ -206,7 +206,7 @@ fn bounds<L>(timeline: &Timeline, live: &Term<L>, source: RowSource) -> Option<B
         source => view::frozen_term(timeline, source).and_then(|term| {
             // A selection in a filtered output takes its result, never its controls.
             let top = match source {
-                RowSource::Filtered(id) => Line(timeline.filter_view(id)?.control_rows() as i32),
+                RowSource::Filtered(id) => Line(timeline.filtered_grid(id)?.1 as i32),
                 _ => term.topmost_line(),
             };
             (top <= term.bottommost_line())
@@ -232,7 +232,7 @@ fn grid_of(timeline: &Timeline, source: RowSource) -> RowSource {
     match source {
         RowSource::Bar(id) => RowSource::Header(id),
         RowSource::Summary(id) | RowSource::Explanation(id)
-            if timeline.filter_view(id).is_some() =>
+            if timeline.filtered_grid(id).is_some() =>
         {
             RowSource::Filtered(id)
         }

@@ -343,7 +343,7 @@ puis placée dans le presse-papiers.
 
 ## Filtrer une sortie
 
-Affinez la sortie d'une commande terminée sans la relancer avec `| grep` : sa ligne de
+Affinez la sortie d'une commande sans la relancer avec `| grep` : sa ligne de
 commande porte une étiquette **Filtrer** quand la sortie compte au moins deux lignes. Le
 filtre remplace la sortie dans le bloc, avec une ligne par étape, puis les lignes qui
 les passent toutes, avec leurs couleurs. La sortie elle-même reste telle quelle.
@@ -371,7 +371,15 @@ ligne coupée par le terminal compte pour une seule. Une étape au motif vide es
 comme une étape dont la regex est invalide, avec la raison sur sa ligne. Le compteur sous
 les étapes dit combien de lignes restent.
 
-Sans bloc sélectionné, `Ctrl+Shift+L` agit sur le dernier bloc terminé. Tant qu'un champ du
+Le filtre d'une commande en cours (`tail -f`, une compilation) suit sa sortie : les lignes
+qui passent s'affichent à mesure qu'elles sont écrites, la ligne en cours d'écriture mise de
+côté, et le filtre reste quand la commande se termine. Un bloc en bas suit les nouvelles
+lignes ; remonté, il reste en place. Modifier une étape ramène à la fin. Il n'y a pas de
+filtre tant qu'un programme plein écran utilise l'écran alternatif (`vim`, `less`), ni sans
+[intégration shell](#intégration-shell), qui permet de distinguer les commandes.
+
+Sans bloc sélectionné, `Ctrl+Shift+L` agit sur le dernier bloc terminé, ou sur la commande
+en cours quand il n'y en a pas. Tant qu'un champ du
 filtre a le clavier, rien de ce que vous tapez ne va au shell. La sélection et la
 recherche portent sur les lignes affichées ; la copie de la sortie du bloc, son export et
 l'assistant utilisent toujours la sortie entière. Les étapes durent autant que le bloc,

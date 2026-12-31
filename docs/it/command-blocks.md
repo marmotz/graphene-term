@@ -343,7 +343,7 @@ arriva negli appunti.
 
 ## Filtrare un output
 
-Restringete l'output di un comando terminato senza rieseguirlo con `| grep`: la sua riga di
+Restringete l'output di un comando senza rieseguirlo con `| grep`: la sua riga di
 comando mostra un'etichetta **Filtra** quando l'output ha almeno due righe. Il filtro
 sostituisce l'output nel blocco, con una riga per passaggio e poi le righe che li superano
 tutti, con i loro colori. L'output in sé resta com'era.
@@ -371,7 +371,16 @@ riga spezzata dal terminale conta come una sola. Un passaggio con il modello vuo
 ignorato, come uno con una regex non valida, con il motivo sulla sua riga. Il contatore
 sotto i passaggi indica quante righe restano.
 
-Senza un blocco selezionato, `Ctrl+Shift+L` agisce sull'ultimo blocco terminato. Finché un
+Il filtro di un comando in esecuzione (`tail -f`, una compilazione) segue il suo output: le
+righe che passano compaiono man mano che vengono scritte, esclusa la riga ancora in
+scrittura, e il filtro resta quando il comando termina. Un blocco alla sua fine segue le
+righe nuove; scorso verso l'alto, resta dov'è. Modificare un passaggio riporta alla fine.
+Non c'è filtro mentre un programma a schermo intero usa lo schermo alternativo (`vim`,
+`less`), né senza l'[integrazione con la shell](#integrazione-con-la-shell), che distingue i
+comandi.
+
+Senza un blocco selezionato, `Ctrl+Shift+L` agisce sull'ultimo blocco terminato, o sul
+comando in esecuzione quando non ce n'è. Finché un
 campo del filtro ha la tastiera, nulla di ciò che scrivete va alla shell. La selezione e la
 ricerca lavorano sulle righe mostrate; la copia dell'output del blocco, la sua
 esportazione e l'assistente usano sempre l'output intero. I passaggi durano quanto il

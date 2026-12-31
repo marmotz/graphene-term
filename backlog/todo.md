@@ -42,13 +42,13 @@ _tâches créées, voir [technical.md](features/block-rerun/technical.md)_ — 0
 
 ## Filtrer une sortie sans relancer la commande ·  [overview](features/output-filters/overview.md)
 
-_tâches créées, voir [technical.md](features/output-filters/technical.md)_ — 2/4 tasks done
+_tâches créées, voir [technical.md](features/output-filters/technical.md)_ — 3/4 tasks done
 
 | Done | Issue                                                       | Title                                                               | Blocked by       |
 |------|-------------------------------------------------------------|---------------------------------------------------------------------|------------------|
 | [x]  | [#675](https://github.com/marmotz/graphene-term/issues/675) | feat: filter the output of a finished block with chained text steps | —                |
 | [x]  | [#677](https://github.com/marmotz/graphene-term/issues/677) | feat: copy a filtered output or the equivalent shell command        | #675             |
-| [ ]  | [#678](https://github.com/marmotz/graphene-term/issues/678) | feat: filter the output of a running command                        | #675             |
+| [x]  | [#678](https://github.com/marmotz/graphene-term/issues/678) | feat: filter the output of a running command                        | #675             |
 | [ ]  | [#679](https://github.com/marmotz/graphene-term/issues/679) | feat: add a jq step to the output filter                            | #675, #677, #678 |
 
 ## Runbooks : des blocs rejouables en Markdown ·  [overview](features/runbooks/overview.md)

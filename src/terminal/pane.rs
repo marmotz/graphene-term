@@ -57,6 +57,7 @@ use crate::timeline::explanation::ButtonKind;
 use crate::timeline::export;
 use crate::timeline::filter::command::Shell;
 use crate::timeline::filter::render::Action as FilterAction;
+use crate::timeline::filter::worker::Answer;
 use crate::timeline::filter::{Filter, FilterCopy};
 use crate::timeline::fold_animation::FoldAnimations;
 use crate::timeline::stopwatch::Stopwatch;
@@ -1322,6 +1323,19 @@ impl Pane {
         }
     }
 
+    /// Stores what the `filter` thread found for the output of block `id`.
+    pub fn set_filtered(&mut self, id: BlockId, answer: Answer) {
+        let changed = {
+            let columns = self.terminal.term.lock().columns();
+            lock(&self.terminal.timeline).set_filtered(id, answer, columns)
+        };
+        if changed {
+            self.view_replaced();
+        } else {
+            self.request_redraw();
+        }
+    }
+
     /// Text of `part` from finished block `id`, without changing either selection.
     pub fn block_text_of(&self, id: BlockId, part: Part) -> Option<String> {
         let timeline = lock(&self.terminal.timeline);
@@ -1750,13 +1764,13 @@ impl Pane {
     }
 
     /// Opens the filter of the output of block `id`, or closes it, and brings the block
-    /// into view. An opened filter has the keyboard. Nothing for a block without a
-    /// finished output.
+    /// into view. An opened filter has the keyboard. Nothing for a block without
+    /// output.
     pub fn toggle_filter_of(&mut self, id: BlockId) {
         let open = {
             let term = self.terminal.term.lock();
             let mut timeline = lock(&self.terminal.timeline);
-            if !timeline.toggle_filter(id, term.columns()) {
+            if !timeline.toggle_filter(id, &*term, term.columns()) {
                 return;
             }
             view::reveal(&mut timeline, &term, term.screen_lines(), id);
@@ -1773,13 +1787,14 @@ impl Pane {
     }
 
     /// Opens or closes the output filter of the selected block, else of the last
-    /// finished one.
+    /// finished one, else of the running command.
     pub fn toggle_filter(&mut self) {
-        let target =
-            block_actions::focused_target(&lock(&self.terminal.timeline), &self.block_selection);
-        if let Some(target) = target {
-            self.toggle_filter_of(target);
-        }
+        let target = {
+            let timeline = lock(&self.terminal.timeline);
+            block_actions::focused_target(&timeline, &self.block_selection)
+                .unwrap_or(timeline.current().id)
+        };
+        self.toggle_filter_of(target);
     }
 
     /// The control of an output filter under the pixel `position`: its block, row,

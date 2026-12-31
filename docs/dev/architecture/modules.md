@@ -680,11 +680,12 @@ src/
                      one is due (pure, time passed in)
     live_scan.rs     pace of the analysis of a running command: at most every 250 ms, one request
                      at a time (pure, time passed in)
-    filter/          filter of the output of a finished command (pure)
+    filter/          filter of the output of a command (pure, apart from its thread)
       mod.rs         text steps, field with the keyboard, result shown, what is copied from it
       apply.rs       the steps applied to the logical lines of an output, like `grep`
       command.rs     the equivalent shell command, quoted and grouped for POSIX shells or fish
       render.rs      controls and result drawn into a grid, with the clickable zones
+      worker.rs      `filter` thread: the steps of a running command, away from the UI thread
     structured/      structured output of a command (pure, apart from its detection thread)
       mod.rs         formats, parsed data, size above which the view warns
       detect.rs      format of a text: JSON, JSON Lines, TSV, CSV, TOML, YAML, aligned table, the

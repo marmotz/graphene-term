@@ -334,8 +334,8 @@ output). An output over 1 MiB is converted in the background, then reaches the c
 
 ## Filtering an output
 
-Narrow down the output of a finished command without running it again with `| grep`: its
-command line shows a **Filter** label when the output has at least two rows. The filter
+Narrow down the output of a command without running it again with `| grep`: its command
+line shows a **Filter** label when the output has at least two rows. The filter
 replaces the output inside the block, with one row per step, then the lines that pass all
 of them, in their colors. The output itself is left as it was.
 
@@ -361,7 +361,15 @@ which do not touch are separated by `--`. A line that the terminal wrapped count
 line. A step with an empty pattern is ignored, and so is one whose regex is not valid,
 with the reason on its row. The count under the steps says how many lines are left.
 
-Without a selected block, `Ctrl+Shift+L` acts on the last finished block. While a field of
+The filter of a running command (`tail -f`, a build) follows its output: the lines that
+pass show up as they are printed, the line still being written left out, and the filter
+stays when the command ends. A block at its end follows the new lines; scrolled up, it
+stays where it is. Changing a step goes back to the end. There is no filter while a
+full-screen program uses the alternate screen (`vim`, `less`), nor without
+[shell integration](#shell-integration), which tells the commands apart.
+
+Without a selected block, `Ctrl+Shift+L` acts on the last finished block, or on the
+running command when there is none. While a field of
 the filter has the keyboard, nothing you type goes to the shell. Selecting and searching
 work on the lines shown; copying the output of the block, exporting it and the assistant
 still use the whole output. The steps stay as long as the block does, closed filter

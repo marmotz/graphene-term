@@ -268,6 +268,10 @@ pub struct Current {
     pub remote_output: bool,
     /// See [`Block::structured`].
     pub structured: Structured,
+    /// See [`Block::filter`].
+    pub filter: Filter,
+    /// Complete rows of output printed by the running command, as of the last bytes.
+    printed: usize,
     /// Analysis of the output while the command runs.
     live_scan: LiveScan,
     /// The triggers whose actions already happened in this block: each acts once per
@@ -304,6 +308,8 @@ impl Current {
             host: None,
             remote_output: false,
             structured: Structured::default(),
+            filter: Filter::default(),
+            printed: 0,
             live_scan: LiveScan::default(),
             fired: HashSet::new(),
             triggered: false,
@@ -440,6 +446,8 @@ pub struct Timeline {
     filter_label: String,
     /// See [`Timeline::set_filter_lang`].
     filter_lang: Lang,
+    /// The alternate screen is active.
+    alternate: bool,
     /// See [`Timeline::set_triggers`].
     triggers: Triggers,
     /// The command Graphene runs for the user, and the typed line to put back.
@@ -490,6 +498,7 @@ impl Timeline {
             progress: None,
             filter_label: String::new(),
             filter_lang: Lang::default(),
+            alternate: false,
             triggers: Triggers::default(),
             token: String::new(),
             history: None,
@@ -828,6 +837,13 @@ impl Timeline {
                     .as_ref()
                     .map(|view| (RowSource::Structured(current.id), &view.grid)),
             )
+            .chain(
+                current
+                    .filter
+                    .view
+                    .as_ref()
+                    .map(|view| (RowSource::Filtered(current.id), &view.grid)),
+            )
     }
 
     /// Mutable [`Timeline::frozen`].
@@ -866,6 +882,13 @@ impl Timeline {
                     .view
                     .as_mut()
                     .map(|view| (RowSource::Structured(current.id), &mut view.grid)),
+            )
+            .chain(
+                current
+                    .filter
+                    .view
+                    .as_mut()
+                    .map(|view| (RowSource::Filtered(current.id), &mut view.grid)),
             )
     }
 
@@ -1038,7 +1061,7 @@ impl Timeline {
     pub fn view_copy(&self, id: BlockId, what: Extract) -> Option<Job> {
         let view = self.shown_view(id)?;
         let text = if id == self.current.id {
-            self.current.live_scan.analyzed().to_owned()
+            self.current.live_scan.analyzed().clone()
         } else {
             block_actions::text(self, id, block_actions::Part::Output)?
         };
@@ -1200,6 +1223,7 @@ impl Timeline {
         {
             stale |= view.redraw(data, columns, &self.filter_label);
         }
+        stale |= self.current.filter.redraw(columns, self.filter_lang);
         stale
     }
 
@@ -1225,7 +1249,10 @@ impl Timeline {
             }
         }
         match chunk {
-            Chunk::Bytes(_) => self.current.live_scan.bytes_arrived(),
+            Chunk::Bytes(_) => {
+                self.current.live_scan.bytes_arrived();
+                self.current.filter.output_arrived();
+            }
             Chunk::Signal(origin, signal) if alt => {
                 self.pending
                     .push((origin, signal, self.offset, self.replaying));
@@ -1243,6 +1270,11 @@ impl Timeline {
             }
             // Keyboard requests, handled by the PTY thread.
             Chunk::ModifyOtherKeys(_) | Chunk::ModifyOtherKeysQuery | Chunk::VersionQuery => {}
+        }
+        self.alternate = term.mode().contains(TermMode::ALT_SCREEN);
+        if self.current.phase == Phase::Running && !self.alternate {
+            let grid = term.grid();
+            self.current.printed = grid.history_size() + grid.cursor.point.line.0.max(0) as usize;
         }
     }
 
@@ -1468,9 +1500,10 @@ impl Timeline {
             host: current.host,
             remote_output: current.remote_output,
             structured,
-            filter: Filter::default(),
+            filter: current.filter,
             diagnosis,
         });
+        self.finish_filter(current.id);
         &mut self.blocks[index]
     }
 

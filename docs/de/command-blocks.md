@@ -348,7 +348,7 @@ im Hintergrund umgewandelt und liegt dann in der Zwischenablage.
 
 ## Eine Ausgabe filtern
 
-Grenzen Sie die Ausgabe eines beendeten Befehls ein, ohne ihn mit `| grep` erneut
+Grenzen Sie die Ausgabe eines Befehls ein, ohne ihn mit `| grep` erneut
 auszuführen: Seine Befehlszeile trägt ein Etikett **Filter**, wenn die Ausgabe mindestens
 zwei Zeilen hat. Der Filter ersetzt die Ausgabe im Block, mit einer Zeile je Schritt und
 danach den Zeilen, die alle Schritte passieren, in ihren Farben. Die Ausgabe selbst bleibt
@@ -378,7 +378,16 @@ eine Zeile. Ein Schritt mit leerem Muster wird ignoriert, ebenso einer mit ungü
 Regex; der Grund steht in seiner Zeile. Der Zähler unter den Schritten nennt die
 verbleibenden Zeilen.
 
-Ohne ausgewählten Block wirkt `Ctrl+Shift+L` auf den letzten beendeten Block. Solange ein
+Der Filter eines laufenden Befehls (`tail -f`, ein Build) folgt seiner Ausgabe: Die
+passenden Zeilen erscheinen, sobald sie geschrieben werden, ohne die Zeile, die gerade noch
+geschrieben wird, und der Filter bleibt, wenn der Befehl endet. Ein Block an seinem Ende
+folgt den neuen Zeilen; nach oben gescrollt, bleibt er stehen. Eine Änderung an einem
+Schritt springt zurück ans Ende. Es gibt keinen Filter, solange ein Vollbildprogramm den
+alternativen Bildschirm nutzt (`vim`, `less`), und keinen ohne
+[Shell-Integration](#shell-integration), die die Befehle unterscheidet.
+
+Ohne ausgewählten Block wirkt `Ctrl+Shift+L` auf den letzten beendeten Block, oder auf den
+laufenden Befehl, wenn es keinen gibt. Solange ein
 Feld des Filters die Tastatur hat, geht nichts Getipptes an die Shell. Auswahl und Suche
 arbeiten auf den angezeigten Zeilen; das Kopieren der Blockausgabe, der Export und der
 Assistent verwenden weiterhin die ganze Ausgabe. Die Schritte bleiben so lange wie der

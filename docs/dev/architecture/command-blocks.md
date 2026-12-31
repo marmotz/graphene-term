@@ -205,6 +205,13 @@ Part of the [architecture](../architecture.md).
   the data or the language of its filter label changes. Its switch is a label
   (`frame::Badge`) on the last header row of a detected block, drawn and clicked at the
   place `frame::badge_column` gives.
+- An open filter (`Block::filter.view`, or `Current::filter`, moved into the block by
+  `Timeline::finish`) replaces the output too (`RowSource::Filtered`): its rows of
+  controls are the tools of the card, which stay while its result scrolls. The steps of a
+  finished block apply at once. Those of the running command apply on the `filter` thread
+  ([threads](threads.md#threads)), to the complete logical lines above the cursor: the
+  result held stays until the answer, a block at its bottom follows and a scrolled one
+  keeps its rows. Nothing is filtered or shown while the alternate screen is active.
 - A click on a zone of a view (`StructuredView::rows`) folds a node, sorts a column or
   gives its filter the keyboard (`Pane::structured_focused`); keys then edit
   `ViewState::filter` instead of reaching the shell, as for the search bar.

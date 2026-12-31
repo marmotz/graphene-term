@@ -280,8 +280,9 @@ impl PaneContext {
                         .unwrap_or(timeline.current().id),
                 )
                 .is_some_and(|structured| matches!(structured.detection, Detection::Found(..))),
-            filter: block_actions::focused_target(timeline, selection)
-                .is_some_and(|id| timeline.filterable(id)),
+            filter: timeline.filterable(
+                block_actions::focused_target(timeline, selection).unwrap_or(timeline.current().id),
+            ),
             previous_bookmark: marks(BlockDirection::Previous),
             next_bookmark: marks(BlockDirection::Next),
             list_bookmarks: !timeline.bookmarked_blocks().is_empty(),

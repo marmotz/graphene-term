@@ -155,6 +155,12 @@ pub enum UserEvent {
     ),
     /// A large copy from a structured view, made by the `structured` thread.
     StructuredCopy(String),
+    /// The output of a block filtered by the `filter` thread.
+    Filtered(
+        PaneId,
+        crate::timeline::BlockId,
+        crate::timeline::filter::worker::Answer,
+    ),
 }
 
 /// Lets at most one `Wakeup` of a pane wait in the event loop: the PTY thread sends one

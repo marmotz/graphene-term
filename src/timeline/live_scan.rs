@@ -6,21 +6,35 @@ use std::time::{Duration, Instant};
 /// Least time between two analyses of a running command.
 pub const INTERVAL: Duration = Duration::from_millis(250);
 
-#[derive(Debug, Default)]
-pub struct LiveScan {
+/// `T` is what is analyzed: a text, or the lines of the output.
+#[derive(Debug)]
+pub struct LiveScan<T = String> {
     /// Bytes arrived since the last text was taken.
     changed: bool,
-    /// The last text sent.
-    sent: String,
+    /// The last data sent, `None` when it is to be sent again whatever it holds.
+    sent: Option<T>,
     sent_at: Option<Instant>,
     in_flight: bool,
-    /// The text the current data was read from.
-    analyzed: String,
+    /// The data the current result was read from.
+    analyzed: T,
     /// When to look again, for bytes that arrived too soon after the last analysis.
     due: Option<Instant>,
 }
 
-impl LiveScan {
+impl<T: Default> Default for LiveScan<T> {
+    fn default() -> Self {
+        Self {
+            changed: false,
+            sent: Some(T::default()),
+            sent_at: None,
+            in_flight: false,
+            analyzed: T::default(),
+            due: None,
+        }
+    }
+}
+
+impl<T: Clone + PartialEq> LiveScan<T> {
     pub fn bytes_arrived(&mut self) {
         self.changed = true;
     }
@@ -40,17 +54,25 @@ impl LiveScan {
         true
     }
 
-    /// Takes the text of the output, read after [`Self::ready`]; returns it when it is
+    /// Has the data sent again as soon as no analysis is in flight, even unchanged:
+    /// what is done with it changed.
+    pub fn invalidate(&mut self) {
+        self.changed = true;
+        self.sent = None;
+        self.sent_at = None;
+    }
+
+    /// Takes the data of the output, read after [`Self::ready`]; returns it when it is
     /// to be analyzed, that is when it changed.
-    pub fn send(&mut self, text: String, now: Instant) -> Option<String> {
+    pub fn send(&mut self, data: T, now: Instant) -> Option<T> {
         self.changed = false;
-        if text.is_empty() || text == self.sent {
+        if self.sent.as_ref() == Some(&data) {
             return None;
         }
-        self.sent.clone_from(&text);
+        self.sent = Some(data.clone());
         self.sent_at = Some(now);
         self.in_flight = true;
-        Some(text)
+        Some(data)
     }
 
     /// The analysis of the last text came back.
@@ -58,12 +80,14 @@ impl LiveScan {
         self.in_flight = false;
     }
 
-    /// The data read from the last text is now the block's.
+    /// The result read from the last data is now the block's.
     pub fn keep(&mut self) {
-        self.analyzed.clone_from(&self.sent);
+        if let Some(sent) = &self.sent {
+            self.analyzed.clone_from(sent);
+        }
     }
 
-    pub fn analyzed(&self) -> &str {
+    pub fn analyzed(&self) -> &T {
         &self.analyzed
     }
 

@@ -198,8 +198,9 @@ fn is_remote(
             };
             (block.command.as_str(), &block.host, block.remote_output)
         }
-        // The running command, on the live grid or in its view.
-        RowSource::Live | RowSource::Structured(_) => {
+        // The running command, on the live grid, in its view or filtered: the blocks
+        // already finished were matched above.
+        RowSource::Live | RowSource::Structured(_) | RowSource::Filtered(_) => {
             let current = timeline.current();
             (
                 current.command.as_str(),
@@ -207,7 +208,7 @@ fn is_remote(
                 current.remote_output,
             )
         }
-        RowSource::Output(id) | RowSource::Filtered(id) => {
+        RowSource::Output(id) => {
             let Some(block) = timeline.block(id) else {
                 return true;
             };

@@ -1,3 +1,5 @@
+use std::time::Instant;
+
 use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::{Column, Line, Point, Side};
 use alacritty_terminal::selection::SelectionType;
@@ -5,6 +7,9 @@ use alacritty_terminal::selection::SelectionType;
 use super::*;
 use crate::search::timeline_selection::{self, End, TimelineSelection};
 use crate::search::{Query, Searcher};
+use crate::terminal::PaneId;
+use crate::timeline::filter::command::Shell;
+use crate::timeline::live_scan::INTERVAL;
 use crate::timeline::structured::Detection;
 use crate::timeline::testing::{Session, texts};
 use crate::timeline::view::{self, RowSource};
@@ -21,7 +26,7 @@ fn session(output: &[&str]) -> (Session, BlockId) {
 
 fn open(output: &[&str]) -> (Session, BlockId) {
     let (mut session, id) = session(output);
-    assert!(session.timeline.toggle_filter(id, WIDTH));
+    assert!(session.timeline.toggle_filter(id, &session.term, WIDTH));
     (session, id)
 }
 
@@ -96,9 +101,9 @@ fn typing_filters_and_the_output_stays_intact() {
 fn closing_keeps_the_steps_for_the_next_opening() {
     let (mut session, id) = open(&["alpha", "beta"]);
     type_text(&mut session, id, "bet");
-    assert!(session.timeline.toggle_filter(id, WIDTH));
+    assert!(session.timeline.toggle_filter(id, &session.term, WIDTH));
     assert!(session.timeline.filter_view(id).is_none());
-    assert!(session.timeline.toggle_filter(id, WIDTH));
+    assert!(session.timeline.toggle_filter(id, &session.term, WIDTH));
     assert_eq!(result(&session, id), ["beta"]);
 }
 
@@ -106,9 +111,7 @@ fn closing_keeps_the_steps_for_the_next_opening() {
 fn only_a_finished_command_with_output_can_be_filtered() {
     let (mut session, id) = session(&[]);
     assert!(!session.timeline.filterable(id));
-    assert!(!session.timeline.toggle_filter(id, WIDTH));
-    let current = session.timeline.current().id;
-    assert!(!session.timeline.toggle_filter(current, WIDTH));
+    assert!(!session.timeline.toggle_filter(id, &session.term, WIDTH));
 }
 
 #[test]
@@ -123,7 +126,7 @@ fn the_filter_and_the_structured_view_replace_each_other() {
         Detection::Found(crate::timeline::structured::Format::Json, data, 8),
     );
     assert!(session.timeline.toggle_structured(id, WIDTH));
-    assert!(session.timeline.toggle_filter(id, WIDTH));
+    assert!(session.timeline.toggle_filter(id, &session.term, WIDTH));
     assert!(session.timeline.blocks()[0].structured.view.is_none());
     assert!(session.timeline.toggle_structured(id, WIDTH));
     assert!(session.timeline.filter_view(id).is_none());
@@ -357,4 +360,266 @@ fn a_closed_filter_copies_nothing() {
             "{what:?}"
         );
     }
+}
+
+/// A command still running that printed `output`.
+fn running(output: &str) -> (Session, BlockId) {
+    let mut session = Session::sized(WIDTH, HEIGHT, 1000);
+    session.feed(&format!(
+        "$ tail\r\n{}{output}",
+        crate::timeline::testing::start("tail")
+    ));
+    let id = session.timeline.current().id;
+    (session, id)
+}
+
+fn opened(output: &str) -> (Session, BlockId) {
+    let (mut session, id) = running(output);
+    assert!(session.timeline.toggle_filter(id, &session.term, WIDTH));
+    (session, id)
+}
+
+/// The requests due at `now`.
+fn requests(session: &mut Session, now: Instant) -> Vec<Request> {
+    session
+        .timeline
+        .queue_filters(PaneId(1), &session.term, now)
+}
+
+/// What the `filter` thread answers to `request`.
+fn answer(request: &Request) -> Answer {
+    Answer {
+        generation: request.generation,
+        result: apply::apply(&request.lines, &request.steps),
+    }
+}
+
+/// Runs the requests due at `now` as the thread does. Returns whether the lines shown
+/// changed.
+fn filtered(session: &mut Session, now: Instant) -> bool {
+    let mut changed = false;
+    for request in requests(session, now) {
+        changed |= session
+            .timeline
+            .set_filtered(request.block, answer(&request), WIDTH);
+    }
+    changed
+}
+
+fn numbered(range: std::ops::Range<usize>) -> String {
+    range.map(|line| format!("line {line}\r\n")).collect()
+}
+
+#[test]
+fn a_running_command_is_filtered_over_its_complete_lines_only() {
+    let (session, id) = opened("alpha\r\nbeta\r\ngam");
+    assert_eq!(result(&session, id), ["alpha", "beta"]);
+    assert_eq!(session.timeline.current().scroll, 0, "follows the output");
+    let shown: Vec<RowSource> = view::rows(&session.timeline, &session.term, HEIGHT)
+        .iter()
+        .filter(|row| row.block == Some(id))
+        .map(|row| row.source)
+        .collect();
+    assert!(shown.contains(&RowSource::Filtered(id)));
+    assert!(!shown.contains(&RowSource::Live));
+}
+
+#[test]
+fn a_wrapped_line_still_being_written_is_left_out() {
+    let (session, id) = opened(&format!("done\r\n{}", "x".repeat(WIDTH + 5)));
+    assert_eq!(result(&session, id), ["done"]);
+}
+
+#[test]
+fn only_a_running_command_with_a_complete_line_can_be_filtered() {
+    let mut session = Session::sized(WIDTH, HEIGHT, 1000);
+    let id = session.timeline.current().id;
+    session.feed("$ tail");
+    assert!(!session.timeline.filterable(id), "at the prompt");
+    let (mut session, id) = running("part");
+    assert!(!session.timeline.filterable(id), "no complete line");
+    assert!(!session.timeline.toggle_filter(id, &session.term, WIDTH));
+    session.feed("ial\r\n");
+    assert!(session.timeline.filterable(id));
+}
+
+#[test]
+fn new_lines_are_filtered_at_most_every_interval_one_request_at_a_time() {
+    let start = Instant::now();
+    let (mut session, id) = opened("error 1\r\n");
+    type_text(&mut session, id, "error");
+    let request = requests(&mut session, start).pop().expect("steps changed");
+    session.feed("ok\r\nerror 2\r\n");
+    assert!(
+        requests(&mut session, start + INTERVAL).is_empty(),
+        "in flight"
+    );
+    assert!(!session.timeline.set_filtered(id, answer(&request), WIDTH));
+    assert!(requests(&mut session, start).is_empty(), "too soon");
+    assert_eq!(session.timeline.filter_due(), Some(start + INTERVAL));
+    assert!(filtered(&mut session, start + INTERVAL));
+    assert_eq!(result(&session, id), ["error 1", "error 2"]);
+    assert_eq!(session.timeline.filter_due(), None);
+    // Nothing new: nothing sent.
+    assert!(requests(&mut session, start + 2 * INTERVAL).is_empty());
+}
+
+#[test]
+fn a_change_of_the_steps_is_applied_by_the_thread_and_outdates_its_answers() {
+    let start = Instant::now();
+    let (mut session, id) = opened("alpha\r\nbeta\r\n");
+    type_text(&mut session, id, "a");
+    assert_eq!(
+        result(&session, id),
+        ["alpha", "beta"],
+        "kept until answered"
+    );
+    let outdated = requests(&mut session, start).pop().expect("sent");
+    type_text(&mut session, id, "l");
+    assert!(!session.timeline.set_filtered(id, answer(&outdated), WIDTH));
+    assert_eq!(result(&session, id), ["alpha", "beta"]);
+    // Sent at once, without waiting for the interval.
+    assert!(filtered(&mut session, start));
+    assert_eq!(result(&session, id), ["alpha"]);
+    // Moving the caret or the keyboard sends nothing.
+    session
+        .timeline
+        .change_filter(id, WIDTH, |filter| filter.next_field(false));
+    assert!(requests(&mut session, start + INTERVAL).is_empty());
+}
+
+#[test]
+fn an_answer_for_a_filter_closed_since_is_ignored() {
+    let (mut session, id) = opened("alpha\r\nbeta\r\n");
+    type_text(&mut session, id, "bet");
+    let request = requests(&mut session, Instant::now()).pop().expect("sent");
+    assert!(session.timeline.toggle_filter(id, &session.term, WIDTH));
+    assert!(!session.timeline.set_filtered(id, answer(&request), WIDTH));
+    assert!(session.timeline.toggle_filter(id, &session.term, WIDTH));
+    assert_eq!(result(&session, id), ["beta"], "the steps stayed");
+    let stale = Answer {
+        generation: request.generation,
+        result: FilterResult::default(),
+    };
+    assert!(!session.timeline.set_filtered(id, stale, WIDTH));
+    assert_eq!(result(&session, id), ["beta"]);
+}
+
+#[test]
+fn a_block_at_its_bottom_follows_the_output_and_a_scrolled_one_stays() {
+    let start = Instant::now();
+    let (mut session, id) = opened(&numbered(0..40));
+    session.feed(&numbered(40..42));
+    assert!(filtered(&mut session, start));
+    assert_eq!(session.timeline.current().scroll, 0);
+    session.timeline.current_mut().scroll = 5;
+    session.feed(&numbered(42..45));
+    assert!(filtered(&mut session, start + INTERVAL));
+    assert_eq!(session.timeline.current().scroll, 8);
+    // A change of the steps goes back to the end.
+    type_text(&mut session, id, "line");
+    type_text(&mut session, id, " 1");
+    assert!(filtered(&mut session, start + 2 * INTERVAL));
+    assert_eq!(session.timeline.current().scroll, 0);
+}
+
+#[test]
+fn the_alternate_screen_suspends_the_filter_of_a_running_command() {
+    let (mut session, id) = opened("alpha\r\n");
+    session.feed("\x1b[?1049hfull screen\r\n");
+    assert!(!session.timeline.filterable(id));
+    assert!(session.timeline.shown_filter(id).is_none());
+    assert!(requests(&mut session, Instant::now()).is_empty());
+    session.feed("\x1b[?1049l");
+    assert!(session.timeline.shown_filter(id).is_some());
+}
+
+#[test]
+fn the_filter_goes_on_over_the_whole_output_once_the_command_ends() {
+    let start = Instant::now();
+    let (mut session, id) = opened("alpha\r\n");
+    type_text(&mut session, id, "a");
+    assert!(filtered(&mut session, start) || result(&session, id) == ["alpha"]);
+    session.feed("beta\r\nlast a");
+    session.feed(&crate::timeline::testing::end(0));
+    assert!(session.timeline.filter_view(id).is_some());
+    assert!(session.timeline.current().filter.view.is_none());
+    // Sent again at once, the last line included.
+    assert!(filtered(&mut session, start));
+    assert_eq!(result(&session, id), ["alpha", "beta", "last a"]);
+    assert!(requests(&mut session, start + INTERVAL).is_empty());
+    // A finished block applies its steps at once.
+    type_text(&mut session, id, "l");
+    assert_eq!(result(&session, id), ["alpha"]);
+}
+
+#[test]
+fn a_running_command_copies_its_result_and_the_equivalent_command() {
+    let start = Instant::now();
+    let (mut session, id) = opened("alpha\r\nbeta\r\n");
+    type_text(&mut session, id, "bet");
+    assert!(filtered(&mut session, start));
+    let copy = |what| session.timeline.filter_copy(id, what, Shell::Posix);
+    assert_eq!(copy(FilterCopy::Result).as_deref(), Some("beta"));
+    assert_eq!(
+        copy(FilterCopy::Command).as_deref(),
+        Some("tail 2>&1 | grep -F -i bet")
+    );
+}
+
+#[test]
+fn search_reads_the_filtered_lines_of_a_running_command() {
+    let start = Instant::now();
+    let (mut session, id) = opened("alpha\r\nbeta\r\n");
+    type_text(&mut session, id, "bet");
+    assert!(filtered(&mut session, start));
+    let mut searcher = Searcher::default();
+    let mut search = |text: &str| {
+        searcher
+            .set_query(Query {
+                text: text.to_owned(),
+                ..Query::default()
+            })
+            .expect("valid");
+        searcher.search(&session.timeline, &session.term).list
+    };
+    assert!(search("alpha").is_empty());
+    let found = search("beta");
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].source, RowSource::Filtered(id));
+}
+
+#[test]
+fn a_frozen_view_keeps_the_filtered_lines_it_showed() {
+    let start = Instant::now();
+    let (mut session, id) = opened("alpha\r\n");
+    session.timeline.freeze_view(&session.term);
+    let rows = |session: &Session| {
+        view::frozen_term(&session.timeline, RowSource::Filtered(id))
+            .expect("shown")
+            .screen_lines()
+    };
+    let before = rows(&session);
+    session.feed("beta\r\n");
+    assert!(filtered(&mut session, start));
+    assert_eq!(rows(&session), before);
+    session.timeline.unfreeze_view();
+    assert_eq!(rows(&session), before + 1);
+}
+
+#[test]
+fn a_running_block_shows_its_filter_or_its_structured_view_and_reflows() {
+    let (mut session, id) = opened("a,b\r\n1,2\r\n");
+    let data = std::sync::Arc::new(crate::timeline::structured::Data::Tree(
+        crate::timeline::structured::tree::Node::Null,
+    ));
+    let found = Detection::Found(crate::timeline::structured::Format::Json, data, 8);
+    session.timeline.current_mut().structured.detection = found;
+    assert!(session.timeline.toggle_structured(id, WIDTH));
+    assert!(session.timeline.filter_view(id).is_none());
+    assert!(session.timeline.toggle_filter(id, &session.term, WIDTH));
+    assert!(session.timeline.current().structured.view.is_none());
+    assert!(session.timeline.reflow(id, WIDTH - 10));
+    let view = session.timeline.filter_view(id).expect("open");
+    assert_eq!(view.grid.columns(), WIDTH - 10);
 }

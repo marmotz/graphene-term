@@ -342,7 +342,7 @@ plano y después llega al portapapeles.
 
 ## Filtrar una salida
 
-Acote la salida de un comando terminado sin volver a ejecutarlo con `| grep`: su línea de
+Acote la salida de un comando sin volver a ejecutarlo con `| grep`: su línea de
 comando muestra una etiqueta **Filtrar** cuando la salida tiene al menos dos líneas. El
 filtro sustituye a la salida dentro del bloque, con una línea por paso y después las líneas
 que superan todos, con sus colores. La salida en sí queda como estaba.
@@ -370,7 +370,16 @@ cuenta como una sola. Un paso con el patrón vacío se ignora, igual que uno con
 no válida, con el motivo en su línea. El contador bajo los pasos indica cuántas líneas
 quedan.
 
-Sin un bloque seleccionado, `Ctrl+Shift+L` actúa sobre el último bloque terminado. Mientras
+El filtro de un comando en ejecución (`tail -f`, una compilación) sigue su salida: las
+líneas que pasan aparecen a medida que se escriben, sin la línea que aún se está
+escribiendo, y el filtro permanece cuando el comando termina. Un bloque en su final sigue
+las líneas nuevas; desplazado hacia arriba, se queda donde está. Cambiar un paso vuelve al
+final. No hay filtro mientras un programa a pantalla completa usa la pantalla alternativa
+(`vim`, `less`), ni sin la [integración con el shell](#integración-con-el-shell), que
+distingue los comandos.
+
+Sin un bloque seleccionado, `Ctrl+Shift+L` actúa sobre el último bloque terminado, o sobre
+el comando en ejecución cuando no hay ninguno. Mientras
 un campo del filtro tiene el teclado, nada de lo que escriba va al shell. La selección y la
 búsqueda trabajan sobre las líneas mostradas; copiar la salida del bloque, exportarlo y el
 asistente siguen usando la salida completa. Los pasos duran tanto como el bloque, incluso
