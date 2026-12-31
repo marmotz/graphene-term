@@ -12,6 +12,11 @@ learnMore: Más información
 showcase: 'Funciones'
 enlarge: 'Ampliar la captura'
 close: 'Cerrar'
+themes:
+  title: "Veinte temas listos para usar"
+  text: "Desde los propios de Graphene hasta Dracula, Nord o Tokyo Night. Elija uno en los ajustes, adapte una copia en el editor de temas o importe su tema de iTerm2, Kitty, Alacritty o Ghostty."
+  alt: "La misma ventana de terminal en cada uno de los veinte temas integrados, con el nombre de cada tema."
+  page: themes.md
 features:
   - id: structured-view
     title: Lea las salidas como árboles y tablas

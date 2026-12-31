@@ -12,6 +12,11 @@ learnMore: En savoir plus
 showcase: 'Fonctionnalités'
 enlarge: 'Agrandir la capture'
 close: 'Fermer'
+themes:
+  title: "Vingt thèmes prêts à l'emploi"
+  text: "De ceux de Graphene à Dracula, Nord ou Tokyo Night. Choisissez-en un dans les paramètres, ajustez une copie dans l'éditeur de thème, ou importez votre thème d'iTerm2, Kitty, Alacritty ou Ghostty."
+  alt: "La même fenêtre de terminal dans chacun des vingt thèmes intégrés, avec le nom de chaque thème."
+  page: themes.md
 features:
   - id: structured-view
     title: Lisez les sorties en arbres et en tableaux

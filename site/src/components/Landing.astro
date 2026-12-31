@@ -1,6 +1,8 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { getEntry } from 'astro:content';
+import { Image } from 'astro:assets';
+import themesImage from '../assets/screenshots/themes.png';
 import { downloadLink, guideLink } from '../landing.mjs';
 import ButtonIcon from './ButtonIcon.astro';
 import Showcase from './Showcase.astro';
@@ -47,6 +49,22 @@ const repository = 'https://github.com/marmotz/graphene-term';
       }}
     />
 
+    <section class="themes">
+      <h2>{data.themes.title}</h2>
+      <p>{data.themes.text}</p>
+      <a class="image" href={themesImage.src} aria-label={data.enlarge}>
+        <Image
+          src={themesImage}
+          alt={data.themes.alt}
+          widths={[800, 1600, themesImage.width]}
+          sizes="(min-width: 72rem) 72rem, 95vw"
+        />
+      </a>
+      <a class="more" href={guideLink(lang, data.themes.page)} aria-label={`${data.learnMore}: ${data.themes.title}`}>
+        {data.learnMore} →
+      </a>
+    </section>
+
     <section class="closing">
       <h2>{data.ctaTitle}</h2>
       <p>{data.ctaText}</p>
@@ -70,6 +88,40 @@ const repository = 'https://github.com/marmotz/graphene-term';
     font-size: clamp(1.75rem, 3.5vw, 2.25rem);
     font-weight: 700;
     letter-spacing: -0.02em;
+  }
+
+  .themes {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    text-align: center;
+  }
+  .themes p {
+    max-width: 45rem;
+  }
+  /* White, like the background of the image, in both themes of the page. */
+  .themes .image {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.875rem;
+    padding: 0.5rem;
+    background: #fff;
+    cursor: zoom-in;
+  }
+  .themes img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .themes .more {
+    color: var(--brand);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .themes .more:hover {
+    text-decoration: underline;
   }
 
   .closing {

@@ -12,6 +12,11 @@ learnMore: Mehr erfahren
 showcase: 'Funktionen'
 enlarge: 'Screenshot vergrößern'
 close: 'Schließen'
+themes:
+  title: "Zwanzig Designs, sofort einsatzbereit"
+  text: "Von den eigenen Designs von Graphene bis Dracula, Nord oder Tokyo Night. Wählen Sie eines in den Einstellungen, passen Sie eine Kopie im Design-Editor an oder importieren Sie Ihr Design aus iTerm2, Kitty, Alacritty oder Ghostty."
+  alt: "Dasselbe Terminalfenster in jedem der zwanzig integrierten Designs, mit dem Namen jedes Designs."
+  page: themes.md
 features:
   - id: structured-view
     title: Ausgaben als Bäume und Tabellen lesen

@@ -12,6 +12,11 @@ learnMore: Scopri di più
 showcase: 'Funzionalità'
 enlarge: 'Ingrandisci la schermata'
 close: 'Chiudi'
+themes:
+  title: "Venti temi pronti all'uso"
+  text: "Da quelli di Graphene a Dracula, Nord o Tokyo Night. Scegline uno nelle impostazioni, modifica una copia nell'editor dei temi o importa il tuo tema da iTerm2, Kitty, Alacritty o Ghostty."
+  alt: "La stessa finestra di terminale in ciascuno dei venti temi integrati, con il nome di ogni tema."
+  page: themes.md
 features:
   - id: structured-view
     title: Leggi gli output come alberi e tabelle

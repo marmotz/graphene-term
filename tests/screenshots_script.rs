@@ -172,6 +172,13 @@ esac
              node -e 'fetch(process.argv[1], { method: \"POST\" })' \"$url\" > /dev/null 2>&1 &\n\
              fi\n",
         );
+        // Writes its last argument, `png:<file>`.
+        self.executable(
+            "montage",
+            "echo \"$*\" >> \"$log/montage\"\n\
+             for last; do :; done\n\
+             echo image > \"${last#png:}\"\n",
+        );
         // `$4` is `png:<file>`; fails for the file holding `FAIL_CAPTURE`.
         self.executable(
             "import",
@@ -282,6 +289,18 @@ fn stderr(output: &Output) -> String {
     String::from_utf8_lossy(&output.stderr).into_owned()
 }
 
+/// The built-in themes, as the application declares them.
+fn built_in_themes() -> Vec<String> {
+    let source =
+        fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/theme/mod.rs")).unwrap();
+    let list = source.split("const BUILT_IN").nth(1).unwrap();
+    let list = list.split("\n];").next().unwrap();
+    list.split("themes/")
+        .skip(1)
+        .map(|rest| rest.split(".toml").next().unwrap().to_owned())
+        .collect()
+}
+
 /// The images of `languages`, sorted as [`Sandbox::images`] lists them.
 fn expected_images(languages: &[&str]) -> Vec<String> {
     let mut images = Vec::new();
@@ -292,6 +311,7 @@ fn expected_images(languages: &[&str]) -> Vec<String> {
             }
         }
     }
+    images.push("themes.png".to_owned());
     images.sort();
     images
 }
@@ -336,7 +356,7 @@ fn assert_demo_files(sandbox: &Sandbox) {
 /// Each window runs under the demo user and machine.
 fn assert_demo_user_and_machine(sandbox: &Sandbox) {
     let launches = sandbox.log("bwrap");
-    assert_eq!(launches.lines().count(), THEMES.len(), "{launches}");
+    assert_eq!(launches.lines().count(), THEMES.len() + 1, "{launches}");
     for launch in launches.lines() {
         assert!(
             launch.contains("--unshare-uts --hostname demo "),
@@ -383,10 +403,15 @@ fn assert_scenes_in_order(sandbox: &Sandbox) {
             format!("shot assistant-{appearance}.png"),
         ]
     };
-    let expected: Vec<String> = THEMES
+    let mut expected: Vec<String> = THEMES
         .iter()
         .flat_map(|(appearance, _)| instance(appearance))
         .collect();
+    expected.extend(
+        built_in_themes()
+            .iter()
+            .map(|name| format!("shot {name}.png")),
+    );
     assert_eq!(sandbox.log("events").lines().collect::<Vec<_>>(), expected);
 }
 
@@ -457,6 +482,7 @@ fn assert_settings_window(sandbox: &Sandbox) {
     let imports = sandbox.log("import");
     for line in imports.lines() {
         // The settings scene is taken from the second window, the others from the first.
+        // The window of the themes image is another instance, with its only window.
         let window = if line.contains("/settings-") {
             "4343"
         } else {
@@ -489,15 +515,18 @@ fn builds_the_stable_release_and_writes_every_image_and_configuration() {
         images,
         expected_images(&LANGUAGES.map(|(folder, _)| folder))
     );
-    assert_eq!(images.len(), 130);
+    assert_eq!(images.len(), 131);
     for name in images {
         assert_eq!(
             fs::read_to_string(sandbox.path("out").join(name)).unwrap(),
             "image\n"
         );
     }
-    assert_eq!(sandbox.log("launches"), "--layout demo\n".repeat(10));
-    assert!(String::from_utf8_lossy(&output.stdout).contains("captured 130 images in "));
+    assert_eq!(
+        sandbox.log("launches"),
+        "--layout demo\n".repeat(10) + "--layout themes\n"
+    );
+    assert!(String::from_utf8_lossy(&output.stdout).contains("captured 131 images in "));
     sandbox.assert_cleaned();
     assert_demo_files(&sandbox);
 }
@@ -513,6 +542,12 @@ fn captures_english_to_the_assets_of_the_site_by_default() {
     let repository = sandbox.path("repository");
     fs::create_dir_all(repository.join("scripts")).unwrap();
     let script = repository.join("scripts/screenshots.mjs");
+    fs::create_dir_all(repository.join("src/theme")).unwrap();
+    fs::copy(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("src/theme/mod.rs"),
+        repository.join("src/theme/mod.rs"),
+    )
+    .unwrap();
     fs::copy(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("scripts/screenshots.mjs"),
         &script,
@@ -534,12 +569,39 @@ fn captures_english_to_the_assets_of_the_site_by_default() {
     expected.push("kept.txt".to_owned());
     expected.sort();
     assert_eq!(Sandbox::images_of(&out), expected);
-    assert_eq!(sandbox.log("launches").lines().count(), THEMES.len());
+    assert_eq!(sandbox.log("launches").lines().count(), THEMES.len() + 1);
     assert_demo_user_and_machine(&sandbox);
     assert_isolated_instances(&sandbox);
     assert_fold_in_the_started_window(&sandbox);
     assert_scenes_in_order(&sandbox);
     assert_settings_window(&sandbox);
+}
+
+#[test]
+fn captures_the_themes_alone_without_touching_the_other_images() {
+    if !node_available() {
+        return;
+    }
+    let sandbox = Sandbox::new();
+    let previous = sandbox.path("out").join("en/overview-dark.png");
+    fs::create_dir_all(previous.parent().unwrap()).unwrap();
+    fs::write(&previous, "old").unwrap();
+    let output = sandbox.capture(&["--themes-only"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert_eq!(sandbox.images(), ["en/overview-dark.png", "themes.png"]);
+    assert_eq!(fs::read_to_string(previous).unwrap(), "old");
+    assert_eq!(sandbox.log("launches"), "--layout themes\n");
+    let themes = built_in_themes();
+    assert_eq!(themes.len(), 20);
+    let montage = sandbox.log("montage");
+    let mut at = 0;
+    for name in themes {
+        let label = format!("-label {name} ");
+        at += montage[at..]
+            .find(&label)
+            .expect("a label per theme, in order");
+    }
+    sandbox.assert_cleaned();
 }
 
 #[test]

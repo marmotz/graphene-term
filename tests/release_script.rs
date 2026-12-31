@@ -52,6 +52,7 @@ for (const language of ["en", "fr"]) {
   mkdirSync(join(out, language), { recursive: true });
   writeFileSync(join(out, language, "overview-dark.png"), "new");
 }
+writeFileSync(join(out, "themes.png"), "themes");
 if (process.env.FAIL_CAPTURE) {
   console.error("screenshots: no display");
   process.exit(1);
@@ -209,6 +210,7 @@ fn prepares_the_version_the_changelog_and_the_images_without_committing() {
     }
     // Not captured: the site shows the English image instead.
     assert!(!sandbox.path(IMAGES).join("de").exists());
+    assert_eq!(sandbox.read(&format!("{IMAGES}/themes.png")), "themes");
     assert_eq!(sandbox.read(&format!("{IMAGES}/kept.txt")), "kept");
     assert_eq!(sandbox.git(&["rev-parse", "HEAD"]), head);
     assert_eq!(sandbox.git(&["tag"]), "");
