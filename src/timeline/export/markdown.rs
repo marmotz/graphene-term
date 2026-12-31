@@ -1,29 +1,20 @@
-//! Markdown: a `console` code block per command, followed by its status and duration.
+//! Markdown: a `console` code block per command, holding its output.
 
-use crate::i18n::Lang;
 use crate::timeline::export::{Document, ExportBlock};
 
-pub fn render(document: &Document, lang: Lang) -> String {
-    let blocks: Vec<String> = document
-        .blocks
-        .iter()
-        .map(|block| render_block(block, lang))
-        .collect();
+pub fn render(document: &Document) -> String {
+    let blocks: Vec<String> = document.blocks.iter().map(render_block).collect();
     blocks.join("\n")
 }
 
-fn render_block(block: &ExportBlock, lang: Lang) -> String {
-    let mut parts = Vec::new();
+fn render_block(block: &ExportBlock) -> String {
     let lines = block.text_lines();
-    if !lines.is_empty() {
-        let content = lines.join("\n");
-        let fence = "`".repeat((longest_backtick_run(&content) + 1).max(3));
-        parts.push(format!("{fence}console\n{content}\n{fence}\n"));
+    if lines.is_empty() {
+        return String::new();
     }
-    if let Some(status) = block.status_line(lang) {
-        parts.push(format!("{status}\n"));
-    }
-    parts.join("\n")
+    let content = lines.join("\n");
+    let fence = "`".repeat((longest_backtick_run(&content) + 1).max(3));
+    format!("{fence}console\n{content}\n{fence}\n")
 }
 
 fn longest_backtick_run(text: &str) -> usize {

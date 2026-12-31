@@ -31,6 +31,8 @@ const SHAPE_HEXAGON: u32 = 2u;
 const SHAPE_BOOKMARK: u32 = 4u;
 const SHAPE_COPY_COMMAND: u32 = 5u;
 const SHAPE_COPY_OUTPUT: u32 = 6u;
+const SHAPE_CHECKBOX: u32 = 7u;
+const SHAPE_CHECKED_BOX: u32 = 8u;
 
 @vertex
 fn vs_main(@builtin(vertex_index) index: u32, instance: Instance) -> VertexOutput {
@@ -141,6 +143,21 @@ fn sd_copy(p: vec2<f32>, size: vec2<f32>, half_stroke: f32, command: bool) -> f3
     return d;
 }
 
+// Signed distance to a checkbox filling a square of side `size.x`: the outline of a
+// rounded square, or, `checked`, the filled square with a check mark cut out of it.
+fn sd_checkbox(p: vec2<f32>, size: vec2<f32>, half_stroke: f32, checked: bool) -> f32 {
+    let s = min(size.x, size.y);
+    let h = half_stroke;
+    let box = sd_rounded_box(p - size * 0.5, size * 0.5, 0.22 * s);
+    if !checked {
+        return abs(box + h) - h;
+    }
+    let low = vec2<f32>(0.43, 0.69) * s;
+    var mark = sd_segment(p, vec2<f32>(0.24, 0.51) * s, low);
+    mark = min(mark, sd_segment(p, low, vec2<f32>(0.76, 0.34) * s));
+    return max(box, h * 1.25 - mark);
+}
+
 @fragment
 fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     // A plain rect keeps the rasterizer's coverage: no antialiasing on its edges.
@@ -160,6 +177,8 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         }
     } else if in.shape == SHAPE_COPY_COMMAND || in.shape == SHAPE_COPY_OUTPUT {
         d = sd_copy(in.local, size, in.radius, in.shape == SHAPE_COPY_COMMAND);
+    } else if in.shape == SHAPE_CHECKBOX || in.shape == SHAPE_CHECKED_BOX {
+        d = sd_checkbox(in.local, size, in.radius, in.shape == SHAPE_CHECKED_BOX);
     } else {
         let half = size * 0.5;
         d = sd_rounded_box(in.local - half, half, in.radius);

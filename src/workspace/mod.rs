@@ -870,11 +870,22 @@ impl<P> Workspace<P> {
         true
     }
 
+    /// Whether a Ctrl+click on the pane `id` concerns the broadcast: not on the only
+    /// pane of its tab, which has no one to broadcast to, unless it is already in the
+    /// set and the click takes it out.
+    pub fn takes_broadcast_click(&self, id: PaneId) -> bool {
+        self.tab_of(id)
+            .is_some_and(|index| self.is_broadcast(id) || self.tabs[index].tree.leaves().len() > 1)
+    }
+
     /// Ctrl+click (Cmd+click on macOS) on the pane `id`: like [`Self::toggle_broadcast`], but a pane added to
     /// the set brings the active pane of its tab along, so that the first click starts a
-    /// broadcast between two panes instead of selecting a lone one. `false` for an
-    /// unknown pane.
+    /// broadcast between two panes instead of selecting a lone one. `false` when the
+    /// pane takes no such click (see [`Self::takes_broadcast_click`]).
     pub fn toggle_broadcast_click(&mut self, id: PaneId) -> bool {
+        if !self.takes_broadcast_click(id) {
+            return false;
+        }
         let Some(index) = self.tab_of(id) else {
             return false;
         };

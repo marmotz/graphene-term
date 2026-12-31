@@ -6,6 +6,7 @@ use crate::i18n::Lang;
 use crate::renderer::Headless;
 use crate::renderer::graphics::ImageStore;
 use crate::theme::palette::Palette;
+use crate::timeline::Status;
 use crate::timeline::export::testing::document;
 use crate::timeline::export::{Document, ExportBlock};
 use crate::timeline::testing::Session;
@@ -39,7 +40,7 @@ fn texts(frame: &Frame) -> Vec<String> {
         .collect()
 }
 
-/// Two blocks without duration: their status lines are then fixed.
+/// Two finished blocks, folded and run on a remote host.
 fn two_blocks() -> Session {
     let mut session = Session::new(100);
     session.command("echo", &["one", "", "two"], 0);
@@ -52,7 +53,6 @@ fn two_blocks() -> Session {
         .collect::<Vec<_>>()
     {
         if let Some(block) = session.timeline.block_mut(id) {
-            block.duration = None;
             block.folded = true;
             block.host = Some("me@host".into());
         }
@@ -61,24 +61,16 @@ fn two_blocks() -> Session {
 }
 
 #[test]
-fn the_frame_holds_command_output_and_status_of_each_block() {
+fn the_frame_holds_command_and_output_of_each_block() {
     let frame = capture(&mut two_blocks(), 30);
-    assert_eq!(
-        texts(&frame),
-        [
-            "$ echo",
-            "one",
-            "",
-            "two",
-            "Succeeded",
-            "$ false",
-            "Failed (code 1)"
-        ]
-    );
+    assert_eq!(texts(&frame), ["$ echo", "one", "", "two", "$ false"]);
     assert!(frame.rows.iter().all(|row| row.len() == 30));
-    assert_eq!(frame.row_tops, [0, 2, 4, 6, 8, 11, 13]);
+    assert_eq!(frame.row_tops, [0, 2, 4, 6, 9]);
     let cards: Vec<_> = frame.cards.iter().map(|c| c.rows.clone()).collect();
-    assert_eq!(cards, [0..5, 5..7]);
+    assert_eq!(cards, [0..4, 4..5]);
+    // The status colors the bar of each card, without a line of text.
+    let statuses: Vec<_> = frame.cards.iter().map(|c| c.status).collect();
+    assert_eq!(statuses, [Some(Status::Success), Some(Status::Failure(1))]);
     // Nothing of the view: no host, chevron, selection, fold nor cursor.
     assert!(
         frame
@@ -87,22 +79,16 @@ fn the_frame_holds_command_output_and_status_of_each_block() {
             .all(|c| c.host.is_none() && c.chevron.is_none() && !c.selected)
     );
     assert_eq!(frame.cursor, None);
-    assert_eq!(frame.rows[4][0].fg, frame.block_colors.dim);
 }
 
 #[test]
 fn the_blocks_are_reflowed_and_long_commands_wrap() {
     let mut session = Session::new(100);
     session.command("print abcdefghij", &["0123456789AB"], 0);
-    session
-        .timeline
-        .block_mut(crate::timeline::BlockId(0))
-        .unwrap()
-        .duration = None;
     let frame = capture(&mut session, 10);
     assert_eq!(
         texts(&frame),
-        ["$ print ab", "cdefghij", "0123456789", "AB", "Succeeded"]
+        ["$ print ab", "cdefghij", "0123456789", "AB"]
     );
 }
 
@@ -115,13 +101,13 @@ fn a_picture_over_the_limit_is_refused_by_width_and_by_height() {
     };
     let fits = layout(&frame, CELL, 8192).expect("small picture");
     let (width, height) = (fits.rect.width as u32, fits.rect.height as u32);
-    // 15 half-lines of 8 pixels and the margins.
-    assert_eq!(height, 15 * 8 + 16);
+    // 11 half-lines of 8 pixels and the margins.
+    assert_eq!(height, 11 * 8 + 16);
     assert!(width > height);
     assert_eq!(size(width - 1), (width, height));
     assert!(layout(&frame, CELL, width).is_ok());
 
-    let narrow = capture(&mut two_blocks(), 8);
+    let narrow = capture(&mut two_blocks(), 4);
     let tall = layout(&narrow, CELL, 8192).expect("small picture");
     let max = tall.rect.height as u32 - 1;
     assert!(tall.rect.width as u32 <= max);
@@ -188,7 +174,6 @@ fn a_block_of_the_history_is_drawn_from_its_replayed_output() {
         blocks: vec![ExportBlock::recorded(
             "make",
             Some(0),
-            None,
             crate::state::history::replay::lines(output),
         )],
     };
@@ -210,5 +195,5 @@ fn a_block_of_the_history_is_drawn_from_its_replayed_output() {
         .map(|row| row.trim_end().to_owned())
         .collect();
     assert_eq!(rows[..3], ["$ make", "first", "second"]);
-    assert_eq!(rows.len(), 4, "{rows:?}");
+    assert_eq!(rows.len(), 3, "{rows:?}");
 }

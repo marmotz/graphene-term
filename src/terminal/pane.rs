@@ -697,8 +697,12 @@ impl Pane {
         let mut timeline = lock(&self.terminal.timeline);
         let rows = shown_rows(&self.anchor, &term, &mut timeline);
         let hit = self.button_hit(&timeline, position, &rows, term.columns());
+        let selecting = !self.block_selection.present(&timeline).is_empty();
+        let hit = self.layout.with_checkbox(hit, position.x as f32, |row| {
+            frame::checkbox_on_row(&*term, &timeline, &rows, row, selecting)
+        });
         let over_control = match hit {
-            Hit::Button { .. } => true,
+            Hit::Button { .. } | Hit::Checkbox { .. } => true,
             Hit::Chevron { row } => frame::has_chevron(&*term, &timeline, &rows, row),
             Hit::Bookmark { row } => frame::has_bookmark_control(&*term, &timeline, &rows, row),
             _ => false,
@@ -729,17 +733,27 @@ impl Pane {
         }
     }
 
+    /// Block whose checkbox is under the pixel `position`.
+    pub fn checkbox_at(&self, position: PhysicalPosition<f64>) -> Option<BlockId> {
+        match self.pointer_hit(position).0 {
+            Hit::Checkbox { block, .. } => Some(block),
+            _ => None,
+        }
+    }
+
     /// Where the menu of the button `button` of view row `row` opens: under it.
     pub fn bar_button_anchor(&self, row: usize, button: BarButton) -> Option<(f32, f32)> {
         let term = self.terminal.term.lock();
         let mut timeline = lock(&self.terminal.timeline);
         let rows = shown_rows(&self.anchor, &term, &mut timeline);
         let shown = rows.get(row)?;
-        let index = frame::bar_buttons(&timeline, shown.block?, term.columns())
+        let buttons = frame::bar_buttons(&timeline, shown.block?, term.columns());
+        let index = buttons
             .right_to_left()
             .position(|offered| offered == button)?;
         Some((
-            self.layout.bar_button_left(index),
+            self.layout
+                .bar_button_left(index + usize::from(buttons.before_checkbox)),
             self.layout.row_top(shown.top) + self.layout.cell.height,
         ))
     }
@@ -830,6 +844,16 @@ impl Pane {
         let rows = shown_rows(&self.anchor, &term, &mut timeline);
         let hit = self.layout.hit(position.x as f32, position.y as f32, &rows);
         card_for_hit(&hit, &rows)
+    }
+
+    /// Block a press at the pixel `position` selects through its status bar: the pointer
+    /// is in the margin, beside its card.
+    pub fn status_bar_at(&self, position: PhysicalPosition<f64>) -> Option<BlockId> {
+        let term = self.terminal.term.lock();
+        let mut timeline = lock(&self.terminal.timeline);
+        let rows = shown_rows(&self.anchor, &term, &mut timeline);
+        let hit = self.layout.hit(position.x as f32, position.y as f32, &rows);
+        status_bar_block(&hit, &rows, &timeline)
     }
 
     /// Block of the menu under a hit: a finished one, or the command running. Blank
@@ -1458,7 +1482,8 @@ impl Pane {
         else {
             return None;
         };
-        frame::bookmark_name_under(&*term, &timeline, &rows, row, column)
+        let selecting = !self.block_selection.present(&timeline).is_empty();
+        frame::bookmark_name_under(&*term, &timeline, &rows, row, column, selecting)
     }
 
     /// Marks block `id` or removes its bookmark, leaving the selections untouched.
@@ -1492,30 +1517,94 @@ impl Pane {
     }
 
     /// Left press in the margin on view row `row`: on a block row, finished or current,
-    /// selects its block, extends the selection (`Shift`) or adds and removes it
-    /// (`Ctrl`, `Cmd` on macOS). Ignored elsewhere.
+    /// presses its block (see [`Self::block_press`]). Ignored elsewhere.
     pub fn margin_press(&mut self, row: usize, modifiers: ModifiersState) {
-        let mut blocks = self.block_selection.clone();
-        let pressed = {
+        let block = {
             let term = self.terminal.term.lock();
             let mut timeline = lock(&self.terminal.timeline);
             let rows = shown_rows(&self.anchor, &term, &mut timeline);
-            let row = row.min(rows.len().saturating_sub(1));
-            rows.get(row)
+            rows.get(row.min(rows.len().saturating_sub(1)))
                 .and_then(|row| row.block)
-                .filter(|id| timeline.contains(*id))
-                .map(|id| {
-                    blocks.press(
-                        &timeline,
-                        id,
-                        modifiers.shift_key(),
-                        Platform::current().mouse_command(modifiers),
-                    );
-                    block_actions::blocks_text(&timeline, &blocks.present(&timeline))
-                })
         };
-        if let Some(text) = pressed {
+        if let Some(id) = block {
+            self.block_press(id, modifiers);
+        }
+    }
+
+    /// A click on the status bar or the header line of block `id`: selects it, extends
+    /// the selection (`Shift`) or adds and removes it (`Ctrl`, `Cmd` on macOS). Ignored
+    /// when the block left the timeline.
+    pub fn block_press(&mut self, id: BlockId, modifiers: ModifiersState) {
+        let pressed = {
+            let timeline = lock(&self.terminal.timeline);
+            press_blocks(&timeline, &self.block_selection, id, modifiers)
+        };
+        if let Some((blocks, text)) = pressed {
             self.select_blocks(blocks, text);
+        }
+    }
+
+    /// A click on the checkbox of block `id`: adds or removes it, `Shift` extends the
+    /// selection to it instead.
+    pub fn checkbox_press(&mut self, id: BlockId, modifiers: ModifiersState) {
+        self.change_block_selection(id, modifiers.shift_key(), true);
+    }
+
+    /// Adds block `id` to the selection, or removes it when selected.
+    pub fn toggle_block(&mut self, id: BlockId) {
+        self.change_block_selection(id, false, true);
+    }
+
+    /// Selects every block from the anchor of the selection to block `id`.
+    pub fn select_blocks_until(&mut self, id: BlockId) {
+        self.change_block_selection(id, true, false);
+    }
+
+    fn change_block_selection(&mut self, id: BlockId, extend: bool, toggle: bool) {
+        let changed = {
+            let timeline = lock(&self.terminal.timeline);
+            changed_blocks(&timeline, &self.block_selection, id, extend, toggle)
+        };
+        if let Some((blocks, text)) = changed {
+            self.select_blocks(blocks, text);
+        }
+    }
+
+    /// Selects every finished block and the command running.
+    pub fn select_all_blocks(&mut self) {
+        let (blocks, text) = {
+            let timeline = lock(&self.terminal.timeline);
+            let blocks = BlockSelection::all(&timeline);
+            let text = block_actions::blocks_text(&timeline, &blocks.present(&timeline));
+            (blocks, text)
+        };
+        if !blocks.is_empty() {
+            self.select_blocks(blocks, text);
+        }
+    }
+
+    /// Whether blocks still in the timeline are selected.
+    pub fn has_selected_blocks(&self) -> bool {
+        !self
+            .block_selection
+            .present(&lock(&self.terminal.timeline))
+            .is_empty()
+    }
+
+    /// What the selection bar shows: the number of selected blocks and whether one of
+    /// them can be exported. `None` without a selection, and over a full-screen program,
+    /// which shows no block.
+    pub fn selection_bar_state(&self) -> Option<(usize, bool)> {
+        if self.mode().contains(TermMode::ALT_SCREEN) {
+            return None;
+        }
+        selection_bar_state(&lock(&self.terminal.timeline), &self.block_selection)
+    }
+
+    /// Empties the block selection, leaving a text selection alone.
+    pub fn clear_block_selection(&mut self) {
+        if !self.block_selection.is_empty() {
+            self.clear_selection();
         }
     }
 
@@ -1972,12 +2061,13 @@ impl Pane {
         let (column, row, _) = self
             .layout
             .point_at(position.x as f32, position.y as f32, &rows);
+        let selecting = !self.block_selection.present(&timeline).is_empty();
         // A press between two rows or off the grid is clamped to it by `point_at`.
         matches!(
             self.layout.hit(position.x as f32, position.y as f32, &rows),
             Hit::Cell { .. }
         )
-        .then(|| frame::badge_under(&*term, &timeline, &rows, row, column, lang))
+        .then(|| frame::badge_under(&*term, &timeline, &rows, row, column, lang, selecting))
         .flatten()
     }
 
@@ -2277,12 +2367,20 @@ impl Pane {
 fn card_for_hit(hit: &Hit, rows: &[ViewRow]) -> Option<BlockId> {
     match *hit {
         Hit::Cell { block, .. } => block,
-        Hit::Button { block, .. } => Some(block),
+        Hit::Button { block, .. } | Hit::Checkbox { block, .. } => Some(block),
         Hit::Margin { row } | Hit::Chevron { row } | Hit::Bookmark { row } => {
             rows.get(row).and_then(|row| row.block)
         }
         Hit::Gap | Hit::Blank => None,
     }
+}
+
+/// Block of the status bar under a hit, when a press there selects it.
+fn status_bar_block(hit: &Hit, rows: &[ViewRow], timeline: &Timeline) -> Option<BlockId> {
+    let Hit::Margin { .. } = hit else {
+        return None;
+    };
+    card_for_hit(hit, rows).filter(|&id| timeline.contains(id))
 }
 
 fn block_for_hit(hit: &Hit, rows: &[ViewRow], timeline: &Timeline) -> Option<BlockId> {
@@ -2291,8 +2389,50 @@ fn block_for_hit(hit: &Hit, rows: &[ViewRow], timeline: &Timeline) -> Option<Blo
     (running || timeline.block(id).is_some()).then_some(id)
 }
 
+/// The selection once block `id` is clicked with `modifiers`, and its text. `None` when
+/// the block is not in the timeline.
+fn press_blocks(
+    timeline: &Timeline,
+    selection: &BlockSelection,
+    id: BlockId,
+    modifiers: ModifiersState,
+) -> Option<(BlockSelection, Option<String>)> {
+    changed_blocks(
+        timeline,
+        selection,
+        id,
+        modifiers.shift_key(),
+        Platform::current().mouse_command(modifiers),
+    )
+}
+
+/// The selection once block `id` is pressed as [`BlockSelection::press`] says, and its
+/// text. `None` when the block is not in the timeline.
+fn changed_blocks(
+    timeline: &Timeline,
+    selection: &BlockSelection,
+    id: BlockId,
+    extend: bool,
+    toggle: bool,
+) -> Option<(BlockSelection, Option<String>)> {
+    if !timeline.contains(id) {
+        return None;
+    }
+    let mut blocks = selection.clone();
+    blocks.press(timeline, id, extend, toggle);
+    let text = block_actions::blocks_text(timeline, &blocks.present(timeline));
+    Some((blocks, text))
+}
+
 fn block_text_of(timeline: &Timeline, id: BlockId, part: Part) -> Option<String> {
     block_actions::text(timeline, id, part)
+}
+
+/// The number of selected blocks still in the timeline and whether one of them can be
+/// exported; `None` without any.
+fn selection_bar_state(timeline: &Timeline, selection: &BlockSelection) -> Option<(usize, bool)> {
+    let blocks = selection.present(timeline);
+    (!blocks.is_empty()).then(|| (blocks.len(), export::exportable(timeline, &blocks)))
 }
 
 /// A click on a block of the selection targets the whole selection, elsewhere the
@@ -2326,9 +2466,10 @@ fn block_menu_state(
         command_copyable: copyable(Part::Command),
         output_copyable: copyable(Part::Output),
         folded: ids.iter().all(|id| timeline.is_folded(*id)),
-        exportable: export::exportable(timeline, &ids),
+        exportable: export::exportable_count(timeline, &ids),
         finished,
         clicked: id,
+        extendable: selection.has_anchor(timeline),
         nameable: timeline.is_bookmarkable(id),
         bookmarkable: ids
             .iter()

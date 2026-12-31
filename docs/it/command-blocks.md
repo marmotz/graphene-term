@@ -100,6 +100,10 @@ output. La barra nel suo margine sinistro ne mostra lo stato:
 | Verde              | È terminato con successo (codice di uscita 0) |
 | Rosso              | È fallito (qualsiasi altro codice di uscita) |
 
+Finché il puntatore è nel margine sinistro di un blocco, la sua barra si allarga, anche su un
+blocco senza colore di stato, il puntatore diventa una mano e un suggerimento dice che cosa
+fa un clic in quel punto (vedi [Selezionare un blocco](#selezionare-un-blocco)).
+
 Un comando fallito si riconosce anche senza i colori: la sua barra è tratteggiata. Un
 interruttore sotto **Blocchi falliti**, nella sezione **Blocchi** della
 [finestra delle impostazioni](configuration.md#finestra-delle-impostazioni), disattiva il
@@ -137,6 +141,8 @@ pulsanti, ciascuno con il suo suggerimento:
 | **Copia il comando del blocco**   | Copia il comando di questo blocco                    |
 | **Copia l'output del blocco**     | Copia l'output di questo blocco; assente mentre il comando è in esecuzione, e per un comando senza output |
 | **Menu del blocco** (`⋯`)         | Apre sotto il pulsante solo le azioni di questo blocco; il clic destro propone anche quelle del pannello |
+
+Alla loro destra, una casella [seleziona il blocco](#selezionare-un-blocco).
 
 I pulsanti di copia prendono solo questo blocco, qualunque sia la selezione.
 
@@ -185,12 +191,35 @@ escludono. I pulsanti si possono premere solo nel prompt.
 
 ## Selezionare un blocco
 
-| Per fare questo                               | Con                                                  |
-|-----------------------------------------------|------------------------------------------------------|
-| Selezionare un blocco                         | Clic sulla sua barra di stato                        |
-| Selezionare un intervallo di blocchi          | `Shift` + clic su una barra di stato                 |
-| Aggiungere o togliere un blocco               | `Ctrl` + clic (`Cmd` su macOS) su una barra di stato |
-| Selezionare il blocco precedente / successivo | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`          |
+| Per fare questo                               | Con                                                                |
+|-----------------------------------------------|--------------------------------------------------------------------|
+| Selezionare un blocco                         | Clic sulla sua intestazione o barra di stato                       |
+| Selezionare un intervallo di blocchi          | `Shift` + clic su un’intestazione o barra di stato                 |
+| Aggiungere o togliere un blocco               | `Ctrl` + clic (`Cmd` su macOS) su un’intestazione o barra di stato |
+| Aggiungere o togliere un blocco               | Clic sulla sua casella; `Shift` + clic seleziona un intervallo     |
+| Selezionare il blocco precedente / successivo | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`                        |
+| Aggiungere o togliere un blocco | **Seleziona il blocco** / **Deseleziona il blocco** nel menu del clic destro |
+| Selezionare un intervallo di blocchi | **Seleziona fino a qui** nel menu del clic destro |
+| Selezionare tutti i blocchi | **Seleziona tutti i blocchi** nella tavolozza dei comandi |
+| Deselezionare tutto | **Deseleziona tutto** nel menu del clic destro o nella tavolozza dei comandi |
+
+La riga di intestazione è cliccabile fuori dalla sua casella, dai pulsanti e dalle icone. Trascinando da essa
+se ne seleziona il testo, anche con `Shift`, che estende la selezione del testo.
+
+Sulla riga di intestazione del blocco sotto il puntatore compare una casella, alla sua
+estremità destra, subito prima della freccia di piegatura. Appena un blocco è selezionato, tutti i blocchi mostrano la loro casella,
+spuntata su quelli selezionati. Un clic aggiunge il blocco alla selezione o lo toglie, e
+`Shift` + clic seleziona tutti i blocchi dall'ultimo cliccato fino a questo. Senza riga di
+intestazione, le caselle compaiono solo mentre dei blocchi sono selezionati, alla fine
+della prima riga di ogni blocco, sopra le sue ultime tre colonne. Il prompt e i programmi a
+schermo intero non ne hanno, e una finestra troppo stretta per la casella accanto al codice
+di uscita la omette.
+
+Finché ci sono blocchi selezionati, una barra in fondo al riquadro ne mostra il numero,
+con tre pulsanti. **Copia** copia il testo dei blocchi selezionati, **Esporta** apre la
+[finestra di esportazione](#esportare-blocchi) su di essi, ed è disattivato finché nessuno ha un
+comando terminato, e **Annulla** deseleziona tutto. La barra galleggia sulle ultime righe
+senza spostarle, e un programma che usa il mouse non riceve nessuno dei suoi clic.
 
 Anche il blocco corrente, l'ultimo del riquadro (il comando in esecuzione o il prompt
 in attesa di input), può essere selezionato: `Ctrl+Shift+PageDown` ci arriva
@@ -203,6 +232,14 @@ comando è terminato. Al prompt, non c'è nulla da copiare.
 questo. `Ctrl` + clic (`Cmd` su macOS) aggiunge un blocco alla selezione, o lo toglie. Un clic semplice
 torna a un solo blocco, come una scorciatoia di navigazione, che parte dall'ultimo
 blocco cliccato.
+
+Il menu del clic destro di un blocco, e il menu del pulsante della sua riga di
+intestazione, offrono le stesse cose senza la tastiera. **Seleziona il blocco** lo
+aggiunge alla selezione. **Seleziona fino a qui** seleziona dall'ultimo blocco cliccato o
+selezionato dal menu, ed è disattivato finché non ce n'è uno. **Seleziona tutti i
+blocchi** prende i blocchi terminati e il comando in esecuzione. Queste due azioni non
+hanno scorciatoie: si può assegnarne una con `select_all_blocks` e `clear_block_selection`
+(vedere [Scorciatoie da tastiera](keybindings.md)).
 
 Le scorciatoie di copia e compressione agiscono sui blocchi selezionati. Senza un blocco
 selezionato, agiscono sull'ultimo blocco terminato. Con più blocchi, i testi copiati
@@ -227,11 +264,12 @@ L'assistente può essere interrogato su un blocco: vedi [Da un blocco](assistant
 
 ## Esportare blocchi
 
-`Ctrl+Shift+Alt+S`, o **Esporta blocco…** nel menu del clic destro, apre una finestra che
+`Ctrl+Shift+Alt+S`, o **Esporta blocco…** nel menu del clic destro (**Esporta N blocchi…** con più blocchi selezionati), apre una finestra che
 copia o salva i blocchi selezionati, o l'ultimo terminato, nell'ordine del terminale.
 Ogni blocco
-contiene il suo comando dopo un `$` (mai il prompt), tutto il suo output, il suo stato e
-la sua durata. Un comando in esecuzione non si esporta.
+contiene il suo comando dopo un `$` (mai il prompt), tutto il suo output, nient'altro.
+Un comando in esecuzione non si esporta.
+In un'immagine, la barra di ogni blocco mantiene il colore del suo stato.
 
 | Formato                                | Cosa va negli appunti                               |
 |----------------------------------------|-----------------------------------------------------|

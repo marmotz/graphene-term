@@ -1,0 +1,5 @@
+type = "change"
+
+en = """
+Exported blocks hold the command and its output alone, without its status nor how long it ran.
+"""

@@ -64,45 +64,12 @@ fn only_finished_commands_are_captured() {
 }
 
 #[test]
-fn status_line_leaves_out_what_is_unknown() {
-    let mut block = ExportBlock {
-        id: BlockId(0),
-        command: None,
-        status: Status::Failure(2),
-        duration: Some(Duration::from_secs(75)),
-        lines: Vec::new(),
-    };
-    let line = |block: &ExportBlock| block.status_line(Lang::EnUs);
-    assert_eq!(
-        line(&block).as_deref(),
-        Some("Failed (code 2) · 1 min 15 s")
-    );
-    block.duration = None;
-    assert_eq!(line(&block).as_deref(), Some("Failed (code 2)"));
-    block.status = Status::Unknown;
-    assert_eq!(line(&block), None);
-    block.duration = Some(Duration::from_secs(4));
-    assert_eq!(line(&block).as_deref(), Some("4 s"));
-    block.status = Status::Success;
-    assert_eq!(
-        block.status_line(Lang::Fr).as_deref(),
-        Some("Réussie · 4 s")
-    );
-}
-
-#[test]
 fn plain_text_separates_the_blocks() {
     let mut session = Session::new(1000);
     session.command("one", &["1"], 0);
     session.command("two", &[], 1);
-    let mut document = document(&session);
-    for block in &mut document.blocks {
-        block.duration = None;
-    }
-    assert_eq!(
-        document.plain_text(Lang::EnUs),
-        "$ one\n1\nSucceeded\n\n$ two\nFailed (code 1)\n"
-    );
+    let document = document(&session);
+    assert_eq!(document.plain_text(), "$ one\n1\n\n$ two\n");
 }
 
 #[test]
@@ -112,12 +79,9 @@ fn a_recorded_block_takes_its_status_from_the_exit_code() {
         (Some(2), Status::Failure(2)),
         (None, Status::Unknown),
     ] {
-        let block = ExportBlock::recorded("ls\x1b -l", exit_code, None, Vec::new());
+        let block = ExportBlock::recorded("ls\x1b -l", exit_code, Vec::new());
         assert_eq!(block.status, status);
         assert_eq!(block.command.as_deref(), Some("ls -l"));
     }
-    assert_eq!(
-        ExportBlock::recorded("", Some(0), None, Vec::new()).command,
-        None
-    );
+    assert_eq!(ExportBlock::recorded("", Some(0), Vec::new()).command, None);
 }

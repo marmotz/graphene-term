@@ -274,6 +274,7 @@ Broadcast-Gruppe hinzu oder entfernt ihn, ohne ihn zu fokussieren. Der erste
 beiden Bereichen beginnt; auf einem Link öffnet `Ctrl`+Klick weiterhin den Link.
 `Ctrl`+Ziehen (`Option` unter macOS) macht weiterhin eine rechteckige Auswahl, außer wo die Anwendung die Maus
 abfängt.
+In einem Tab mit nur einem Bereich gibt es kein Ziel für den Broadcast: `Ctrl`+Klick wirkt wie überall sonst.
 
 Die Titelleiste eines Bereichs in der Gruppe wird in der Designfarbe
 `ui.pane_broadcast` gezeichnet und beginnt mit `»` und der Zahl der Bereiche in der

@@ -492,6 +492,7 @@ impl Session {
                 zoomed: tab.is_some_and(|tab| tab.zoomed),
                 only_tab: self.workspace.tabs().len() == 1,
                 block,
+                blocks_selected: pane.has_selected_blocks(),
                 assistant: assistant.flatten(),
                 view: view.as_ref().map(|(id, menu)| (*id, menu)),
                 themes: &themes,
@@ -523,6 +524,7 @@ impl Session {
             zoomed: tab.zoomed,
             only_tab: self.workspace.tabs().len() == 1,
             block: None,
+            blocks_selected: false,
             assistant: None,
             view: None,
             themes: &themes,
@@ -570,6 +572,7 @@ impl Session {
     }
 
     /// Applies a menu outcome, closing the menu before running its command.
+    #[expect(clippy::too_many_lines, reason = "one arm per menu command")]
     pub(super) fn menu_outcome(
         &mut self,
         outcome: context_menu::Outcome,
@@ -617,6 +620,16 @@ impl Session {
             }
             MenuCommand::Ungroup(group) => self.ungroup(group),
             MenuCommand::MoveTab { tab, to } => self.move_tab_away(tab, to, None, event_loop),
+            MenuCommand::BlockSelect(block) => {
+                if let Some(pane) = self.workspace.active_pane_mut() {
+                    pane.toggle_block(block);
+                }
+            }
+            MenuCommand::BlockSelectUntil(block) => {
+                if let Some(pane) = self.workspace.active_pane_mut() {
+                    pane.select_blocks_until(block);
+                }
+            }
             MenuCommand::BlockCopy(target, part) => {
                 let text = self.workspace.active_pane().and_then(|pane| match target {
                     BlockTarget::Selection => pane.block_part_text(part),

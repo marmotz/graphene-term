@@ -100,6 +100,10 @@ sa sortie. La barre dans sa marge gauche indique son état :
 | Verte               | Elle s'est terminée avec succès (code de sortie 0) |
 | Rouge               | Elle a échoué (tout autre code de sortie) |
 
+Tant que le pointeur est dans la marge gauche d’un bloc, sa barre s’élargit, même sur un
+bloc sans couleur de statut, le pointeur devient une main et une infobulle indique ce qu’un
+clic y fait (voir [Sélectionner un bloc](#sélectionner-un-bloc)).
+
 Une commande en échec se reconnaît aussi sans les couleurs : sa barre est en tirets. Un
 interrupteur sous **Blocs en échec**, dans la section **Blocs** de la
 [fenêtre des paramètres](configuration.md#fenêtre-des-paramètres), désactive les tirets, comme
@@ -137,6 +141,8 @@ ligne, chacun nommé par une infobulle :
 | **Copier la commande du bloc**      | Copie la commande de ce bloc                      |
 | **Copier la sortie du bloc**        | Copie la sortie de ce bloc ; absent pendant l'exécution, et pour une commande sans sortie |
 | **Menu du bloc** (`⋯`)              | Ouvre sous le bouton les seules actions de ce bloc ; le clic droit propose aussi celles du panneau |
+
+À leur droite, une case à cocher [sélectionne le bloc](#sélectionner-un-bloc).
 
 Les boutons de copie prennent ce bloc seul, quelle que soit la sélection.
 
@@ -185,12 +191,35 @@ et `graphene ctl` l'ignorent. Les boutons ne sont actifs qu'à l'invite.
 
 ## Sélectionner un bloc
 
-| Pour                                     | Utilisez                                              |
-|------------------------------------------|-------------------------------------------------------|
-| Sélectionner un bloc                     | Cliquez sur sa barre d'état                           |
-| Sélectionner une suite de blocs          | `Maj` + clic sur une barre d’état                     |
-| Ajouter ou retirer un bloc               | `Ctrl` + clic (`Cmd` sous macOS) sur une barre d’état |
-| Sélectionner le bloc précédent / suivant | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`           |
+| Pour                                     | Utilisez                                                            |
+|------------------------------------------|---------------------------------------------------------------------|
+| Sélectionner un bloc                     | Cliquez sur son en-tête ou sa barre d’état                          |
+| Sélectionner une suite de blocs          | `Maj` + clic sur un en-tête ou une barre d’état                     |
+| Ajouter ou retirer un bloc               | `Ctrl` + clic (`Cmd` sous macOS) sur un en-tête ou une barre d’état |
+| Ajouter ou retirer un bloc               | Cliquez sur sa case ; `Maj` + clic sélectionne une suite de blocs   |
+| Sélectionner le bloc précédent / suivant | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`                         |
+| Ajouter ou retirer un bloc | **Sélectionner le bloc** / **Désélectionner le bloc** dans le menu du clic droit |
+| Sélectionner une suite de blocs | **Sélectionner jusqu’ici** dans le menu du clic droit |
+| Sélectionner tous les blocs | **Sélectionner tous les blocs** dans la palette de commandes |
+| Tout désélectionner | **Tout désélectionner** dans le menu du clic droit ou la palette de commandes |
+
+La ligne d’en-tête est cliquable en dehors de sa case, de ses boutons et de ses icônes. Faire glisser depuis
+cette ligne sélectionne son texte à la place, y compris avec `Maj`, qui étend la sélection
+de texte.
+
+Une case à cocher apparaît sur la ligne d’en-tête du bloc survolé, à son extrémité droite, juste avant le chevron de repli.
+Dès qu’un bloc est sélectionné, tous les blocs montrent leur case, cochée sur les blocs
+sélectionnés. Un clic ajoute le bloc à la sélection ou l’en retire, et `Maj` + clic
+sélectionne tous les blocs depuis le dernier cliqué jusqu’à celui-ci. Sans ligne d’en-tête,
+les cases n’apparaissent que pendant une sélection, à la fin de la première ligne de chaque
+bloc, par-dessus ses trois dernières colonnes. L’invite et les programmes en plein écran
+n’en ont pas, et une fenêtre trop étroite pour la case à côté du code de sortie l’omet.
+
+Tant que des blocs sont sélectionnés, une barre en bas du panneau affiche leur nombre,
+avec trois boutons. **Copier** copie le texte des blocs sélectionnés, **Exporter** ouvre la
+[fenêtre d'export](#exporter-des-blocs) sur ces blocs, et reste grisé tant qu'aucun n'a de commande
+terminée, et **Annuler** désélectionne tout. La barre flotte sur les dernières lignes sans
+les déplacer, et un programme qui utilise la souris ne reçoit aucun de ses clics.
 
 Le bloc en cours, le dernier du pane (la commande qui tourne ou l'invite en attente de
 saisie), se sélectionne aussi : `Ctrl+Shift+PageDown` y mène depuis le dernier bloc
@@ -203,6 +232,14 @@ copier.
 celui-ci. `Ctrl` + clic (`Cmd` sous macOS) ajoute un bloc à la sélection, ou l'en retire. Un clic simple
 revient à un seul bloc, tout comme un raccourci de navigation, qui part du dernier bloc
 cliqué.
+
+Le menu du clic droit d’un bloc, et le menu du bouton de sa ligne d’en-tête, proposent la
+même chose sans le clavier. **Sélectionner le bloc** l’ajoute à la sélection.
+**Sélectionner jusqu’ici** sélectionne depuis le dernier bloc cliqué ou sélectionné par le
+menu, et reste grisé tant qu’il n’y en a pas. **Sélectionner tous les blocs** prend les
+blocs terminés et la commande en cours. Ces deux actions n’ont pas de raccourci : vous
+pouvez leur en associer un avec `select_all_blocks` et `clear_block_selection` (voir
+[Raccourcis clavier](keybindings.md)).
 
 Les raccourcis de copie et de repli agissent sur les blocs sélectionnés. Sans bloc
 sélectionné, ils agissent sur le dernier bloc terminé. Avec plusieurs blocs, les textes
@@ -226,10 +263,11 @@ L'assistant peut être interrogé sur un bloc : voir [Depuis un bloc](assistant.
 
 ## Exporter des blocs
 
-`Ctrl+Shift+Alt+S`, ou **Exporter le bloc…** dans le menu du clic droit, ouvre une
+`Ctrl+Shift+Alt+S`, ou **Exporter le bloc…** dans le menu du clic droit (**Exporter les N blocs…** quand plusieurs sont sélectionnés), ouvre une
 fenêtre qui copie ou enregistre les blocs sélectionnés, ou le dernier terminé, dans
 l'ordre du terminal. Chaque bloc contient sa commande après un `$` (jamais l'invite), toute sa
-sortie, son statut et sa durée. Une commande en cours ne s'exporte pas.
+sortie, rien d'autre. Une commande en cours ne s'exporte pas.
+Dans une image, la barre de chaque bloc garde la couleur de son statut.
 
 | Format                                 | Ce qui part dans le presse-papiers                  |
 |----------------------------------------|-----------------------------------------------------|

@@ -207,3 +207,22 @@ fn plain_rect_covers_whole_pixels_without_antialiasing() {
         assert_eq!(red(&pixels, x, 11), 0);
     }
 }
+
+#[test]
+fn a_checkbox_is_hollow_until_checked_then_filled_around_its_mark() {
+    // A 40 x 40 box at (10, 10).
+    let boxed = |checked: bool| {
+        draw(&[RectInstance::new([10.0, 10.0], [40.0, 40.0], WHITE).checkbox(4.0, checked)])
+    };
+    let Some(empty) = boxed(false) else {
+        eprintln!("no GPU adapter available, skipped");
+        return;
+    };
+    let checked = boxed(true).unwrap();
+    assert_eq!(red(&empty, 30, 30), 0, "hollow inside");
+    assert_eq!(red(&empty, 11, 30), 255, "left edge");
+    assert_eq!(red(&empty, 10, 10), 0, "rounded corner");
+    assert_eq!(red(&checked, 30, 20), 255, "filled");
+    // The low point of the mark, at (0.43, 0.69) of the box.
+    assert_eq!(red(&checked, 27, 37), 0, "mark cut out");
+}

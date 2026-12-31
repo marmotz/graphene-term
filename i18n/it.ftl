@@ -34,6 +34,11 @@ font-size-reset-all = Ripristina la dimensione del carattere in tutti i riquadri
 
 previous-block = Blocco di comando precedente
 next-block = Blocco di comando successivo
+select-all-blocks = Seleziona tutti i blocchi
+clear-block-selection = Deseleziona tutto
+select-block = Seleziona il blocco
+deselect-block = Deseleziona il blocco
+select-up-to-here = Seleziona fino a qui
 copy-command = Copia il comando del blocco
 copy-output = Copia l'output del blocco
 toggle-fold = Comprimi / espandi il blocco
@@ -81,6 +86,12 @@ filter-count = { $total ->
    *[other] { $shown } / { $total } righe
 }
 block-menu = Menu del blocco
+blocks-selected = { $count ->
+    [one] 1 blocco selezionato
+   *[other] { $count } blocchi selezionati
+}
+selection-export = Esporta
+block-status-bar = Clic: seleziona il blocco · Shift+clic: intervallo · { $modifier }+clic: aggiungi o togli
 name-bookmark = Dai un nome al segnalibro
 previous-bookmark = Segnalibro precedente
 next-bookmark = Segnalibro successivo
@@ -857,6 +868,8 @@ action-description = { $action ->
     [export-block] Apre una finestra per copiare i blocchi selezionati, o l’ultimo, come Markdown, HTML, testo ANSI o immagine.
     [previous-block] Seleziona il blocco di comando sopra.
     [next-block] Seleziona il blocco di comando sotto.
+    [select-all-blocks] Seleziona tutti i blocchi terminati e il comando in esecuzione.
+    [clear-block-selection] Deseleziona i blocchi selezionati.
     [toggle-fold] Piega l'output del blocco selezionato (o dell'ultimo), o lo dispiega.
     [toggle-fold-all] Piega tutti i blocchi terminati, o li dispiega tutti.
     [toggle-structured-view] Mostra l'output del blocco selezionato (o dell'ultimo) come albero o tabella, o torna al testo.
@@ -1148,12 +1161,12 @@ duration-hours = { $min ->
     [0] { $h } h
    *[other] { $h } h { $min } min
 }
-export-succeeded = Riuscito
-export-failed = Non riuscito (codice { $code })
 
 ## Export window
 
 export-block = Esporta blocco…
+# $count: selected blocks exported, two or more.
+export-blocks = Esporta { $count } blocchi…
 # $count: blocks exported.
 export-title = { $count ->
     [one] Esporta un blocco

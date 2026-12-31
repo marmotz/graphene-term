@@ -1,0 +1,6 @@
+type = "change"
+guide = "command-blocks.md#selecting-a-block"
+
+en = """
+Select blocks with checkboxes: one shows on the header line of the block under the pointer, and on every block as soon as one is selected. Shift + click selects a range.
+"""

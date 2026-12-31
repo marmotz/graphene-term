@@ -96,6 +96,10 @@ The bar in its left margin shows its status:
 | Green     | It ended successfully (exit status 0) |
 | Red       | It failed (any other exit status) |
 
+While the pointer is over the left margin of a block, its bar gets wider, also on a block
+without status color, the pointer turns into a hand and a tooltip says what a click does
+there (see [Selecting a block](#selecting-a-block)).
+
 A failed command can also be told apart without colors: its bar is dashed. A switch under
 **Failed blocks** in the **Blocks** section of the
 [settings window](configuration.md#settings-window) turns the dashes off, as does the
@@ -133,6 +137,8 @@ named by a tooltip:
 | **Copy block command**    | Copies the command of this block                            |
 | **Copy block output**     | Copies the output of this block; not shown while the command runs, nor for a command without output |
 | **Block menu** (`⋯`)      | Opens the actions of this block alone under the button; a right click also offers those of the pane |
+
+Right of them, a checkbox [selects the block](#selecting-a-block).
 
 The copy buttons take this block alone, whatever is selected.
 
@@ -181,12 +187,34 @@ only be pressed at the prompt.
 
 ## Selecting a block
 
-| Do this                          | With                                         |
-|----------------------------------|----------------------------------------------|
-| Select a block                   | Click its status bar                         |
-| Select a range of blocks         | `Shift` + click a status bar                 |
-| Add or remove a block            | `Ctrl` + click (`Cmd` on macOS) a status bar |
-| Select the previous / next block | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`  |
+| Do this                          | With                                                        |
+|----------------------------------|-------------------------------------------------------------|
+| Select a block                   | Click its header line or status bar                         |
+| Select a range of blocks         | `Shift` + click a header line or status bar                 |
+| Add or remove a block            | `Ctrl` + click (`Cmd` on macOS) a header line or status bar |
+| Add or remove a block            | Click its checkbox; `Shift` + click selects a range         |
+| Select the previous / next block | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`                 |
+| Add or remove one block          | **Select block** / **Deselect block** in the right-click menu |
+| Select a range of blocks         | **Select up to here** in the right-click menu               |
+| Select all blocks                | **Select all blocks** in the command palette                |
+| Deselect all                     | **Deselect all** in the right-click menu or the command palette |
+
+The header line is clickable outside its checkbox, buttons and icons. Dragging from it selects its
+text instead, and so does a drag with `Shift`, which extends the text selection.
+
+A checkbox shows on the header line of the block under the pointer, at its right end, just before the fold chevron.
+As soon as a block is selected, every block shows its checkbox, checked on the selected
+ones. Clicking it adds the block to the selection or removes it, and `Shift` + click selects
+every block from the last one clicked to this one. Without a header line, the checkboxes
+only show while blocks are selected, at the end of the first line of each block, over its
+last three columns. The prompt and full-screen programs have none, and a window too narrow
+to hold the checkbox beside the exit code leaves it out.
+
+While blocks are selected, a bar at the bottom of the pane shows how many, with three
+buttons. **Copy** copies the text of the selected blocks, **Export** opens the
+[export window](#exporting-blocks) on them, and is greyed out while none of them has a
+finished command, and **Cancel** deselects all. The bar floats over the last lines without
+moving them, and a program using the mouse gets none of its clicks.
 
 The current block, the last one of the pane (the running command or the prompt waiting
 for input), can be selected too: `Ctrl+Shift+PageDown` moves to it from the last
@@ -199,6 +227,13 @@ nothing to copy.
 one. `Ctrl` + click (`Cmd` on macOS) adds a block to the selection, or removes it. A plain click selects
 one block again, and so does a navigation shortcut, which starts from the last block
 clicked.
+
+The right-click menu of a block, and the menu of the button of its header line, offer the
+same without the keyboard. **Select block** adds it to the selection. **Select up to here**
+selects from the last block clicked or selected from the menu, and is greyed out until
+there is one. **Select all blocks** takes the finished blocks and the running command.
+These two actions have no shortcut: you can bind one as `select_all_blocks` and
+`clear_block_selection` (see [Keybindings](keybindings.md)).
 
 The copy and fold shortcuts act on the selected blocks. Without a selected block, they
 act on the last finished block. With several blocks, their copied texts are put one
@@ -223,10 +258,11 @@ The assistant can be asked about a block: see [From a block](assistant.md#from-a
 
 ## Exporting blocks
 
-`Ctrl+Shift+Alt+S`, or **Export block…** in the right-click menu, opens a window that
+`Ctrl+Shift+Alt+S`, or **Export block…** in the right-click menu (**Export N blocks…** with several selected), opens a window that
 copies or saves the selected blocks, or the last finished one, in the order of the terminal.
-Each block holds its command after a `$` (never the prompt), its whole output, its status and
-how long it ran. A command still running is not exported.
+Each block holds its command after a `$` (never the prompt) and its whole output,
+nothing else. A command still running is not exported.
+In a picture, the bar of each block keeps the color of its status.
 
 | Format                                 | What goes to the clipboard                          |
 |----------------------------------------|-----------------------------------------------------|

@@ -4,7 +4,7 @@
 
 use std::collections::BTreeSet;
 
-use crate::timeline::{BlockId, Timeline};
+use crate::timeline::{BlockId, Phase, Timeline};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct BlockSelection {
@@ -23,6 +23,33 @@ impl BlockSelection {
             anchor: Some(id),
             last: Some(id),
         }
+    }
+
+    /// Every finished block and the command running, the first one being the anchor.
+    pub fn all(timeline: &Timeline) -> Self {
+        let current = timeline.current();
+        let running = (current.phase == Phase::Running).then_some(current.id);
+        let blocks: BTreeSet<BlockId> = timeline
+            .blocks()
+            .iter()
+            .map(|block| block.id)
+            .chain(running)
+            .collect();
+        Self {
+            anchor: blocks.first().copied(),
+            last: blocks.last().copied(),
+            blocks,
+        }
+    }
+
+    /// Whether a range can start: the anchor is still in the timeline.
+    pub fn has_anchor(&self, timeline: &Timeline) -> bool {
+        self.anchor.is_some_and(|anchor| timeline.contains(anchor))
+    }
+
+    /// Whether the selected blocks are those of `other`, whatever their anchors.
+    pub fn same_blocks(&self, other: &Self) -> bool {
+        self.blocks == other.blocks
     }
 
     pub fn is_empty(&self) -> bool {

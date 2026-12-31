@@ -96,6 +96,12 @@ messages! {
         /// Lines a filter shows, among those of the output.
         FilterCount { shown: usize, total: usize } => "filter-count",
         BlockMenu => "block-menu",
+        /// Count of the selection bar.
+        BlocksSelected { count: usize } => "blocks-selected",
+        /// Button of the selection bar opening the export window.
+        SelectionExport => "selection-export",
+        /// Tooltip of the status bar of a block. `modifier`: `Ctrl`, or `Cmd` on macOS.
+        BlockStatusBar { modifier: String } => "block-status-bar",
         /// Question before a layout of the same name is replaced.
         ReplaceLayoutTitle { name: String } => "replace-layout-title",
         ReplaceLayoutMessage => "replace-layout-message",
@@ -168,10 +174,6 @@ messages! {
         ChangeGroup(kind: ChangeType) => change_group_id,
         /// A folded group of fixes of the version log: how many it holds.
         FixesCount { count: usize } => "fixes-count",
-        /// Status of an exported command that succeeded.
-        ExportSucceeded => "export-succeeded",
-        /// Status of an exported command that failed, by its exit code.
-        ExportFailed { code: i32 } => "export-failed",
         /// Title of the export window, by the number of blocks.
         ExportTitle { count: usize } => "export-title",
         ExportFormat(format: Format) => export_format_id,

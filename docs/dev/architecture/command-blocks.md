@@ -199,6 +199,16 @@ Part of the [architecture](../architecture.md).
   `GridLayout::with_button` turns a cell hit of the bar into `Hit::Button`. They are
   `RectInstance` icons (`Shape::CopyCommand`, `Shape::CopyOutput`, three dots), named by
   the tooltip of `app/hover.rs`.
+- The checkbox selecting a block (`frame::Checkbox`, on `frame::Card::checkbox`) takes
+  the last `BUTTON_COLUMNS` of the bar, the buttons left of it. Its columns are kept on every bar
+  (`HeaderBar::checkbox_column`), and left out when they do not fit beside the exit code.
+  Without a bar, it covers the end of the first row, only while blocks are selected.
+  `frame::offer_checkboxes` shows it on the hovered card, or on every card while blocks
+  are selected; `GridLayout::with_checkbox` turns a cell hit into `Hit::Checkbox`, and
+  `Card::right_columns` keeps the name, label and host left of it.
+- While blocks are selected, `chrome::selection_bar` floats at the bottom of the pane
+  (`Pane::selection_bar_state`, none over the alternate screen). `app/pointer.rs` takes
+  its presses before the ones of the grid, and nothing under it is hovered.
 - An open structured view (`Block::structured.view`, or `Current::structured`) replaces the output as the body of
   its block (`RowSource::Structured`), so the cap, the scrolls, the selection and the
   search treat it like an output. `Timeline::reflow` draws it again when the pane width,
@@ -277,6 +287,10 @@ Part of the [architecture](../architecture.md).
   label (`i18n::TerminalMsg::LinesHidden`). `GridLayout::hit` tells a margin pixel, a chevron,
   a gap between cards and a grid cell apart; a margin click selects the block (the
   margin below the cards counts as the last row's), a gap click does nothing.
+  While the pointer is over the margin of a block (`Pane::status_bar_at`, kept as
+  `Hover::status_bar`, part of `FrameKey`), `frame::hover_status_bar` marks its card: the
+  stripe is drawn as wide as the margin (at least twice its width), dim on a neutral card,
+  with a hand pointer and a tooltip. The click zone does not change.
 - Text selection spans blocks (`timeline_selection::TimelineSelection`, kept as
   `Session::selection`): two ends, each a view source, a point and a side. It is split
   into one alacritty `Selection` per grid it covers, top to bottom

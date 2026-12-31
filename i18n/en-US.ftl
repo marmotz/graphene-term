@@ -35,6 +35,11 @@ font-size-reset-all = Reset font size in all panes
 
 previous-block = Previous command block
 next-block = Next command block
+select-all-blocks = Select all blocks
+clear-block-selection = Deselect all
+select-block = Select block
+deselect-block = Deselect block
+select-up-to-here = Select up to here
 copy-command = Copy block command
 copy-output = Copy block output
 toggle-fold = Fold / unfold block
@@ -82,6 +87,14 @@ filter-count = { $total ->
    *[other] { $shown } / { $total } lines
 }
 block-menu = Block menu
+blocks-selected = { $count ->
+    [one] 1 block selected
+   *[other] { $count } blocks selected
+}
+selection-export = Export
+# Tooltip of the status bar of a block, on the left. $modifier: the key held to add or
+# remove a block, Ctrl or Cmd.
+block-status-bar = Click: select the block · Shift+click: range · { $modifier }+click: add or remove
 name-bookmark = Name the bookmark
 previous-bookmark = Previous bookmark
 next-bookmark = Next bookmark
@@ -886,6 +899,8 @@ action-description = { $action ->
     [export-block] Opens a window to copy the selected blocks, or the last one, as Markdown, HTML, ANSI text or an image.
     [previous-block] Selects the command block above.
     [next-block] Selects the command block below.
+    [select-all-blocks] Selects every finished block and the running command.
+    [clear-block-selection] Deselects the selected blocks.
     [toggle-fold] Folds the output of the selected (or last) block, or unfolds it.
     [toggle-fold-all] Folds every finished block, or unfolds them all.
     [toggle-structured-view] Shows the output of the selected (or last) block as a tree or a table, or goes back to its text.
@@ -1213,13 +1228,12 @@ duration-hours = { $min ->
     [0] { $h } h
    *[other] { $h } h { $min } min
 }
-# Status of a command in an exported block. $code: exit code.
-export-succeeded = Succeeded
-export-failed = Failed (code { $code })
 
 ## Export window
 
 export-block = Export block…
+# $count: selected blocks exported, two or more.
+export-blocks = Export { $count } blocks…
 # $count: blocks exported.
 export-title = { $count ->
     [one] Export one block

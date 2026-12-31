@@ -116,6 +116,8 @@ pub struct BarButtons {
     pub copy_command: bool,
     pub copy_output: bool,
     pub menu: bool,
+    /// A checkbox keeps the right end of the bar: the buttons stand left of it.
+    pub before_checkbox: bool,
 }
 
 impl BarButtons {
@@ -148,6 +150,9 @@ pub enum Hit {
         block: BlockId,
         button: BarButton,
     },
+    /// On the checkbox selecting block `block`, on view row `row`, the first row of its
+    /// card.
+    Checkbox { row: usize, block: BlockId },
     /// In the gap between two cards.
     Gap,
     /// Below the last view row, right of the margin: the blank space under the cards, or
@@ -164,6 +169,19 @@ pub enum Hit {
         line: Line,
         block: Option<BlockId>,
     },
+}
+
+impl Hit {
+    /// Block of the header line under a hit, its buttons, chevron and bookmark aside.
+    pub fn header_block(&self) -> Option<BlockId> {
+        match *self {
+            Self::Cell {
+                source: RowSource::Bar(block),
+                ..
+            } => Some(block),
+            _ => None,
+        }
+    }
 }
 
 /// Where a pixel row falls in the view.
@@ -312,17 +330,43 @@ impl GridLayout {
         else {
             return hit;
         };
-        let button = buttons(block)
-            .right_to_left()
-            .enumerate()
-            .find(|&(index, _)| {
-                let left = self.bar_button_left(index);
-                let width = BUTTON_COLUMNS as f32 * self.cell.width;
-                (left..left + width).contains(&x)
-            });
+        let buttons = buttons(block);
+        let button = buttons.right_to_left().enumerate().find(|&(index, _)| {
+            let left = self.bar_button_left(index + usize::from(buttons.before_checkbox));
+            let width = BUTTON_COLUMNS as f32 * self.cell.width;
+            (left..left + width).contains(&x)
+        });
         match button {
             Some((_, button)) => Hit::Button { row, block, button },
             None => hit,
+        }
+    }
+
+    /// `hit` with the checkbox under the pixel column `x`: `column` is the first grid
+    /// column of the checkbox of a view row, `None` on a row without one. A checkbox
+    /// takes the columns of a header bar button.
+    pub fn with_checkbox(
+        &self,
+        hit: Hit,
+        x: f32,
+        column: impl FnOnce(usize) -> Option<usize>,
+    ) -> Hit {
+        let Hit::Cell {
+            row,
+            block: Some(block),
+            ..
+        } = hit
+        else {
+            return hit;
+        };
+        let over = column(row).is_some_and(|column| {
+            let width = BUTTON_COLUMNS as f32 * self.cell.width;
+            (self.cell_x(column)..self.cell_x(column) + width).contains(&x)
+        });
+        if over {
+            Hit::Checkbox { row, block }
+        } else {
+            hit
         }
     }
 

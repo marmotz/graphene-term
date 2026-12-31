@@ -31,6 +31,11 @@ messages! {
         // Command blocks actions.
         PreviousBlock => "previous-block",
         NextBlock => "next-block",
+        SelectAllBlocks => "select-all-blocks",
+        ClearBlockSelection => "clear-block-selection",
+        SelectBlock => "select-block",
+        DeselectBlock => "deselect-block",
+        SelectUpToHere => "select-up-to-here",
         CopyCommand => "copy-command",
         CopyOutput => "copy-output",
         ToggleFold => "toggle-fold",
@@ -210,6 +215,8 @@ messages! {
         ExitMode => "exit-mode",
         /// The action opening the export window, and its menu entry.
         ExportBlock => "export-block",
+        /// Menu and palette entry exporting several selected blocks.
+        ExportBlocks { count: usize } => "export-blocks",
         /// Name of a group of actions in the shortcuts list.
         ActionGroup(group: ActionGroup) => action_group_id,
         /// Hint shown in the command palette's empty search field.

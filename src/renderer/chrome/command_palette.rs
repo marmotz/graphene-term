@@ -39,6 +39,7 @@ use crate::input::line_edit::LineEdit;
 use crate::input::platform::Platform;
 use crate::input::{Action, ActionGroup};
 use crate::mux::protocol::{OtherWindow, WindowId};
+use crate::renderer::chrome::context_menu::export_label;
 use crate::snippets::{Origin, Snippet};
 use crate::terminal::PaneId;
 use crate::timeline::block_actions::{self, Direction as BlockDirection, Part};
@@ -175,9 +176,14 @@ pub struct PaneContext {
     pub copy_command: bool,
     pub copy_output: bool,
     /// A finished block to export.
-    pub export: bool,
+    /// Finished commands to export.
+    pub export: usize,
     pub previous_block: bool,
     pub next_block: bool,
+    /// A block is left to select.
+    pub select_all_blocks: bool,
+    /// Blocks are selected.
+    pub clear_block_selection: bool,
     pub toggle_fold: bool,
     pub toggle_fold_all: bool,
     pub toggle_bookmark: bool,
@@ -265,9 +271,14 @@ impl PaneContext {
                 || block_actions::blocks_text(timeline, &selection.present(timeline)).is_some(),
             copy_command: part(Part::Command).is_some(),
             copy_output: part(Part::Output).is_some(),
-            export: export::exportable(timeline, &targets),
+            export: export::exportable_count(timeline, &targets),
             previous_block: moves(BlockDirection::Previous),
             next_block: moves(BlockDirection::Next),
+            select_all_blocks: {
+                let all = BlockSelection::all(timeline);
+                !all.is_empty() && !all.same_blocks(selection)
+            },
+            clear_block_selection: !selection.present(timeline).is_empty(),
             toggle_fold: !targets.is_empty(),
             toggle_fold_all: !timeline.blocks().is_empty(),
             toggle_bookmark: targets
@@ -319,6 +330,14 @@ pub struct Context {
     pub move_to_new_window: bool,
     /// The active tab can move to one of the other windows.
     pub move_to_window: bool,
+}
+
+/// The label of the entry of `action`, which for an export counts the selected blocks.
+fn action_label(action: Action, context: &Context) -> Msg {
+    match action {
+        Action::ExportBlock => export_label(context.pane.unwrap_or_default().export),
+        _ => action.label(),
+    }
 }
 
 /// Whether `action` would do something now, in `workspace` laid out in `geometry`.
@@ -417,9 +436,11 @@ pub fn available<P>(
         Action::Copy => pane.copy,
         Action::CopyCommand => pane.copy_command,
         Action::CopyOutput => pane.copy_output,
-        Action::ExportBlock => pane.export,
+        Action::ExportBlock => pane.export > 0,
         Action::PreviousBlock => pane.previous_block,
         Action::NextBlock => pane.next_block,
+        Action::SelectAllBlocks => pane.select_all_blocks,
+        Action::ClearBlockSelection => pane.clear_block_selection,
         Action::ToggleFold => pane.toggle_fold,
         Action::ToggleFoldAll => pane.toggle_fold_all,
         Action::ToggleBookmark => pane.toggle_bookmark,
@@ -464,7 +485,7 @@ pub fn entries<P: TitleSource>(
         .map(|action| Entry {
             command: Command::Action(action),
             group: PaletteGroup::Actions(action.group()),
-            label: i18n::text(lang, &action.label()),
+            label: i18n::text(lang, &action_label(action, context)),
             shortcut: keybindings.label(action),
             keywords: String::new(),
             description: Some(i18n::text(

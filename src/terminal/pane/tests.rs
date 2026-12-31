@@ -333,6 +333,33 @@ fn menu_targets_the_selection_only_from_one_of_its_blocks() {
 }
 
 #[test]
+fn the_selection_bar_counts_the_blocks_and_exports_finished_commands_only() {
+    let mut session = finished_block();
+    let current = session.timeline.current().id;
+    assert_eq!(
+        selection_bar_state(&session.timeline, &BlockSelection::default()),
+        None
+    );
+    session.feed(&format!("$ make\r\n{}", start("make")));
+    let running = BlockSelection::single(current);
+    assert_eq!(
+        selection_bar_state(&session.timeline, &running),
+        Some((1, false))
+    );
+    let mut both = BlockSelection::single(BlockId(0));
+    both.press(&session.timeline, current, false, true);
+    assert_eq!(
+        selection_bar_state(&session.timeline, &both),
+        Some((2, true))
+    );
+    // A block gone from the timeline is not counted.
+    assert_eq!(
+        selection_bar_state(&session.timeline, &BlockSelection::single(BlockId(42))),
+        None
+    );
+}
+
+#[test]
 fn folding_several_blocks_folds_all_then_unfolds_all() {
     let mut session = TimelineSession::sized(40, 10, 1000);
     session.command("a", &["1"], 0);
@@ -420,4 +447,67 @@ fn the_last_directory_read_stands_for_a_shell_that_ended() {
     assert_eq!(remember_dir(&last, None), dir);
     let other = Some(PathBuf::from("/tmp"));
     assert_eq!(remember_dir(&last, other.clone()), other);
+}
+
+#[test]
+fn a_click_on_a_block_selects_extends_and_toggles() {
+    let mut session = finished_block();
+    session.command("echo two", &["two"], 0);
+    session.command("echo three", &["three"], 0);
+    let command = if Platform::current() == Platform::Mac {
+        ModifiersState::SUPER
+    } else {
+        ModifiersState::CONTROL
+    };
+    let press = |selection: &BlockSelection, id, modifiers| {
+        press_blocks(&session.timeline, selection, BlockId(id), modifiers).expect("block")
+    };
+    let none = BlockSelection::default();
+    let (alone, text) = press(&none, 0, ModifiersState::empty());
+    assert_eq!(alone, BlockSelection::single(BlockId(0)));
+    assert!(text.expect("text").contains("echo hello"));
+    let (range, _) = press(&alone, 2, ModifiersState::SHIFT);
+    assert_eq!(range.len(), 3);
+    let (toggled, _) = press(&range, 1, command);
+    assert!(!toggled.contains(BlockId(1)) && toggled.len() == 2);
+    let (again, _) = press(&range, 1, ModifiersState::empty());
+    assert_eq!(again, BlockSelection::single(BlockId(1)));
+    assert!(press_blocks(&session.timeline, &none, BlockId(99), command).is_none());
+}
+
+#[test]
+fn only_the_margin_of_a_block_is_its_status_bar() {
+    let session = finished_block();
+    let id = BlockId(0);
+    let rows = [ViewRow {
+        source: RowSource::Header(id),
+        block: Some(id),
+        line: Line(0),
+        hidden: 0,
+        top: 0,
+        gap_before: false,
+    }];
+    let at = |hit| status_bar_block(&hit, &rows, &session.timeline);
+    assert_eq!(at(Hit::Margin { row: 0 }), Some(id));
+    assert_eq!(at(Hit::Margin { row: 1 }), None);
+    assert_eq!(at(Hit::Chevron { row: 0 }), None);
+    assert_eq!(at(Hit::Gap), None);
+}
+
+#[test]
+fn the_block_menu_can_extend_a_selection_which_has_an_anchor() {
+    let mut session = finished_block();
+    session.command("echo two", &["two"], 0);
+    let timeline = &session.timeline;
+    let state = |selection: &BlockSelection| {
+        block_menu_state(timeline, selection, BlockId(1)).expect("block")
+    };
+    let none = BlockSelection::default();
+    assert!(!state(&none).extendable);
+    let (added, _) = changed_blocks(timeline, &none, BlockId(0), false, true).expect("block");
+    assert!(state(&added).extendable);
+    let (range, text) = changed_blocks(timeline, &added, BlockId(1), true, false).expect("block");
+    assert_eq!(range.len(), 2);
+    assert!(text.expect("text").contains("echo two"));
+    assert_eq!(state(&range).target, BlockTarget::Selection);
 }

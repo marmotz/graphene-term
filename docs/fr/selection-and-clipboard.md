@@ -27,7 +27,7 @@ Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous m
   la [configuration](configuration.md#selection). Par défaut, une URL ou un
   `hôte:port` forme un seul mot.
 - Pour sélectionner tout un [bloc de commande](command-blocks.md#sélectionner-un-bloc),
-  cliquez sur sa barre d'état ; `Maj` ou `Ctrl` + clic (`Cmd` sous macOS) en sélectionne plusieurs.
+  cliquez sur son en-tête ou sa barre d'état ; `Maj` ou `Ctrl` + clic (`Cmd` sous macOS) en sélectionne plusieurs.
 - La sélection reste tant que le programme redessine le même texte ; elle est effacée
   quand vous tapez, quand vous collez, ou quand le texte sélectionné change.
 
@@ -229,5 +229,5 @@ Graphene.
   jamais au programme.
 - Dans un programme plein écran qui n'utilise pas la souris (`less`, `man`...), la
   molette fait défiler le programme en lui envoyant des flèches.
-- Les clics sur la barre de titre d'un panneau, sur la barre d'état ou le chevron d'un
+- Les clics sur la barre de titre d'un panneau, sur l'en-tête, la barre d'état ou le chevron d'un
   bloc, et sur les blocs de commande précédents sont toujours pour Graphene.

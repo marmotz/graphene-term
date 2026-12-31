@@ -53,6 +53,10 @@ pub(in crate::app) struct FrameKey {
     hovered: Option<BlockId>,
     /// Button of its header bar under the pointer.
     bar_button: Option<BarButton>,
+    /// Block whose checkbox is under the pointer.
+    checkbox: Option<BlockId>,
+    /// Block whose status bar is under the pointer.
+    status_bar: Option<BlockId>,
     /// The button of the failure explanation under the pointer.
     suggestion_hovered: Option<ButtonKind>,
     /// `None` while the assistant is off, else the block whose button is hovered.
@@ -243,6 +247,8 @@ impl Session {
             link: None,
             hovered: None,
             bar_button: None,
+            checkbox: None,
+            status_bar: None,
             suggestion_hovered: None,
             assistant: None,
             progress: None,
@@ -318,16 +324,10 @@ impl Session {
                 .as_ref()
                 .filter(|(pane, ..)| *pane == id)
                 .map(|(_, source, range)| (*source, range.clone())),
-            hovered: self
-                .hover
-                .card
-                .filter(|(pane, _)| *pane == id)
-                .map(|(_, block)| block),
-            bar_button: self
-                .hover
-                .bar_button
-                .filter(|(pane, _)| *pane == id)
-                .map(|(_, button)| button),
+            hovered: of_pane(self.hover.card, id),
+            bar_button: of_pane(self.hover.bar_button, id),
+            checkbox: of_pane(self.hover.checkbox, id),
+            status_bar: of_pane(self.hover.status_bar, id),
             suggestion_hovered: self
                 .hover
                 .suggestion_button
@@ -367,6 +367,48 @@ impl Session {
     }
 }
 
+/// What is hovered in the pane `id`, out of what is in any pane.
+fn of_pane<T>(hovered: Option<(PaneId, T)>, id: PaneId) -> Option<T> {
+    hovered
+        .filter(|(pane, _)| *pane == id)
+        .map(|(_, hovered)| hovered)
+}
+
+/// Puts on the cards of `frame` the controls of the block under the pointer, and the
+/// checkboxes, on all the cards while blocks are selected (`selecting`).
+fn offer_controls(
+    frame: &mut Frame,
+    key: &FrameKey,
+    timeline: &Timeline,
+    rows: &[ViewRow],
+    columns: usize,
+    selecting: bool,
+) {
+    if let Some(block) = key.hovered {
+        frame::offer_bookmark(&mut frame.cards, timeline, rows, block);
+        frame::offer_buttons(
+            &mut frame.cards,
+            timeline,
+            rows,
+            block,
+            columns,
+            key.bar_button,
+        );
+    }
+    frame::offer_checkboxes(
+        &mut frame.cards,
+        timeline,
+        rows,
+        columns,
+        selecting,
+        key.hovered,
+        key.checkbox,
+    );
+    if let Some(block) = key.status_bar {
+        frame::hover_status_bar(&mut frame.cards, rows, block);
+    }
+}
+
 /// Captures the frame `key` describes from the terminal of `pane`, then draws over it.
 fn live_frame(
     key: &FrameKey,
@@ -395,17 +437,8 @@ fn live_frame(
     if let Some(elapsed) = key.elapsed {
         frame::show_elapsed(&mut frame.cards, rows, timeline.current().id, elapsed);
     }
-    if let Some(block) = key.hovered {
-        frame::offer_bookmark(&mut frame.cards, timeline, rows, block);
-        frame::offer_buttons(
-            &mut frame.cards,
-            timeline,
-            rows,
-            block,
-            term.columns(),
-            key.bar_button,
-        );
-    }
+    let selecting = !pane.block_selection.present(timeline).is_empty();
+    offer_controls(&mut frame, key, timeline, rows, term.columns(), selecting);
     if let Some(kind) = key.suggestion_hovered {
         frame.hover_suggestion(kind);
     }

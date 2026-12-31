@@ -152,6 +152,7 @@ pub fn bookmark_name_under<T>(
     view: &[ViewRow],
     row: usize,
     column: usize,
+    selecting: bool,
 ) -> Option<BlockId> {
     let (_, cards) = marks(live, timeline, view);
     let card = cards.iter().find(|card| card.rows.start == row)?;
@@ -159,8 +160,11 @@ pub fn bookmark_name_under<T>(
         return None;
     };
     let shown = view[row];
-    // The buttons of a bar stand right of the name.
-    let columns = live.columns() - card.bar.map_or(0, |bar| bar.button_columns(live.columns()));
+    // The checkbox and the buttons stand right of the name.
+    let checkbox = view[row]
+        .block
+        .and_then(|id| checkbox_column(timeline, card, id, live.columns(), selecting));
+    let columns = live.columns() - right_columns(card.bar, checkbox, live.columns());
     // A bar has no grid: only its exit code takes room before the name.
     let used = match card.bar {
         Some(bar) => bar.reserved(),
@@ -357,6 +361,7 @@ pub fn badge_under<T>(
     row: usize,
     column: usize,
     lang: Lang,
+    selecting: bool,
 ) -> Option<(BlockId, Label)> {
     let shown = *view.get(row)?;
     let RowSource::Header(id) = shown.source else {
@@ -380,16 +385,18 @@ pub fn badge_under<T>(
         }
     }));
     let (_, cards) = marks(live, timeline, view);
-    let name_column = cards
-        .iter()
-        .find(|card| card.rows.start == row)
-        .and_then(|card| match &card.bookmark {
-            Some(BookmarkMark::Set { name: Some(name) }) => {
-                name_label(name, used, live.columns()).map(|(column, _)| column - 1)
-            }
-            _ => None,
-        });
-    let limit = name_column.unwrap_or(live.columns());
+    let card = cards.iter().find(|card| card.rows.start == row);
+    let checkbox =
+        card.and_then(|card| checkbox_column(timeline, card, id, live.columns(), selecting));
+    let right = right_columns(card.and_then(|card| card.bar), checkbox, live.columns());
+    let columns = live.columns() - right;
+    let name_column = card.and_then(|card| match &card.bookmark {
+        Some(BookmarkMark::Set { name: Some(name) }) => {
+            name_label(name, used, columns).map(|(column, _)| column - 1)
+        }
+        _ => None,
+    });
+    let limit = name_column.unwrap_or(columns);
     let (start, _) = badge_column(used, badge_width(&text), limit);
     let at = column.checked_sub(start)?;
     cells_of_labels
@@ -520,6 +527,116 @@ impl HeaderBar {
             0
         }
     }
+
+    /// Column of the checkbox, at the right end of a row of `columns` cells, right of
+    /// the buttons: kept whether shown or not, `None` when it does not fit beside the
+    /// exit code and the buttons.
+    pub fn checkbox_column(self, columns: usize) -> Option<usize> {
+        let buttons = self.button_columns(columns);
+        // The gap before the buttons also sets them apart; alone, the checkbox has its own.
+        let right = if buttons == 0 {
+            BUTTON_COLUMNS + 1
+        } else {
+            buttons + BUTTON_COLUMNS
+        };
+        (self.reserved() + right <= columns).then(|| columns - BUTTON_COLUMNS)
+    }
+
+    /// Columns the checkbox, the buttons and the gap before them take at the right end.
+    fn control_columns(self, columns: usize) -> usize {
+        let buttons = self.button_columns(columns);
+        match self.checkbox_column(columns) {
+            Some(_) if buttons == 0 => BUTTON_COLUMNS + 1,
+            Some(_) => buttons + BUTTON_COLUMNS,
+            None => buttons,
+        }
+    }
+}
+
+/// The checkbox selecting a block, on the first row of its card: checked when the card
+/// is selected.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Checkbox {
+    /// Its first grid column.
+    pub column: usize,
+    /// The pointer is over it.
+    pub hovered: bool,
+}
+
+/// Columns taken at the right end of the first row of a card with header bar `bar` and
+/// a checkbox at column `checkbox`, the one before them included: what a bookmark name,
+/// a label or a host stays left of.
+fn right_columns(bar: Option<HeaderBar>, checkbox: Option<usize>, columns: usize) -> usize {
+    match (bar, checkbox) {
+        (Some(bar), _) => bar.control_columns(columns),
+        (None, Some(column)) => columns + 1 - column,
+        (None, None) => 0,
+    }
+}
+
+/// Column of the checkbox of `card`, the card of block `id`, on a row of `columns`
+/// cells: on its header bar, or without one at the end of its first row, only while
+/// blocks are selected (`selecting`). Finished blocks and the running command have one.
+fn checkbox_column(
+    timeline: &Timeline,
+    card: &Card,
+    id: BlockId,
+    columns: usize,
+    selecting: bool,
+) -> Option<usize> {
+    let current = timeline.current();
+    let running = id == current.id && current.phase == Phase::Running;
+    if !running && timeline.block(id).is_none() {
+        return None;
+    }
+    match card.bar {
+        Some(bar) => bar.checkbox_column(columns),
+        None => (selecting && !card.clipped_top)
+            .then(|| columns.checked_sub(BUTTON_COLUMNS))
+            .flatten(),
+    }
+}
+
+/// Column of the checkbox of the card starting on view row `row` of `view`, if any.
+pub fn checkbox_on_row<T>(
+    live: &Term<T>,
+    timeline: &Timeline,
+    view: &[ViewRow],
+    row: usize,
+    selecting: bool,
+) -> Option<usize> {
+    let (_, cards) = marks(live, timeline, view);
+    let card = cards.iter().find(|card| card.rows.start == row)?;
+    let id = view[row].block?;
+    checkbox_column(timeline, card, id, live.columns(), selecting)
+}
+
+/// Puts the checkboxes on `cards`, over the rows `view` of `columns` cells: on every
+/// card while blocks are selected (`selecting`), else on the header bar of the card of
+/// block `hovered`, the one under the pointer. `over` is the block whose checkbox is
+/// under the pointer.
+pub fn offer_checkboxes(
+    cards: &mut [Card],
+    timeline: &Timeline,
+    view: &[ViewRow],
+    columns: usize,
+    selecting: bool,
+    hovered: Option<BlockId>,
+    over: Option<BlockId>,
+) {
+    for card in cards {
+        let Some(id) = view[card.rows.start].block else {
+            continue;
+        };
+        if !selecting && hovered != Some(id) {
+            continue;
+        }
+        card.checkbox =
+            checkbox_column(timeline, card, id, columns, selecting).map(|column| Checkbox {
+                column,
+                hovered: over == Some(id),
+            });
+    }
 }
 
 /// The buttons shown on the header bar of the hovered card.
@@ -542,6 +659,9 @@ pub struct Card {
     pub bar: Option<HeaderBar>,
     /// Buttons of the header bar, on the hovered card.
     pub buttons: Option<CardButtons>,
+    /// Checkbox selecting the block, on the hovered card and, while blocks are
+    /// selected, on all of them.
+    pub checkbox: Option<Checkbox>,
     /// Status shown by the stripe and the chevron. `None` for the current block at its
     /// prompt, and for the only block of a shell that sends no signal: a neutral card.
     pub status: Option<Status>,
@@ -557,6 +677,8 @@ pub struct Card {
     pub fold_progress: f32,
     /// The block is the selected one.
     pub selected: bool,
+    /// The pointer is over the status bar, drawn wider, also on a neutral card.
+    pub status_bar_hovered: bool,
     /// Scroll indicator of a block showing only part of its output.
     pub scroll: Option<ScrollBar>,
     /// Progress reported by the command of the current block while it runs, drawn on
@@ -565,6 +687,18 @@ pub struct Card {
     /// `user@host` of a block run on a remote host, written small on the right of the
     /// card's first row.
     pub host: Option<Arc<str>>,
+}
+
+impl Card {
+    /// Columns taken at the right end of its first row of `columns` cells, see
+    /// [`right_columns`].
+    pub fn right_columns(&self, columns: usize) -> usize {
+        right_columns(
+            self.bar,
+            self.checkbox.map(|checkbox| checkbox.column),
+            columns,
+        )
+    }
 }
 
 /// Scroll indicator drawn on a card's right edge, beside its output rows.
@@ -884,16 +1018,12 @@ impl Frame {
             overrides,
             blank,
         };
-        let status_style = FrameCell {
-            fg: block_colors.dim,
-            ..blank
-        };
         let mut rows = Vec::new();
         let mut row_tops = Vec::new();
         let mut cards = Vec::new();
         for exported in &document.blocks {
             let output = outputs.output(exported.id, columns);
-            let block_rows = export_rows(output, exported, &style, status_style, lang);
+            let block_rows = export_rows(output, exported, &style);
             if block_rows.is_empty() {
                 continue;
             }
@@ -907,12 +1037,14 @@ impl Frame {
                 clipped_top: false,
                 bar: None,
                 buttons: None,
+                checkbox: None,
                 status: Some(exported.status),
                 chevron: None,
                 bookmark: None,
                 assistant: None,
                 fold_progress: 1.0,
                 selected: false,
+                status_bar_hovered: false,
                 scroll: None,
                 progress: None,
                 host: None,
@@ -1035,13 +1167,11 @@ impl ExportOutputs for Term<VoidListener> {
     }
 }
 
-/// Rows of one exported block: its command, its output, its status.
+/// Rows of one exported block: its command and its output.
 fn export_rows(
     output: Option<&Grid<Cell>>,
     exported: &ExportBlock,
     style: &RowStyle<'_>,
-    status_style: FrameCell,
-    lang: Lang,
 ) -> Vec<Vec<FrameCell>> {
     let mut rows = Vec::new();
     if let Some(command) = exported.prompted_command() {
@@ -1055,9 +1185,6 @@ fn export_rows(
         let shows = |row: &Vec<FrameCell>| row.iter().any(|cell| *cell != style.blank);
         let end = rows.iter().rposition(shows).map_or(0, |last| last + 1);
         rows.truncate(end.max(start));
-    }
-    if let Some(status) = exported.status_line(lang) {
-        rows.extend(text_rows(&status, status_style, style.columns));
     }
     rows
 }
@@ -1304,6 +1431,7 @@ pub fn marks<T>(
                     clipped_top,
                     bar: matches!(row.source, RowSource::Bar(_)).then(|| header_bar(timeline, id)),
                     buttons: None,
+                    checkbox: None,
                     status: card_status(timeline, id),
                     chevron: chevron(timeline, id).filter(|_| !clipped_top),
                     bookmark: timeline
@@ -1315,6 +1443,7 @@ pub fn marks<T>(
                     assistant: None,
                     fold_progress: 1.0,
                     selected: false,
+                    status_bar_hovered: false,
                     scroll: None,
                     progress: None,
                     host: card_host(timeline, id),
@@ -1410,7 +1539,8 @@ pub fn offer_bookmark(cards: &mut [Card], timeline: &Timeline, view: &[ViewRow],
 /// turned on, with no output to copy while the command runs, or from a command which
 /// wrote nothing.
 pub fn bar_buttons(timeline: &Timeline, id: BlockId, columns: usize) -> BarButtons {
-    if header_bar(timeline, id).button_columns(columns) == 0 {
+    let bar = header_bar(timeline, id);
+    if bar.button_columns(columns) == 0 {
         return BarButtons::default();
     }
     let shown = timeline.bar();
@@ -1421,6 +1551,7 @@ pub fn bar_buttons(timeline: &Timeline, id: BlockId, columns: usize) -> BarButto
                 .block(id)
                 .is_some_and(|block| !block.output_is_empty()),
         menu: shown.menu_button,
+        before_checkbox: bar.checkbox_column(columns).is_some(),
     }
 }
 
@@ -1440,6 +1571,16 @@ pub fn offer_buttons(
                 shown: bar_buttons(timeline, id, columns),
                 hovered,
             });
+        }
+    }
+}
+
+/// Highlights the status bar of the card of block `id`, the one under the pointer, over
+/// the rows `view`.
+pub fn hover_status_bar(cards: &mut [Card], view: &[ViewRow], id: BlockId) {
+    for card in cards {
+        if view[card.rows.start].block == Some(id) {
+            card.status_bar_hovered = true;
         }
     }
 }

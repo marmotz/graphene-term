@@ -1,5 +1,5 @@
 use super::*;
-use crate::timeline::testing::Session;
+use crate::timeline::testing::{Session, start};
 
 /// Four finished blocks, then a fresh prompt.
 fn blocks() -> Session {
@@ -79,4 +79,24 @@ fn evicted_blocks_leave_the_selection_and_the_anchor() {
     assert_eq!(gone.focus(timeline), None);
     gone.press(timeline, BlockId(2), true, false);
     assert_eq!(gone, BlockSelection::single(BlockId(2)));
+}
+
+#[test]
+fn all_takes_the_finished_blocks_and_the_running_command() {
+    let mut session = blocks();
+    let timeline = &session.timeline;
+    let all = BlockSelection::all(timeline);
+    assert_eq!(ids(&all, timeline), [0, 1, 2, 3]);
+    assert_eq!(all.focus(timeline), Some(BlockId(3)));
+    assert!(all.has_anchor(timeline));
+    assert!(!BlockSelection::default().has_anchor(timeline));
+    assert!(!all.same_blocks(&BlockSelection::single(BlockId(0))));
+
+    session.feed(&format!("make\r\n{}building\r\n", start("make")));
+    let timeline = &session.timeline;
+    let current = timeline.current().id;
+    assert_eq!(
+        ids(&BlockSelection::all(timeline), timeline),
+        [0, 1, 2, 3, current.0]
+    );
 }

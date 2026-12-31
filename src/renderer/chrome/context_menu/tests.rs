@@ -13,6 +13,7 @@ fn context() -> MenuContext<'static> {
         zoomed: false,
         only_tab: false,
         block: None,
+        blocks_selected: false,
         assistant: None,
         view: None,
         themes: Box::leak(vec!["Dark".into(), "Light".into()].into_boxed_slice()),
@@ -104,11 +105,12 @@ fn the_menu_of_an_open_filter_copies_its_result_or_its_command() {
         command_copyable: true,
         output_copyable: true,
         folded: false,
-        exportable: true,
+        exportable: 1,
         finished: true,
         bookmarkable: true,
         bookmarked: false,
         clicked: BlockId(9),
+        extendable: false,
         nameable: true,
         structured: None,
         filter: None,
@@ -158,11 +160,12 @@ fn the_block_menu_marks_and_the_running_command_has_nothing_else() {
         command_copyable: true,
         output_copyable: false,
         folded: false,
-        exportable: false,
+        exportable: 0,
         finished: false,
         bookmarkable: true,
         bookmarked: false,
         clicked: BlockId(9),
+        extendable: false,
         nameable: true,
         structured: None,
         filter: None,
@@ -203,11 +206,12 @@ fn the_menu_of_the_header_bar_button_only_acts_on_its_block() {
         command_copyable: true,
         output_copyable: true,
         folded: false,
-        exportable: true,
+        exportable: 1,
         finished: true,
         bookmarkable: true,
         bookmarked: false,
         clicked: BlockId(9),
+        extendable: false,
         nameable: true,
         structured: None,
         filter: None,
@@ -236,6 +240,8 @@ fn the_menu_of_the_header_bar_button_only_acts_on_its_block() {
                             | Command::BlockFold(..)
                             | Command::BlockBookmark(..)
                             | Command::BlockNameBookmark(..)
+                            | Command::BlockSelect(..)
+                            | Command::BlockSelectUntil(..)
                             | Command::Assistant(..),
                         ..
                     }
@@ -366,11 +372,12 @@ fn the_block_menu_switches_the_structured_view_of_a_detected_output() {
         command_copyable: true,
         output_copyable: true,
         folded: false,
-        exportable: true,
+        exportable: 1,
         finished: true,
         bookmarkable: true,
         bookmarked: false,
         clicked: BlockId(9),
+        extendable: false,
         nameable: true,
         structured: Some((Format::Json, false)),
         filter: None,
@@ -430,11 +437,12 @@ fn pane_menu_has_context_sensitive_block_zoom_and_close_entries() {
         command_copyable: false,
         output_copyable: true,
         folded: true,
-        exportable: true,
+        exportable: 1,
         finished: true,
         bookmarkable: true,
         bookmarked: false,
         clicked: BlockId(9),
+        extendable: false,
         nameable: true,
         structured: None,
         filter: None,
@@ -1469,11 +1477,12 @@ fn the_block_menu_opens_and_closes_the_filter_of_an_output() {
         command_copyable: true,
         output_copyable: true,
         folded: false,
-        exportable: true,
+        exportable: 1,
         finished: true,
         bookmarkable: true,
         bookmarked: false,
         clicked: BlockId(9),
+        extendable: false,
         nameable: true,
         structured: None,
         filter: None,
@@ -1512,4 +1521,79 @@ fn the_block_menu_opens_and_closes_the_filter_of_an_output() {
                 }
             ))
     );
+}
+
+#[test]
+fn the_block_menus_select_and_deselect_blocks() {
+    let keys = Keybindings::default();
+    let mut ctx = context();
+    let mut block = BlockState {
+        target: BlockTarget::One(BlockId(9)),
+        command_copyable: true,
+        output_copyable: true,
+        folded: false,
+        exportable: 1,
+        finished: true,
+        bookmarkable: true,
+        bookmarked: false,
+        clicked: BlockId(9),
+        extendable: false,
+        nameable: true,
+        structured: None,
+        filter: None,
+    };
+    let command_of = |items: &[Item], label: &str| match entry_at(items, label) {
+        Item::Entry {
+            command, enabled, ..
+        } => (command.clone(), *enabled),
+        item => panic!("not an entry: {item:?}"),
+    };
+    let has = |items: &[Item], wanted: &str| {
+        items
+            .iter()
+            .any(|item| matches!(item, Item::Entry { label, .. } if label.as_str() == wanted))
+    };
+    let clear = Command::Action(Action::ClearBlockSelection);
+
+    ctx.block = Some(block);
+    for menu in [pane_menu, block_menu] {
+        let items = menu(&ctx, &keys, Lang::EnUs);
+        assert_eq!(
+            command_of(&items, "Select block"),
+            (Command::BlockSelect(BlockId(9)), true)
+        );
+        assert_eq!(
+            command_of(&items, "Select up to here"),
+            (Command::BlockSelectUntil(BlockId(9)), false)
+        );
+        assert!(!has(&items, "Deselect all"));
+    }
+
+    block.target = BlockTarget::Selection;
+    block.extendable = true;
+    ctx.block = Some(block);
+    ctx.blocks_selected = true;
+    let items = block_menu(&ctx, &keys, Lang::EnUs);
+    assert_eq!(
+        command_of(&items, "Deselect block"),
+        (Command::BlockSelect(BlockId(9)), true)
+    );
+    assert!(!has(&items, "Select block"));
+    assert!(command_of(&items, "Select up to here").1);
+    assert_eq!(command_of(&items, "Deselect all"), (clear.clone(), true));
+    assert!(!matches!(items.last(), Some(Item::Separator)));
+
+    // Off the blocks, a selection can still be dropped.
+    ctx.block = None;
+    let items = pane_menu(&ctx, &keys, Lang::EnUs);
+    assert_eq!(command_of(&items, "Deselect all"), (clear, true));
+    assert!(!has(&items, "Select up to here"));
+}
+
+#[test]
+fn the_export_entry_names_how_many_blocks_when_there_are_several() {
+    let label = |count| i18n::text(Lang::EnUs, &export_label(count)).into_string();
+    assert_eq!(label(0), "Export block…");
+    assert_eq!(label(1), "Export block…");
+    assert_eq!(label(2), "Export 2 blocks…");
 }

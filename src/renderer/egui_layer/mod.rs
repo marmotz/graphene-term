@@ -20,6 +20,7 @@ pub mod pane_bar;
 pub mod precompile;
 pub mod search_bar;
 pub mod search_box;
+pub mod selection_bar;
 pub mod snippet_box;
 pub mod system_fonts;
 pub mod tab_bar;

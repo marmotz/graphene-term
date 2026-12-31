@@ -101,6 +101,10 @@ Ausgabe. Der Balken am linken Rand zeigt seinen Status:
 | Grün        | Er endete erfolgreich (Exit-Status 0) |
 | Rot         | Er schlug fehl (jeder andere Exit-Status) |
 
+Solange sich der Zeiger im linken Rand eines Blocks befindet, wird dessen Balken breiter, auch
+bei einem Block ohne Statusfarbe, der Zeiger wird zur Hand und ein Tooltip sagt, was ein
+Klick dort bewirkt (siehe [Einen Block auswählen](#einen-block-auswählen)).
+
 Ein fehlgeschlagener Befehl ist auch ohne Farben zu erkennen: Sein Balken ist gestrichelt.
 Ein Schalter unter **Fehlgeschlagene Blöcke** im Abschnitt **Blöcke** des
 [Einstellungsfensters](configuration.md#einstellungsfenster) schaltet die Striche ab, ebenso
@@ -138,6 +142,8 @@ Schaltflächen, jede mit einem Tooltip:
 | **Befehl des Blocks kopieren**      | Kopiert den Befehl dieses Blocks                |
 | **Ausgabe des Blocks kopieren**     | Kopiert die Ausgabe dieses Blocks; fehlt, solange der Befehl läuft, und bei einem Befehl ohne Ausgabe |
 | **Blockmenü** (`⋯`)                 | Öffnet unter der Schaltfläche nur die Aktionen dieses Blocks; der Rechtsklick bietet auch die des Bereichs |
+
+Rechts davon [wählt ein Kästchen den Block aus](#einen-block-auswählen).
 
 Die Kopier-Schaltflächen nehmen nur diesen Block, was auch immer ausgewählt ist.
 
@@ -187,12 +193,37 @@ Kopien, Exporte und `graphene ctl` lassen ihn weg. Die Schaltflächen lassen sic
 
 ## Einen Block auswählen
 
-| Aktion                                    | Mit                                                       |
-|-------------------------------------------|-----------------------------------------------------------|
-| Einen Block auswählen                     | Klick auf seinen Statusbalken                             |
-| Eine Reihe von Blöcken auswählen          | `Shift` + Klick auf einen Statusbalken                    |
-| Einen Block hinzufügen oder entfernen     | `Ctrl` + Klick (`Cmd` unter macOS) auf einen Statusbalken |
-| Den vorherigen / nächsten Block auswählen | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`               |
+| Aktion                                    | Mit                                                                           |
+|-------------------------------------------|-------------------------------------------------------------------------------|
+| Einen Block auswählen                     | Klick auf seine Kopfzeile oder seinen Statusbalken                            |
+| Eine Reihe von Blöcken auswählen          | `Shift` + Klick auf eine Kopfzeile oder einen Statusbalken                    |
+| Einen Block hinzufügen oder entfernen     | `Ctrl` + Klick (`Cmd` unter macOS) auf eine Kopfzeile oder einen Statusbalken |
+| Einen Block hinzufügen oder entfernen     | Klick auf sein Kästchen; `Shift` + Klick wählt eine Reihe aus                 |
+| Den vorherigen / nächsten Block auswählen | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`                                   |
+| Einen Block hinzufügen oder entfernen | **Block auswählen** / **Block abwählen** im Kontextmenü |
+| Eine Reihe von Blöcken auswählen | **Bis hierher auswählen** im Kontextmenü |
+| Alle Blöcke auswählen | **Alle Blöcke auswählen** in der Befehlspalette |
+| Die Auswahl aufheben | **Auswahl aufheben** im Kontextmenü oder in der Befehlspalette |
+
+Die Kopfzeile ist außerhalb ihres Kästchens, ihrer Schaltflächen und Symbole anklickbar. Wird von ihr aus
+gezogen, wird stattdessen ihr Text ausgewählt, auch mit `Shift`, das die Textauswahl
+erweitert.
+
+Auf der Kopfzeile des Blocks unter dem Zeiger erscheint an ihrem rechten Ende, direkt vor
+dem Faltpfeil, ein Kästchen. Sobald ein Block ausgewählt ist, zeigen alle Blöcke ihr Kästchen, angehakt bei den
+ausgewählten. Ein Klick darauf fügt den Block der Auswahl hinzu oder entfernt ihn, und
+`Shift` + Klick wählt alle Blöcke vom zuletzt angeklickten bis zu diesem aus. Ohne
+Kopfzeile erscheinen die Kästchen nur, solange Blöcke ausgewählt sind, am Ende der ersten
+Zeile jedes Blocks, über deren letzten drei Spalten. Der Prompt und Vollbildprogramme haben
+keines, und ein Fenster, das zu schmal für das Kästchen neben dem Exit-Code ist, lässt es
+weg.
+
+Solange Blöcke ausgewählt sind, zeigt eine Leiste unten im Bereich ihre Anzahl mit drei
+Schaltflächen. **Kopieren** kopiert den Text der ausgewählten Blöcke, **Exportieren**
+öffnet das [Exportfenster](#blöcke-exportieren) für sie und ist ausgegraut, solange keiner einen
+beendeten Befehl hat, und **Abbrechen** hebt die Auswahl auf. Die Leiste schwebt über den
+letzten Zeilen, ohne sie zu verschieben, und ein Programm, das die Maus nutzt, erhält
+keinen ihrer Klicks.
 
 Der aktuelle Block, der letzte des Bereichs (der laufende Befehl oder der Prompt, der auf
 eine Eingabe wartet), kann ebenfalls ausgewählt werden: `Ctrl+Shift+PageDown` springt
@@ -205,6 +236,14 @@ ist. Am Prompt gibt es nichts zu kopieren.
 aus. `Ctrl` + Klick (`Cmd` unter macOS) fügt einen Block der Auswahl hinzu oder entfernt ihn. Ein einfacher
 Klick wählt wieder nur einen Block aus, ebenso ein Navigationskürzel, das vom zuletzt
 angeklickten Block ausgeht.
+
+Das Kontextmenü eines Blocks und das Menü der Schaltfläche seiner Kopfzeile bieten
+dasselbe ohne Tastatur. **Block auswählen** fügt ihn der Auswahl hinzu. **Bis hierher
+auswählen** wählt ab dem zuletzt angeklickten oder über das Menü ausgewählten Block aus
+und ist ausgegraut, solange es keinen gibt. **Alle Blöcke auswählen** nimmt die beendeten
+Blöcke und den laufenden Befehl. Diese beiden Aktionen haben kein Tastenkürzel: Sie können
+eines als `select_all_blocks` und `clear_block_selection` belegen (siehe
+[Tastenkürzel](keybindings.md)).
 
 Die Tastenkürzel zum Kopieren und Einklappen wirken auf die ausgewählten Blöcke. Ohne
 ausgewählten Block wirken sie auf den letzten beendeten Block. Bei mehreren Blöcken
@@ -229,11 +268,12 @@ Zu einem Block kann der Assistent befragt werden: siehe [Von einem Block aus](as
 
 ## Blöcke exportieren
 
-`Ctrl+Shift+Alt+S` oder **Block exportieren…** im Kontextmenü öffnet ein Fenster, das die
+`Ctrl+Shift+Alt+S` oder **Block exportieren…** im Kontextmenü (**N Blöcke exportieren…** bei mehreren ausgewählten) öffnet ein Fenster, das die
 ausgewählten Blöcke oder den letzten beendeten in der Reihenfolge des Terminals kopiert
 oder speichert.
 Jeder Block enthält seinen Befehl nach einem `$` (nie den Prompt), seine ganze Ausgabe,
-seinen Status und seine Laufzeit. Ein noch laufender Befehl wird nicht exportiert.
+sonst nichts. Ein noch laufender Befehl wird nicht exportiert.
+In einem Bild behält der Balken jedes Blocks die Farbe seines Status.
 
 | Format                                 | Was in die Zwischenablage geht                      |
 |----------------------------------------|-----------------------------------------------------|

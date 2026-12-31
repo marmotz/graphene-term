@@ -85,6 +85,10 @@ pub enum Command {
         tab: usize,
         to: Option<WindowId>,
     },
+    /// Adds the block to the selection, or removes it.
+    BlockSelect(BlockId),
+    /// Selects from the anchor of the block selection to this block.
+    BlockSelectUntil(BlockId),
     BlockCopy(BlockTarget, Part),
     BlockFold(BlockTarget),
     /// Marks the blocks, or removes their bookmarks.
@@ -252,8 +256,8 @@ pub struct BlockState {
     pub command_copyable: bool,
     pub output_copyable: bool,
     pub folded: bool,
-    /// A finished command to export.
-    pub exportable: bool,
+    /// Finished commands to export among the targets.
+    pub exportable: usize,
     /// The clicked block is finished; the running command only has the bookmark entry.
     pub finished: bool,
     /// A target can be marked or is.
@@ -262,6 +266,8 @@ pub struct BlockState {
     pub bookmarked: bool,
     /// The block under the click, whatever the target.
     pub clicked: BlockId,
+    /// The block selection has an anchor a range can start from.
+    pub extendable: bool,
     /// The clicked block can be marked, hence named.
     pub nameable: bool,
     /// The format found in the output of the clicked block, and whether its structured
@@ -304,6 +310,8 @@ pub struct MenuContext<'a> {
     pub zoomed: bool,
     pub only_tab: bool,
     pub block: Option<BlockState>,
+    /// The pane has selected blocks.
+    pub blocks_selected: bool,
     /// What the assistant can be asked, `None` while it is off or has no target.
     pub assistant: Option<AssistantState>,
     /// The structured view under the click: its block and what can be copied there.
@@ -521,6 +529,15 @@ pub fn block_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: La
     items
 }
 
+/// The entry exporting `count` blocks, which names how many when there are several.
+pub fn export_label(count: usize) -> Msg {
+    Msg::Action(if count > 1 {
+        ActionMsg::ExportBlocks { count }
+    } else {
+        ActionMsg::ExportBlock
+    })
+}
+
 /// The entries about the clicked block, each section closed by a separator.
 #[expect(clippy::too_many_lines, reason = "one block per menu entry")]
 fn block_entries(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lang) -> Vec<Item> {
@@ -546,9 +563,9 @@ fn block_entries(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
                     lang,
                 ),
                 entry(
-                    Msg::Action(ActionMsg::ExportBlock),
+                    export_label(block.exportable),
                     keybindings.label(Action::ExportBlock),
-                    block.exportable,
+                    block.exportable > 0,
                     Command::BlockExport(block.target),
                     lang,
                 ),
@@ -626,6 +643,7 @@ fn block_entries(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
         ));
         items.push(Item::Separator);
     }
+    items.extend(selection_entries(context, keybindings, lang));
     if let Some(assistant) = context.assistant {
         let ask = |label: Msg, shortcut: Option<String>, asked: Asked| {
             entry(
@@ -653,6 +671,48 @@ fn block_entries(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
             None,
             Asked::Ask,
         ));
+        items.push(Item::Separator);
+    }
+    items
+}
+
+/// The entries which select blocks, closed by a separator when there are some.
+fn selection_entries(
+    context: &MenuContext<'_>,
+    keybindings: &Keybindings,
+    lang: Lang,
+) -> Vec<Item> {
+    let mut items = Vec::new();
+    if let Some(block) = context.block {
+        items.push(entry(
+            Msg::Action(if block.target == BlockTarget::Selection {
+                ActionMsg::DeselectBlock
+            } else {
+                ActionMsg::SelectBlock
+            }),
+            None,
+            true,
+            Command::BlockSelect(block.clicked),
+            lang,
+        ));
+        items.push(entry(
+            Msg::Action(ActionMsg::SelectUpToHere),
+            None,
+            block.extendable,
+            Command::BlockSelectUntil(block.clicked),
+            lang,
+        ));
+    }
+    if context.blocks_selected {
+        items.push(action(
+            Action::ClearBlockSelection,
+            Msg::Action(ActionMsg::ClearBlockSelection),
+            true,
+            keybindings,
+            lang,
+        ));
+    }
+    if !items.is_empty() {
         items.push(Item::Separator);
     }
     items

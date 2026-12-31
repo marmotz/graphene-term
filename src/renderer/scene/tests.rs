@@ -2,8 +2,9 @@ use super::*;
 use crate::platform::clock::{LocalDate, LocalDateTime};
 use crate::renderer::frame::HintBadge;
 use crate::renderer::frame::{
-    AssistantButton, BakedBlock, BlockColors, Card, CardButtons, CursorAnchor, ExplanationContent,
-    ExplanationRow, Fold, FrameCell, FrameCursor, HeaderBar, RowDecoration, ScrollBar, StartTime,
+    AssistantButton, BakedBlock, BlockColors, Card, CardButtons, Checkbox, CursorAnchor,
+    ExplanationContent, ExplanationRow, Fold, FrameCell, FrameCursor, HeaderBar, RowDecoration,
+    ScrollBar, StartTime,
 };
 use crate::renderer::rects::Shape;
 use crate::terminal::layout::CellSize;
@@ -118,12 +119,14 @@ fn card(rows: std::ops::Range<usize>, status: Option<Status>) -> Card {
         clipped_top: false,
         bar: None,
         buttons: None,
+        checkbox: None,
         status,
         chevron: None,
         bookmark: None,
         assistant: None,
         fold_progress: 1.0,
         selected: false,
+        status_bar_hovered: false,
         scroll: None,
         progress: None,
         host: None,
@@ -682,16 +685,16 @@ fn the_header_bar_of_an_interrupted_command_says_so_before_its_duration() {
 
 #[test]
 fn a_narrow_header_bar_drops_the_duration_and_keeps_the_exit_code() {
-    // The duration ends at column 17.
-    assert_eq!(row_of(&bar_row(FAILED, None, 17)), "✗ 127  1 min 12 s");
-    assert_eq!(row_of(&bar_row(FAILED, None, 16)), "✗ 127");
+    // The duration ends at column 17, the checkbox takes the last four.
+    assert_eq!(row_of(&bar_row(FAILED, None, 21)), "✗ 127  1 min 12 s");
+    assert_eq!(row_of(&bar_row(FAILED, None, 20)), "✗ 127");
     // A bookmark name takes the right end, the duration keeping two columns off it.
     assert_eq!(
-        row_of(&bar_row(FAILED, Some("builds"), 25)),
+        row_of(&bar_row(FAILED, Some("builds"), 29)),
         "✗ 127  1 min 12 s  builds"
     );
     assert_eq!(
-        row_of(&bar_row(FAILED, Some("builds"), 24)),
+        row_of(&bar_row(FAILED, Some("builds"), 28)),
         "✗ 127             builds"
     );
 }
@@ -700,7 +703,7 @@ fn a_narrow_header_bar_drops_the_duration_and_keeps_the_exit_code() {
 fn a_long_bookmark_name_leaves_the_exit_code_on_the_header_bar() {
     assert_eq!(
         row_of(&bar_row(FAILED, Some("a very long bookmark name"), 20)),
-        "✗ 127 a very long b…"
+        "✗ 127 a very lo…"
     );
 }
 
@@ -756,16 +759,16 @@ fn a_narrow_header_bar_drops_the_start_time_before_the_duration() {
         buttons: 0,
         ..FAILED
     };
-    // The time ends at column 26.
+    // The time ends at column 26, the checkbox takes the last four.
     assert_eq!(
-        row_of(&bar_row(bar, None, 26)),
+        row_of(&bar_row(bar, None, 30)),
         "✗ 127  1 min 12 s  2:32 PM"
     );
-    assert_eq!(row_of(&bar_row(bar, None, 25)), "✗ 127  1 min 12 s");
-    assert_eq!(row_of(&bar_row(bar, None, 16)), "✗ 127");
+    assert_eq!(row_of(&bar_row(bar, None, 29)), "✗ 127  1 min 12 s");
+    assert_eq!(row_of(&bar_row(bar, None, 20)), "✗ 127");
     assert_eq!(
         row_of(&bar_row(bar, Some("builds"), 30)),
-        "✗ 127  1 min 12 s       builds"
+        "✗ 127  1 min 12 s   builds"
     );
 }
 
@@ -813,6 +816,7 @@ fn card_clipped_at_the_top_starts_above_the_view() {
         clipped_top: true,
         bar: None,
         buttons: None,
+        checkbox: None,
         ..card(0..2, Some(Status::Success))
     }];
     let scene = build_base(&f, &margin_layout(), false, false);
@@ -839,6 +843,7 @@ fn chevron_in_the_right_card_padding_of_the_first_row_above_the_glyphs() {
             assistant: None,
             fold_progress: 0.5,
             selected: true,
+            status_bar_hovered: false,
             ..card(2..4, Some(Status::Unknown))
         },
     ];
@@ -1329,6 +1334,7 @@ const EVERY_BUTTON: BarButtons = BarButtons {
     copy_command: true,
     copy_output: true,
     menu: true,
+    before_checkbox: false,
 };
 
 fn button_rects(buttons: Option<CardButtons>) -> Vec<RectInstance> {
@@ -1406,9 +1412,9 @@ fn the_bookmark_name_and_the_header_bar_leave_room_for_the_buttons() {
             .find(|glyph| glyph.key.c == c)
             .map(|glyph| ((glyph.origin[0] - l.grid_left()) / l.cell.width).round() as usize)
     };
-    assert_eq!(column_of(&glyphs_of(0), 'b'), Some(24));
+    assert_eq!(column_of(&glyphs_of(0), 'b'), Some(20));
     let with = glyphs_of(3);
-    assert_eq!(column_of(&with, 'b'), Some(14));
+    assert_eq!(column_of(&with, 'b'), Some(11));
     // The duration no longer fits before the name.
     assert_eq!(column_of(&with, 'm'), None);
     assert_eq!(column_of(&with, '✗'), Some(0));
@@ -1557,6 +1563,41 @@ fn only_failed_cards_are_marked() {
 }
 
 #[test]
+fn a_hovered_status_bar_fills_the_margin() {
+    let mut f = marked_frame(Status::Success);
+    f.cards[0].status_bar_hovered = true;
+    // The 2 px stripe widens to the 5 px margin, which the grid does not leave.
+    let scene = build_base(&f, &margin_layout(), false, false);
+    assert_eq!(
+        shapes(&scene.under[1..]),
+        vec![([0.0, 0.0], [5.0, 40.0], gpu_color(GREEN, false), 2.5, RECT)]
+    );
+    assert_eq!(placed(&scene.glyphs)[0], ([10.0, 0.0], 'a'));
+}
+
+#[test]
+fn a_neutral_card_shows_a_dim_bar_under_the_pointer() {
+    let mut f = marked_frame(Status::Success);
+    f.cards[0].status = None;
+    assert!(status_marks_of(&f, &margin_layout()).is_empty());
+    f.cards[0].status_bar_hovered = true;
+    let scene = build_base(&f, &margin_layout(), false, false);
+    assert_eq!(
+        shapes(&scene.under[1..]),
+        vec![([0.0, 0.0], [5.0, 40.0], gpu_color(GREY, false), 2.5, RECT)]
+    );
+}
+
+#[test]
+fn a_hovered_failed_bar_keeps_its_dashes() {
+    let mut f = marked_frame(Status::Failure(1));
+    f.cards[0].status_bar_hovered = true;
+    let marks = status_marks_of(&f, &margin_layout());
+    assert_eq!(marks.len(), 4);
+    assert!(marks.iter().all(|(_, size, _)| size[0] == 5.0));
+}
+
+#[test]
 fn the_dashes_can_be_turned_off() {
     let mut f = marked_frame(Status::Failure(1));
     f.failure_dashes = false;
@@ -1596,4 +1637,74 @@ fn the_filter_label_is_drawn_after_the_format_label() {
         })
         .collect();
     assert_eq!(shown(&glyphs), "$ cat JSON  Filter");
+}
+
+/// The rects the checkbox of `card` adds over a 30-column row of text.
+fn checkbox_rects(card: Card, hovered: bool) -> (Scene, Vec<RectInstance>) {
+    let l = buttons_layout();
+    let mut f = frame(vec![vec![cell('x'); 30]; 2]);
+    f.cards = vec![card.clone()];
+    let before = build_base(&f, &l, false, false).over;
+    f.cards = vec![Card {
+        checkbox: Some(Checkbox {
+            column: 27,
+            hovered,
+        }),
+        ..card
+    }];
+    let scene = build_base(&f, &l, false, false);
+    let rects = scene
+        .over
+        .iter()
+        .filter(|rect| !before.contains(rect))
+        .copied()
+        .collect();
+    (scene, rects)
+}
+
+#[test]
+fn a_checkbox_is_a_square_in_its_columns_checked_when_the_card_is_selected() {
+    let l = buttons_layout();
+    let unselected = card(0..2, Some(Status::Success));
+    let (_, rects) = checkbox_rects(unselected.clone(), false);
+    let [square] = rects[..] else {
+        panic!("{rects:?}");
+    };
+    assert_eq!(square.shape, Shape::Checkbox as u32);
+    assert_eq!(square.size[0], square.size[1]);
+    assert!(square.position[0] > l.cell_x(27));
+    assert!(square.position[0] + square.size[0] < l.grid_right());
+    assert!(square.position[1] > l.row_top(0));
+    assert!(square.position[1] + square.size[1] < l.row_top(2));
+
+    let selected = Card {
+        selected: true,
+        ..unselected
+    };
+    let (_, rects) = checkbox_rects(selected, true);
+    let shapes: Vec<u32> = rects.iter().map(|rect| rect.shape).collect();
+    // A background under the pointer, then the checked box.
+    assert_eq!(shapes, [Shape::Rect as u32, Shape::CheckedBox as u32]);
+    assert_eq!(rects[0].position[0], l.cell_x(27).round());
+}
+
+#[test]
+fn a_checkbox_without_a_header_bar_hides_the_text_under_it() {
+    let l = buttons_layout();
+    let (scene, _) = checkbox_rects(card(0..2, None), false);
+    let drawn = |row: u32| {
+        scene
+            .glyphs
+            .iter()
+            .filter(|glyph| glyph.origin[1] == l.row_top(row))
+            .count()
+    };
+    assert_eq!(drawn(0), 27);
+    assert_eq!(drawn(2), 30);
+}
+
+#[test]
+fn a_bookmark_name_on_a_header_bar_leaves_the_checkbox_columns() {
+    let glyphs = bar_row(FAILED, Some("build"), 30);
+    assert_eq!(row_of(&glyphs), "✗ 127  1 min 12 s    build");
 }

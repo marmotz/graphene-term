@@ -108,6 +108,8 @@ fn labels_are_the_first_default_shortcut() {
                 matches!(
                     action,
                     Action::EqualisePanes
+                        | Action::SelectAllBlocks
+                        | Action::ClearBlockSelection
                         | Action::DetachPane
                         | Action::TogglePanePrivate
                         | Action::OpenHistory

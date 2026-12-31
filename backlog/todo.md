@@ -1,4 +1,4 @@
-<!-- backlog-sync 2026-12-31T10:26Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
+<!-- backlog-sync 2026-12-31T17:58Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
 
 # Backlog
 
@@ -39,17 +39,6 @@ _tâches créées, voir [technical.md](features/block-rerun/technical.md)_ — 0
 | [ ]  | [#685](https://github.com/marmotz/graphene-term/issues/685) | Rerun a block in its original directory             | #684       |
 | [ ]  | [#686](https://github.com/marmotz/graphene-term/issues/686) | Rerun a block on each file change                   | #685, #593 |
 | [ ]  | [#687](https://github.com/marmotz/graphene-term/issues/687) | Keep a single block while rerunning on file changes | #686       |
-
-## Filtrer une sortie sans relancer la commande ·  [overview](features/output-filters/overview.md)
-
-_terminé — voir [technical.md](features/output-filters/technical.md)_ — 4/4 tasks done
-
-| Done | Issue                                                       | Title                                                               | Blocked by       |
-|------|-------------------------------------------------------------|---------------------------------------------------------------------|------------------|
-| [x]  | [#675](https://github.com/marmotz/graphene-term/issues/675) | feat: filter the output of a finished block with chained text steps | —                |
-| [x]  | [#677](https://github.com/marmotz/graphene-term/issues/677) | feat: copy a filtered output or the equivalent shell command        | #675             |
-| [x]  | [#678](https://github.com/marmotz/graphene-term/issues/678) | feat: filter the output of a running command                        | #675             |
-| [x]  | [#679](https://github.com/marmotz/graphene-term/issues/679) | feat: add a jq step to the output filter                            | #675, #677, #678 |
 
 ## Runbooks : des blocs rejouables en Markdown ·  [overview](features/runbooks/overview.md)
 
@@ -111,30 +100,6 @@ _tâches créées, voir [technical.md](features/compressed-scrollback/technical.
 | [ ]  | [#692](https://github.com/marmotz/graphene-term/issues/692) | perf(mux): compressed pane journal bounded by the memory budget       | #690       |
 | [ ]  | [#693](https://github.com/marmotz/graphene-term/issues/693) | feat(mux): replay recent blocks first when a window is taken back     | #692       |
 
-## Reconnaître et grouper ses onglets ·  [overview](features/tab-appearance/overview.md)
-
-_terminé — voir [technical.md](features/tab-appearance/technical.md)_ — 6/6 tasks done
-
-| Done | Issue                                                       | Title                                                             | Blocked by |
-|------|-------------------------------------------------------------|-------------------------------------------------------------------|------------|
-| [x]  | [#706](https://github.com/marmotz/graphene-term/issues/706) | feat: give a tab a color                                          | —          |
-| [x]  | [#707](https://github.com/marmotz/graphene-term/issues/707) | feat: take the tab color from the profile and the switching rules | #706       |
-| [x]  | [#708](https://github.com/marmotz/graphene-term/issues/708) | feat: show an icon of the running program on each tab             | #706       |
-| [x]  | [#709](https://github.com/marmotz/graphene-term/issues/709) | feat: add named tab groups to the workspace and the session       | #706       |
-| [x]  | [#710](https://github.com/marmotz/graphene-term/issues/710) | feat: show and edit tab groups in the tab bar                     | #709       |
-| [x]  | [#711](https://github.com/marmotz/graphene-term/issues/711) | feat: keep tab colors, icons and groups in layouts                | #708, #709 |
-
-## Importer des thèmes d'autres terminaux ·  [overview](features/theme-import/overview.md)
-
-_terminé — voir [technical.md](features/theme-import/technical.md)_ — 4/4 tasks done
-
-| Done | Issue                                                       | Title                                                        | Blocked by |
-|------|-------------------------------------------------------------|--------------------------------------------------------------|------------|
-| [x]  | [#680](https://github.com/marmotz/graphene-term/issues/680) | feat: read iTerm2, Kitty, Alacritty and Ghostty theme files  | —          |
-| [x]  | [#681](https://github.com/marmotz/graphene-term/issues/681) | feat: import a theme from the command line                   | #680       |
-| [x]  | [#682](https://github.com/marmotz/graphene-term/issues/682) | feat: import a theme in the theme editor with a live preview | #680       |
-| [x]  | [#683](https://github.com/marmotz/graphene-term/issues/683) | feat: add ten popular built-in themes                        | #680       |
-
 ## Alléger et fiabiliser les traductions ·  [overview](features/translations-workflow/overview.md)
 
 _tâches créées, voir [technical.md](features/translations-workflow/technical.md)_ — 0/2 tasks done
@@ -183,3 +148,17 @@ _tâches créées, voir [technical.md](features/session-recording/technical.md)_
 | [ ]  | [#804](https://github.com/marmotz/graphene-term/issues/804) | Record the whole window                                      | #803             |
 | [ ]  | [#805](https://github.com/marmotz/graphene-term/issues/805) | Mask secrets drawn by the interface while recording a window | #804, #658       |
 | [ ]  | [#806](https://github.com/marmotz/graphene-term/issues/806) | Show the interface in the GIF of a window recording          | #802, #804, #805 |
+
+## Bugs
+
+### La sélection de plusieurs blocs est introuvable ·  [overview](bugs/block-selection-discoverability/overview.md)
+
+_terminé — voir [technical.md](bugs/block-selection-discoverability/technical.md)_ — 5/5 tasks done
+
+| Done | Issue                                                       | Title                                                                | Blocked by |
+|------|-------------------------------------------------------------|----------------------------------------------------------------------|------------|
+| [x]  | [#810](https://github.com/marmotz/graphene-term/issues/810) | fix: select blocks by clicking their header                          | —          |
+| [x]  | [#811](https://github.com/marmotz/graphene-term/issues/811) | fix: highlight the block status bar on hover                         | —          |
+| [x]  | [#812](https://github.com/marmotz/graphene-term/issues/812) | fix: block selection entries in the context menu and command palette | —          |
+| [x]  | [#813](https://github.com/marmotz/graphene-term/issues/813) | fix: checkboxes to select blocks                                     | #810       |
+| [x]  | [#814](https://github.com/marmotz/graphene-term/issues/814) | fix: show a bar with actions while blocks are selected               | —          |

@@ -75,6 +75,10 @@ pub enum Action {
     FontSizeResetAll,
     PreviousBlock,
     NextBlock,
+    /// Selects every finished block and the command running; no default key.
+    SelectAllBlocks,
+    /// Empties the block selection; no default key.
+    ClearBlockSelection,
     CopyCommand,
     CopyOutput,
     ExportBlock,
@@ -202,7 +206,7 @@ pub enum Action {
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 136] = [
+    pub const ALL: [Action; 138] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -279,6 +283,8 @@ impl Action {
         Action::ExportBlock,
         Action::PreviousBlock,
         Action::NextBlock,
+        Action::SelectAllBlocks,
+        Action::ClearBlockSelection,
         Action::ToggleFold,
         Action::ToggleFoldAll,
         Action::ToggleBookmark,
@@ -344,6 +350,7 @@ impl Action {
     /// Stable name of the action: the snake_case of its variant, the direction or tab
     /// number appended (`focus_pane_left`, `go_to_tab_3`). Stored in the palette's
     /// recent file, and the name the keybindings use.
+    #[expect(clippy::too_many_lines, reason = "one arm per action")]
     pub fn id(self) -> String {
         let direction = |direction| match direction {
             Direction::Left => "left",
@@ -366,6 +373,8 @@ impl Action {
             Action::FontSizeResetAll => "font_size_reset_all",
             Action::PreviousBlock => "previous_block",
             Action::NextBlock => "next_block",
+            Action::SelectAllBlocks => "select_all_blocks",
+            Action::ClearBlockSelection => "clear_block_selection",
             Action::CopyCommand => "copy_command",
             Action::CopyOutput => "copy_output",
             Action::ExportBlock => "export_block",
@@ -479,6 +488,8 @@ impl Action {
             Action::FontSizeResetAll => Msg::Action(ActionMsg::FontSizeResetAll),
             Action::PreviousBlock => Msg::Action(ActionMsg::PreviousBlock),
             Action::NextBlock => Msg::Action(ActionMsg::NextBlock),
+            Action::SelectAllBlocks => Msg::Action(ActionMsg::SelectAllBlocks),
+            Action::ClearBlockSelection => Msg::Action(ActionMsg::ClearBlockSelection),
             Action::CopyCommand => Msg::Action(ActionMsg::CopyCommand),
             Action::CopyOutput => Msg::Action(ActionMsg::CopyOutput),
             Action::ExportBlock => Msg::Action(ActionMsg::ExportBlock),
@@ -656,6 +667,8 @@ impl Action {
             Action::PreviousBlock
             | Action::ExportBlock
             | Action::NextBlock
+            | Action::SelectAllBlocks
+            | Action::ClearBlockSelection
             | Action::ToggleFold
             | Action::ToggleFoldAll
             | Action::ToggleBookmark

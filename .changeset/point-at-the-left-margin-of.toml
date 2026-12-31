@@ -1,0 +1,6 @@
+type = "change"
+guide = "command-blocks.md#selecting-a-block"
+
+en = """
+Point at the left margin of a block to see its status bar widen, also on a block without status color, with a tooltip saying how a click selects blocks.
+"""

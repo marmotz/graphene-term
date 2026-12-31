@@ -6,9 +6,13 @@ use alacritty_terminal::term::color::Colors;
 
 use super::keyboard::ImeTarget;
 use crate::easter_eggs::special_days;
+use crate::i18n::{self, ActionMsg, Msg, TerminalMsg};
 use crate::renderer::UiFont;
 use crate::renderer::chrome::pane_bar::{self, PaneBarHit, PaneBarLayout};
 use crate::renderer::chrome::search_bar::{SearchBarHit, SearchBarLayout};
+use crate::renderer::chrome::selection_bar::{
+    SelectionBarHit, SelectionBarLayout, SelectionBarView,
+};
 use crate::renderer::chrome::tab_bar::{self, TabBarLayout, UiMetrics};
 use crate::renderer::chrome::tab_icon::TabIcon;
 use crate::search;
@@ -238,6 +242,50 @@ impl Session {
                 ))
             })
             .collect()
+    }
+
+    /// Selection bars of the panes of `layout` with selected blocks, over their content.
+    pub(super) fn selection_bars(&mut self, layout: &Layout) -> Vec<SelectionBarLayout> {
+        let metrics = self.ui_metrics(UiFont::Chrome);
+        let lang = self.lang;
+        let height = pane_bar::height_in(layout, metrics);
+        let renderer = &mut self.renderer;
+        let hovered = self.hover.selection_bar;
+        layout
+            .panes
+            .iter()
+            .filter_map(|&(id, rect)| {
+                let (count, exportable) = self.workspace.pane(id)?.selection_bar_state()?;
+                let (_, content) = pane_bar::split(rect, height);
+                let text = |msg: Msg| i18n::text(lang, &msg).to_string();
+                let view = SelectionBarView {
+                    count,
+                    label: text(Msg::Terminal(TerminalMsg::BlocksSelected { count })),
+                    copy: text(Msg::Action(ActionMsg::Copy)),
+                    export: text(Msg::Terminal(TerminalMsg::SelectionExport)),
+                    cancel: text(Msg::Terminal(TerminalMsg::Cancel)),
+                    exportable,
+                };
+                let mut bar = SelectionBarLayout::new(id, content, &view, metrics, |text| {
+                    renderer.ui_text_width(UiFont::Chrome, text)
+                })?;
+                bar.hovered = hovered.filter(|(pane, _)| *pane == id).map(|(_, hit)| hit);
+                Some(bar)
+            })
+            .collect()
+    }
+
+    /// The selection bar of `layout` under the pixel `(x, y)`: its pane and what the
+    /// pixel is over.
+    pub(super) fn selection_bar_at(
+        &mut self,
+        layout: &Layout,
+        x: f32,
+        y: f32,
+    ) -> Option<(PaneId, SelectionBarHit)> {
+        self.selection_bars(layout)
+            .iter()
+            .find_map(|bar| bar.hit(x, y).map(|hit| (bar.pane, hit)))
     }
 
     /// The search bar of `layout` under the pixel `(x, y)`: its pane and what the pixel

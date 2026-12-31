@@ -100,6 +100,10 @@ salida. La barra de su margen izquierdo muestra su estado:
 | Verde             | Terminó con éxito (código de salida 0) |
 | Rojo              | Falló (cualquier otro código de salida) |
 
+Mientras el puntero está en el margen izquierdo de un bloque, su barra se ensancha, también
+en un bloque sin color de estado, el puntero se convierte en una mano y una ayuda emergente
+indica qué hace un clic ahí (véase [Seleccionar un bloque](#seleccionar-un-bloque)).
+
 Un comando fallido también se distingue sin los colores: su barra es discontinua. Un
 interruptor bajo **Bloques fallidos**, en la sección **Bloques** de la
 [ventana de ajustes](configuration.md#ventana-de-ajustes), desactiva los trazos, igual que la
@@ -137,6 +141,8 @@ línea, cada uno con su descripción emergente:
 | **Copiar el comando del bloque**  | Copia el comando de este bloque                      |
 | **Copiar la salida del bloque**   | Copia la salida de este bloque; no aparece mientras el comando se ejecuta, ni con un comando sin salida |
 | **Menú del bloque** (`⋯`)         | Abre bajo el botón solo las acciones de este bloque; el clic derecho ofrece además las del panel |
+
+A su derecha, una casilla [selecciona el bloque](#seleccionar-un-bloque).
 
 Los botones de copia toman solo este bloque, sea cual sea la selección.
 
@@ -184,12 +190,36 @@ omiten. Los botones solo se pueden pulsar en el prompt.
 
 ## Seleccionar un bloque
 
-| Hacer esto                                 | Con                                                   |
-|--------------------------------------------|-------------------------------------------------------|
-| Seleccionar un bloque                      | Clic en su barra de estado                            |
-| Seleccionar un rango de bloques            | `Shift` + clic en una barra de estado                 |
-| Añadir o quitar un bloque                  | `Ctrl` + clic (`Cmd` en macOS) en una barra de estado |
-| Seleccionar el bloque anterior / siguiente | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`           |
+| Hacer esto                                 | Con                                                               |
+|--------------------------------------------|-------------------------------------------------------------------|
+| Seleccionar un bloque                      | Clic en su encabezado o barra de estado                           |
+| Seleccionar un rango de bloques            | `Shift` + clic en un encabezado o barra de estado                 |
+| Añadir o quitar un bloque                  | `Ctrl` + clic (`Cmd` en macOS) en un encabezado o barra de estado |
+| Añadir o quitar un bloque                  | Clic en su casilla; `Shift` + clic selecciona un rango            |
+| Seleccionar el bloque anterior / siguiente | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`                       |
+| Añadir o quitar un bloque | **Seleccionar el bloque** / **Deseleccionar el bloque** en el menú del clic derecho |
+| Seleccionar un rango de bloques | **Seleccionar hasta aquí** en el menú del clic derecho |
+| Seleccionar todos los bloques | **Seleccionar todos los bloques** en la paleta de comandos |
+| Deseleccionar todo | **Deseleccionar todo** en el menú del clic derecho o en la paleta de comandos |
+
+La línea de encabezado se puede pulsar fuera de su casilla, sus botones e iconos. Arrastrar desde ella
+selecciona su texto, también con `Shift`, que amplía la selección de texto.
+
+En la línea de encabezado del bloque bajo el puntero aparece una casilla, en su extremo
+derecho, justo antes del chevrón de plegado. En cuanto hay un bloque seleccionado, todos los bloques muestran su casilla,
+marcada en los seleccionados. Un clic en ella añade el bloque a la selección o lo quita, y
+`Shift` + clic selecciona todos los bloques desde el último en el que se hizo clic hasta
+este. Sin línea de encabezado, las casillas solo aparecen mientras hay bloques
+seleccionados, al final de la primera línea de cada bloque, sobre sus tres últimas
+columnas. El prompt y los programas a pantalla completa no tienen, y una ventana demasiado
+estrecha para la casilla junto al código de salida la omite.
+
+Mientras haya bloques seleccionados, una barra en la parte inferior del panel muestra
+cuántos son, con tres botones. **Copiar** copia el texto de los bloques seleccionados,
+**Exportar** abre la [ventana de exportación](#exportar-bloques) con ellos, y aparece atenuado
+mientras ninguno tenga un comando terminado, y **Cancelar** deselecciona todo. La barra
+flota sobre las últimas líneas sin moverlas, y un programa que use el ratón no recibe
+ninguno de sus clics.
 
 El bloque actual, el último del panel (el comando en ejecución o el prompt que espera
 una entrada), también se puede seleccionar: `Ctrl+Shift+PageDown` va a él desde el
@@ -202,6 +232,14 @@ ha terminado. En el prompt, no tiene nada que copiar.
 `Shift`) hasta este. `Ctrl` + clic (`Cmd` en macOS) añade un bloque a la selección, o lo quita. Un clic
 simple vuelve a un solo bloque, igual que un atajo de navegación, que parte del último
 bloque en el que se hizo clic.
+
+El menú del clic derecho de un bloque, y el menú del botón de su línea de cabecera,
+ofrecen lo mismo sin el teclado. **Seleccionar el bloque** lo añade a la selección.
+**Seleccionar hasta aquí** selecciona desde el último bloque pulsado o seleccionado desde
+el menú, y aparece atenuado mientras no haya ninguno. **Seleccionar todos los bloques**
+toma los bloques terminados y el comando en ejecución. Estas dos acciones no tienen atajo:
+puede asignarles uno como `select_all_blocks` y `clear_block_selection` (véase
+[Atajos de teclado](keybindings.md)).
 
 Los atajos de copia y plegado actúan sobre los bloques seleccionados. Sin bloque
 seleccionado, actúan sobre el último bloque terminado. Con varios bloques, los textos
@@ -226,11 +264,12 @@ Se puede preguntar al asistente por un bloque: vea [Desde un bloque](assistant.m
 
 ## Exportar bloques
 
-`Ctrl+Shift+Alt+S`, o **Exportar bloque…** en el menú del clic derecho, abre una ventana
+`Ctrl+Shift+Alt+S`, o **Exportar bloque…** en el menú del clic derecho (**Exportar N bloques…** con varios seleccionados), abre una ventana
 que copia o guarda los bloques seleccionados, o el último terminado, en el orden del
 terminal.
-Cada bloque contiene su comando tras un `$` (nunca el prompt), toda su salida, su estado
-y su duración. Un comando en ejecución no se exporta.
+Cada bloque contiene su comando tras un `$` (nunca el prompt), toda su salida, nada más.
+Un comando en ejecución no se exporta.
+En una imagen, la barra de cada bloque conserva el color de su estado.
 
 | Formato                                | Lo que va al portapapeles                           |
 |----------------------------------------|-----------------------------------------------------|

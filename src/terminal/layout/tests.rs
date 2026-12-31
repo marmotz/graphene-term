@@ -443,6 +443,7 @@ const ALL_BUTTONS: BarButtons = BarButtons {
     copy_command: true,
     copy_output: true,
     menu: true,
+    before_checkbox: false,
 };
 
 /// The hit of the middle of grid column `column` on the first row of a card, a header
@@ -473,6 +474,13 @@ fn the_buttons_of_a_header_bar_take_three_columns_each_from_the_right() {
     assert_eq!(button(71, ALL_BUTTONS), Some(BarButton::CopyCommand));
     assert_eq!(button(70, ALL_BUTTONS), None);
     // Without output to copy, the command button moves up to the menu.
+    // Left of a checkbox, the buttons move by its three columns.
+    let left_of_checkbox = BarButtons {
+        before_checkbox: true,
+        ..ALL_BUTTONS
+    };
+    assert_eq!(button(79, left_of_checkbox), None);
+    assert_eq!(button(76, left_of_checkbox), Some(BarButton::Menu));
     let running = BarButtons {
         copy_output: false,
         ..ALL_BUTTONS
@@ -493,4 +501,49 @@ fn only_a_header_bar_has_buttons() {
     let x = layout.card_right() - 1.0;
     let hit = bar_hit(80, ALL_BUTTONS);
     assert!(!matches!(hit, Hit::Button { .. }), "{hit:?} at {x}");
+}
+
+#[test]
+fn only_a_cell_of_a_header_line_names_its_block() {
+    let id = BlockId(3);
+    let cell = |source| Hit::Cell {
+        column: 0,
+        row: 0,
+        side: Side::Left,
+        source,
+        line: Line(0),
+        block: Some(id),
+    };
+    assert_eq!(cell(RowSource::Bar(id)).header_block(), Some(id));
+    assert_eq!(cell(RowSource::Header(id)).header_block(), None);
+    assert_eq!(cell(RowSource::Live).header_block(), None);
+    let button = Hit::Button {
+        row: 0,
+        block: id,
+        button: BarButton::Menu,
+    };
+    for hit in [button, Hit::Margin { row: 0 }, Hit::Chevron { row: 0 }] {
+        assert_eq!(hit.header_block(), None, "{hit:?}");
+    }
+}
+
+#[test]
+fn a_checkbox_takes_three_columns_of_its_row() {
+    let layout = layout();
+    let mut view = plain(2);
+    view[0].block = Some(BlockId(0));
+    let hit = |column: usize, checkbox: Option<usize>| {
+        let (x, y) = (layout.cell_x(column) + 5.0, layout.content_top() + 5.0);
+        layout.with_checkbox(layout.hit(x, y, &view), x, |_| checkbox)
+    };
+    let checkbox = Hit::Checkbox {
+        row: 0,
+        block: BlockId(0),
+    };
+    assert_eq!(hit(10, Some(10)), checkbox);
+    assert_eq!(hit(12, Some(10)), checkbox);
+    assert!(matches!(hit(9, Some(10)), Hit::Cell { .. }));
+    assert!(matches!(hit(13, Some(10)), Hit::Cell { .. }));
+    assert!(matches!(hit(10, None), Hit::Cell { .. }));
+    assert_eq!(checkbox.header_block(), None);
 }

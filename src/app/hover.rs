@@ -11,6 +11,7 @@ use crate::platform::editor::{self, Plan};
 use crate::platform::opener;
 use crate::renderer::chrome::dialog::GuardRequest;
 use crate::renderer::chrome::search_bar::SearchBarHit;
+use crate::renderer::chrome::selection_bar::SelectionBarHit;
 use crate::renderer::chrome::tip::TipHit;
 use crate::renderer::chrome::tmux_card::TmuxCardHit;
 use crate::renderer::chrome::tooltip::TooltipLayout;
@@ -56,6 +57,12 @@ pub(super) struct Hover {
     pub(super) card: Option<(PaneId, BlockId)>,
     /// Button of a header bar under the pointer, drawn hovered and named by a tooltip.
     pub(super) bar_button: Option<(PaneId, BarButton)>,
+    /// Block whose checkbox is under the pointer, drawn hovered.
+    pub(super) checkbox: Option<(PaneId, BlockId)>,
+    /// Button of a selection bar under the pointer, drawn hovered.
+    pub(super) selection_bar: Option<(PaneId, SelectionBarHit)>,
+    /// Block whose status bar is under the pointer, drawn wider and named by a tooltip.
+    pub(super) status_bar: Option<(PaneId, BlockId)>,
     /// Pane whose Insert button, under a failed block, is under the pointer.
     pub(super) suggestion_button: Option<(PaneId, ButtonKind)>,
     /// Link under the mouse, Graphene's or not (see [`Session::active_link`]).
@@ -210,6 +217,12 @@ impl Session {
                 SearchBarHit::Bar => winit::window::CursorIcon::Default,
                 _ => winit::window::CursorIcon::Pointer,
             }
+        } else if let Some((_, hit)) = self.selection_bar_at(&layout, x, y) {
+            if hit == SelectionBarHit::Bar {
+                winit::window::CursorIcon::Default
+            } else {
+                winit::window::CursorIcon::Pointer
+            }
         } else if self.tmux_card_under_mouse().is_some() {
             winit::window::CursorIcon::Default
         } else {
@@ -235,9 +248,15 @@ impl Session {
             let over_button = pane.suggestion_button_at(self.mouse_position).is_some()
                 || (self.assistant.enabled()
                     && pane.assistant_button_at(self.mouse_position).is_some());
+            let over_status_bar = pane.status_bar_at(self.mouse_position).is_some();
             mouse::pointer_icon(
                 captured,
-                over_control || over_link || badge.is_some() || over_view || over_button,
+                over_control
+                    || over_status_bar
+                    || over_link
+                    || badge.is_some()
+                    || over_view
+                    || over_button,
             )
         };
         self.set_pointer(icon);
@@ -263,12 +282,53 @@ impl Session {
         })
     }
 
+    /// The status bar under the mouse, unless something over the panes takes the press.
+    fn status_bar_under_mouse(&mut self) -> Option<(PaneId, BlockId)> {
+        let (x, y) = self.mouse_pixel();
+        let layout = self.shown_layout();
+        if self.toast_under_mouse().is_some()
+            || self.tip_under_mouse().is_some()
+            || layout.divider_at(x, y).is_some()
+            || self.search_bar_at(&layout, x, y).is_some()
+            || self.selection_bar_at(&layout, x, y).is_some()
+        {
+            return None;
+        }
+        let id = self.pane_under_mouse()?;
+        let block = self
+            .workspace
+            .pane(id)?
+            .status_bar_at(self.mouse_position)?;
+        Some((id, block))
+    }
+
+    /// Updates the button of a selection bar drawn hovered. Whether the pointer is on a
+    /// bar.
+    fn update_selection_bar_hover(&mut self) -> bool {
+        let selection_bar = if self.overlay.is_some() || self.drag.is_some() {
+            None
+        } else {
+            let (x, y) = self.mouse_pixel();
+            let layout = self.shown_layout();
+            self.selection_bar_at(&layout, x, y)
+        };
+        if selection_bar != self.hover.selection_bar {
+            self.hover.selection_bar = selection_bar;
+            self.window.request_redraw();
+        }
+        selection_bar.is_some()
+    }
+
     /// Looks the link under the mouse up again when the grid cell under it changed, or
     /// always with `force` (the content may have changed). No link while an overlay is
     /// open or a gesture is in progress. Redraws when the link changed.
     pub(super) fn update_hover(&mut self, force: bool) {
-        let covered =
-            self.overlay.is_some() || self.drag.is_some() || self.tmux_card_under_mouse().is_some();
+        let over_selection_bar = self.update_selection_bar_hover();
+        // Nothing under the selection bar is hovered.
+        let covered = self.overlay.is_some()
+            || self.drag.is_some()
+            || over_selection_bar
+            || self.tmux_card_under_mouse().is_some();
         let cell = if covered {
             None
         } else {
@@ -299,6 +359,26 @@ impl Session {
         };
         if bar_button != self.hover.bar_button {
             self.hover.bar_button = bar_button;
+            self.window.request_redraw();
+        }
+        let checkbox = if covered {
+            None
+        } else {
+            let position = self.mouse_position;
+            self.pane_under_mouse()
+                .and_then(|id| Some((id, self.workspace.pane(id)?.checkbox_at(position)?)))
+        };
+        if checkbox != self.hover.checkbox {
+            self.hover.checkbox = checkbox;
+            self.window.request_redraw();
+        }
+        let status_bar = if covered {
+            None
+        } else {
+            self.status_bar_under_mouse()
+        };
+        if status_bar != self.hover.status_bar {
+            self.hover.status_bar = status_bar;
             self.window.request_redraw();
         }
         let suggestion = if covered {
@@ -441,7 +521,24 @@ impl Session {
         Some(i18n::text(self.lang, &message).to_string())
     }
 
-    /// The tooltip of the link, of a header bar button, or of the tmux tab, under the mouse laid out near it, `None`
+    /// What a click on the status bar under the pointer does, unless the wheel or a box
+    /// over the window hides it.
+    fn status_bar_tooltip(&self) -> Option<String> {
+        self.hover.status_bar?;
+        if self.hover.tooltip_hidden || self.overlay.is_some() {
+            return None;
+        }
+        let modifier = match Platform::current() {
+            Platform::Linux => "Ctrl",
+            Platform::Mac => "Cmd",
+        };
+        let message = Msg::Terminal(TerminalMsg::BlockStatusBar {
+            modifier: modifier.to_string(),
+        });
+        Some(i18n::text(self.lang, &message).to_string())
+    }
+
+    /// The tooltip of the link, of a header bar button, of a status bar, or of the tmux tab, under the mouse laid out near it, `None`
     /// while no tooltip is shown.
     pub(super) fn tooltip_layout(&mut self) -> Option<TooltipLayout> {
         let uri = match self.tooltip_uri() {
@@ -449,7 +546,10 @@ impl Session {
             None if self.hover.slow_view => {
                 i18n::text(self.lang, &Msg::Terminal(TerminalMsg::StructuredSlow)).to_string()
             }
-            None => match self.bar_button_tooltip() {
+            None => match self
+                .bar_button_tooltip()
+                .or_else(|| self.status_bar_tooltip())
+            {
                 Some(label) => label,
                 None => self.tmux_tab_tooltip()?,
             },
@@ -472,6 +572,9 @@ impl Session {
         self.hover.cell = None;
         if self.hover.card.take().is_some()
             | self.hover.bar_button.take().is_some()
+            | self.hover.checkbox.take().is_some()
+            | self.hover.selection_bar.take().is_some()
+            | self.hover.status_bar.take().is_some()
             | self.assistant.hovered.take().is_some()
         {
             self.window.request_redraw();

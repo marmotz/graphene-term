@@ -263,6 +263,7 @@ quita, sin darle el foco. El primer `Ctrl`+clic también añade el panel activo,
 difusión empieza entre los dos paneles; sobre un enlace, `Ctrl`+clic sigue abriendo el
 enlace. `Ctrl`+arrastrar (`Option` en macOS) sigue haciendo una selección rectangular, salvo donde la
 aplicación captura el ratón.
+En una pestaña con un solo panel no hay a quién difundir: `Ctrl`+clic actúa como en cualquier otro sitio.
 
 La barra de título de un panel del conjunto se dibuja en el color de tema
 `ui.pane_broadcast` y empieza por `»` y el número de paneles del conjunto.

@@ -27,7 +27,7 @@ The application shortcuts on this page are those of Linux. On macOS they use `Cm
   [configuration](configuration.md#selection). By default a URL or a `host:port` is one
   word.
 - To select a whole [command block](command-blocks.md#selecting-a-block), click its
-  status bar; `Shift` or `Ctrl` + click (`Cmd` on macOS) selects several.
+  header line or status bar; `Shift` or `Ctrl` + click (`Cmd` on macOS) selects several.
 - The selection stays while the program redraws the same text; it is cleared when you
   type, when you paste, or when the selected text changes.
 
@@ -220,5 +220,5 @@ screen, clicks, drags and the wheel go to the program, not to Graphene.
   program.
 - In a full-screen program that does not use the mouse (`less`, `man`...), the wheel
   scrolls the program by sending it arrow keys.
-- Clicks on a pane's title bar, on a block's status bar or chevron, and on earlier
+- Clicks on a pane's title bar, on a block's header line, status bar or chevron, and on earlier
   command blocks are always Graphene's.

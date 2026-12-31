@@ -4,22 +4,16 @@
 use alacritty_terminal::term::cell::Flags;
 use alacritty_terminal::vte::ansi::{Color, NamedColor};
 
-use crate::i18n::Lang;
 use crate::timeline::export::{Document, ExportBlock, Span};
 
-pub fn render(document: &Document, lang: Lang) -> String {
-    let blocks: Vec<String> = document
-        .blocks
-        .iter()
-        .map(|block| render_block(block, lang))
-        .collect();
+pub fn render(document: &Document) -> String {
+    let blocks: Vec<String> = document.blocks.iter().map(render_block).collect();
     blocks.join("\n")
 }
 
-fn render_block(block: &ExportBlock, lang: Lang) -> String {
+fn render_block(block: &ExportBlock) -> String {
     let mut lines: Vec<String> = block.prompted_command().into_iter().collect();
     lines.extend(block.lines.iter().map(|spans| render_line(spans)));
-    lines.extend(block.status_line(lang));
     lines.iter().map(|line| format!("{line}\n")).collect()
 }
 

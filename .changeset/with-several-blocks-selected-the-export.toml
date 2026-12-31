@@ -1,0 +1,5 @@
+type = "change"
+
+en = """
+With several blocks selected, the export entry of the right-click menu and of the command palette tells how many blocks it exports.
+"""

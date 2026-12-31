@@ -48,7 +48,10 @@ pub fn section(action: Action) -> (&'static str, &'static str) {
         Action::Copy => ("selection-and-clipboard.md", "copying"),
         Action::Paste => ("selection-and-clipboard.md", "pasting"),
         Action::CreateTrigger => ("triggers.md", "creating-a-trigger-from-a-selection"),
-        Action::PreviousBlock | Action::NextBlock => ("command-blocks.md", "selecting-a-block"),
+        Action::PreviousBlock
+        | Action::NextBlock
+        | Action::SelectAllBlocks
+        | Action::ClearBlockSelection => ("command-blocks.md", "selecting-a-block"),
         Action::ExportBlock => ("command-blocks.md", "exporting-blocks"),
         Action::CopyCommand | Action::CopyOutput => {
             ("command-blocks.md", "copying-a-command-or-its-output")
