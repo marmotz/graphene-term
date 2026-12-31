@@ -369,6 +369,7 @@ un doppio clic.
 | Impostazione | Predefinito | Valori                                                                |
 |--------------|-------------|-----------------------------------------------------------------------|
 | `position` | `"top"` | Bordo della barra delle schede: `"top"`, `"bottom"`, `"left"` o `"right"`. Vedi [Schede e riquadri](tabs-and-panes.md#schede). |
+| `icons`    | `true`  | Mostra su ogni scheda l'icona del programma del riquadro attivo. Vedi [Icone delle schede](tabs-and-panes.md#icone-delle-schede). |
 
 ### `[theme]`
 

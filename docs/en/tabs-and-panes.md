@@ -33,7 +33,7 @@ them.
 | Move the tab to a new window           | Drag the tab out of the window                   |
 | Rename the tab                         | Double click on the tab, **Rename the tab** in its menu or in the command palette |
 | Move the tab to another window         | **Move tab** in its menu, or the command palette ([windows](#windows)) |
-| Tab menu (new tab, close, rename, move, settings, themes) | Right click on a tab          |
+| Tab menu (new tab, close, rename, color, icon, group, move, settings, themes) | Right click on a tab |
 
 The tab bar is always shown. Its first slot, a sliders icon, is not a tab: it opens the
 [settings window](configuration.md#settings-window).
@@ -47,6 +47,83 @@ The name stays with the tab when it is moved, and the window title follows it. A
 empty name goes back to the automatic title. The pane title bars keep their own
 titles, and a pane moved to a new tab starts with the automatic title. The box is edited
 with the [keys of a text field](keybindings.md#text-fields).
+
+### Tab colors
+
+Give a tab a color to find it among the others: right click the tab, then **Color**.
+
+- **Red**, **Green**, **Yellow**, **Blue**, **Magenta** and **Cyan** are those of the
+  [theme](themes.md): the tab follows a change of theme.
+- **Other...** asks for a free color, written `#rrggbb`. An empty field removes the color.
+- **Default** removes the color you gave: the tab takes that of the
+  [profile of its active pane](profiles-and-layouts.md#tab-color-of-a-profile), if any.
+
+The color tints the background of the tab, more strongly on the tab shown, and leaves the
+title as it is: the tint is weakened when the title would get hard to read on it. A color
+stays with its tab when the tab is moved, to another window too, and it is restored with
+the session. [Layouts](profiles-and-layouts.md#layout-files) keep it too.
+
+The [command palette](#command-palette) colors the active tab, and each of these actions
+can be given a [shortcut](keybindings.md): none has one by default.
+
+### Tab icons
+
+Each tab shows, before its title, an icon of the program its active pane runs: a shell at
+its prompt, an editor, `ssh`, containers (`docker`, `podman`), Kubernetes, `git`,
+Python, Rust, JavaScript, Java, databases, build tools, package managers, file managers,
+pagers, system monitors, network tools, AI assistants, or a gear for any other program.
+The icon follows the focus from pane to pane. An `ssh` session at its prompt shows the
+`ssh` icon when the pane has [command blocks](command-blocks.md) on the host.
+
+To give a tab an icon of its own, right click it, then **Icon**. It stays whatever runs in
+the tab, moves with it to another window and is restored with the session.
+[Layouts](profiles-and-layouts.md#layout-files) keep it too. **Automatic** goes back to the icon of
+the program. The [command palette](#command-palette) does the same on the active tab, and
+each of these actions can be given a [shortcut](keybindings.md): none has one by default.
+
+`icons = false` in the `[tabs]` section of the
+[configuration](configuration.md#tabs), or **Program icons** in the settings window, turns
+the automatic icons off: only the icons you picked are shown.
+
+Elsewhere than on Linux, a pane running without the
+[background process](#closing-and-confirmation) does not know the program it runs: its tab
+keeps the shell icon. A [tmux](tmux.md) tab keeps its own mark, and only shows a second
+icon when you picked one.
+
+### Tab groups
+
+Put tabs that belong together in a group, with a name and a color: right click a tab,
+then **Group**, **New tab group**, and type the name. The same menu adds the tab to a
+group there is already, or takes it out of its own with **Remove from the group**.
+
+The tabs of a group follow its label and have its color along their bottom edge in a bar at
+the top or bottom of the window, along their outer edge in a side bar. Each tab keeps its own color
+and icon.
+
+| Do this                        | With                                                  |
+|--------------------------------|-------------------------------------------------------|
+| Collapse or expand the group   | Click its label                                       |
+| Move the whole group           | Drag its label along the bar                          |
+| Add a tab to the group         | Drag it between two of its tabs, or on its label      |
+| Take a tab out of the group    | Drag it away from the other tabs of the group         |
+| Rename the group               | Double click on its label                             |
+| Group menu (rename, color, collapse, ungroup) | Right click on its label               |
+
+A collapsed group only shows its label, with the number of its tabs, the
+[notifications](configuration.md#notifications) you have not seen in them and the bar of a
+[progress](#progress) in error. Going to one of its tabs, from the command palette or with
+`Alt+1` ... `Alt+9`, expands the group: hidden tabs keep their numbers. Collapsing the
+group of the tab shown goes to the nearest tab left; the last group with all the tabs
+cannot be collapsed.
+
+**Ungroup the tabs** removes the group and leaves its tabs where they are. A group goes
+away with its last tab. Groups are restored with the session, and a tab moved to another
+window takes its group along. [Layouts](profiles-and-layouts.md#layout-files) keep them too;
+the session does not for [tmux](tmux.md) tabs.
+
+The [command palette](#command-palette) acts on the group of the active tab: new group,
+rename, color, collapse, ungroup and remove the tab from it. Each of these actions can be
+given a [shortcut](keybindings.md): none has one by default.
 
 ## Windows
 

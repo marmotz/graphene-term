@@ -1,6 +1,8 @@
 //! The names of the actions, and the entries of the menus and of the command palette.
 
+use crate::renderer::chrome::tab_icon::TabIcon;
 use crate::terminal::copy_mode::{CopyArrow, CopyMotion, CopySelect};
+use crate::theme::tab_color::{NamedTabColor, TabColorChoice};
 use fluent_bundle::FluentArgs;
 
 use super::{Direction, action_group_key};
@@ -141,6 +143,38 @@ messages! {
         DetachPane => "detach-pane",
         /// The rename action, the tab menu entry and the heading of the rename box.
         RenameTab => "rename-tab",
+        /// The palette entry coloring the active tab.
+        TabColor(choice: TabColorChoice) => tab_color_id,
+        /// The submenu of the tab menu coloring the tab.
+        TabColorMenu => "tab-color-menu",
+        /// An entry of that submenu.
+        TabColorName(choice: TabColorChoice) => tab_color_name_id,
+        /// Heading, help line and refusal of the box asking for a `#rrggbb` color.
+        TabColorHeading => "tab-color-heading",
+        TabColorHint => "tab-color-hint",
+        TabColorInvalid => "tab-color-invalid",
+        /// The palette entry and submenu entry making a new group, and the heading of
+        /// its box.
+        NewTabGroup => "new-tab-group",
+        RemoveTabFromGroup => "remove-tab-from-group",
+        /// The entry renaming a group and the heading of its box.
+        RenameTabGroup => "rename-tab-group",
+        CollapseTabGroup => "collapse-tab-group",
+        ExpandTabGroup => "expand-tab-group",
+        UngroupTabs => "ungroup-tabs",
+        /// The palette entry coloring the group of the active tab, `None` a free color.
+        TabGroupColor(color: Option<NamedTabColor>) => tab_group_color_id,
+        /// The submenu of the tab menu choosing the group of the tab.
+        TabGroupMenu => "tab-group-menu",
+        /// Heading and help line of the box asking for a `#rrggbb` color of a group.
+        TabGroupColorHeading => "tab-group-color-heading",
+        TabGroupColorHint => "tab-group-color-hint",
+        /// The palette entry giving the active tab an icon, `None` the automatic one.
+        TabIcon(icon: Option<TabIcon>) => tab_icon_id,
+        /// The submenu of the tab menu choosing the icon of the tab.
+        TabIconMenu => "tab-icon-menu",
+        /// An entry of that submenu.
+        TabIconName(icon: Option<TabIcon>) => tab_icon_name_id,
         /// Heading of the box naming the layout the window is saved as.
         SaveAsLayout => "save-as-layout",
         /// Name of what opens a layout or a pane of a profile.
@@ -198,6 +232,34 @@ messages! {
         /// which takes the detached windows back.
         Reopen => "reopen",
     }
+}
+
+fn tab_color_id<'a>(choice: &TabColorChoice, args: &mut FluentArgs<'a>) -> &'static str {
+    args.set("color", choice.name());
+    "tab-color"
+}
+
+fn tab_color_name_id<'a>(choice: &TabColorChoice, args: &mut FluentArgs<'a>) -> &'static str {
+    args.set("color", choice.name());
+    "tab-color-name"
+}
+
+fn tab_group_color_id<'a>(
+    color: &Option<NamedTabColor>,
+    args: &mut FluentArgs<'a>,
+) -> &'static str {
+    args.set("color", color.map_or("custom", NamedTabColor::name));
+    "tab-group-color"
+}
+
+fn tab_icon_id<'a>(icon: &Option<TabIcon>, args: &mut FluentArgs<'a>) -> &'static str {
+    args.set("icon", icon.map_or("automatic", TabIcon::name));
+    "tab-icon"
+}
+
+fn tab_icon_name_id<'a>(icon: &Option<TabIcon>, args: &mut FluentArgs<'a>) -> &'static str {
+    args.set("icon", icon.map_or("automatic", TabIcon::name));
+    "tab-icon-name"
 }
 
 fn focus_pane_id<'a>(direction: &Direction, args: &mut FluentArgs<'a>) -> &'static str {

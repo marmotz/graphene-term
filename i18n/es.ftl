@@ -188,6 +188,94 @@ split-horizontal = Dividir horizontalmente
 equalise-panes = Igualar los paneles
 detach-pane = Mover el panel a una pestaña nueva
 rename-tab = Renombrar la pestaña
+tab-color = { $color ->
+    [red] Colorear la pestaña en rojo
+    [green] Colorear la pestaña en verde
+    [yellow] Colorear la pestaña en amarillo
+    [blue] Colorear la pestaña en azul
+    [magenta] Colorear la pestaña en magenta
+    [cyan] Colorear la pestaña en cian
+    [custom] Colorear la pestaña con un color libre...
+   *[default] Quitar el color de la pestaña
+}
+tab-color-menu = Color
+tab-color-name = { $color ->
+    [red] Rojo
+    [green] Verde
+    [yellow] Amarillo
+    [blue] Azul
+    [magenta] Magenta
+    [cyan] Cian
+    [custom] Otro...
+   *[default] Predeterminado
+}
+tab-color-heading = Color de la pestaña
+tab-color-hint = Escriba un color #rrggbb, o déjelo vacío para el predeterminado.
+tab-color-invalid = Esto no es un color: escriba # y seis dígitos hexadecimales.
+# Entradas del menú de pestaña, del menú de la etiqueta de un grupo y de la paleta.
+new-tab-group = Nuevo grupo de pestañas
+remove-tab-from-group = Quitar del grupo
+rename-tab-group = Renombrar el grupo
+collapse-tab-group = Contraer el grupo
+expand-tab-group = Desplegar el grupo
+ungroup-tabs = Desagrupar las pestañas
+tab-group-menu = Grupo
+tab-group-color = { $color ->
+    [red] Colorear el grupo de pestañas en rojo
+    [green] Colorear el grupo de pestañas en verde
+    [yellow] Colorear el grupo de pestañas en amarillo
+    [blue] Colorear el grupo de pestañas en azul
+    [magenta] Colorear el grupo de pestañas en magenta
+    [cyan] Colorear el grupo de pestañas en cian
+   *[custom] Colorear el grupo de pestañas con un color personalizado...
+}
+tab-group-color-heading = Color del grupo
+tab-group-color-hint = Escriba un color #rrggbb.
+tab-icon = { $icon ->
+    [shell] Icono de la pestaña: Shell
+    [editor] Icono de la pestaña: Editor
+    [ssh] Icono de la pestaña: SSH
+    [docker] Icono de la pestaña: Contenedores
+    [kubernetes] Icono de la pestaña: Kubernetes
+    [git] Icono de la pestaña: Git
+    [python] Icono de la pestaña: Python
+    [rust] Icono de la pestaña: Rust
+    [javascript] Icono de la pestaña: JavaScript
+    [java] Icono de la pestaña: Java
+    [database] Icono de la pestaña: Base de datos
+    [build] Icono de la pestaña: Compilación
+    [packages] Icono de la pestaña: Paquetes
+    [files] Icono de la pestaña: Gestor de archivos
+    [pager] Icono de la pestaña: Paginador
+    [monitor] Icono de la pestaña: Monitor del sistema
+    [network] Icono de la pestaña: Red
+    [assistant] Icono de la pestaña: Asistente
+    [program] Icono de la pestaña: Otro programa
+   *[automatic] Icono de pestaña automático
+}
+tab-icon-menu = Icono
+tab-icon-name = { $icon ->
+    [shell] Shell
+    [editor] Editor
+    [ssh] SSH
+    [docker] Contenedores
+    [kubernetes] Kubernetes
+    [git] Git
+    [python] Python
+    [rust] Rust
+    [javascript] JavaScript
+    [java] Java
+    [database] Base de datos
+    [build] Compilación
+    [packages] Paquetes
+    [files] Gestor de archivos
+    [pager] Paginador
+    [monitor] Monitor del sistema
+    [network] Red
+    [assistant] Asistente
+    [program] Otro programa
+   *[automatic] Automático
+}
 themes = Temas
 more-themes = Más...
 command-palette = Paleta de comandos
@@ -342,6 +430,7 @@ settings-field = { $field ->
     [program-write] Escritura en el portapapeles por programas
     [confirm-paste] Confirmar el pegado de varias líneas
     [tab-position] Posición
+    [tab-icons] Iconos de programas
     [theme-follow] Seguir la apariencia del sistema
     [theme-name] Tema
     [theme-light] Tema claro
@@ -452,6 +541,7 @@ settings-field-hint = { $field ->
     [program-write] Lo que puede hacer un programa que copia texto, desde el panel activo de la ventana con el foco. Predeterminado: permitir.
     [confirm-paste] Pregunta antes de pegar varias líneas en un programa que ejecutaría cada una al momento. Predeterminado: activado.
     [tab-position] Borde de la ventana donde está la barra de pestañas. Predeterminado: arriba.
+    [tab-icons] Muestra en cada pestaña un icono del programa de su panel activo. Un icono elegido para una pestaña se muestra siempre. Predeterminado: activado.
     [theme-follow] Cambia entre un tema claro y uno oscuro con el sistema. Predeterminado: desactivado.
     [theme-name] Tema del terminal y de la interfaz. Predeterminado: Graphene Night.
     [theme-light] Tema usado cuando el sistema está en modo claro.
@@ -679,6 +769,46 @@ action-description = { $action ->
     [new-tab] Abre una pestaña después de la última, con un shell nuevo.
     [close-tab] Cierra la pestaña y sus paneles, pidiendo confirmación si un programa se ejecuta.
     [rename-tab] Da a la pestaña un nombre propio en lugar de su título.
+    [tab-color-red] Tiñe la pestaña con el rojo del tema.
+    [tab-color-green] Tiñe la pestaña con el verde del tema.
+    [tab-color-yellow] Tiñe la pestaña con el amarillo del tema.
+    [tab-color-blue] Tiñe la pestaña con el azul del tema.
+    [tab-color-magenta] Tiñe la pestaña con el magenta del tema.
+    [tab-color-cyan] Tiñe la pestaña con el cian del tema.
+    [tab-color-custom] Tiñe la pestaña con un color escrito como #rrggbb.
+    [tab-color-default] Devuelve a la pestaña su aspecto predeterminado.
+    [tab-icon-shell] Muestra en la pestaña el icono que representa un terminal, sea cual sea el programa.
+    [tab-icon-editor] Muestra en la pestaña el icono que representa un lápiz, sea cual sea el programa.
+    [tab-icon-ssh] Muestra en la pestaña el icono que representa un globo terráqueo, sea cual sea el programa.
+    [tab-icon-docker] Muestra en la pestaña el icono que representa un contenedor, sea cual sea el programa.
+    [tab-icon-kubernetes] Muestra en la pestaña el icono que representa un cubo, sea cual sea el programa.
+    [tab-icon-git] Muestra en la pestaña el icono que representa una rama, sea cual sea el programa.
+    [tab-icon-python] Muestra en la pestaña el icono que representa Python, sea cual sea el programa.
+    [tab-icon-rust] Muestra en la pestaña el icono que representa Rust, sea cual sea el programa.
+    [tab-icon-javascript] Muestra en la pestaña el icono que representa JavaScript, sea cual sea el programa.
+    [tab-icon-java] Muestra en la pestaña el icono que representa una taza de café, sea cual sea el programa.
+    [tab-icon-database] Muestra en la pestaña el icono que representa una base de datos, sea cual sea el programa.
+    [tab-icon-build] Muestra en la pestaña el icono que representa un martillo, sea cual sea el programa.
+    [tab-icon-packages] Muestra en la pestaña el icono que representa un paquete, sea cual sea el programa.
+    [tab-icon-files] Muestra en la pestaña el icono que representa una carpeta, sea cual sea el programa.
+    [tab-icon-pager] Muestra en la pestaña el icono que representa un libro, sea cual sea el programa.
+    [tab-icon-monitor] Muestra en la pestaña el icono que representa un indicador, sea cual sea el programa.
+    [tab-icon-network] Muestra en la pestaña el icono que representa una señal, sea cual sea el programa.
+    [tab-icon-assistant] Muestra en la pestaña el icono que representa un robot, sea cual sea el programa.
+    [tab-icon-program] Muestra en la pestaña el icono que representa un engranaje, sea cual sea el programa.
+    [tab-icon-automatic] Vuelve a seguir el programa del panel activo.
+    [new-tab-group] Coloca la pestaña en un grupo nuevo, con el nombre que escriba.
+    [remove-tab-from-group] Saca la pestaña de su grupo.
+    [rename-tab-group] Renombra el grupo de la pestaña.
+    [collapse-tab-group] Oculta las pestañas del grupo tras su etiqueta.
+    [ungroup-tabs] Disuelve el grupo; sus pestañas se quedan.
+    [tab-group-color-red] Da al grupo el rojo del tema.
+    [tab-group-color-green] Da al grupo el verde del tema.
+    [tab-group-color-yellow] Da al grupo el amarillo del tema.
+    [tab-group-color-blue] Da al grupo el azul del tema.
+    [tab-group-color-magenta] Da al grupo el magenta del tema.
+    [tab-group-color-cyan] Da al grupo el cian del tema.
+    [tab-group-color-custom] Da al grupo el valor #rrggbb que escriba.
     [close-pane] Cierra el panel, pidiendo confirmación si un programa se ejecuta.
     [split-right] Divide el panel en dos, el nuevo a la derecha.
     [split-down] Divide el panel en dos, el nuevo debajo.
@@ -1100,6 +1230,9 @@ config-invalid-value = valor no válido para `{ $path }`: { $reason ->
     [direction] se esperaba "right" o "down"
     [ratio] se esperaba un número entre 0 y 1
     [tab-tables] se esperaban tablas [[tab]]
+    [group-tables] se esperaban tablas [[group]]
+    [duplicate-group] otro grupo ya tiene este nombre
+    [unknown-group] ningún [[group]] se llama «{ $name }»
     [invalid-feature] función no válida "{ $item }", se espera "tag", "+tag", "-tag" o "tag=N" con un tag de 4 caracteres ASCII
     [font-style] estilo "{ $style }" desconocido, se espera un grosor como "Regular" o "Bold", seguido o no de "Italic" u "Oblique"
     [empty-screen] no debe estar vacío, se espera "active", "primary" o un nombre de pantalla
@@ -1114,6 +1247,7 @@ config-invalid-value = valor no válido para `{ $path }`: { $reason ->
     [mode-name] el nombre de un modo solo admite letras sin acento, cifras y "_"
     [color-not-string] se espera un texto "#rrggbb"
     [not-a-color] `{ $text }` no es un color "#rrggbb"
+    [not-a-tab-color] `{ $text }` no es red, green, yellow, blue, magenta, cyan ni un color "#rrggbb"
     [variable-name] no es un nombre de variable
     [header-name] no es un nombre de cabecera HTTP
     [header-reserved] Graphene escribe esta cabecera por sí mismo
@@ -1329,6 +1463,11 @@ layout-editor = { $label ->
     [pane-profile] Perfil
     [default-pane-profile] Perfil predeterminado
     [pane-active] Panel activo
+    [no-group] Sin grupo
+    [new-group-name] Nombre de un grupo nuevo
+    [group-name] Nombre del grupo
+    [group-color] Color del grupo
+    [group-collapsed] Contraído al abrir
    *[shell] Shell
 }
 confirm-delete-layout = ¿Eliminar el diseño «{ $name }»?
@@ -1360,6 +1499,9 @@ profile-editor = { $label ->
     [size-invalid] Introduzca un tamaño de 6 a 72, o un cambio como +2 o -1
     [colors] Colores
     [add-color] Añadir un color
+    [tab-color] Color de pestaña
+    [no-tab-color] Sin color
+    [tab-color-hint] Tiñe las pestañas cuyo panel activo usa este perfil. Un color dado a la pestaña tiene prioridad.
     [remove] Quitar
     [add] Añadir
     [new] Perfil nuevo

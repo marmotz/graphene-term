@@ -1,0 +1,6 @@
+type = "feature"
+guide = "tabs-and-panes.md#tab-groups"
+
+en = """
+Group tabs under a name and a color: create a group from the menu of a tab or the command palette, collapse it with a click on its label, drag it along the bar, and drag tabs into or out of it.
+"""

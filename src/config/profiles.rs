@@ -16,6 +16,7 @@ use super::{
     MIN_LETTER_SPACING, MIN_LINE_HEIGHT,
 };
 use crate::i18n::{ConfigMsg, ValueError};
+use crate::theme::tab_color::TabColor;
 use crate::theme::{self, ColorKey};
 
 /// Folder of the configuration directory holding the profiles.
@@ -57,6 +58,8 @@ pub struct Profile {
     pub font: ProfileFont,
     /// Colors replacing those of the theme, keyed like a theme file.
     pub colors: Vec<(ColorKey, Rgb)>,
+    /// Color of the tabs whose active pane takes this profile.
+    pub tab_color: Option<TabColor>,
 }
 
 /// File of the profile `name`, `<config_dir>/profiles/<name>.toml`; `None` for a name
@@ -239,6 +242,22 @@ pub fn parse(text: &str, file: &Path, home: Option<&Path>) -> (Profile, Vec<Conf
                 &None,
                 |theme: String| {
                     super::reader::Checked::Valid(Some(theme).filter(|theme| !theme.is_empty()))
+                },
+            ),
+            "tab_color" => reader.set(
+                value,
+                &[name],
+                name,
+                &mut profile.tab_color,
+                &None,
+                |text: String| {
+                    if text.is_empty() {
+                        return super::reader::Checked::Valid(None);
+                    }
+                    match text.parse() {
+                        Ok(color) => super::reader::Checked::Valid(Some(color)),
+                        Err(_) => super::reader::Checked::Invalid(ValueError::NotATabColor(text)),
+                    }
                 },
             ),
             "env" | "font" | "colors" | "ui" => {

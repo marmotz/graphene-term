@@ -154,7 +154,21 @@ fn name_box(ui: &mut Ui, rename: &NameBox, lang: Lang, preedit: Option<&str>) ->
             ui.show_label(i18n::text(lang, &rename.heading()).weak());
         });
         ui.add_space(2.0 * ROW_PADDING);
-        text_field(ui, rename.field(), preedit, "")
+        let field = text_field(ui, rename.field(), preedit, rename.placeholder());
+        if let Some((hint, refused)) = rename.hint() {
+            ui.add_space(2.0 * ROW_PADDING);
+            ui.horizontal(|ui| {
+                ui.add_space(TEXT_PADDING);
+                let text = i18n::text(lang, &hint).small();
+                ui.show_label(if refused {
+                    text.color(ui.visuals().error_fg_color)
+                } else {
+                    text.weak()
+                });
+            });
+            ui.add_space(ROW_PADDING);
+        }
+        field
     });
     let asked = if shown.closed {
         Some(NameAsked::Cancel)

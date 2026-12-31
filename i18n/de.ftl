@@ -188,6 +188,94 @@ split-horizontal = Horizontal teilen
 equalise-panes = Bereiche angleichen
 detach-pane = Bereich in einen neuen Tab verschieben
 rename-tab = Tab umbenennen
+tab-color = { $color ->
+    [red] Tab rot färben
+    [green] Tab grün färben
+    [yellow] Tab gelb färben
+    [blue] Tab blau färben
+    [magenta] Tab magenta färben
+    [cyan] Tab cyan färben
+    [custom] Tab mit freier Farbe färben...
+   *[default] Tab-Farbe entfernen
+}
+tab-color-menu = Farbe
+tab-color-name = { $color ->
+    [red] Rot
+    [green] Grün
+    [yellow] Gelb
+    [blue] Blau
+    [magenta] Magenta
+    [cyan] Cyan
+    [custom] Andere...
+   *[default] Standard
+}
+tab-color-heading = Tab-Farbe
+tab-color-hint = Geben Sie eine Farbe als #rrggbb ein, oder lassen Sie das Feld leer für den Standard.
+tab-color-invalid = Das ist keine Farbe: # und sechs Hexadezimalziffern eingeben.
+# Einträge des Tab-Menüs, des Menüs eines Gruppenetiketts und der Palette.
+new-tab-group = Neue Tab-Gruppe
+remove-tab-from-group = Aus der Gruppe entfernen
+rename-tab-group = Gruppe umbenennen
+collapse-tab-group = Gruppe einklappen
+expand-tab-group = Gruppe ausklappen
+ungroup-tabs = Gruppe auflösen
+tab-group-menu = Gruppe
+tab-group-color = { $color ->
+    [red] Tab-Gruppe rot färben
+    [green] Tab-Gruppe grün färben
+    [yellow] Tab-Gruppe gelb färben
+    [blue] Tab-Gruppe blau färben
+    [magenta] Tab-Gruppe magenta färben
+    [cyan] Tab-Gruppe cyan färben
+   *[custom] Tab-Gruppe mit eigener Farbe färben...
+}
+tab-group-color-heading = Gruppenfarbe
+tab-group-color-hint = Geben Sie eine Farbe als #rrggbb ein.
+tab-icon = { $icon ->
+    [shell] Tab-Symbol: Shell
+    [editor] Tab-Symbol: Editor
+    [ssh] Tab-Symbol: SSH
+    [docker] Tab-Symbol: Container
+    [kubernetes] Tab-Symbol: Kubernetes
+    [git] Tab-Symbol: Git
+    [python] Tab-Symbol: Python
+    [rust] Tab-Symbol: Rust
+    [javascript] Tab-Symbol: JavaScript
+    [java] Tab-Symbol: Java
+    [database] Tab-Symbol: Datenbank
+    [build] Tab-Symbol: Build
+    [packages] Tab-Symbol: Pakete
+    [files] Tab-Symbol: Dateimanager
+    [pager] Tab-Symbol: Pager
+    [monitor] Tab-Symbol: Systemmonitor
+    [network] Tab-Symbol: Netzwerk
+    [assistant] Tab-Symbol: Assistent
+    [program] Tab-Symbol: Anderes Programm
+   *[automatic] Automatisches Tab-Symbol
+}
+tab-icon-menu = Symbol
+tab-icon-name = { $icon ->
+    [shell] Shell
+    [editor] Editor
+    [ssh] SSH
+    [docker] Container
+    [kubernetes] Kubernetes
+    [git] Git
+    [python] Python
+    [rust] Rust
+    [javascript] JavaScript
+    [java] Java
+    [database] Datenbank
+    [build] Build
+    [packages] Pakete
+    [files] Dateimanager
+    [pager] Pager
+    [monitor] Systemmonitor
+    [network] Netzwerk
+    [assistant] Assistent
+    [program] Anderes Programm
+   *[automatic] Automatisch
+}
 themes = Designs
 more-themes = Mehr...
 command-palette = Befehlspalette
@@ -342,6 +430,7 @@ settings-field = { $field ->
     [program-write] Schreiben in die Zwischenablage durch Programme
     [confirm-paste] Mehrzeiliges Einfügen bestätigen
     [tab-position] Position
+    [tab-icons] Programmsymbole
     [theme-follow] Dem Erscheinungsbild des Systems folgen
     [theme-name] Design
     [theme-light] Helles Design
@@ -452,6 +541,7 @@ settings-field-hint = { $field ->
     [program-write] Was ein Programm, das Text kopiert, aus dem aktiven Bereich des Fensters mit dem Fokus tun darf. Standard: erlauben.
     [confirm-paste] Fragt nach, bevor mehrere Zeilen in ein Programm eingefügt werden, das jede sofort ausführen würde. Standard: an.
     [tab-position] Fensterrand, an dem die Tableiste liegt. Standard: oben.
+    [tab-icons] Zeigt auf jedem Tab ein Symbol für das Programm seines aktiven Bereichs. Ein für einen Tab gewähltes Symbol wird immer angezeigt. Standard: an.
     [theme-follow] Wechselt mit dem System zwischen einem hellen und einem dunklen Theme. Standard: aus.
     [theme-name] Theme des Terminals und der Oberfläche. Standard: Graphene Night.
     [theme-light] Theme, wenn das System im hellen Modus ist.
@@ -679,6 +769,46 @@ action-description = { $action ->
     [new-tab] Öffnet einen Tab nach dem letzten, mit einer neuen Shell.
     [close-tab] Schließt den Tab und seine Bereiche, mit Rückfrage, wenn ein Programm läuft.
     [rename-tab] Gibt dem Tab einen eigenen Namen statt seines Titels.
+    [tab-color-red] Tönt den Tab mit dem Rot des Designs.
+    [tab-color-green] Tönt den Tab mit dem Grün des Designs.
+    [tab-color-yellow] Tönt den Tab mit dem Gelb des Designs.
+    [tab-color-blue] Tönt den Tab mit dem Blau des Designs.
+    [tab-color-magenta] Tönt den Tab mit dem Magenta des Designs.
+    [tab-color-cyan] Tönt den Tab mit dem Cyan des Designs.
+    [tab-color-custom] Tönt den Tab mit einer als #rrggbb eingegebenen Farbe.
+    [tab-color-default] Gibt dem Tab sein Standardaussehen zurück.
+    [tab-icon-shell] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: ein Terminal.
+    [tab-icon-editor] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: ein Bleistift.
+    [tab-icon-ssh] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: ein Globus.
+    [tab-icon-docker] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: ein Container.
+    [tab-icon-kubernetes] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: ein Würfel.
+    [tab-icon-git] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: ein Zweig.
+    [tab-icon-python] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: Python.
+    [tab-icon-rust] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: Rust.
+    [tab-icon-javascript] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: JavaScript.
+    [tab-icon-java] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: eine Kaffeetasse.
+    [tab-icon-database] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: eine Datenbank.
+    [tab-icon-build] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: ein Hammer.
+    [tab-icon-packages] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: ein Paket.
+    [tab-icon-files] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: ein Ordner.
+    [tab-icon-pager] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: ein Buch.
+    [tab-icon-monitor] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: eine Messanzeige.
+    [tab-icon-network] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: ein Funksignal.
+    [tab-icon-assistant] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: ein Roboter.
+    [tab-icon-program] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: ein Zahnrad.
+    [tab-icon-automatic] Folgt wieder dem Programm des aktiven Bereichs.
+    [new-tab-group] Legt den Tab in eine neue Gruppe mit dem eingegebenen Namen.
+    [remove-tab-from-group] Nimmt den Tab aus seiner Gruppe.
+    [rename-tab-group] Benennt die Gruppe des Tabs um.
+    [collapse-tab-group] Verbirgt die Tabs der Gruppe hinter ihrem Etikett.
+    [ungroup-tabs] Löst die Gruppe auf; ihre Tabs bleiben.
+    [tab-group-color-red] Gibt der Gruppe das Rot des Themes.
+    [tab-group-color-green] Gibt der Gruppe das Grün des Themes.
+    [tab-group-color-yellow] Gibt der Gruppe das Gelb des Themes.
+    [tab-group-color-blue] Gibt der Gruppe das Blau des Themes.
+    [tab-group-color-magenta] Gibt der Gruppe das Magenta des Themes.
+    [tab-group-color-cyan] Gibt der Gruppe das Cyan des Themes.
+    [tab-group-color-custom] Gibt der Gruppe den eingegebenen Wert #rrggbb.
     [close-pane] Schließt den Bereich, mit Rückfrage, wenn ein Programm läuft.
     [split-right] Teilt den Bereich in zwei, der neue rechts.
     [split-down] Teilt den Bereich in zwei, der neue darunter.
@@ -1100,6 +1230,9 @@ config-invalid-value = ungültiger Wert für `{ $path }`: { $reason ->
     [direction] "right" oder "down" erwartet
     [ratio] Zahl zwischen 0 und 1 erwartet
     [tab-tables] [[tab]]-Tabellen erwartet
+    [group-tables] [[group]]-Tabellen erwartet
+    [duplicate-group] eine andere Gruppe hat bereits diesen Namen
+    [unknown-group] keine [[group]] heißt „{ $name }“
     [invalid-feature] ungültige Funktion "{ $item }", erwartet "tag", "+tag", "-tag" oder "tag=N" mit einem Tag aus 4 ASCII-Zeichen
     [font-style] unbekannter Stil „{ $style }“, erwartet eine Stärke wie „Regular“ oder „Bold“, gefolgt oder nicht von „Italic“ oder „Oblique“
     [empty-screen] darf nicht leer sein, erwartet "active", "primary" oder einen Bildschirmnamen
@@ -1114,6 +1247,7 @@ config-invalid-value = ungültiger Wert für `{ $path }`: { $reason ->
     [mode-name] ein Modusname enthält nur Buchstaben ohne Akzente, Ziffern und „_“
     [color-not-string] Text "#rrggbb" erwartet
     [not-a-color] `{ $text }` ist keine Farbe "#rrggbb"
+    [not-a-tab-color] `{ $text }` ist weder red, green, yellow, blue, magenta, cyan noch eine Farbe "#rrggbb"
     [variable-name] kein Variablenname
     [header-name] kein Name eines HTTP-Headers
     [header-reserved] Graphene schreibt diesen Header selbst
@@ -1332,6 +1466,11 @@ layout-editor = { $label ->
     [pane-profile] Profil
     [default-pane-profile] Standardprofil
     [pane-active] Aktiver Bereich
+    [no-group] Keine Gruppe
+    [new-group-name] Name einer neuen Gruppe
+    [group-name] Gruppenname
+    [group-color] Gruppenfarbe
+    [group-collapsed] Beim Öffnen eingeklappt
    *[shell] Shell
 }
 confirm-delete-layout = Layout „{ $name }“ löschen?
@@ -1363,6 +1502,9 @@ profile-editor = { $label ->
     [size-invalid] Geben Sie eine Größe von 6 bis 72 oder eine Änderung wie +2 oder -1 ein
     [colors] Farben
     [add-color] Farbe hinzufügen
+    [tab-color] Tab-Farbe
+    [no-tab-color] Keine Farbe
+    [tab-color-hint] Tönt die Tabs, deren aktiver Bereich dieses Profil verwendet. Eine dem Tab gegebene Farbe hat Vorrang.
     [remove] Entfernen
     [add] Hinzufügen
     [new] Neues Profil

@@ -11,6 +11,7 @@ A **layout** is a named arrangement of tabs and splits, with what each of its pa
 - [Keys of a profile](#keys-of-a-profile)
 - [Colors of a pane](#colors-of-a-pane)
 - [Font of a pane](#font-of-a-pane)
+- [Tab color of a profile](#tab-color-of-a-profile)
 - [Default profile](#default-profile)
 - [Automatic switching](#automatic-switching)
 - [Editing in the settings](#editing-in-the-settings)
@@ -53,6 +54,7 @@ background = "#3b0000"
 | `cwd` | Starting directory, `~` for your home folder. Without it, the directory of the active pane. A directory that no longer exists gives its nearest parent. |
 | `[env]` | Variables added to the environment of the program. |
 | `theme` | Theme of the pane, by name: see [colors of a pane](#colors-of-a-pane). |
+| `tab_color` | Color of the tabs whose active pane has this profile: `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` or `#rrggbb`. See [tab color of a profile](#tab-color-of-a-profile). |
 | `[font]` | `family`, `size` (points from 6 to 72, or `"+2"` / `"-1"` relative to `font.size`), `line_height`, `letter_spacing`, `fallback`, and the `bold_*`, `italic_*` and `bold_italic_*` family and style. See [font of a pane](#font-of-a-pane). |
 | `[colors]`, `[ui]` | Colors replacing those of the theme, with the keys of a [theme file](themes.md). |
 
@@ -96,6 +98,15 @@ rest of the interface keep their font.
 - Ligatures and `font.features` are those of `config.toml` for every pane.
 
 Saving the profile or the configuration changes the font of the open panes at once.
+
+## Tab color of a profile
+
+`tab_color` colors the tab while a pane of the profile is its active one: the tab of your
+production shell turns red, and goes back to its plain look when you focus another pane.
+
+- The named colors are those of the theme of the window, not of the profile.
+- A [color given to the tab](tabs-and-panes.md#tab-colors) wins over the profile's.
+- [Automatic switching](#automatic-switching) rules change it like the rest of the look.
 
 ## Default profile
 
@@ -143,7 +154,7 @@ when = 'dir ~ "~/slides/**" && !(command == "vim")'
   between double quotes, `\"` and `\\` standing for a quote and a backslash.
 - A test on a value the pane does not have is false, `!=` and `!~` included:
   `host != "prod"` is false on your machine, `!(host == "prod")` is true.
-- Only the appearance of the profile applies: theme, colors and font. A program that
+- Only the appearance of the profile applies: theme, colors, font and tab color. A program that
   already runs keeps its command, directory and variables.
 - When several rules match, they add up in the order of the file: the first one setting a
   value keeps it, the next ones set what is left, and the profile of the pane comes last.
@@ -224,6 +235,26 @@ and a `second` side, each being a pane or a `split` of its own.
 | `profile` | [Profile](#profile-files) of the pane, else the default one. |
 | `command`, `cwd`, `[env]` | What the pane starts, replacing what its profile says. `command` is typed into your shell, which stays open once it ends. Without `cwd` here nor in the profile, the directory of the active pane; a directory that no longer exists gives its nearest parent. |
 | `focus` | The pane with the keyboard in its tab, else the first one. |
+| `color` | [Color](tabs-and-panes.md#tab-colors) of the tab: `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` or `#rrggbb`. Without it, that of the profile. |
+| `icon` | [Icon](tabs-and-panes.md#tab-icons) of the tab: `shell`, `editor`, `ssh`, `docker`, `kubernetes`, `git`, `python`, `rust`, `javascript`, `java`, `database`, `build`, `packages`, `files`, `pager`, `monitor`, `network`, `assistant` or `program`. Without it, the automatic icon. |
+| `group` | `name` of the `[[group]]` of the tab. The tabs of a group are brought next to each other. |
+| `name`, `color`, `collapsed` | Of a `[[group]]`: the [group](tabs-and-panes.md#tab-groups) name, unique in the file, its color (written as for a tab; one is picked without it) and whether it opens collapsed. The group of the tab shown opens expanded. |
+
+Tabs can also have a color, an icon and a group. A group is a `[[group]]` table, which
+its tabs name:
+
+```toml
+[[group]]
+name = "api"
+color = "green"
+collapsed = false
+
+[[tab]]
+group = "api"
+color = "#aa3355"
+icon = "docker"
+[tab.pane]
+```
 
 A mistake is described in the banner when the layout is opened, and the rest of the
 file applies.
@@ -288,8 +319,8 @@ the banner.
 
 ## Saving the window as a layout
 
-The window is saved as it is: tabs, splits and their sizes, titles, the active tab
-and panes, the directory and the profile of each pane. The programs running in the
+The window is saved as it is: tabs, splits and their sizes, titles, the colors and icons
+you gave, the groups, the active tab and panes, the directory and the profile of each pane. The programs running in the
 panes are not saved: a pane starts its shell again, or the command of its profile.
 A name already taken asks before the file is replaced.
 
@@ -303,6 +334,8 @@ without opening a file:
   Renaming a layout updates the default layout and the shortcuts opening it.
 - On the right, the tabs of the layout: add, rename, move and remove them, and choose the
   one shown when it opens.
+- Above the preview, the color, icon and group of the tab. Type a name to make a group,
+  then rename it, color it, make it open collapsed or ungroup its tabs.
 - Below, a scaled preview of the tab. Click a pane to edit its profile, command, directory,
   variables and whether it is the active one; split it to the right or down, or remove it;
   drag a border to resize.

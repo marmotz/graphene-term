@@ -4,24 +4,29 @@
 use std::collections::BTreeMap;
 
 use egui::{
-    Align2, Button, CursorIcon, Grid, Painter, Pos2, Rect, Sense, StrokeKind, TextEdit, TextStyle,
-    Ui, Vec2,
+    Align2, Button, ComboBox, CursorIcon, Grid, Painter, Pos2, Rect, Sense, StrokeKind, TextEdit,
+    TextStyle, Ui, Vec2,
 };
 
 use super::marks::Marks;
 use super::naming::{Choice, naming_row, remembered_field};
 use super::profiles::{arrow_button, join_command, name_list, non_empty, split_command};
+use super::trigger_editor::{color32, swatch};
 use super::{Edits, FIELD_WIDTH, HINT_GAP, ROW_GAP, View, error_label, group, square_button};
 use crate::config::edit::layouts::{self as edit, LayoutDraft, LayoutOp};
 use crate::config::edit::profiles::ProfileValue;
 use crate::config::layouts::{LayoutTab, LeafSpec};
 use crate::i18n::{
-    self, Lang, LayoutMsg, Msg, ProfileMsg, SettingsGroup, SettingsMsg, TerminalMsg, UiText,
+    self, ActionMsg, Lang, LayoutMsg, Msg, ProfileMsg, SettingsGroup, SettingsMsg, TerminalMsg,
+    UiText,
 };
+use crate::renderer::chrome::tab_icon::TabIcon;
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings::model::SettingsModel;
 use crate::terminal::layout::{CellSize, Rect as PaneRect};
 use crate::theme::NameError;
+use crate::theme::palette::Palette;
+use crate::theme::tab_color::{NamedTabColor, TabColor, TabColorChoice};
 use crate::workspace::tree::{Axis, Geometry, Node, NodePath};
 
 /// Width of the list of layouts, beside the editor of the selected one.
@@ -39,6 +44,8 @@ const PREVIEW_CELL: CellSize = CellSize {
 const PREVIEW_DIVIDER: f32 = 6.0;
 /// Width of a field of an environment variable name.
 const VARIABLE_WIDTH: f32 = 140.0;
+/// Width of the field of a free `#rrggbb` color.
+const COLOR_WIDTH: f32 = 80.0;
 
 const REMOVE: &str = "\u{00d7}";
 
@@ -56,6 +63,8 @@ pub(super) struct LayoutsUi {
     texts: BTreeMap<String, String>,
     /// The environment variable being added: name and value.
     new_variable: (String, String),
+    /// The name of the group being added.
+    new_group: String,
     /// The divider being dragged and the ratio it gives its split.
     dragging: Option<(NodePath, f32)>,
 }
@@ -90,6 +99,14 @@ enum Action {
     Ratio(NodePath, f32),
     Focus(bool),
     Profile(Option<String>),
+    Color(Option<TabColor>),
+    Icon(Option<TabIcon>),
+    Group(Option<String>),
+    NewGroup(String),
+    RenameGroup { from: String, to: String },
+    GroupColor(String, TabColor),
+    CollapseGroup(String, bool),
+    RemoveGroup(String),
 }
 
 impl LayoutsUi {
@@ -127,6 +144,7 @@ impl LayoutsUi {
         if (tab, pane) != (self.tab, self.pane) {
             self.texts.clear();
             self.new_variable = Default::default();
+            self.new_group.clear();
             (self.tab, self.pane) = (tab, pane);
         }
     }
@@ -254,23 +272,7 @@ impl LayoutsUi {
         self.show(tab, self.pane.min(panes - 1));
         let mut actions = Vec::new();
 
-        ui.horizontal_wrapped(|ui| {
-            for (index, shown) in draft.layout.tabs.iter().enumerate() {
-                let name = match &shown.title {
-                    Some(title) => format!("{}. {title}", index + 1),
-                    None => (index + 1).to_string(),
-                };
-                if ui
-                    .show_selectable(index == tab, UiText::user(name))
-                    .clicked()
-                {
-                    actions.push(Action::SelectTab(index));
-                }
-            }
-            if ui.show_button(label(LayoutMsg::AddTab)).clicked() {
-                actions.push(Action::AddTab);
-            }
-        });
+        tab_row(ui, lang, draft, tab, &mut actions);
 
         ui.horizontal(|ui| {
             marks.label(ui, marks.text(label(LayoutMsg::TabTitle)));
@@ -312,6 +314,8 @@ impl LayoutsUi {
         {
             actions.push(Action::ShowFirst(first));
         }
+        ui.add_space(HINT_GAP);
+        self.tab_fields(ui, lang, model, marks, draft, &mut actions);
         ui.add_space(HINT_GAP);
 
         self.preview(ui, lang, &draft.layout.tabs[tab], &mut actions);
@@ -393,7 +397,217 @@ impl LayoutsUi {
                     leaf.profile = profile;
                 }
             }
+            Action::Color(color) => {
+                draft.layout.tabs[tab].color = color;
+                self.texts.remove("color");
+            }
+            Action::Icon(icon) => draft.layout.tabs[tab].icon = icon,
+            Action::Group(name) => {
+                draft.set_group(tab, name);
+                self.forget_group_texts();
+            }
+            Action::NewGroup(name) => {
+                if draft.new_group(tab, &name) {
+                    self.new_group.clear();
+                    self.forget_group_texts();
+                }
+            }
+            Action::RenameGroup { from, to } => {
+                draft.rename_group(&from, &to);
+                self.forget_group_texts();
+            }
+            Action::GroupColor(name, color) => {
+                if let Some(group) = draft.layout.groups.iter_mut().find(|g| g.name == name) {
+                    group.color = Some(color);
+                    self.texts.remove("group.color");
+                }
+            }
+            Action::CollapseGroup(name, collapsed) => {
+                if let Some(group) = draft.layout.groups.iter_mut().find(|g| g.name == name) {
+                    group.collapsed = collapsed;
+                }
+            }
+            Action::RemoveGroup(name) => {
+                draft.remove_group(&name);
+                self.forget_group_texts();
+            }
         }
+    }
+
+    fn forget_group_texts(&mut self) {
+        self.texts.remove("group.name");
+        self.texts.remove("group.color");
+    }
+
+    /// The color, icon and group of the selected tab, then the settings of that group.
+    fn tab_fields(
+        &mut self,
+        ui: &mut Ui,
+        lang: Lang,
+        model: &SettingsModel,
+        marks: &Marks,
+        draft: &LayoutDraft,
+        actions: &mut Vec<Action>,
+    ) {
+        let action = |msg: ActionMsg| i18n::text(lang, &Msg::Action(msg));
+        let label =
+            |msg: LayoutMsg| i18n::text(lang, &Msg::Settings(SettingsMsg::LayoutEditor(msg)));
+        let palette = model.active_palette();
+        let tab = &draft.layout.tabs[self.tab];
+        let group = tab.group.as_ref().and_then(|name| {
+            let mut groups = draft.layout.groups.iter().enumerate();
+            groups.find(|(_, group)| &group.name == name)
+        });
+        Grid::new("layout_tab_fields")
+            .num_columns(2)
+            .spacing([16.0, ROW_GAP * 2.0])
+            .show(ui, |ui| {
+                marks.label(ui, marks.text(action(ActionMsg::TabColorMenu)));
+                if let Some(color) = self.color_field(ui, lang, &palette, "color", tab.color, true)
+                {
+                    actions.push(Action::Color(color));
+                }
+                ui.end_row();
+
+                marks.label(ui, marks.text(action(ActionMsg::TabIconMenu)));
+                icon_list(ui, lang, tab.icon, actions);
+                ui.end_row();
+
+                marks.label(ui, marks.text(action(ActionMsg::TabGroupMenu)));
+                ui.horizontal(|ui| {
+                    let names: Vec<String> =
+                        draft.layout.groups.iter().map(|g| g.name.clone()).collect();
+                    let current = tab.group.clone().unwrap_or_default();
+                    let unset = || label(LayoutMsg::NoGroup);
+                    if let Some(picked) = name_list(ui, "layout_tab_group", &current, unset, &names)
+                    {
+                        actions.push(Action::Group((!picked.is_empty()).then_some(picked)));
+                    }
+                });
+                ui.end_row();
+
+                ui.show_label(UiText::default());
+                ui.horizontal(|ui| {
+                    ui.add(
+                        TextEdit::singleline(&mut self.new_group)
+                            .hint_text(label(LayoutMsg::NewGroupName))
+                            .desired_width(VARIABLE_WIDTH),
+                    );
+                    let named = !self.new_group.trim().is_empty();
+                    if ui
+                        .add_enabled(named, Button::new(action(ActionMsg::NewTabGroup)))
+                        .clicked()
+                    {
+                        actions.push(Action::NewGroup(self.new_group.clone()));
+                    }
+                });
+                ui.end_row();
+
+                let Some((rank, group)) = group else {
+                    return;
+                };
+                marks.label(ui, marks.text(label(LayoutMsg::GroupName)));
+                let example = UiText::default();
+                if let Some(to) = self.text(ui, "group.name", &group.name, example, LIST_WIDTH) {
+                    let from = group.name.clone();
+                    actions.push(Action::RenameGroup { from, to });
+                }
+                ui.end_row();
+
+                marks.label(ui, marks.text(label(LayoutMsg::GroupColor)));
+                let shown = Some(group.shown_color(rank));
+                if let Some(Some(color)) =
+                    self.color_field(ui, lang, &palette, "group.color", shown, false)
+                {
+                    actions.push(Action::GroupColor(group.name.clone(), color));
+                }
+                ui.end_row();
+
+                ui.show_label(UiText::default());
+                ui.horizontal(|ui| {
+                    let mut collapsed = group.collapsed;
+                    let text = marks.text(label(LayoutMsg::GroupCollapsed));
+                    if marks.checkbox(ui, &mut collapsed, text).changed() {
+                        actions.push(Action::CollapseGroup(group.name.clone(), collapsed));
+                    }
+                    if ui.show_button(action(ActionMsg::UngroupTabs)).clicked() {
+                        actions.push(Action::RemoveGroup(group.name.clone()));
+                    }
+                });
+                ui.end_row();
+            });
+    }
+
+    /// The list of the colors, with the field of a free one. `optional` adds the entry
+    /// giving no color. Returns the color picked or typed.
+    fn color_field(
+        &mut self,
+        ui: &mut Ui,
+        lang: Lang,
+        palette: &Palette,
+        id: &str,
+        current: Option<TabColor>,
+        optional: bool,
+    ) -> Option<Option<TabColor>> {
+        let entry = |color: Option<TabColor>| {
+            let choice = match color {
+                None => TabColorChoice::Default,
+                Some(TabColor::Named(named)) => TabColorChoice::Named(named),
+                Some(TabColor::Custom(_)) => TabColorChoice::Custom,
+            };
+            i18n::text(lang, &Msg::Action(ActionMsg::TabColorName(choice)))
+        };
+        let custom = match current {
+            Some(TabColor::Custom(rgb)) => rgb,
+            // A free color starts from the one shown, else from the red of the theme.
+            _ => current
+                .unwrap_or(TabColor::Named(NamedTabColor::Red))
+                .resolve(palette),
+        };
+        let choices = std::iter::once(None)
+            .filter(|_| optional)
+            .chain(NamedTabColor::ALL.map(|named| Some(TabColor::Named(named))))
+            .chain([Some(TabColor::Custom(custom))]);
+        let mut picked = None;
+        ui.horizontal(|ui| {
+            let fill = |color: TabColor| color32(color.resolve(palette));
+            ComboBox::from_id_salt(("layout_color", id))
+                .width(LIST_WIDTH)
+                .selected_text(entry(current))
+                .show_ui(ui, |ui| {
+                    for choice in choices {
+                        ui.horizontal(|ui| {
+                            swatch(ui, choice.map(fill).unwrap_or_default());
+                            if ui
+                                .show_selectable(choice == current, entry(choice))
+                                .clicked()
+                                && choice != current
+                            {
+                                picked = Some(choice);
+                            }
+                        });
+                    }
+                });
+            if let Some(TabColor::Custom(_)) = current {
+                let written = current.map(|color| color.to_string()).unwrap_or_default();
+                let example = UiText::user("#rrggbb".to_owned());
+                if let Some(typed) = self.text(ui, id, &written, example, COLOR_WIDTH) {
+                    picked = typed.trim().parse().ok().map(Some).or(picked);
+                }
+                if let Some(typed) = self.texts.get(id)
+                    && typed.trim().parse::<TabColor>().is_err()
+                {
+                    error_label(
+                        ui,
+                        i18n::text(lang, &Msg::Action(ActionMsg::TabColorInvalid)),
+                    );
+                }
+            }
+            if let Some(color) = current {
+                swatch(ui, fill(color));
+            }
+        });
+        picked
     }
 
     /// The panes of `tab` at scale: a click selects one, a drag of a border moves it.
@@ -750,6 +964,51 @@ impl LayoutsUi {
             });
         });
     }
+}
+
+/// The tabs of the layout, then the button adding one.
+fn tab_row(ui: &mut Ui, lang: Lang, draft: &LayoutDraft, tab: usize, actions: &mut Vec<Action>) {
+    ui.horizontal_wrapped(|ui| {
+        for (index, shown) in draft.layout.tabs.iter().enumerate() {
+            let mut name = match &shown.title {
+                Some(title) => format!("{}. {title}", index + 1),
+                None => (index + 1).to_string(),
+            };
+            if let Some(group) = &shown.group {
+                name = format!("{name} [{group}]");
+            }
+            if ui
+                .show_selectable(index == tab, UiText::user(name))
+                .clicked()
+            {
+                actions.push(Action::SelectTab(index));
+            }
+        }
+        if ui
+            .show_button(i18n::text(
+                lang,
+                &Msg::Settings(SettingsMsg::LayoutEditor(LayoutMsg::AddTab)),
+            ))
+            .clicked()
+        {
+            actions.push(Action::AddTab);
+        }
+    });
+}
+
+/// The list of the icons of a tab, the automatic one first.
+fn icon_list(ui: &mut Ui, lang: Lang, current: Option<TabIcon>, actions: &mut Vec<Action>) {
+    let entry = |icon| i18n::text(lang, &Msg::Action(ActionMsg::TabIconName(icon)));
+    ComboBox::from_id_salt("layout_tab_icon")
+        .width(LIST_WIDTH)
+        .selected_text(entry(current))
+        .show_ui(ui, |ui| {
+            for icon in std::iter::once(None).chain(TabIcon::ALL.map(Some)) {
+                if ui.show_selectable(icon == current, entry(icon)).clicked() && icon != current {
+                    actions.push(Action::Icon(icon));
+                }
+            }
+        });
 }
 
 /// The size of the preview, narrower in a narrow window.

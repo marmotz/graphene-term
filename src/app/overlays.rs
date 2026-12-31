@@ -2,7 +2,10 @@
 
 use super::panes::PaneStart;
 use crate::i18n::ActionMsg;
+use crate::renderer::chrome::context_menu::TabColors;
+use crate::renderer::chrome::tab_icon::TabIcon;
 use crate::settings::OpenRequest;
+use crate::theme::tab_color::TabColor;
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -22,6 +25,7 @@ use crate::renderer::UiFont;
 use crate::renderer::banner::Banner;
 use crate::renderer::chrome::command_palette::{self, Command, CommandPalette, Outcome};
 use crate::renderer::chrome::context_menu::AssistantState;
+use crate::renderer::chrome::context_menu::GroupChoices;
 use crate::renderer::chrome::context_menu::{
     self, BlockTarget, Command as MenuCommand, ContextMenu, MenuContext, MenuHit,
 };
@@ -311,6 +315,29 @@ impl Session {
         self.open_name_box(NameBox::new(pane, &title));
     }
 
+    /// Opens the box asking for the `#rrggbb` color of the tab `index`, prefilled with
+    /// the free color it has.
+    pub(super) fn open_tab_color(&mut self, index: usize) {
+        let Some(tab) = self.workspace.tabs().get(index) else {
+            return;
+        };
+        self.open_name_box(NameBox::tab_color(tab.active, tab.color));
+    }
+
+    /// Gives the tab `index` the color `color`, `None` for the default look.
+    pub(super) fn set_tab_color(&mut self, index: usize, color: Option<TabColor>) {
+        if self.workspace.set_tab_color(index, color) {
+            self.window.request_redraw();
+        }
+    }
+
+    /// Gives the tab `index` the icon `icon`, `None` for the automatic one.
+    pub(super) fn set_tab_icon(&mut self, index: usize, icon: Option<TabIcon>) {
+        if self.workspace.set_tab_icon(index, icon) {
+            self.window.request_redraw();
+        }
+    }
+
     /// Opens the box naming the bookmark of block `block` of the active pane, prefilled
     /// with its name.
     pub(super) fn open_name_bookmark(&mut self, block: BlockId) {
@@ -341,6 +368,14 @@ impl Session {
                     self.rename_tab(index, &title);
                 }
             }
+            NameOutcome::TabColor { pane, color } => {
+                if let Some(index) = self.workspace.tab_of(pane) {
+                    self.set_tab_color(index, color);
+                }
+            }
+            NameOutcome::NewGroup { pane, name } => self.create_group(pane, &name),
+            NameOutcome::RenameGroup { group, name } => self.rename_group(group, &name),
+            NameOutcome::GroupColor { group, color } => self.set_group_color(group, color),
             NameOutcome::SaveLayout { name } => self.save_layout(&name),
             NameOutcome::NameBookmark { pane, block, name } => {
                 if let Some(pane) = self.workspace.pane_mut(pane) {
@@ -495,8 +530,28 @@ impl Session {
             quick: self.quick,
         };
         let moves = self.move_targets(index);
-        let items = context_menu::tab_menu(index, &context, &moves, &self.keybindings, self.lang);
+        let groups = GroupChoices {
+            groups: self.workspace.groups(),
+            current: tab.group,
+        };
+        let items = context_menu::tab_menu(
+            index,
+            &context,
+            &moves,
+            &groups,
+            &self.keybindings,
+            self.lang,
+        );
         self.open_menu(items);
+        let tab = &self.workspace.tabs()[index];
+        let colors = TabColors::new(&self.palette, tab.color);
+        let icon = tab.icon;
+        let group = tab.group;
+        if let Some(Overlay::Menu(menu)) = &mut self.overlay {
+            menu.set_tab_colors(colors);
+            menu.set_tab_icon(icon);
+            menu.set_tab_group(group);
+        }
     }
 
     pub(super) fn open_menu(&mut self, items: Vec<context_menu::Item>) {
@@ -548,6 +603,19 @@ impl Session {
                 }
             }
             MenuCommand::RenameTab(index) => self.open_rename_tab(index),
+            MenuCommand::SetTabColor { tab, color } => self.set_tab_color(tab, color),
+            MenuCommand::CustomTabColor(index) => self.open_tab_color(index),
+            MenuCommand::SetTabIcon { tab, icon } => self.set_tab_icon(tab, icon),
+            MenuCommand::NewTabGroup(index) => self.open_new_group(index),
+            MenuCommand::AddTabToGroup { tab, group, .. } => self.add_tab_to_group(tab, group),
+            MenuCommand::RemoveTabFromGroup(index) => self.remove_tab_from_group(index),
+            MenuCommand::RenameGroup(group) => self.open_rename_group(group),
+            MenuCommand::SetGroupColor { group, color } => self.set_group_color(group, color),
+            MenuCommand::CustomGroupColor(group) => self.open_group_color(group),
+            MenuCommand::SetGroupCollapsed { group, collapsed } => {
+                self.set_group_collapsed(group, collapsed);
+            }
+            MenuCommand::Ungroup(group) => self.ungroup(group),
             MenuCommand::MoveTab { tab, to } => self.move_tab_away(tab, to, None, event_loop),
             MenuCommand::BlockCopy(target, part) => {
                 let text = self.workspace.active_pane().and_then(|pane| match target {
@@ -906,11 +974,12 @@ impl Session {
                     return;
                 }
                 let (x, y) = self.mouse_pixel();
-                let tab = bar.tabs[index].rect;
-                self.drag = Some(Drag::Tab {
-                    index,
-                    grab_offset: bar.along(x, y) - bar.along(tab.x, tab.y),
-                });
+                if let Some(tab) = bar.tab(index).map(|tab| tab.rect) {
+                    self.drag = Some(Drag::Tab {
+                        index,
+                        grab_offset: bar.along(x, y) - bar.along(tab.x, tab.y),
+                    });
+                }
             }
             (mouse::Button::Left, TabBarHit::Close(index))
             | (mouse::Button::Middle, TabBarHit::Tab(index) | TabBarHit::Close(index)) => {
@@ -918,6 +987,8 @@ impl Session {
                     self.request_close(target, event_loop);
                 }
             }
+            (mouse::Button::Left, TabBarHit::Group(id)) => self.group_press(id, bar),
+            (mouse::Button::Right, TabBarHit::Group(id)) => self.open_group_menu(id),
             (mouse::Button::Left, TabBarHit::NewTab) => self.new_tab(),
             (mouse::Button::Left, TabBarHit::NewTabMenu) => self.open_new_tab_menu(),
             (mouse::Button::Right, TabBarHit::Tab(index) | TabBarHit::Close(index)) => {

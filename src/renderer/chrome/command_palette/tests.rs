@@ -1,11 +1,13 @@
 use crate::i18n::ActionMsg;
 use crate::input::platform::Platform;
+use crate::renderer::chrome::tab_icon::TabIcon;
 use std::collections::BTreeMap;
 
 use super::*;
 use crate::i18n::Direction;
 use crate::input::keybindings::ModeTables;
 use crate::terminal::layout::{CellSize, Rect};
+use crate::theme::tab_color::{NamedTabColor, TabColor};
 use crate::timeline::BlockId;
 use crate::timeline::testing::{Session, start};
 use crate::workspace::DIVIDER_THICKNESS;
@@ -218,7 +220,7 @@ fn selection_scrolls_past_the_visible_rows() {
         (last, last + 1 - VISIBLE_ROWS)
     );
     // Scrolling keeps the selection on a shown row.
-    palette.scroll_by(-100);
+    palette.scroll_by(-1000);
     assert_eq!(palette.scroll(), 0);
     assert_eq!(palette.selected(), VISIBLE_ROWS - 1);
     palette.scroll_by(3);
@@ -589,6 +591,33 @@ fn a_lone_pane_with_nothing_to_act_on_offers_only_what_it_can_do() {
             Action::NewTab,
             Action::CloseTab,
             Action::RenameTab,
+            Action::TabColor(TabColorChoice::Named(NamedTabColor::Red)),
+            Action::TabColor(TabColorChoice::Named(NamedTabColor::Green)),
+            Action::TabColor(TabColorChoice::Named(NamedTabColor::Yellow)),
+            Action::TabColor(TabColorChoice::Named(NamedTabColor::Blue)),
+            Action::TabColor(TabColorChoice::Named(NamedTabColor::Magenta)),
+            Action::TabColor(TabColorChoice::Named(NamedTabColor::Cyan)),
+            Action::TabColor(TabColorChoice::Custom),
+            Action::TabIcon(Some(TabIcon::Shell)),
+            Action::TabIcon(Some(TabIcon::Editor)),
+            Action::TabIcon(Some(TabIcon::Ssh)),
+            Action::TabIcon(Some(TabIcon::Docker)),
+            Action::TabIcon(Some(TabIcon::Kubernetes)),
+            Action::TabIcon(Some(TabIcon::Git)),
+            Action::TabIcon(Some(TabIcon::Python)),
+            Action::TabIcon(Some(TabIcon::Rust)),
+            Action::TabIcon(Some(TabIcon::Javascript)),
+            Action::TabIcon(Some(TabIcon::Java)),
+            Action::TabIcon(Some(TabIcon::Database)),
+            Action::TabIcon(Some(TabIcon::Build)),
+            Action::TabIcon(Some(TabIcon::Packages)),
+            Action::TabIcon(Some(TabIcon::Files)),
+            Action::TabIcon(Some(TabIcon::Pager)),
+            Action::TabIcon(Some(TabIcon::Monitor)),
+            Action::TabIcon(Some(TabIcon::Network)),
+            Action::TabIcon(Some(TabIcon::Assistant)),
+            Action::TabIcon(Some(TabIcon::Program)),
+            Action::NewTabGroup,
             Action::ClosePane,
             Action::SplitRight,
             Action::SplitDown,
@@ -811,6 +840,14 @@ fn pane_and_clipboard_actions_follow_the_context() {
                 | Action::DetachPane
                 | Action::FontSizeReset
                 | Action::FontSizeResetAll
+                | Action::TabColor(TabColorChoice::Default)
+                | Action::TabIcon(None)
+                // The shown tab is in no group.
+                | Action::RemoveTabFromGroup
+                | Action::RenameTabGroup
+                | Action::CollapseTabGroup
+                | Action::UngroupTabs
+                | Action::TabGroupColor(_)
                 | Action::QuitQuickTerminal
                 | Action::CopyMove(_)
                 | Action::CopySelect(_)
@@ -1630,4 +1667,42 @@ fn the_entries_belong_to_the_group_of_what_they_open() {
             .iter()
             .all(|entry| entry.group == PaletteGroup::Launch)
     );
+}
+
+#[test]
+fn removing_the_tab_color_is_offered_to_a_colored_tab_only() {
+    let default = Action::TabColor(TabColorChoice::Default);
+    let mut workspace = single_pane();
+    assert!(!actions(&workspace, &context()).contains(&default));
+    workspace.set_tab_color(0, Some(TabColor::Named(NamedTabColor::Red)));
+    assert!(actions(&workspace, &context()).contains(&default));
+}
+
+#[test]
+fn the_automatic_icon_is_offered_to_a_tab_with_a_manual_one_only() {
+    let automatic = Action::TabIcon(None);
+    let mut workspace = single_pane();
+    assert!(!actions(&workspace, &context()).contains(&automatic));
+    workspace.set_tab_icon(0, Some(TabIcon::Git));
+    assert!(actions(&workspace, &context()).contains(&automatic));
+}
+
+#[test]
+fn a_grouped_tab_offers_the_actions_of_its_group() {
+    let mut ws = single_pane();
+    let id = ws.allocate_id();
+    ws.new_tab(id, Fake(None));
+    ws.create_group(0, "api").expect("a group");
+    ws.select(0);
+    let context = context();
+    for action in [
+        Action::RemoveTabFromGroup,
+        Action::RenameTabGroup,
+        Action::CollapseTabGroup,
+        Action::UngroupTabs,
+        Action::TabGroupColor(None),
+        Action::MoveTabLeft,
+    ] {
+        assert!(available(action, &ws, geometry(), &context), "{action:?}");
+    }
 }

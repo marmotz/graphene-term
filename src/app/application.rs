@@ -674,6 +674,8 @@ impl App {
             link_press: None,
             pane_bar_clicks: ClickTracker::default(),
             tab_bar_clicks: ClickTracker::default(),
+            group_clicks: ClickTracker::default(),
+            group_toggled: None,
             bookmark_name_clicks: ClickTracker::default(),
             font_wheel_accumulator: 0.0,
             window_title: title,
@@ -683,6 +685,7 @@ impl App {
             default_profile: self.config.profiles.default.clone(),
             rules: self.config.profiles.rules.clone(),
             tab_position: self.config.tab_position.into(),
+            tab_icons: self.config.tab_icons,
             keybindings: Keybindings::for_window(&self.config),
             keys: Default::default(),
             copy_pane: None,
@@ -941,17 +944,22 @@ impl App {
         layout: GridLayout,
     ) -> Workspace<Pane> {
         let home = std::env::var_os("HOME").map(PathBuf::from);
-        let workspace = Workspace::restore(&snapshot.tabs, snapshot.active_tab, |id, saved| {
-            restored_pane(
-                host,
-                EventProxy::new(self.proxy.clone(), id),
-                layout,
-                self.config.term_config(),
-                home.clone(),
-                id,
-                saved,
-            )
-        });
+        let workspace = Workspace::restore(
+            &snapshot.tabs,
+            &snapshot.groups,
+            snapshot.active_tab,
+            |id, saved| {
+                restored_pane(
+                    host,
+                    EventProxy::new(self.proxy.clone(), id),
+                    layout,
+                    self.config.term_config(),
+                    home.clone(),
+                    id,
+                    saved,
+                )
+            },
+        );
         perf::mark("session restored");
         workspace
     }

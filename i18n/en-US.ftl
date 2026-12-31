@@ -191,6 +191,105 @@ split-horizontal = Split horizontally
 equalise-panes = Equalise panes
 detach-pane = Move pane to a new tab
 rename-tab = Rename the tab
+# Palette entry coloring the active tab. $color: red, green, yellow, blue, magenta, cyan,
+# custom or default.
+tab-color = { $color ->
+    [red] Color the tab red
+    [green] Color the tab green
+    [yellow] Color the tab yellow
+    [blue] Color the tab blue
+    [magenta] Color the tab magenta
+    [cyan] Color the tab cyan
+    [custom] Color the tab with a custom color...
+   *[default] Remove the tab color
+}
+# Submenu of the tab menu, and its entries.
+tab-color-menu = Color
+tab-color-name = { $color ->
+    [red] Red
+    [green] Green
+    [yellow] Yellow
+    [blue] Blue
+    [magenta] Magenta
+    [cyan] Cyan
+    [custom] Other...
+   *[default] Default
+}
+# Box asking for a color of a tab: its heading, its help line and its refusal.
+tab-color-heading = Tab color
+tab-color-hint = Type a color as #rrggbb, or leave empty for the default.
+tab-color-invalid = This is not a color: type # and six hexadecimal digits.
+# Entries of the tab menu, of the menu of a group label and of the palette about groups of
+# tabs; new-tab-group and rename-tab-group also head the box asking the name.
+new-tab-group = New tab group
+remove-tab-from-group = Remove from the group
+rename-tab-group = Rename the group
+collapse-tab-group = Collapse the group
+expand-tab-group = Expand the group
+ungroup-tabs = Ungroup the tabs
+# Submenu of the tab menu choosing the group of the tab.
+tab-group-menu = Group
+# Palette entry coloring the group of the active tab. $color: red, green, yellow, blue,
+# magenta, cyan or custom.
+tab-group-color = { $color ->
+    [red] Color the tab group red
+    [green] Color the tab group green
+    [yellow] Color the tab group yellow
+    [blue] Color the tab group blue
+    [magenta] Color the tab group magenta
+    [cyan] Color the tab group cyan
+   *[custom] Color the tab group with a custom color...
+}
+# Box asking for a color of a group: its heading and its help line.
+tab-group-color-heading = Group color
+tab-group-color-hint = Type a color as #rrggbb.
+# Palette entry giving the active tab an icon. $icon: the name of an icon, or automatic.
+tab-icon = { $icon ->
+    [shell] Set the tab icon: Shell
+    [editor] Set the tab icon: Editor
+    [ssh] Set the tab icon: SSH
+    [docker] Set the tab icon: Containers
+    [kubernetes] Set the tab icon: Kubernetes
+    [git] Set the tab icon: Git
+    [python] Set the tab icon: Python
+    [rust] Set the tab icon: Rust
+    [javascript] Set the tab icon: JavaScript
+    [java] Set the tab icon: Java
+    [database] Set the tab icon: Database
+    [build] Set the tab icon: Build
+    [packages] Set the tab icon: Packages
+    [files] Set the tab icon: File manager
+    [pager] Set the tab icon: Pager
+    [monitor] Set the tab icon: System monitor
+    [network] Set the tab icon: Network
+    [assistant] Set the tab icon: Assistant
+    [program] Set the tab icon: Other program
+   *[automatic] Automatic tab icon
+}
+# Submenu of the tab menu, and its entries.
+tab-icon-menu = Icon
+tab-icon-name = { $icon ->
+    [shell] Shell
+    [editor] Editor
+    [ssh] SSH
+    [docker] Containers
+    [kubernetes] Kubernetes
+    [git] Git
+    [python] Python
+    [rust] Rust
+    [javascript] JavaScript
+    [java] Java
+    [database] Database
+    [build] Build
+    [packages] Packages
+    [files] File manager
+    [pager] Pager
+    [monitor] System monitor
+    [network] Network
+    [assistant] Assistant
+    [program] Other program
+   *[automatic] Automatic
+}
 themes = Themes
 more-themes = More...
 command-palette = Command palette
@@ -352,6 +451,7 @@ settings-field = { $field ->
     [program-write] Clipboard writes by programs
     [confirm-paste] Confirm multi-line pastes
     [tab-position] Position
+    [tab-icons] Program icons
     [theme-follow] Follow the system appearance
     [theme-name] Theme
     [theme-light] Light theme
@@ -462,6 +562,7 @@ settings-field-hint = { $field ->
     [program-write] What a program which copies text may do, from the active pane of the focused window. Default: allow.
     [confirm-paste] Asks before pasting several lines into a program which would run each one at once. Default: on.
     [tab-position] Edge of the window the tab bar is on. Default: top.
+    [tab-icons] Shows on each tab an icon of the program of its active pane. An icon picked for a tab always shows. Default: on.
     [theme-follow] Switches between a light and a dark theme with the system. Default: off.
     [theme-name] Theme of the terminal and the interface. Default: Graphene Night.
     [theme-light] Theme used while the system is in light mode.
@@ -697,6 +798,46 @@ action-description = { $action ->
     [new-tab] Opens a tab after the last one, with a new shell.
     [close-tab] Closes the tab and its panes, asking first if a program runs.
     [rename-tab] Gives the tab a name of your own instead of its title.
+    [tab-color-red] Tints the tab with the red of the theme.
+    [tab-color-green] Tints the tab with the green of the theme.
+    [tab-color-yellow] Tints the tab with the yellow of the theme.
+    [tab-color-blue] Tints the tab with the blue of the theme.
+    [tab-color-magenta] Tints the tab with the magenta of the theme.
+    [tab-color-cyan] Tints the tab with the cyan of the theme.
+    [tab-color-custom] Tints the tab with the #rrggbb value you type.
+    [tab-color-default] Gives the tab its default look back.
+    [tab-icon-shell] Shows a terminal icon on the tab, whatever it runs.
+    [tab-icon-editor] Shows a pencil icon on the tab, whatever it runs.
+    [tab-icon-ssh] Shows a globe icon on the tab, whatever it runs.
+    [tab-icon-docker] Shows a container icon on the tab, whatever it runs.
+    [tab-icon-kubernetes] Shows a cube icon on the tab, whatever it runs.
+    [tab-icon-git] Shows a branch icon on the tab, whatever it runs.
+    [tab-icon-python] Shows the Python icon on the tab, whatever it runs.
+    [tab-icon-rust] Shows the Rust icon on the tab, whatever it runs.
+    [tab-icon-javascript] Shows the JavaScript icon on the tab, whatever it runs.
+    [tab-icon-java] Shows a cup of coffee icon on the tab, whatever it runs.
+    [tab-icon-database] Shows a database icon on the tab, whatever it runs.
+    [tab-icon-build] Shows a hammer icon on the tab, whatever it runs.
+    [tab-icon-packages] Shows a package icon on the tab, whatever it runs.
+    [tab-icon-files] Shows a folder icon on the tab, whatever it runs.
+    [tab-icon-pager] Shows a book icon on the tab, whatever it runs.
+    [tab-icon-monitor] Shows a gauge icon on the tab, whatever it runs.
+    [tab-icon-network] Shows a signal icon on the tab, whatever it runs.
+    [tab-icon-assistant] Shows a robot icon on the tab, whatever it runs.
+    [tab-icon-program] Shows a gear icon on the tab, whatever it runs.
+    [tab-icon-automatic] Follows the program of the active pane again.
+    [new-tab-group] Puts the tab in a new group, under a name you type.
+    [remove-tab-from-group] Takes the tab out of its group.
+    [rename-tab-group] Renames the group of the tab.
+    [collapse-tab-group] Hides the tabs of the group behind its label.
+    [ungroup-tabs] Dissolves the group; its tabs stay.
+    [tab-group-color-red] Gives the group the red of the theme.
+    [tab-group-color-green] Gives the group the green of the theme.
+    [tab-group-color-yellow] Gives the group the yellow of the theme.
+    [tab-group-color-blue] Gives the group the blue of the theme.
+    [tab-group-color-magenta] Gives the group the magenta of the theme.
+    [tab-group-color-cyan] Gives the group the cyan of the theme.
+    [tab-group-color-custom] Gives the group the #rrggbb value you type.
     [close-pane] Closes the pane, asking first if a program runs.
     [split-right] Splits the pane in two, the new one on the right.
     [split-down] Splits the pane in two, the new one below.
@@ -1160,6 +1301,9 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [direction] expected "right" or "down"
     [ratio] expected a number between 0 and 1
     [tab-tables] expected [[tab]] tables
+    [group-tables] expected [[group]] tables
+    [duplicate-group] another group already has this name
+    [unknown-group] no [[group]] is named "{ $name }"
     [invalid-feature] invalid feature "{ $item }", expected "tag", "+tag", "-tag" or "tag=N" with a tag of 4 ASCII characters
     [font-style] unknown style "{ $style }", expected a weight such as "Regular" or "Bold", followed or not by "Italic" or "Oblique"
     [empty-screen] must not be empty, expected "active", "primary" or a screen name
@@ -1174,6 +1318,7 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [mode-name] a mode name only has unaccented letters, digits and "_"
     [color-not-string] expected a "#rrggbb" string
     [not-a-color] `{ $text }` is not a "#rrggbb" color
+    [not-a-tab-color] `{ $text }` is not red, green, yellow, blue, magenta, cyan or a "#rrggbb" color
     [variable-name] not a variable name
     [header-name] not an HTTP header name
     [header-reserved] Graphene writes this header itself
@@ -1395,6 +1540,11 @@ layout-editor = { $label ->
     [pane-profile] Profile
     [default-pane-profile] Default profile
     [pane-active] Active pane
+    [no-group] No group
+    [new-group-name] Name of a new group
+    [group-name] Group name
+    [group-color] Group color
+    [group-collapsed] Collapsed when opened
    *[shell] Shell
 }
 confirm-delete-layout = Delete the layout "{ $name }"?
@@ -1426,6 +1576,9 @@ profile-editor = { $label ->
     [size-invalid] Enter a size from 6 to 72, or a change such as +2 or -1
     [colors] Colors
     [add-color] Add a color
+    [tab-color] Tab color
+    [no-tab-color] No color
+    [tab-color-hint] Tints the tabs whose active pane uses this profile. A color given to the tab wins.
     [remove] Remove
     [add] Add
     [new] New profile

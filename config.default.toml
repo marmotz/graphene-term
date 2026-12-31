@@ -116,6 +116,8 @@
 # [tabs]
 ## Tab bar position: "top", "bottom", "left", "right".
 # position = "top"
+## Show on each tab the icon of the program of its active pane (true or false).
+# icons = true
 
 # [layouts]
 ## Layout opened when window.startup is "layout": a file name of the layouts folder without ".toml"; empty for none.

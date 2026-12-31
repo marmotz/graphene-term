@@ -9,6 +9,7 @@ use crate::state::history::Fingerprint;
 use crate::state::session::{NodeSnapshot, TabSnapshot};
 use crate::terminal::PaneId;
 
+use super::groups::TabGroup;
 use super::tree::{Geometry, Place};
 use super::{FontOffsetSource, ProfileSource, SavedPane, TitleSource, Workspace};
 
@@ -25,6 +26,8 @@ pub enum Closed {
         snapshot: TabSnapshot,
         /// Its place in the tab bar.
         index: usize,
+        /// The group it was in, opened again when it is gone.
+        group: Option<TabGroup>,
         /// The ids its panes had, in the order of the leaves of the snapshot.
         panes: Vec<PaneId>,
         /// The blocks of those panes.
@@ -168,6 +171,7 @@ impl<P: TitleSource + FontOffsetSource + ProfileSource> Workspace<P> {
         Some(Closed::Tab {
             snapshot: self.tab_snapshot(tab),
             index,
+            group: tab.group.and_then(|id| self.group(id)).cloned(),
             panes,
             blocks,
         })
@@ -202,12 +206,13 @@ impl<P> Workspace<P> {
             Closed::Tab {
                 snapshot,
                 index,
+                group,
                 panes,
                 ..
             } => {
                 let mut old = panes.iter();
                 let mut renamed = Vec::new();
-                let opened = self.append(std::slice::from_ref(snapshot), 0, |id, saved| {
+                let opened = self.append(std::slice::from_ref(snapshot), &[], 0, |id, saved| {
                     let was = old.next();
                     let pane = spawn(id, saved)?;
                     renamed.extend(was.map(|&was| (was, id)));
@@ -217,7 +222,7 @@ impl<P> Workspace<P> {
                     return None;
                 }
                 let last = self.tabs.len() - 1;
-                self.move_tab(last, (*index).min(last));
+                self.rejoin_group(last, *index, group.as_ref());
                 Some(renamed)
             }
             Closed::Pane {
@@ -237,10 +242,14 @@ impl<P> Workspace<P> {
                     tab.active = id;
                     tab.zoomed = false;
                     self.active = index;
+                    self.reveal_active();
                 } else {
                     let snapshot = TabSnapshot {
                         id: Uuid::now_v7(),
                         title: title.clone(),
+                        color: None,
+                        icon: None,
+                        group: None,
                         tree: NodeSnapshot::Pane {
                             cwd: pane.cwd.clone(),
                             font_offset: pane.font_offset,
@@ -251,7 +260,7 @@ impl<P> Workspace<P> {
                         zoomed: false,
                     };
                     let mut opened = None;
-                    self.append(std::slice::from_ref(&snapshot), 0, |id, saved| {
+                    self.append(std::slice::from_ref(&snapshot), &[], 0, |id, saved| {
                         let new = spawn(id, saved)?;
                         opened = Some(id);
                         Some(new)

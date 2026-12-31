@@ -12,6 +12,7 @@ use crate::config::profiles::{self, FontSize, ProfileFont};
 use crate::config::{FaceChoices, MAX_FONT_SIZE, MIN_FONT_SIZE};
 use crate::renderer::FaceOverrides;
 use crate::theme::palette::Palette;
+use crate::theme::tab_color::TabColor;
 use crate::theme::{self, ColorKey};
 
 /// How a pane looks.
@@ -21,6 +22,8 @@ pub struct Appearance {
     /// them shares the `Arc` of the window.
     pub palette: Arc<Palette>,
     pub font: PaneFont,
+    /// Color of the tab while this pane is its active one; a color given to the tab wins.
+    pub tab_color: Option<TabColor>,
 }
 
 /// The grid font of a pane, where it differs from that of the window.
@@ -163,10 +166,22 @@ impl Appearances {
         appearance
     }
 
+    /// The color of a tab given `manual` by the user, whose active pane was opened with
+    /// `base` and matches `rules`.
+    pub fn tab_color(
+        &self,
+        manual: Option<TabColor>,
+        rules: &[String],
+        base: Option<&str>,
+    ) -> Option<TabColor> {
+        manual.or_else(|| self.of_layers(rules, base).tab_color)
+    }
+
     fn window(&self) -> Appearance {
         Appearance {
             palette: Arc::clone(&self.global),
             font: PaneFont::default(),
+            tab_color: None,
         }
     }
 
@@ -179,10 +194,12 @@ impl Appearances {
         let mut theme = None;
         let mut colors = Vec::new();
         let mut font = ProfileFont::default();
+        let mut tab_color = None;
         for &name in names {
             let Some((profile, _)) = profiles::load(dir, name, self.home.as_deref()) else {
                 continue;
             };
+            tab_color = tab_color.or(profile.tab_color);
             theme = theme.or_else(|| profile.theme.as_deref().and_then(|name| self.theme(name)));
             for (key, color) in profile.colors {
                 if !colors.iter().any(|&(set, _)| set == key) {
@@ -199,6 +216,7 @@ impl Appearances {
         Appearance {
             palette: resolve(&self.global, theme.as_ref(), &colors),
             font: font.into(),
+            tab_color,
         }
     }
 

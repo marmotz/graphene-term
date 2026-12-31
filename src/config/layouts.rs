@@ -13,7 +13,10 @@ use super::error::{ConfigError, ConfigErrorKind, key_path};
 use super::profiles::{expand_home, invalid, read_env, string};
 use super::reader::{Reader, parse_root};
 use crate::i18n::{ConfigMsg, ValueError};
+use crate::renderer::chrome::tab_icon::TabIcon;
 use crate::state::session::{NodeSnapshot, TabSnapshot};
+use crate::theme::tab_color::{NamedTabColor, TabColor};
+use crate::workspace::groups::TabGroup;
 use crate::workspace::tree::Axis;
 
 /// Folder of the configuration directory holding the layouts.
@@ -60,12 +63,39 @@ pub struct LayoutTab {
     pub title: Option<String>,
     /// Whether this is the tab shown once the layout is open.
     pub active: bool,
+    /// Color given to the tab; `None` for that of its profile.
+    pub color: Option<TabColor>,
+    /// Icon given to the tab; `None` for the automatic one.
+    pub icon: Option<TabIcon>,
+    /// Name of the [`LayoutGroup`] of the tab.
+    pub group: Option<String>,
     pub tree: LayoutNode,
+}
+
+/// A `[[group]]` of a layout: a named group of tabs.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct LayoutGroup {
+    /// Unique in its file.
+    pub name: String,
+    /// `None` when the file gives none, see [`LayoutGroup::shown_color`].
+    pub color: Option<TabColor>,
+    pub collapsed: bool,
+}
+
+impl LayoutGroup {
+    /// The color of the group of rank `rank` in its file: its own, else the named one
+    /// of that rank.
+    pub fn shown_color(&self, rank: usize) -> TabColor {
+        self.color.unwrap_or(TabColor::Named(
+            NamedTabColor::ALL[rank % NamedTabColor::ALL.len()],
+        ))
+    }
 }
 
 /// A layout file.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct LayoutFile {
+    pub groups: Vec<LayoutGroup>,
     pub tabs: Vec<LayoutTab>,
 }
 
@@ -74,6 +104,8 @@ pub struct LayoutFile {
 #[derive(Debug, Clone, PartialEq)]
 pub struct OpenedLayout {
     pub tabs: Vec<TabSnapshot>,
+    /// The groups named by the tabs, their ids those of [`TabSnapshot::group`].
+    pub groups: Vec<TabGroup>,
     pub active_tab: usize,
     pub leaves: Vec<LeafSpec>,
 }
@@ -81,6 +113,21 @@ pub struct OpenedLayout {
 impl LayoutFile {
     /// The trees to open, as a saved session would give them.
     pub fn open(&self) -> OpenedLayout {
+        let groups: Vec<TabGroup> = self
+            .groups
+            .iter()
+            .enumerate()
+            .map(|(rank, group)| TabGroup {
+                id: Uuid::now_v7(),
+                name: group.name.clone(),
+                color: group.shown_color(rank),
+                collapsed: group.collapsed,
+            })
+            .collect();
+        let group_of = |tab: &LayoutTab| {
+            let name = tab.group.as_ref()?;
+            groups.iter().find(|group| &group.name == name)
+        };
         let mut leaves = Vec::new();
         let tabs = self
             .tabs
@@ -91,6 +138,9 @@ impl LayoutFile {
                 TabSnapshot {
                     id: Uuid::now_v7(),
                     title: tab.title.clone(),
+                    color: tab.color,
+                    icon: tab.icon,
+                    group: group_of(tab).map(|group| group.id),
                     tree,
                     active: leaves[start..]
                         .iter()
@@ -100,35 +150,78 @@ impl LayoutFile {
                 }
             })
             .collect();
+        // Showing a tab of a collapsed group would expand it: without a tab asked for,
+        // the first one not hidden.
+        let active_tab = self
+            .tabs
+            .iter()
+            .position(|tab| tab.active)
+            .or_else(|| {
+                self.tabs
+                    .iter()
+                    .position(|tab| group_of(tab).is_none_or(|group| !group.collapsed))
+            })
+            .unwrap_or(0);
         OpenedLayout {
             tabs,
-            active_tab: self.tabs.iter().position(|tab| tab.active).unwrap_or(0),
+            groups,
+            active_tab,
             leaves,
         }
     }
 
-    /// The layout of a window: splits, ratios, titles, active tab and panes,
-    /// directories and profiles. The programs running are not part of it.
-    pub fn capture(tabs: &[TabSnapshot], active_tab: usize) -> Self {
+    /// The layout of a window: splits, ratios, titles, colors, icons, groups, active
+    /// tab and panes, directories and profiles. The programs running are not part of it.
+    pub fn capture(tabs: &[TabSnapshot], groups: &[TabGroup], active_tab: usize) -> Self {
+        let group_of = |tab: &TabSnapshot| groups.iter().find(|group| Some(group.id) == tab.group);
+        let mut captured: Vec<LayoutGroup> = Vec::new();
         let tabs = tabs
             .iter()
             .enumerate()
             .map(|(index, tab)| {
+                let group = group_of(tab);
+                if let Some(group) = group
+                    && captured.iter().all(|known| known.name != group.name)
+                {
+                    captured.push(LayoutGroup {
+                        name: group.name.clone(),
+                        color: Some(group.color),
+                        collapsed: group.collapsed,
+                    });
+                }
                 let mut rank = 0;
                 // The single pane of a tab has the focus anyway.
                 let focus = matches!(tab.tree, NodeSnapshot::Split { .. }).then_some(tab.active);
                 LayoutTab {
                     title: tab.title.clone(),
                     active: index == active_tab,
+                    color: tab.color,
+                    icon: tab.icon,
+                    group: group.map(|group| group.name.clone()),
                     tree: LayoutNode::capture(&tab.tree, focus, &mut rank),
                 }
             })
             .collect();
-        Self { tabs }
+        Self {
+            groups: captured,
+            tabs,
+        }
     }
 
     /// The text of the file, `home` written `~` in the directories.
     pub fn to_toml(&self, home: Option<&Path>) -> String {
+        let mut groups = ArrayOfTables::new();
+        for group in &self.groups {
+            let mut table = Table::new();
+            table["name"] = value(group.name.as_str());
+            if let Some(color) = group.color {
+                table["color"] = value(color.to_string());
+            }
+            if group.collapsed {
+                table["collapsed"] = value(true);
+            }
+            groups.push(table);
+        }
         let mut tabs = ArrayOfTables::new();
         for tab in &self.tabs {
             let mut table = Table::new();
@@ -138,6 +231,15 @@ impl LayoutFile {
             if tab.active {
                 table["active"] = value(true);
             }
+            if let Some(group) = &tab.group {
+                table["group"] = value(group.as_str());
+            }
+            if let Some(color) = tab.color {
+                table["color"] = value(color.to_string());
+            }
+            if let Some(icon) = tab.icon {
+                table["icon"] = value(icon.name());
+            }
             let key = match tab.tree {
                 LayoutNode::Pane(_) => "pane",
                 LayoutNode::Split { .. } => "split",
@@ -146,6 +248,9 @@ impl LayoutFile {
             tabs.push(table);
         }
         let mut document = DocumentMut::new();
+        if !groups.is_empty() {
+            document["group"] = Item::ArrayOfTables(groups);
+        }
         document["tab"] = Item::ArrayOfTables(tabs);
         document.to_string()
     }
@@ -326,9 +431,14 @@ pub fn parse(text: &str, file: &Path, home: Option<&Path>) -> (LayoutFile, Vec<C
     let mut layout = LayoutFile::default();
     match parse_root(text) {
         Ok(root) => {
+            // Before the tabs, which name them.
+            if let Some((_, value)) = root.iter().find(|(key, _)| key.get_ref() == "group") {
+                parser.groups(value, &mut layout.groups);
+            }
             for (key, value) in root.iter() {
                 match key.get_ref().as_ref() {
-                    "tab" => parser.tabs(value, &mut layout.tabs),
+                    "group" => {}
+                    "tab" => parser.tabs(value, &layout.groups, &mut layout.tabs),
                     name => parser.unknown(None, name, key.span(), value),
                 }
             }
@@ -381,7 +491,74 @@ impl Parser<'_> {
         }
     }
 
-    fn tabs(&mut self, value: &Spanned<DeValue<'_>>, tabs: &mut Vec<LayoutTab>) {
+    fn groups(&mut self, value: &Spanned<DeValue<'_>>, groups: &mut Vec<LayoutGroup>) {
+        let DeValue::Array(array) = value.get_ref() else {
+            self.rejected(value, "group", ValueError::GroupTables);
+            return;
+        };
+        for item in array.iter() {
+            let Some(table) = self.table(item, "group") else {
+                continue;
+            };
+            let mut group = LayoutGroup::default();
+            let mut name_span = None;
+            for (key, value) in table.iter() {
+                match key.get_ref().as_ref() {
+                    "name" => {
+                        name_span = Some(value);
+                        group.name = string(&mut self.reader, value, &["group", "name"])
+                            .map(|name| name.trim().to_owned())
+                            .unwrap_or_default();
+                    }
+                    "color" => group.color = self.color(value, "group.color"),
+                    "collapsed" => group.collapsed = self.flag(value, "group.collapsed"),
+                    name => self.unknown(Some("group"), name, key.span(), value),
+                }
+            }
+            if group.name.is_empty() {
+                self.rejected(
+                    name_span.unwrap_or(item),
+                    "group.name",
+                    ValueError::NotEmpty,
+                );
+            } else if groups.iter().any(|known| known.name == group.name) {
+                let value = name_span.unwrap_or(item);
+                self.rejected(value, "group.name", ValueError::DuplicateGroup);
+            } else {
+                groups.push(group);
+            }
+        }
+    }
+
+    fn color(&mut self, value: &Spanned<DeValue<'_>>, path: &str) -> Option<TabColor> {
+        let segments: Vec<&str> = path.split('.').collect();
+        let text = string(&mut self.reader, value, &segments)?;
+        match text.parse() {
+            Ok(color) => Some(color),
+            Err(_) => {
+                self.rejected(value, path, ValueError::NotATabColor(text));
+                None
+            }
+        }
+    }
+
+    fn icon(&mut self, value: &Spanned<DeValue<'_>>, path: &str) -> Option<TabIcon> {
+        match TabIcon::deserialize(ValueDeserializer::from(value.clone())) {
+            Ok(icon) => Some(icon),
+            Err(error) => {
+                let detail = error.message().trim_end().to_owned();
+                self.rejected(value, path, ValueError::Detail(detail));
+                None
+            }
+        }
+    }
+
+    fn tabs(
+        &mut self,
+        value: &Spanned<DeValue<'_>>,
+        groups: &[LayoutGroup],
+        tabs: &mut Vec<LayoutTab>,
+    ) {
         let DeValue::Array(array) = value.get_ref() else {
             let detail = ConfigMsg::InvalidValue {
                 path: "tab".to_owned(),
@@ -392,13 +569,13 @@ impl Parser<'_> {
         };
         for item in array.iter() {
             if let Some(table) = self.table(item, "tab") {
-                let tab = self.tab(table);
+                let tab = self.tab(table, groups);
                 tabs.push(tab);
             }
         }
     }
 
-    fn tab(&mut self, table: &DeTable<'_>) -> LayoutTab {
+    fn tab(&mut self, table: &DeTable<'_>, groups: &[LayoutGroup]) -> LayoutTab {
         let mut tab = LayoutTab::default();
         let (mut pane, mut split) = (None, None);
         for (key, value) in table.iter() {
@@ -409,6 +586,19 @@ impl Parser<'_> {
                         .filter(|title| !title.is_empty());
                 }
                 "active" => tab.active = self.flag(value, "tab.active"),
+                "color" => tab.color = self.color(value, "tab.color"),
+                "icon" => tab.icon = self.icon(value, "tab.icon"),
+                "group" => {
+                    if let Some(name) = string(&mut self.reader, value, &["tab", "group"]) {
+                        let name = name.trim();
+                        if groups.iter().any(|group| group.name == name) {
+                            tab.group = Some(name.to_owned());
+                        } else if !name.is_empty() {
+                            let reason = ValueError::UnknownGroup(name.to_owned());
+                            self.rejected(value, "tab.group", reason);
+                        }
+                    }
+                }
                 "pane" => {
                     pane = self
                         .table(value, "tab.pane")

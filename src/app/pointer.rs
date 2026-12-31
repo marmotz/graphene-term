@@ -14,6 +14,7 @@ use crate::input::platform::Platform;
 use crate::renderer::chrome::dialog::Target;
 use crate::renderer::chrome::pane_bar::{self, PaneBarAction, PaneBarHit};
 use crate::renderer::chrome::search_bar::SearchBarHit;
+use crate::renderer::chrome::tab_bar::TabDrop;
 use crate::search::selection;
 use crate::terminal::PaneId;
 use crate::terminal::layout::{BarButton, Hit};
@@ -541,6 +542,10 @@ impl Session {
             self.update_pointer();
             return;
         }
+        if button == mouse::Button::Left && matches!(self.drag, Some(Drag::Group { .. })) {
+            self.release_group();
+            return;
+        }
         let (position, modifiers) = (self.mouse_position, self.modifiers);
         let Some(pane) = self.workspace.active_pane_mut() else {
             return;
@@ -568,8 +573,10 @@ impl Session {
         }
         let mut bar = self.tab_bar();
         let (x, y) = self.mouse_pixel();
-        let to = bar.dragged(index, bar.along(x, y) - grab_offset);
-        self.workspace.move_tab(index, to);
+        match bar.dragged(index, bar.along(x, y) - grab_offset) {
+            TabDrop::Place { to, group } => self.workspace.place_tab(index, to, group),
+            TabDrop::Join(id) => self.workspace.add_to_group(index, id),
+        };
     }
 
     /// Whether releasing the dragged tab `index` here gives it a window of its own.
@@ -652,6 +659,10 @@ impl Session {
         }
         if matches!(self.drag, Some(Drag::Tab { .. })) {
             self.window.request_redraw();
+            return;
+        }
+        if matches!(self.drag, Some(Drag::Group { .. })) {
+            self.group_drag_moved();
             return;
         }
         if matches!(self.drag, Some(Drag::BroadcastClick { .. })) {

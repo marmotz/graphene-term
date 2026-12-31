@@ -188,7 +188,7 @@ impl Session {
             return;
         }
         if self.overlay.is_some()
-            || matches!(self.drag, Some(Drag::Tab { .. }))
+            || matches!(self.drag, Some(Drag::Tab { .. } | Drag::Group { .. }))
             || !self.geometry().area.contains(x, y)
         {
             self.set_pointer(winit::window::CursorIcon::Default);

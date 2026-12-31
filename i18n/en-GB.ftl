@@ -61,6 +61,9 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [direction] expected "right" or "down"
     [ratio] expected a number between 0 and 1
     [tab-tables] expected [[tab]] tables
+    [group-tables] expected [[group]] tables
+    [duplicate-group] another group already has this name
+    [unknown-group] no [[group]] is named "{ $name }"
     [invalid-feature] invalid feature "{ $item }", expected "tag", "+tag", "-tag" or "tag=N" with a tag of 4 ASCII characters
     [font-style] unknown style "{ $style }", expected a weight such as "Regular" or "Bold", followed or not by "Italic" or "Oblique"
     [empty-screen] must not be empty, expected "active", "primary" or a screen name
@@ -75,6 +78,7 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [mode-name] a mode name only has unaccented letters, digits and "_"
     [color-not-string] expected a "#rrggbb" string
     [not-a-color] `{ $text }` is not a "#rrggbb" colour
+    [not-a-tab-color] `{ $text }` is not red, green, yellow, blue, magenta, cyan or a "#rrggbb" colour
     [variable-name] not a variable name
     [header-name] not an HTTP header name
     [header-reserved] Graphene writes this header itself
@@ -104,3 +108,61 @@ choice-startup-mode = { $mode ->
 ## First steps window
 
 onboarding-theme-hint = Pick the colours. The terminal behind changes at once.
+
+## Tab colors
+
+# These messages override whole selectors: keep branches that match en-US.
+tab-color = { $color ->
+    [red] Colour the tab red
+    [green] Colour the tab green
+    [yellow] Colour the tab yellow
+    [blue] Colour the tab blue
+    [magenta] Colour the tab magenta
+    [cyan] Colour the tab cyan
+    [custom] Colour the tab with a custom colour...
+   *[default] Remove the tab colour
+}
+tab-color-menu = Colour
+tab-group-color = { $color ->
+    [red] Colour the tab group red
+    [green] Colour the tab group green
+    [yellow] Colour the tab group yellow
+    [blue] Colour the tab group blue
+    [magenta] Colour the tab group magenta
+    [cyan] Colour the tab group cyan
+   *[custom] Colour the tab group with a custom colour...
+}
+tab-group-color-heading = Group colour
+tab-group-color-hint = Type a colour as #rrggbb.
+tab-color-heading = Tab colour
+tab-color-hint = Type a colour as #rrggbb, or leave empty for the default.
+tab-color-invalid = This is not a colour: type # and six hexadecimal digits.
+
+# Labels of the layout editor, overridden as a whole.
+layout-editor = { $label ->
+    [new] New layout
+    [save-window] Save window…
+    [no-layouts] No layout yet. Create one, or save the window you have open.
+    [broken] This file has errors: fix them by hand to edit it here.
+    [name-taken] A layout with this name already exists
+    [add-tab] Add tab
+    [remove-tab] Remove tab
+    [move-tab-left] Move tab left
+    [move-tab-right] Move tab right
+    [tab-title] Tab title
+    [tab-title-example] e.g. api
+    [tab-shown] Shown when the layout opens
+    [hint] Click a pane to edit it, drag a border to resize it.
+    [split-right] Split right
+    [split-down] Split down
+    [remove-pane] Remove pane
+    [pane-profile] Profile
+    [default-pane-profile] Default profile
+    [pane-active] Active pane
+    [no-group] No group
+    [new-group-name] Name of a new group
+    [group-name] Group name
+    [group-color] Group colour
+    [group-collapsed] Collapsed when opened
+   *[shell] Shell
+}

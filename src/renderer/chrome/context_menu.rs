@@ -2,6 +2,8 @@
 //! it (`renderer::egui_layer::context_menu`), in points.
 
 use crate::i18n::ActionMsg;
+use alacritty_terminal::vte::ansi::Rgb;
+use uuid::Uuid;
 use winit::keyboard::{Key, NamedKey};
 
 use super::command_palette;
@@ -11,14 +13,18 @@ use crate::i18n::{self, AssistantMsg, Lang, Msg, UiText};
 use crate::input::Action;
 use crate::input::keybindings::{Binding, Keybindings, Launch};
 use crate::mux::protocol::{OtherWindow, WindowId};
+use crate::renderer::chrome::tab_icon::TabIcon;
 use crate::renderer::frame;
 use crate::terminal::layout::Rect;
+use crate::theme::palette::Palette;
+use crate::theme::tab_color::{NamedTabColor, TabColor, TabColorChoice};
 use crate::timeline::BlockId;
 use crate::timeline::block_actions::Part;
 use crate::timeline::filter::FilterCopy;
 use crate::timeline::structured::Format;
 use crate::timeline::structured::copy::{Extract, Scope, Spot, ViewMenu};
 use crate::timeline::structured::export::Target;
+use crate::workspace::groups::TabGroup;
 
 const PADDING: f32 = 6.0;
 const ROW_PADDING: f32 = 4.0;
@@ -26,6 +32,9 @@ const TEXT_PADDING: f32 = 12.0;
 const SHORTCUT_GAP: f32 = 16.0;
 const ARROW_GAP: f32 = 20.0;
 const SEPARATOR_HEIGHT: f32 = 9.0;
+/// Side of the color swatch of an entry, and the space after it.
+const SWATCH_SIDE: f32 = 10.0;
+const SWATCH_GAP: f32 = 8.0;
 
 /// A command selected from the context menu.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -36,6 +45,41 @@ pub enum Command {
     CloseTab(usize),
     /// Opens the box renaming the tab of this index.
     RenameTab(usize),
+    /// Gives the tab of this index a color, `None` for the default look.
+    SetTabColor {
+        tab: usize,
+        color: Option<TabColor>,
+    },
+    /// Opens the box asking for a `#rrggbb` color of the tab of this index.
+    CustomTabColor(usize),
+    /// Gives the tab of this index an icon, `None` for the automatic one.
+    SetTabIcon {
+        tab: usize,
+        icon: Option<TabIcon>,
+    },
+    /// Opens the box naming a new group for the tab of this index.
+    NewTabGroup(usize),
+    /// Moves the tab of this index into a group, shown with the color of the group.
+    AddTabToGroup {
+        tab: usize,
+        group: Uuid,
+        color: TabColor,
+    },
+    RemoveTabFromGroup(usize),
+    /// Opens the box renaming a group of tabs.
+    RenameGroup(Uuid),
+    SetGroupColor {
+        group: Uuid,
+        color: TabColor,
+    },
+    /// Opens the box asking for a `#rrggbb` color of a group of tabs.
+    CustomGroupColor(Uuid),
+    SetGroupCollapsed {
+        group: Uuid,
+        collapsed: bool,
+    },
+    /// Dissolves a group, its tabs staying.
+    Ungroup(Uuid),
     /// Moves the tab of this index to the window `to`, else to a window of its own.
     MoveTab {
         tab: usize,
@@ -90,6 +134,96 @@ pub struct MoveTargets {
     pub new_window: bool,
     /// To one of these windows.
     pub windows: Vec<OtherWindow>,
+}
+
+/// The colors of the tab whose menu is open, to mark and to preview the entries of its
+/// color submenu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TabColors {
+    /// The named colors in the theme of the window, in the order of [`NamedTabColor::ALL`].
+    pub named: [Rgb; 6],
+    /// The color the tab has.
+    pub current: Option<TabColor>,
+}
+
+impl TabColors {
+    /// The colors of a tab colored `current`, with the theme `palette`.
+    pub fn new(palette: &Palette, current: Option<TabColor>) -> Self {
+        Self {
+            named: NamedTabColor::ALL.map(|named| TabColor::Named(named).resolve(palette)),
+            current,
+        }
+    }
+
+    /// The swatch of the entry running `command`: the color it gives, or the free color
+    /// the tab or group has on the entry asking for one.
+    fn swatch(&self, command: &Command) -> Option<Rgb> {
+        match command {
+            Command::SetTabColor {
+                color: Some(color), ..
+            }
+            | Command::SetGroupColor { color, .. }
+                if let TabColor::Named(named) = color =>
+            {
+                self.named_color(*named)
+            }
+            Command::AddTabToGroup { color, .. } => match color {
+                TabColor::Named(named) => self.named_color(*named),
+                TabColor::Custom(rgb) => Some(*rgb),
+            },
+            Command::CustomTabColor(_) | Command::CustomGroupColor(_) => match self.current {
+                Some(TabColor::Custom(rgb)) => Some(rgb),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    fn named_color(&self, named: NamedTabColor) -> Option<Rgb> {
+        NamedTabColor::ALL
+            .iter()
+            .position(|&name| name == named)
+            .map(|index| self.named[index])
+    }
+
+    /// Whether the entry running `command` stands for the color the tab has.
+    fn marks(&self, command: &Command) -> bool {
+        match command {
+            Command::SetTabColor { color, .. } => *color == self.current,
+            Command::SetGroupColor { color, .. } => Some(*color) == self.current,
+            Command::CustomTabColor(_) | Command::CustomGroupColor(_) => {
+                matches!(self.current, Some(TabColor::Custom(_)))
+            }
+            _ => false,
+        }
+    }
+}
+
+/// Whether the entry running `command` belongs to the color submenu, whose labels leave
+/// room for a swatch.
+fn is_tab_color(command: &Command) -> bool {
+    matches!(
+        command,
+        Command::SetTabColor { .. }
+            | Command::CustomTabColor(_)
+            | Command::SetGroupColor { .. }
+            | Command::CustomGroupColor(_)
+            | Command::AddTabToGroup { .. }
+    )
+}
+
+/// Whether the entry running `command` belongs to a submenu of the tab menu, whose
+/// labels leave room for a swatch or an icon.
+fn is_marked(command: &Command) -> bool {
+    is_tab_color(command) || matches!(command, Command::SetTabIcon { .. })
+}
+
+/// The icon shown before the entry running `command`.
+fn entry_icon(command: &Command) -> Option<TabIcon> {
+    match command {
+        Command::SetTabIcon { icon, .. } => *icon,
+        _ => None,
+    }
 }
 
 /// A selectable line, a submenu or a section divider.
@@ -220,27 +354,33 @@ fn themes(context: &MenuContext<'_>, lang: Lang) -> Item {
     }
 }
 
-/// The entries of `themes`, `rows` per menu at most: when they do not all fit, the last
-/// row is a "More..." submenu holding the next ones, and so on.
+/// The entries of `themes`, paged by `rows` (see [`pages`]).
 fn theme_pages(themes: &[String], rows: usize, lang: Lang) -> Vec<Item> {
-    let entry = |theme: &String| Item::Entry {
-        label: UiText::user(theme.clone()),
-        shortcut: None,
-        accelerator: None,
-        enabled: true,
-        command: Command::Theme(theme.clone()),
-    };
+    let entries = themes
+        .iter()
+        .map(|theme| Item::Entry {
+            label: UiText::user(theme.clone()),
+            shortcut: None,
+            accelerator: None,
+            enabled: true,
+            command: Command::Theme(theme.clone()),
+        })
+        .collect();
+    pages(entries, rows, lang)
+}
+
+/// `entries`, `rows` per menu at most: when they do not all fit, the last row is a
+/// "More..." submenu holding the next ones, and so on.
+fn pages(mut entries: Vec<Item>, rows: usize, lang: Lang) -> Vec<Item> {
     let rows = rows.max(2);
-    if themes.len() <= rows {
-        return themes.iter().map(entry).collect();
+    if entries.len() > rows {
+        let rest = entries.split_off(rows - 1);
+        entries.push(Item::Submenu {
+            label: i18n::text(lang, &Msg::Action(ActionMsg::MoreThemes)),
+            entries: pages(rest, rows, lang),
+        });
     }
-    let (page, rest) = themes.split_at(rows - 1);
-    let mut items = page.iter().map(entry).collect::<Vec<_>>();
-    items.push(Item::Submenu {
-        label: i18n::text(lang, &Msg::Action(ActionMsg::MoreThemes)),
-        entries: theme_pages(rest, rows, lang),
-    });
-    items
+    entries
 }
 
 fn common_tail(context: &MenuContext<'_>, lang: Lang) -> Vec<Item> {
@@ -598,11 +738,20 @@ pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
     items
 }
 
+/// The groups a tab menu offers.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct GroupChoices<'a> {
+    pub groups: &'a [TabGroup],
+    /// The group of the clicked tab.
+    pub current: Option<Uuid>,
+}
+
 /// Builds a menu for a tab-bar click. The close command retains the clicked index.
 pub fn tab_menu(
     index: usize,
     context: &MenuContext<'_>,
     moves: &MoveTargets,
+    groups: &GroupChoices<'_>,
     keybindings: &Keybindings,
     lang: Lang,
 ) -> Vec<Item> {
@@ -628,10 +777,165 @@ pub fn tab_menu(
             Command::RenameTab(index),
             lang,
         ),
+        color_menu(index, lang),
+        icon_menu(index, context.theme_rows, lang),
+        group_choice_menu(index, groups, context.theme_rows, lang),
     ];
     items.extend(move_menu(index, moves, lang));
     items.extend(common_tail(context, lang));
     items
+}
+
+/// The submenu coloring the tab `index`.
+fn color_menu(index: usize, lang: Lang) -> Item {
+    let set = |choice: TabColorChoice, color: Option<TabColor>| {
+        entry(
+            Msg::Action(ActionMsg::TabColorName(choice)),
+            None,
+            true,
+            Command::SetTabColor { tab: index, color },
+            lang,
+        )
+    };
+    let mut entries: Vec<Item> = NamedTabColor::ALL
+        .into_iter()
+        .map(|named| set(TabColorChoice::Named(named), Some(TabColor::Named(named))))
+        .collect();
+    entries.extend([
+        entry(
+            Msg::Action(ActionMsg::TabColorName(TabColorChoice::Custom)),
+            None,
+            true,
+            Command::CustomTabColor(index),
+            lang,
+        ),
+        Item::Separator,
+        set(TabColorChoice::Default, None),
+    ]);
+    Item::Submenu {
+        label: i18n::text(lang, &Msg::Action(ActionMsg::TabColorMenu)),
+        entries,
+    }
+}
+
+/// The submenu putting the tab `index` in a group, `rows` entries per menu at most.
+fn group_choice_menu(index: usize, choices: &GroupChoices<'_>, rows: usize, lang: Lang) -> Item {
+    // First, so that it never ends up behind "More...".
+    let mut entries = vec![entry(
+        Msg::Action(ActionMsg::NewTabGroup),
+        None,
+        true,
+        Command::NewTabGroup(index),
+        lang,
+    )];
+    if choices.current.is_some() {
+        entries.push(entry(
+            Msg::Action(ActionMsg::RemoveTabFromGroup),
+            None,
+            true,
+            Command::RemoveTabFromGroup(index),
+            lang,
+        ));
+    }
+    if !choices.groups.is_empty() {
+        entries.push(Item::Separator);
+    }
+    entries.extend(choices.groups.iter().map(|group| Item::Entry {
+        label: UiText::user(group.name.clone()),
+        shortcut: None,
+        accelerator: None,
+        enabled: true,
+        command: Command::AddTabToGroup {
+            tab: index,
+            group: group.id,
+            color: group.color,
+        },
+    }));
+    Item::Submenu {
+        label: i18n::text(lang, &Msg::Action(ActionMsg::TabGroupMenu)),
+        entries: pages(entries, rows, lang),
+    }
+}
+
+/// Builds the menu of the label of `group`; `collapsible` is false when collapsing it
+/// would hide every tab.
+pub fn group_menu(group: &TabGroup, collapsible: bool, lang: Lang) -> Vec<Item> {
+    let id = group.id;
+    let set = |named: NamedTabColor| {
+        entry(
+            Msg::Action(ActionMsg::TabColorName(TabColorChoice::Named(named))),
+            None,
+            true,
+            Command::SetGroupColor {
+                group: id,
+                color: TabColor::Named(named),
+            },
+            lang,
+        )
+    };
+    let mut colors: Vec<Item> = NamedTabColor::ALL.into_iter().map(set).collect();
+    colors.push(entry(
+        Msg::Action(ActionMsg::TabColorName(TabColorChoice::Custom)),
+        None,
+        true,
+        Command::CustomGroupColor(id),
+        lang,
+    ));
+    let (label, enabled) = if group.collapsed {
+        (ActionMsg::ExpandTabGroup, true)
+    } else {
+        (ActionMsg::CollapseTabGroup, collapsible)
+    };
+    vec![
+        entry(
+            Msg::Action(ActionMsg::RenameTabGroup),
+            None,
+            true,
+            Command::RenameGroup(id),
+            lang,
+        ),
+        Item::Submenu {
+            label: i18n::text(lang, &Msg::Action(ActionMsg::TabColorMenu)),
+            entries: colors,
+        },
+        entry(
+            Msg::Action(label),
+            None,
+            enabled,
+            Command::SetGroupCollapsed {
+                group: id,
+                collapsed: !group.collapsed,
+            },
+            lang,
+        ),
+        entry(
+            Msg::Action(ActionMsg::UngroupTabs),
+            None,
+            true,
+            Command::Ungroup(id),
+            lang,
+        ),
+    ]
+}
+
+/// The submenu choosing the icon of the tab `index`, `rows` entries per menu at most.
+fn icon_menu(index: usize, rows: usize, lang: Lang) -> Item {
+    let set = |icon: Option<TabIcon>| {
+        entry(
+            Msg::Action(ActionMsg::TabIconName(icon)),
+            None,
+            true,
+            Command::SetTabIcon { tab: index, icon },
+            lang,
+        )
+    };
+    // First, so that it never ends up behind "More...".
+    let mut entries = vec![set(None), Item::Separator];
+    entries.extend(TabIcon::ALL.map(|icon| set(Some(icon))));
+    Item::Submenu {
+        label: i18n::text(lang, &Msg::Action(ActionMsg::TabIconMenu)),
+        entries: pages(entries, rows, lang),
+    }
 }
 
 /// The submenu moving the tab `index` to one of `moves`, `None` without any.
@@ -763,6 +1067,11 @@ pub struct ContextMenu {
     /// The open submenus, outermost first.
     submenus: Vec<SubmenuState>,
     active_theme: Option<String>,
+    tab_colors: Option<TabColors>,
+    /// The manual icon of the tab whose menu is open.
+    tab_icon: Option<Option<TabIcon>>,
+    /// The group of the tab whose menu is open.
+    tab_group: Option<Uuid>,
     /// The level whose selection the pointer or the arrows moved last, so its theme is
     /// previewed: opening a submenu selects its first entry without previewing it.
     preview_level: Option<usize>,
@@ -780,10 +1089,28 @@ impl ContextMenu {
             hovered: None,
             submenus: Vec::new(),
             active_theme: None,
+            tab_colors: None,
+            tab_icon: None,
+            tab_group: None,
             preview_level: None,
             line_height: LINE_HEIGHT,
             layout: None,
         }
+    }
+
+    /// Sets the colors the entries of the color submenu show.
+    pub fn set_tab_colors(&mut self, colors: TabColors) {
+        self.tab_colors = Some(colors);
+    }
+
+    /// Sets the manual icon of the tab, which its submenu marks.
+    pub fn set_tab_icon(&mut self, icon: Option<TabIcon>) {
+        self.tab_icon = Some(icon);
+    }
+
+    /// Sets the group of the tab, which its submenu marks.
+    pub fn set_tab_group(&mut self, group: Option<Uuid>) {
+        self.tab_group = group;
     }
 
     /// Sets the line height of the texts of the rows, in points.
@@ -1084,7 +1411,12 @@ pub struct MenuRow {
     pub separator: bool,
     pub enabled: bool,
     pub hovered: bool,
-    pub active_theme: bool,
+    /// The entry of the active theme, or of the color the tab has.
+    pub current: bool,
+    /// The color shown before the label, and where.
+    pub swatch: Option<(Rgb, Rect)>,
+    /// The tab icon shown before the label, and where.
+    pub icon: Option<(TabIcon, Rect)>,
     pub submenu_arrow: bool,
 }
 
@@ -1152,7 +1484,12 @@ impl MenuLayout {
             width,
             height,
         };
-        let active_theme = menu.active_theme.as_deref();
+        let marks = Marks {
+            active_theme: menu.active_theme.as_deref(),
+            tab_colors: menu.tab_colors,
+            tab_icon: menu.tab_icon,
+            tab_group: menu.tab_group,
+        };
         let rows = layout_rows(
             &menu.items,
             rect,
@@ -1161,7 +1498,7 @@ impl MenuLayout {
             scale,
             &mut measure,
             menu.hovered,
-            active_theme,
+            marks,
         );
         let mut submenus: Vec<SubmenuLayout> = Vec::new();
         for (level, state) in menu.submenus.iter().enumerate() {
@@ -1205,7 +1542,7 @@ impl MenuLayout {
                 scale,
                 &mut measure,
                 state.selected,
-                active_theme,
+                marks,
             );
             // Rows past a window smaller than the page they were built for are not drawn.
             let bottom = sub_rect.y + sub_rect.height - pad + 0.5;
@@ -1261,6 +1598,7 @@ fn menu_width(items: &[Item], measure: &mut impl FnMut(&str) -> f32, scale: f32)
                 ..
             } => {
                 measure(label)
+                    + swatch_room(items, scale)
                     + hint(shortcut.as_ref(), *accelerator)
                         .map_or(0.0, |s| SHORTCUT_GAP * scale + measure(&s))
             }
@@ -1281,6 +1619,58 @@ fn menu_height(items: &[Item], row_height: f32, scale: f32) -> f32 {
         .sum()
 }
 
+/// Width the swatches and icons take before the labels of `items`: none without such
+/// an entry.
+fn swatch_room(items: &[Item], scale: f32) -> f32 {
+    let colored = items
+        .iter()
+        .any(|item| matches!(item, Item::Entry { command, .. } if is_marked(command)));
+    if colored {
+        (SWATCH_SIDE + SWATCH_GAP) * scale
+    } else {
+        0.0
+    }
+}
+
+/// What tells the current entry of a menu apart.
+#[derive(Debug, Clone, Copy)]
+struct Marks<'a> {
+    active_theme: Option<&'a str>,
+    tab_colors: Option<TabColors>,
+    tab_icon: Option<Option<TabIcon>>,
+    tab_group: Option<Uuid>,
+}
+
+impl Marks<'_> {
+    fn current(self, item: &Item) -> bool {
+        match item {
+            Item::Entry {
+                command: Command::Theme(name),
+                ..
+            } => self.active_theme == Some(name.as_str()),
+            Item::Entry {
+                command: Command::SetTabIcon { icon, .. },
+                ..
+            } => self.tab_icon == Some(*icon),
+            Item::Entry {
+                command: Command::AddTabToGroup { group, .. },
+                ..
+            } => self.tab_group == Some(*group),
+            Item::Entry { command, .. } => {
+                self.tab_colors.is_some_and(|colors| colors.marks(command))
+            }
+            _ => false,
+        }
+    }
+
+    fn swatch(self, item: &Item) -> Option<Rgb> {
+        match item {
+            Item::Entry { command, .. } => self.tab_colors?.swatch(command),
+            _ => None,
+        }
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn layout_rows(
     items: &[Item],
@@ -1290,7 +1680,7 @@ fn layout_rows(
     scale: f32,
     measure: &mut impl FnMut(&str) -> f32,
     selected: Option<usize>,
-    active_theme: Option<&str>,
+    marks: Marks<'_>,
 ) -> Vec<MenuRow> {
     let mut y = rect.y + pad;
     items
@@ -1325,7 +1715,31 @@ fn layout_rows(
                 Item::Submenu { label, .. } => (Some(label.clone()), None, true, true),
                 Item::Separator => (None, None, false, false),
             };
-            let text_x = rect.x + TEXT_PADDING * scale;
+            let left = rect.x + TEXT_PADDING * scale;
+            let text_x = left + swatch_room(items, scale);
+            let side = SWATCH_SIDE * scale;
+            let swatch = marks.swatch(item).map(|color| {
+                let square = Rect {
+                    x: left,
+                    y: y + (height - side) / 2.0,
+                    width: side,
+                    height: side,
+                };
+                (color, square)
+            });
+            let icon = match item {
+                Item::Entry { command, .. } => entry_icon(command),
+                _ => None,
+            }
+            .map(|icon| {
+                let square = Rect {
+                    x: left,
+                    y: y + (height - side) / 2.0,
+                    width: side,
+                    height: side,
+                };
+                (icon, square)
+            });
             let shortcut_position = shortcut.as_ref().map(|text| {
                 (
                     text.clone(),
@@ -1346,13 +1760,9 @@ fn layout_rows(
                 separator: matches!(item, Item::Separator),
                 enabled,
                 hovered,
-                active_theme: match item {
-                    Item::Entry {
-                        command: Command::Theme(name),
-                        ..
-                    } => active_theme == Some(name.as_str()),
-                    _ => false,
-                },
+                current: marks.current(item),
+                swatch,
+                icon,
                 submenu_arrow: arrow,
             };
             y += height;

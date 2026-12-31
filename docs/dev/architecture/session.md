@@ -137,7 +137,9 @@ Part of the [architecture](../architecture.md).
   is woken when it changes), from the timeline in an ssh session. Only a changed context is
   matched against the rules; `Pane.rule_profiles` then holds the profiles that match, and
   `Appearances::of_layers` merges them over the profile of the pane, first setting wins. A
-  changed font lays the panes out again. Nothing is read while there is no rule.
+  changed font lays the panes out again. The same context gives the automatic icon of a
+  tab, so it is read while there is a rule or `tabs.icons` is on
+  (`Session::reads_context`); a program of another icon redraws the window.
 
 ## Tab rename
 

@@ -2,7 +2,8 @@ use alacritty_terminal::vte::ansi::Rgb;
 use egui::{Color32, Context, Rect, Shape, pos2, vec2};
 
 use super::*;
-use crate::renderer::chrome::tab_bar::UiMetrics;
+use crate::renderer::chrome::tab_bar::{BarGroup, UiMetrics};
+use crate::renderer::chrome::tab_icon::TabIcon;
 use crate::renderer::egui_layer::fonts;
 use crate::terminal::progress::{
     PROGRESS_TRACK_OPACITY, ProgressColors, ProgressState, ProgressView,
@@ -250,5 +251,88 @@ fn a_private_tab_draws_its_lock_on_the_accent() {
         rects
             .iter()
             .any(|(rect, _)| *rect != lock && lock.contains_rect(*rect))
+    );
+}
+
+#[test]
+fn a_colored_tab_is_tinted_more_when_shown() {
+    let color = Rgb { r: 0, g: 200, b: 0 };
+    let mut bar = bar();
+    bar.set_colors(&[Some(color), Some(color)]);
+    let shapes = draw(&bar, 1.0);
+    let fill = |index: usize| {
+        let tab = egui_rect(bar.tabs[index].rect);
+        rects(&shapes)
+            .into_iter()
+            .find(|(rect, _)| *rect == tab)
+            .map(|(_, fill)| fill)
+            .expect("tinted background")
+    };
+    // Tab 1 is the shown one.
+    let inactive = tinted(BAR, color, INACTIVE_TEXT, INACTIVE_TINT);
+    let active = tinted(ACTIVE, color, ACTIVE_TEXT, ACTIVE_TINT);
+    assert_eq!(
+        fill(0),
+        Color32::from_rgb(inactive.r, inactive.g, inactive.b)
+    );
+    assert_eq!(fill(1), Color32::from_rgb(active.r, active.g, active.b));
+    assert!(fill(1).g() > fill(0).g());
+}
+
+#[test]
+fn the_icon_of_a_tab_is_drawn_in_its_square() {
+    let mut bar = bar();
+    bar.set_icons(&[Some(TabIcon::Editor), None]);
+    let shapes = draw(&bar, 1.0);
+    let glyph = TabIcon::Editor.glyph().to_string();
+    let drawn: Vec<_> = texts(&shapes)
+        .into_iter()
+        .filter(|(text, _, _)| *text == glyph)
+        .collect();
+    assert_eq!(drawn.len(), 1);
+    let square = egui_rect(bar.tabs[0].icon.unwrap().1);
+    assert!(square.expand(3.0).contains(drawn[0].1.center()));
+}
+
+#[test]
+fn every_tab_icon_is_a_glyph_of_the_icon_font() {
+    let ctx = Context::default();
+    ctx.set_fonts(fonts::definitions(fonts::Faces::default()));
+    let font = egui::FontId::new(14.0, egui::FontFamily::Name(fonts::ICONS.into()));
+    let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+        for icon in TabIcon::ALL {
+            let known = ui
+                .ctx()
+                .fonts_mut(|fonts| fonts.has_glyph(&font, icon.glyph()));
+            assert!(known, "{icon:?}");
+        }
+    });
+    output.textures_delta.clear();
+}
+
+#[test]
+fn a_group_label_draws_its_name_and_count_on_its_color() {
+    let red = Rgb { r: 200, g: 0, b: 0 };
+    let mut bar = layout(TabBarPosition::Top, &["one", "two", "three"], 1.0);
+    bar.set_groups(vec![BarGroup {
+        id: uuid::Uuid::from_u128(1),
+        name: "api".to_owned(),
+        color: red,
+        collapsed: true,
+        tabs: 1..3,
+        badge: 0,
+        error: None,
+    }]);
+    let label = bar.groups[0].clone();
+    let shapes = draw(&bar, 1.0);
+
+    let texts: Vec<String> = texts(&shapes).into_iter().map(|(text, ..)| text).collect();
+    assert!(texts.iter().any(|text| text == "api"), "{texts:?}");
+    assert!(texts.iter().any(|text| text == "2"), "{texts:?}");
+    assert!(!texts.iter().any(|text| text == "two"), "{texts:?}");
+    assert!(
+        rects(&shapes)
+            .iter()
+            .any(|&(rect, fill)| rect == egui_rect(label.line) && fill == color(red))
     );
 }

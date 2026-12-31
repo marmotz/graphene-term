@@ -10,6 +10,7 @@ use crate::renderer::UiFont;
 use crate::renderer::chrome::pane_bar::{self, PaneBarHit, PaneBarLayout};
 use crate::renderer::chrome::search_bar::{SearchBarHit, SearchBarLayout};
 use crate::renderer::chrome::tab_bar::{self, TabBarLayout, UiMetrics};
+use crate::renderer::chrome::tab_icon::TabIcon;
 use crate::search;
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
@@ -80,9 +81,23 @@ impl Session {
             self.workspace.active_index(),
             self.ui_metrics(UiFont::Chrome),
         );
+        bar.set_groups(self.bar_groups(&badges));
         bar.set_badges(&badges);
         let tmux: Vec<_> = self.workspace.tabs().iter().map(Tab::is_tmux).collect();
         bar.set_tmux(&tmux);
+        let icons: Vec<_> = self
+            .workspace
+            .tabs()
+            .iter()
+            .map(|tab| {
+                let context = self
+                    .workspace
+                    .pane(tab.active)
+                    .and_then(|pane| pane.context.as_ref());
+                TabIcon::shown(tab.icon, self.tab_icons, tab.is_tmux(), context)
+            })
+            .collect();
+        bar.set_icons(&icons);
         let private: Vec<_> = self
             .workspace
             .tabs()
@@ -96,6 +111,21 @@ impl Session {
             })
             .collect();
         bar.set_private(&private);
+        let colors: Vec<_> = self
+            .workspace
+            .tabs()
+            .iter()
+            .map(|tab| {
+                let pane = self.workspace.pane(tab.active);
+                let color = self.appearances.tab_color(
+                    tab.color,
+                    pane.map_or(&[][..], |pane| &pane.rule_profiles),
+                    pane.and_then(|pane| pane.profile.as_deref()),
+                );
+                color.map(|color| color.resolve(&self.palette))
+            })
+            .collect();
+        bar.set_colors(&colors);
         let now = Instant::now();
         let progress: Vec<_> = (0..count)
             .map(|index| {

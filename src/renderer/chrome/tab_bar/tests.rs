@@ -1,4 +1,5 @@
 use super::*;
+use crate::renderer::chrome::tab_icon::TabIcon;
 use crate::search::selection::ClickTracker;
 use std::time::{Duration, Instant};
 
@@ -179,10 +180,10 @@ fn progress_follows_its_tab_through_badges_and_drags() {
     bar.set_badges(&[2, 0, 0]);
     let tab = &bar.tabs[0];
     assert_eq!(tab.progress.unwrap().rect.x, tab.rect.x);
-    let to = bar.dragged(0, bar.tab_width * 1.6);
+    let drop = bar.dragged(0, bar.tab_width * 1.6);
     let dragged = bar.tabs.last().unwrap();
     assert_eq!(dragged.title, "tab 0");
-    assert_ne!(to, 0);
+    assert_ne!(drop, TabDrop::Place { to: 0, group: None });
     let progress = dragged
         .progress
         .expect("the dragged tab keeps its progress");
@@ -285,13 +286,17 @@ fn hit_finds_the_settings_the_tab_its_close_button_and_the_new_tab_button() {
 }
 
 #[test]
-fn drop_index_is_the_slot_under_the_dragged_tab_center() {
+fn a_dragged_tab_takes_the_slot_under_its_center() {
     let bar = top(2000.0, &titles(3), 0, METRICS);
-    assert_eq!(bar.drop_index(-50.0), 0);
-    assert_eq!(bar.drop_index(249.0), 0);
-    assert_eq!(bar.drop_index(250.0), 1);
-    assert_eq!(bar.drop_index(500.0), 2);
-    assert_eq!(bar.drop_index(5000.0), 2);
+    let to = |start: f32| match bar.clone().dragged(0, start) {
+        TabDrop::Place { to, group: None } => to,
+        drop => panic!("unexpected drop {drop:?}"),
+    };
+    assert_eq!(to(-50.0), 0);
+    assert_eq!(to(139.0), 0);
+    assert_eq!(to(141.0), 1);
+    assert_eq!(to(361.0), 2);
+    assert_eq!(to(5000.0), 2);
 }
 
 #[test]
@@ -299,8 +304,8 @@ fn dragged_tab_follows_the_mouse_with_its_badge_and_the_others_shift() {
     let mut bar = top(2000.0, &titles(3), 0, METRICS);
     bar.set_badges(&[4, 0, 0]);
     // Tab 0 dragged right, its center over the last slot.
-    let to = bar.dragged(0, 400.0);
-    assert_eq!(to, 2);
+    let drop = bar.dragged(0, 400.0);
+    assert_eq!(drop, TabDrop::Place { to: 2, group: None });
     let placed: Vec<(&str, f32)> = bar
         .tabs
         .iter()
@@ -321,10 +326,16 @@ fn dragged_tab_follows_the_mouse_with_its_badge_and_the_others_shift() {
 fn dragged_tab_stays_inside_the_tabs() {
     let mut bar = top(2000.0, &titles(2), 0, METRICS);
     // Never over the settings tab.
-    assert_eq!(bar.dragged(1, -100.0), 0);
+    assert_eq!(
+        bar.dragged(1, -100.0),
+        TabDrop::Place { to: 0, group: None }
+    );
     assert_eq!(bar.tabs.last().unwrap().rect.x, 30.0);
     let mut bar = top(2000.0, &titles(2), 0, METRICS);
-    assert_eq!(bar.dragged(0, 1500.0), 1);
+    assert_eq!(
+        bar.dragged(0, 1500.0),
+        TabDrop::Place { to: 1, group: None }
+    );
     assert_eq!(bar.tabs.last().unwrap().rect.x, 250.0);
 }
 
@@ -445,9 +456,8 @@ fn side_tabs_shrink_to_fit_the_height() {
 fn side_tabs_are_dragged_along_the_height() {
     let mut bar = bar_at(TabBarPosition::Left, 3);
     assert_eq!(bar.along(5.0, 45.0), 45.0);
-    assert_eq!(bar.drop_index(75.0), 1);
-    let to = bar.dragged(0, 80.0);
-    assert_eq!(to, 2);
+    let drop = bar.dragged(0, 80.0);
+    assert_eq!(drop, TabDrop::Place { to: 2, group: None });
     let placed: Vec<(&str, f32)> = bar
         .tabs
         .iter()
@@ -523,4 +533,58 @@ fn a_tab_dropped_on_the_bar_goes_between_the_tabs_under_it() {
     assert_eq!(at(1.6), 2);
     assert_eq!(at(2.9), 3);
     assert_eq!(at(10.0), 3);
+}
+
+#[test]
+fn a_tab_keeps_its_color_when_laid_out_again() {
+    let red = Rgb { r: 200, g: 0, b: 0 };
+    let mut bar = bar_at(TabBarPosition::Top, 3);
+    bar.set_colors(&[Some(red), None, None]);
+    let colors = |bar: &TabBarLayout| bar.tabs.iter().map(|tab| tab.color).collect::<Vec<_>>();
+    assert_eq!(colors(&bar), [Some(red), None, None]);
+    bar.set_badges(&[1, 0, 0]);
+    assert_eq!(colors(&bar), [Some(red), None, None]);
+    // Dragged to the end, the color follows its tab.
+    bar.dragged(0, 10_000.0);
+    assert_eq!(colors(&bar), [None, None, Some(red)]);
+}
+
+#[test]
+fn a_tab_icon_takes_its_room_before_the_title() {
+    let mut bar = bar_at(TabBarPosition::Top, 3);
+    let plain = bar.clone();
+    bar.set_icons(&[Some(TabIcon::Git), None, None]);
+    let (tab, before) = (&bar.tabs[0], &plain.tabs[0]);
+    let (icon, rect) = tab.icon.unwrap();
+    assert_eq!(icon, TabIcon::Git);
+    assert!(rect.width > 0.0 && rect.x + rect.width <= tab.title_x);
+    assert!(tab.title_width < before.title_width);
+    assert_eq!(bar.tabs[1], plain.tabs[1]);
+    // It follows its tab when laid out again.
+    bar.set_badges(&[1, 0, 0]);
+    assert_eq!(bar.tabs[0].icon.map(|(icon, _)| icon), Some(TabIcon::Git));
+    bar.dragged(0, 10_000.0);
+    assert_eq!(bar.tabs[2].icon.map(|(icon, _)| icon), Some(TabIcon::Git));
+    assert!(bar.tabs[0].icon.is_none());
+}
+
+#[test]
+fn a_tmux_mark_and_a_lock_stand_beside_the_tab_icon() {
+    let mut bar = bar_at(TabBarPosition::Top, 1);
+    bar.set_tmux(&[true]);
+    bar.set_icons(&[Some(TabIcon::Git)]);
+    bar.set_private(&[true]);
+    let tab = &bar.tabs[0];
+    let (tmux, (_, icon)) = (tab.tmux_icon.unwrap(), tab.icon.unwrap());
+    let lock = tab.private.unwrap();
+    assert!(tmux.x + tmux.width <= icon.x);
+    assert!(icon.x + icon.width <= lock.x);
+    assert!(lock.x + lock.width <= tab.title_x);
+}
+
+#[test]
+fn a_tab_too_narrow_for_its_icon_draws_none() {
+    let mut bar = top(120.0, &titles(4), 0, METRICS);
+    bar.set_icons(&[Some(TabIcon::Git); 4]);
+    assert!(bar.tabs.iter().all(|tab| tab.icon.unwrap().1.width == 0.0));
 }

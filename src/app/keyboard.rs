@@ -1,5 +1,6 @@
 //! Key presses and the actions they run.
 
+use crate::theme::tab_color::{TabColor, TabColorChoice};
 use std::time::Instant;
 
 use winit::dpi::{PhysicalPosition, PhysicalSize};
@@ -144,6 +145,44 @@ impl Session {
             Action::EqualisePanes => self.equalise(),
             Action::DetachPane => self.detach_active_pane(),
             Action::RenameTab => self.open_rename_tab(self.workspace.active_index()),
+            Action::TabIcon(icon) => self.set_tab_icon(self.workspace.active_index(), icon),
+            Action::TabColor(choice) => {
+                let index = self.workspace.active_index();
+                match choice {
+                    TabColorChoice::Named(named) => {
+                        self.set_tab_color(index, Some(TabColor::Named(named)));
+                    }
+                    TabColorChoice::Custom => self.open_tab_color(index),
+                    TabColorChoice::Default => self.set_tab_color(index, None),
+                }
+            }
+            Action::NewTabGroup => self.open_new_group(self.workspace.active_index()),
+            Action::RemoveTabFromGroup => {
+                self.remove_tab_from_group(self.workspace.active_index());
+            }
+            Action::RenameTabGroup => {
+                if let Some(id) = self.active_group() {
+                    self.open_rename_group(id);
+                }
+            }
+            Action::CollapseTabGroup => {
+                if let Some(id) = self.active_group() {
+                    self.set_group_collapsed(id, true);
+                }
+            }
+            Action::UngroupTabs => {
+                if let Some(id) = self.active_group() {
+                    self.ungroup(id);
+                }
+            }
+            Action::TabGroupColor(color) => {
+                if let Some(id) = self.active_group() {
+                    match color {
+                        Some(named) => self.set_group_color(id, TabColor::Named(named)),
+                        None => self.open_group_color(id),
+                    }
+                }
+            }
             Action::NameBookmark => {
                 if let Some(block) = self
                     .workspace
@@ -1181,6 +1220,14 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::EqualisePanes
         | Action::DetachPane
         | Action::RenameTab
+        | Action::TabColor(_)
+        | Action::TabIcon(_)
+        | Action::NewTabGroup
+        | Action::RemoveTabFromGroup
+        | Action::RenameTabGroup
+        | Action::CollapseTabGroup
+        | Action::UngroupTabs
+        | Action::TabGroupColor(_)
         | Action::NameBookmark
         | Action::ListBookmarks
         | Action::CreateTrigger

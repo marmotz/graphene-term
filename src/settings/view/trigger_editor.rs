@@ -157,26 +157,27 @@ impl View {
     }
 }
 
-fn color32(rgb: Rgb) -> Color32 {
+pub(super) fn color32(rgb: Rgb) -> Color32 {
     Color32::from_rgb(rgb.r, rgb.g, rgb.b)
 }
 
-fn swatch(ui: &mut Ui, palette: &Palette, color: TriggerColor) {
+/// A dot of the color `fill`.
+pub(super) fn swatch(ui: &mut Ui, fill: Color32) {
     let (rect, _) = ui.allocate_exact_size(Vec2::splat(SWATCH), Sense::hover());
-    let fill = color32(palette.named(color.named()));
     ui.painter()
         .circle_filled(rect.center(), SWATCH / 2.0, fill);
 }
 
 fn color_choice(ui: &mut Ui, lang: Lang, palette: &Palette, color: &mut TriggerColor) {
     let label = |color| i18n::text(lang, &Msg::Settings(SettingsMsg::TriggerColor(color)));
-    swatch(ui, palette, *color);
+    let fill = |color: TriggerColor| color32(palette.named(color.named()));
+    swatch(ui, fill(*color));
     ComboBox::from_id_salt("trigger_color")
         .selected_text(label(*color))
         .show_ui(ui, |ui| {
             for choice in COLORS {
                 ui.horizontal(|ui| {
-                    swatch(ui, palette, choice);
+                    swatch(ui, fill(choice));
                     if ui
                         .show_selectable(*color == choice, label(choice))
                         .clicked()

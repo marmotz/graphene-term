@@ -13,6 +13,7 @@ Una **disposición** es una organización con nombre de pestañas y divisiones, 
 - [Claves de un perfil](#claves-de-un-perfil)
 - [Colores de un panel](#colores-de-un-panel)
 - [Fuente de un panel](#fuente-de-un-panel)
+- [Color de pestaña de un perfil](#color-de-pestaña-de-un-perfil)
 - [Perfil predeterminado](#perfil-predeterminado)
 - [Cambio automático](#cambio-automático)
 - [Editar en los ajustes](#editar-en-los-ajustes)
@@ -55,6 +56,7 @@ background = "#3b0000"
 | `cwd` | Directorio inicial, `~` para su carpeta personal. Sin ella, el directorio del panel activo. Un directorio que ya no existe da su antecesor más cercano. |
 | `[env]` | Variables añadidas al entorno del programa. |
 | `theme` | Tema del panel, por su nombre: véase [colores de un panel](#colores-de-un-panel). |
+| `tab_color` | Color de las pestañas cuyo panel activo tiene este perfil: `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` o `#rrggbb`. Véase [color de pestaña de un perfil](#color-de-pestaña-de-un-perfil). |
 | `[font]` | `family`, `size` (puntos de 6 a 72, o `"+2"` / `"-1"` respecto a `font.size`), `line_height`, `letter_spacing`, `fallback`, y la familia y el estilo `bold_*`, `italic_*` y `bold_italic_*`. Véase [fuente de un panel](#fuente-de-un-panel). |
 | `[colors]`, `[ui]` | Colores que sustituyen a los del tema, con las claves de un [archivo de tema](themes.md). |
 
@@ -98,6 +100,17 @@ el resto de la interfaz conservan la suya.
 - Las ligaduras y `font.features` son los de `config.toml` en todos los paneles.
 
 Guardar el perfil o la configuración cambia al momento la fuente de los paneles abiertos.
+
+## Color de pestaña de un perfil
+
+`tab_color` colorea la pestaña mientras un panel del perfil es su panel activo: la pestaña
+de su shell de producción se pone roja y recupera su aspecto normal al pasar a otro panel.
+
+- Los colores con nombre son los del tema de la ventana, no los del perfil.
+- Un [color dado a la pestaña](tabs-and-panes.md#colores-de-las-pestañas) tiene prioridad
+  sobre el del perfil.
+- Las reglas de [cambio automático](#cambio-automático) lo cambian como el resto del
+  aspecto.
 
 ## Perfil predeterminado
 
@@ -148,7 +161,7 @@ when = 'dir ~ "~/slides/**" && !(command == "vim")'
   invertida.
 - Una prueba sobre un valor que el panel no tiene es falsa, incluidas `!=` y `!~`:
   `host != "prod"` es falsa en su máquina, `!(host == "prod")` es verdadera.
-- Solo se aplica el aspecto del perfil: tema, colores y fuente. Un programa ya iniciado
+- Solo se aplica el aspecto del perfil: tema, colores, fuente y color de pestaña. Un programa ya iniciado
   conserva su orden, su directorio y sus variables.
 - Cuando varias reglas coinciden, se suman en el orden del archivo: la primera que fija un
   valor lo conserva, las siguientes fijan el resto, y el perfil del panel va al final.
@@ -230,6 +243,26 @@ una `split`.
 | `profile` | [Perfil](#archivos-de-perfil) del panel; si no, el predeterminado. |
 | `command`, `cwd`, `[env]` | Lo que inicia el panel, en lugar de lo que dice su perfil. `command` se escribe en su shell, que sigue abierto cuando termina. Sin `cwd` aquí ni en el perfil, el directorio del panel activo; un directorio que ya no existe da su ancestro más cercano. |
 | `focus` | El panel con el teclado en su pestaña; si no, el primero. |
+| `color` | [Color](tabs-and-panes.md#colores-de-las-pestañas) de la pestaña: `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` o `#rrggbb`. Sin él, el del perfil. |
+| `icon` | [Icono](tabs-and-panes.md#iconos-de-las-pestañas) de la pestaña: `shell`, `editor`, `ssh`, `docker`, `kubernetes`, `git`, `python`, `rust`, `javascript`, `java`, `database`, `build`, `packages`, `files`, `pager`, `monitor`, `network`, `assistant` o `program`. Sin él, el icono automático. |
+| `group` | `name` del `[[group]]` de la pestaña. Las pestañas de un grupo se juntan. |
+| `name`, `color`, `collapsed` | De un `[[group]]`: el nombre del [grupo](tabs-and-panes.md#grupos-de-pestañas), único en el archivo, su color (escrito como el de una pestaña; sin él se elige uno) y si se abre contraído. El grupo de la pestaña mostrada se abre desplegado. |
+
+Las pestañas también pueden tener un color, un icono y un grupo. Un grupo es una tabla
+`[[group]]`, que sus pestañas nombran:
+
+```toml
+[[group]]
+name = "api"
+color = "green"
+collapsed = false
+
+[[tab]]
+group = "api"
+color = "#aa3355"
+icon = "docker"
+[tab.pane]
+```
 
 Un error se describe en el aviso al abrir la disposición, y el resto del archivo se
 aplica.
@@ -296,7 +329,7 @@ indica en el aviso superior.
 ## Guardar la ventana como disposición
 
 La ventana se guarda tal como está: pestañas, divisiones y sus tamaños, títulos,
-pestaña y paneles activos, directorio y perfil de cada panel. Los programas en
+colores e iconos que haya elegido, grupos, pestaña y paneles activos, directorio y perfil de cada panel. Los programas en
 ejecución no se guardan: un panel vuelve a iniciar su shell, o la orden de su perfil.
 Un nombre ya usado pide confirmación antes de reemplazar el archivo.
 
@@ -311,6 +344,9 @@ edita las disposiciones sin abrir ningún archivo:
   **Eliminar**. Renombrar una disposición actualiza la predeterminada y los atajos que la abren.
 - A la derecha, las pestañas de la disposición: añádalas, cámbieles el nombre, muévalas,
   quítelas y elija la que se muestra al abrirla.
+- Encima de la vista previa, el color, el icono y el grupo de la pestaña. Escriba un nombre
+  para crear un grupo y después cámbiele el nombre, coloréelo, haga que se abra contraído o
+  desagrupe sus pestañas.
 - Debajo, una vista previa a escala de la pestaña. Haga clic en un panel para editar su
   perfil, su comando, su carpeta, sus variables y si es el activo; divídalo a la derecha o
   abajo, o quítelo; arrastre un borde para cambiar su tamaño.

@@ -36,7 +36,7 @@ Todos los atajos de abajo son los de por defecto; consulte
 | Separar la pestaña en una ventana nueva | Arrastrar la pestaña fuera de la ventana         |
 | Renombrar la pestaña                   | Doble clic en la pestaña, **Renombrar la pestaña** en su menú o en la paleta de comandos |
 | Mover la pestaña a otra ventana        | **Mover pestaña** en su menú, o la paleta de comandos ([ventanas](#ventanas)) |
-| Menú de la pestaña (nueva pestaña, cerrar, renombrar, mover, ajustes, temas) | Clic derecho en una pestaña |
+| Menú de la pestaña (nueva pestaña, cerrar, renombrar, color, icono, grupo, mover, ajustes, temas) | Clic derecho en una pestaña |
 
 La barra de pestañas se muestra siempre. Su primer hueco, un icono de controles
 deslizantes, no es una pestaña: abre la
@@ -52,6 +52,87 @@ sigue. Un nombre vacío vuelve al título automático. Las barras de título de 
 paneles conservan sus propios títulos, y un panel movido a una pestaña nueva empieza
 con el título automático. El cuadro se edita con las
 [teclas de un campo de texto](keybindings.md#campos-de-texto).
+
+### Colores de las pestañas
+
+Dé un color a una pestaña para encontrarla entre las demás: clic derecho en la pestaña y
+después **Color**.
+
+- **Rojo**, **Verde**, **Amarillo**, **Azul**, **Magenta** y **Cian** son los del
+  [tema](themes.md): la pestaña sigue un cambio de tema.
+- **Otro...** pide un color libre, escrito `#rrggbb`. Un campo vacío quita el color.
+- **Predeterminado** quita el color que dio: la pestaña toma el del
+  [perfil de su panel activo](profiles-and-layouts.md#color-de-pestaña-de-un-perfil), si
+  lo tiene.
+
+El color tiñe el fondo de la pestaña, con más fuerza en la pestaña mostrada, y deja el
+título como está: el tinte se atenúa cuando el título resultaría difícil de leer. El color
+se queda con su pestaña cuando se mueve, también a otra ventana, y se restaura con la
+sesión. Las [disposiciones](profiles-and-layouts.md#archivos-de-disposición) también lo conservan.
+
+La [paleta de comandos](#paleta-de-comandos) colorea la pestaña activa, y a cada una de
+estas acciones se le puede dar un [atajo](keybindings.md): ninguna lo tiene por defecto.
+
+### Iconos de las pestañas
+
+Cada pestaña muestra, antes de su título, un icono del programa que ejecuta su panel
+activo: un shell en su prompt, un editor, `ssh`, contenedores (`docker`, `podman`),
+Kubernetes, `git`, Python, Rust, JavaScript, Java, bases de datos, herramientas de
+compilación, gestores de paquetes y de archivos, paginadores, monitores del sistema,
+herramientas de red, asistentes de IA, o un engranaje para cualquier otro programa. El
+icono sigue al foco de un panel a otro. Una sesión `ssh` en su prompt muestra el icono
+`ssh` cuando el panel tiene [bloques de comandos](command-blocks.md) en el host.
+
+Para dar a una pestaña su propio icono, haga clic derecho en ella y después en **Icono**.
+Se mantiene sea cual sea el programa, acompaña a la pestaña a otra ventana y se restaura
+con la sesión. Las [disposiciones](profiles-and-layouts.md#archivos-de-disposición) también lo conservan. **Automático**
+vuelve al icono del programa. La [paleta de comandos](#paleta-de-comandos) hace lo mismo
+con la pestaña activa, y cada una de estas acciones puede recibir un
+[atajo](keybindings.md): ninguna lo tiene por defecto.
+
+`icons = false` en la sección `[tabs]` de la
+[configuración](configuration.md#tabs), o **Iconos de programas** en la ventana de
+ajustes, desactiva los iconos automáticos: solo se muestran los que haya elegido.
+
+Fuera de Linux, un panel que se ejecuta sin el
+[proceso en segundo plano](#cierre-y-confirmación) no sabe qué programa ejecuta: su
+pestaña conserva el icono del shell. Una pestaña de [tmux](tmux.md) conserva su propia
+marca y solo muestra un segundo icono cuando ha elegido uno.
+
+### Grupos de pestañas
+
+Reúna en un grupo las pestañas que van juntas, con un nombre y un color: clic derecho en una
+pestaña, luego **Grupo**, **Nuevo grupo de pestañas**, y escriba el nombre. El mismo menú
+añade la pestaña a un grupo existente, o la saca del suyo con **Quitar del grupo**.
+
+Las pestañas de un grupo siguen a su etiqueta y llevan su color en el borde inferior en una
+barra arriba o abajo de la ventana, y en el borde exterior en una barra lateral. Cada pestaña
+conserva su propio color y su propio icono.
+
+| Para                           | Haga                                                  |
+|--------------------------------|-------------------------------------------------------|
+| Contraer o desplegar el grupo  | Clic en su etiqueta                                   |
+| Mover el grupo entero          | Arrastre su etiqueta por la barra                     |
+| Añadir una pestaña al grupo    | Arrástrela entre dos de sus pestañas, o sobre su etiqueta |
+| Sacar una pestaña del grupo    | Arrástrela lejos de las otras pestañas del grupo      |
+| Renombrar el grupo             | Doble clic en su etiqueta                             |
+| Menú del grupo (renombrar, color, contraer, desagrupar) | Clic derecho en su etiqueta |
+
+Un grupo contraído solo muestra su etiqueta, con el número de sus pestañas, las
+[notificaciones](configuration.md#notifications) que no ha visto en ellas y la barra de un
+[progreso](#progreso) con error. Ir a una de sus pestañas, desde la paleta de comandos o con
+`Alt+1` ... `Alt+9`, despliega el grupo: las pestañas ocultas conservan su número. Contraer
+el grupo de la pestaña mostrada pasa a la pestaña restante más cercana; el último grupo con
+todas las pestañas no se puede contraer.
+
+**Desagrupar las pestañas** elimina el grupo y deja sus pestañas donde están. Un grupo
+desaparece con su última pestaña. Los grupos se restauran con la sesión, y una pestaña movida
+a otra ventana se lleva su grupo. Las [disposiciones](profiles-and-layouts.md#archivos-de-disposición) también los
+conservan; la sesión no lo hace en las pestañas de [tmux](tmux.md).
+
+La [paleta de comandos](#paleta-de-comandos) actúa sobre el grupo de la pestaña activa: grupo
+nuevo, renombrar, color, contraer, desagrupar y sacar la pestaña de él. Cada una de estas
+acciones puede recibir un [atajo](keybindings.md): ninguna tiene uno por defecto.
 
 ## Ventanas
 

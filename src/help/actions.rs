@@ -15,6 +15,14 @@ pub fn section(action: Action) -> (&'static str, &'static str) {
         | Action::MoveTabLeft
         | Action::MoveTabRight
         | Action::GoToTab(_) => ("tabs-and-panes.md", "tabs"),
+        Action::TabColor(_) => ("tabs-and-panes.md", "tab-colors"),
+        Action::TabIcon(_) => ("tabs-and-panes.md", "tab-icons"),
+        Action::NewTabGroup
+        | Action::RemoveTabFromGroup
+        | Action::RenameTabGroup
+        | Action::CollapseTabGroup
+        | Action::UngroupTabs
+        | Action::TabGroupColor(_) => ("tabs-and-panes.md", "tab-groups"),
         Action::SplitRight
         | Action::SplitDown
         | Action::ClosePane

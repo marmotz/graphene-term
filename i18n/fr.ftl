@@ -187,6 +187,94 @@ split-horizontal = Diviser horizontalement
 equalise-panes = Égaliser les panneaux
 detach-pane = Déplacer le panneau dans un nouvel onglet
 rename-tab = Renommer l'onglet
+tab-color = { $color ->
+    [red] Colorer l'onglet en rouge
+    [green] Colorer l'onglet en vert
+    [yellow] Colorer l'onglet en jaune
+    [blue] Colorer l'onglet en bleu
+    [magenta] Colorer l'onglet en magenta
+    [cyan] Colorer l'onglet en cyan
+    [custom] Colorer l'onglet d'une couleur libre...
+   *[default] Retirer la couleur de l'onglet
+}
+tab-color-menu = Couleur
+tab-color-name = { $color ->
+    [red] Rouge
+    [green] Vert
+    [yellow] Jaune
+    [blue] Bleu
+    [magenta] Magenta
+    [cyan] Cyan
+    [custom] Autre...
+   *[default] Par défaut
+}
+tab-color-heading = Couleur de l'onglet
+tab-color-hint = Saisissez une couleur #rrggbb, ou laissez vide pour celle par défaut.
+tab-color-invalid = Ce n'est pas une couleur : tapez # puis six chiffres hexadécimaux.
+# Entrées du menu d'onglet, du menu d'une étiquette de groupe et de la palette.
+new-tab-group = Nouveau groupe d'onglets
+remove-tab-from-group = Retirer du groupe
+rename-tab-group = Renommer le groupe
+collapse-tab-group = Replier le groupe
+expand-tab-group = Déplier le groupe
+ungroup-tabs = Dissoudre le groupe
+tab-group-menu = Groupe
+tab-group-color = { $color ->
+    [red] Colorer le groupe d'onglets en rouge
+    [green] Colorer le groupe d'onglets en vert
+    [yellow] Colorer le groupe d'onglets en jaune
+    [blue] Colorer le groupe d'onglets en bleu
+    [magenta] Colorer le groupe d'onglets en magenta
+    [cyan] Colorer le groupe d'onglets en cyan
+   *[custom] Colorer le groupe d'onglets avec une couleur personnalisée...
+}
+tab-group-color-heading = Couleur du groupe
+tab-group-color-hint = Saisissez une couleur #rrggbb.
+tab-icon = { $icon ->
+    [shell] Icône de l'onglet : Shell
+    [editor] Icône de l'onglet : Éditeur
+    [ssh] Icône de l'onglet : SSH
+    [docker] Icône de l'onglet : Conteneurs
+    [kubernetes] Icône de l'onglet : Kubernetes
+    [git] Icône de l'onglet : Git
+    [python] Icône de l'onglet : Python
+    [rust] Icône de l'onglet : Rust
+    [javascript] Icône de l'onglet : JavaScript
+    [java] Icône de l'onglet : Java
+    [database] Icône de l'onglet : Base de données
+    [build] Icône de l'onglet : Compilation
+    [packages] Icône de l'onglet : Paquets
+    [files] Icône de l'onglet : Gestionnaire de fichiers
+    [pager] Icône de l'onglet : Lecture paginée
+    [monitor] Icône de l'onglet : Moniteur système
+    [network] Icône de l'onglet : Réseau
+    [assistant] Icône de l'onglet : Assistant
+    [program] Icône de l'onglet : Autre programme
+   *[automatic] Icône d'onglet automatique
+}
+tab-icon-menu = Icône
+tab-icon-name = { $icon ->
+    [shell] Shell
+    [editor] Éditeur
+    [ssh] SSH
+    [docker] Conteneurs
+    [kubernetes] Kubernetes
+    [git] Git
+    [python] Python
+    [rust] Rust
+    [javascript] JavaScript
+    [java] Java
+    [database] Base de données
+    [build] Compilation
+    [packages] Paquets
+    [files] Gestionnaire de fichiers
+    [pager] Lecture paginée
+    [monitor] Moniteur système
+    [network] Réseau
+    [assistant] Assistant
+    [program] Autre programme
+   *[automatic] Automatique
+}
 themes = Thèmes
 more-themes = Plus...
 command-palette = Palette de commandes
@@ -342,6 +430,7 @@ settings-field = { $field ->
     [program-write] Écritures du presse-papiers par les programmes
     [confirm-paste] Confirmer les collages de plusieurs lignes
     [tab-position] Emplacement
+    [tab-icons] Icônes des programmes
     [theme-follow] Suivre l'apparence du système
     [theme-name] Thème
     [theme-light] Thème clair
@@ -452,6 +541,7 @@ settings-field-hint = { $field ->
     [program-write] Ce qu'un programme qui copie du texte peut faire, depuis le panneau actif de la fenêtre qui a le focus. Par défaut : autoriser.
     [confirm-paste] Demande avant de coller plusieurs lignes dans un programme qui les exécuterait une à une. Par défaut : activé.
     [tab-position] Bord de la fenêtre où se trouve la barre d'onglets. Par défaut : en haut.
+    [tab-icons] Affiche sur chaque onglet une icône du programme de son panneau actif. Une icône choisie pour un onglet reste affichée. Par défaut : activé.
     [theme-follow] Passe d'un thème clair à un thème sombre avec le système. Par défaut : désactivé.
     [theme-name] Thème du terminal et de l'interface. Par défaut : Graphene Night.
     [theme-light] Thème utilisé quand le système est en mode clair.
@@ -679,6 +769,46 @@ action-description = { $action ->
     [new-tab] Ouvre un onglet après le dernier, avec un nouveau shell.
     [close-tab] Ferme l'onglet et ses panneaux, après confirmation si un programme tourne.
     [rename-tab] Donne à l'onglet un nom à vous à la place de son titre.
+    [tab-color-red] Teinte l'onglet avec le rouge du thème.
+    [tab-color-green] Teinte l'onglet avec le vert du thème.
+    [tab-color-yellow] Teinte l'onglet avec le jaune du thème.
+    [tab-color-blue] Teinte l'onglet avec le bleu du thème.
+    [tab-color-magenta] Teinte l'onglet avec le magenta du thème.
+    [tab-color-cyan] Teinte l'onglet avec le cyan du thème.
+    [tab-color-custom] Teinte l'onglet avec une couleur saisie en #rrggbb.
+    [tab-color-default] Rend à l'onglet son apparence par défaut.
+    [tab-icon-shell] Affiche sur l'onglet l'icône représentant un terminal, quel que soit le programme lancé.
+    [tab-icon-editor] Affiche sur l'onglet l'icône représentant un crayon, quel que soit le programme lancé.
+    [tab-icon-ssh] Affiche sur l'onglet l'icône représentant un globe, quel que soit le programme lancé.
+    [tab-icon-docker] Affiche sur l'onglet l'icône représentant un conteneur, quel que soit le programme lancé.
+    [tab-icon-kubernetes] Affiche sur l'onglet l'icône représentant un cube, quel que soit le programme lancé.
+    [tab-icon-git] Affiche sur l'onglet l'icône représentant une branche, quel que soit le programme lancé.
+    [tab-icon-python] Affiche sur l'onglet l'icône représentant Python, quel que soit le programme lancé.
+    [tab-icon-rust] Affiche sur l'onglet l'icône représentant Rust, quel que soit le programme lancé.
+    [tab-icon-javascript] Affiche sur l'onglet l'icône représentant JavaScript, quel que soit le programme lancé.
+    [tab-icon-java] Affiche sur l'onglet l'icône représentant une tasse de café, quel que soit le programme lancé.
+    [tab-icon-database] Affiche sur l'onglet l'icône représentant une base de données, quel que soit le programme lancé.
+    [tab-icon-build] Affiche sur l'onglet l'icône représentant un marteau, quel que soit le programme lancé.
+    [tab-icon-packages] Affiche sur l'onglet l'icône représentant un paquet, quel que soit le programme lancé.
+    [tab-icon-files] Affiche sur l'onglet l'icône représentant un dossier, quel que soit le programme lancé.
+    [tab-icon-pager] Affiche sur l'onglet l'icône représentant un livre, quel que soit le programme lancé.
+    [tab-icon-monitor] Affiche sur l'onglet l'icône représentant une jauge, quel que soit le programme lancé.
+    [tab-icon-network] Affiche sur l'onglet l'icône représentant un signal, quel que soit le programme lancé.
+    [tab-icon-assistant] Affiche sur l'onglet l'icône représentant un robot, quel que soit le programme lancé.
+    [tab-icon-program] Affiche sur l'onglet l'icône représentant un engrenage, quel que soit le programme lancé.
+    [tab-icon-automatic] Suit de nouveau le programme du panneau actif.
+    [new-tab-group] Place l'onglet dans un nouveau groupe, sous le nom que vous saisissez.
+    [remove-tab-from-group] Sort l'onglet de son groupe.
+    [rename-tab-group] Renomme le groupe de l'onglet.
+    [collapse-tab-group] Masque les onglets du groupe derrière son étiquette.
+    [ungroup-tabs] Dissout le groupe ; ses onglets restent.
+    [tab-group-color-red] Donne au groupe le rouge du thème.
+    [tab-group-color-green] Donne au groupe le vert du thème.
+    [tab-group-color-yellow] Donne au groupe le jaune du thème.
+    [tab-group-color-blue] Donne au groupe le bleu du thème.
+    [tab-group-color-magenta] Donne au groupe le magenta du thème.
+    [tab-group-color-cyan] Donne au groupe le cyan du thème.
+    [tab-group-color-custom] Donne au groupe la valeur #rrggbb saisie.
     [close-pane] Ferme le panneau, après confirmation si un programme tourne.
     [split-right] Divise le panneau en deux, le nouveau à droite.
     [split-down] Divise le panneau en deux, le nouveau en dessous.
@@ -1100,6 +1230,9 @@ config-invalid-value = valeur invalide pour `{ $path }` : { $reason ->
     [direction] « right » ou « down » attendu
     [ratio] un nombre entre 0 et 1 attendu
     [tab-tables] des tables [[tab]] attendues
+    [group-tables] des tables [[group]] attendues
+    [duplicate-group] un autre groupe porte déjà ce nom
+    [unknown-group] aucun [[group]] ne s'appelle « { $name } »
     [invalid-feature] fonctionnalité invalide "{ $item }", attendu "tag", "+tag", "-tag" ou "tag=N" avec un tag de 4 caractères ASCII
     [font-style] style « { $style } » inconnu, attendu une graisse comme « Regular » ou « Bold », suivie ou non de « Italic » ou « Oblique »
     [empty-screen] ne doit pas être vide, attendu "active", "primary" ou un nom d'écran
@@ -1114,6 +1247,7 @@ config-invalid-value = valeur invalide pour `{ $path }` : { $reason ->
     [mode-name] un nom de mode ne contient que des lettres sans accent, des chiffres et « _ »
     [color-not-string] texte "#rrggbb" attendu
     [not-a-color] `{ $text }` n'est pas une couleur "#rrggbb"
+    [not-a-tab-color] `{ $text }` n'est ni red, green, yellow, blue, magenta, cyan ni une couleur "#rrggbb"
     [variable-name] n'est pas un nom de variable
     [header-name] ce n’est pas un nom d’en-tête HTTP
     [header-reserved] Graphene écrit lui-même cet en-tête
@@ -1332,6 +1466,11 @@ layout-editor = { $label ->
     [pane-profile] Profil
     [default-pane-profile] Profil par défaut
     [pane-active] Pane actif
+    [no-group] Aucun groupe
+    [new-group-name] Nom d'un nouveau groupe
+    [group-name] Nom du groupe
+    [group-color] Couleur du groupe
+    [group-collapsed] Replié à l'ouverture
    *[shell] Shell
 }
 confirm-delete-layout = Supprimer le layout « { $name } » ?
@@ -1363,6 +1502,9 @@ profile-editor = { $label ->
     [size-invalid] Saisissez une taille de 6 à 72, ou un écart comme +2 ou -1
     [colors] Couleurs
     [add-color] Ajouter une couleur
+    [tab-color] Couleur d'onglet
+    [no-tab-color] Aucune couleur
+    [tab-color-hint] Teinte les onglets dont le panneau actif utilise ce profil. Une couleur donnée à l'onglet l'emporte.
     [remove] Retirer
     [add] Ajouter
     [new] Nouveau profil

@@ -11,6 +11,7 @@ Un **layout** est une disposition nommée d'onglets et de splits, avec ce que ch
 - [Clés d'un profil](#clés-dun-profil)
 - [Couleurs d'un panneau](#couleurs-dun-panneau)
 - [Police d'un panneau](#police-dun-panneau)
+- [Couleur d'onglet d'un profil](#couleur-donglet-dun-profil)
 - [Profil par défaut](#profil-par-défaut)
 - [Changement automatique](#changement-automatique)
 - [Modifier dans les réglages](#modifier-dans-les-réglages)
@@ -53,6 +54,7 @@ background = "#3b0000"
 | `cwd` | Répertoire de départ, `~` pour votre dossier personnel. Sans elle, le répertoire du panneau actif. Un répertoire disparu donne son parent le plus proche. |
 | `[env]` | Variables ajoutées à l'environnement du programme. |
 | `theme` | Thème du panneau, par son nom : voir [couleurs d'un panneau](#couleurs-dun-panneau). |
+| `tab_color` | Couleur des onglets dont le panneau actif a ce profil : `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` ou `#rrggbb`. Voir [couleur d'onglet d'un profil](#couleur-donglet-dun-profil). |
 | `[font]` | `family`, `size` (des points de 6 à 72, ou `"+2"` / `"-1"` par rapport à `font.size`), `line_height`, `letter_spacing`, `fallback`, et la famille et le style `bold_*`, `italic_*` et `bold_italic_*`. Voir [police d'un panneau](#police-dun-panneau). |
 | `[colors]`, `[ui]` | Couleurs remplaçant celles du thème, avec les clés d'un [fichier de thème](themes.md). |
 
@@ -97,6 +99,18 @@ reste de l'interface gardent la leur.
 - Les ligatures et `font.features` sont ceux de `config.toml` pour tous les panneaux.
 
 Enregistrer le profil ou la configuration change aussitôt la police des panneaux ouverts.
+
+## Couleur d'onglet d'un profil
+
+`tab_color` colore l'onglet tant qu'un panneau du profil est son panneau actif : l'onglet de
+votre shell de production passe au rouge, et reprend son aspect ordinaire quand vous
+passez à un autre panneau.
+
+- Les couleurs nommées sont celles du thème de la fenêtre, pas de celui du profil.
+- Une [couleur donnée à l'onglet](tabs-and-panes.md#couleurs-des-onglets) l'emporte sur
+  celle du profil.
+- Les règles de [changement automatique](#changement-automatique) la changent comme le
+  reste de l'apparence.
 
 ## Profil par défaut
 
@@ -148,7 +162,7 @@ when = 'dir ~ "~/slides/**" && !(command == "vim")'
   oblique inverse.
 - Un test sur une valeur que le panneau n'a pas est faux, `!=` et `!~` compris :
   `host != "prod"` est faux sur votre machine, `!(host == "prod")` est vrai.
-- Seule l'apparence du profil s'applique : thème, couleurs et police. Un programme déjà
+- Seule l'apparence du profil s'applique : thème, couleurs, police et couleur d'onglet. Un programme déjà
   lancé garde sa commande, son répertoire et ses variables.
 - Quand plusieurs règles correspondent, elles se cumulent dans l'ordre du fichier : la
   première qui fixe une valeur la garde, les suivantes fixent le reste, et le profil du
@@ -231,6 +245,26 @@ côté `first` et un côté `second`, chacun étant un panneau ou un `split` à 
 | `profile` | [Profil](#fichiers-de-profil) du panneau, sinon le profil par défaut. |
 | `command`, `cwd`, `[env]` | Ce que le panneau lance, à la place de ce que dit son profil. `command` est saisie dans votre shell, qui reste ouvert quand elle se termine. Sans `cwd` ici ni dans le profil, le répertoire du panneau actif ; un dossier disparu donne son plus proche parent. |
 | `focus` | Le panneau qui a le clavier dans son onglet, sinon le premier. |
+| `color` | [Couleur](tabs-and-panes.md#couleurs-des-onglets) de l'onglet : `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` ou `#rrggbb`. Sans elle, celle du profil. |
+| `icon` | [Icône](tabs-and-panes.md#icônes-des-onglets) de l'onglet : `shell`, `editor`, `ssh`, `docker`, `kubernetes`, `git`, `python`, `rust`, `javascript`, `java`, `database`, `build`, `packages`, `files`, `pager`, `monitor`, `network`, `assistant` ou `program`. Sans elle, l'icône automatique. |
+| `group` | `name` du `[[group]]` de l'onglet. Les onglets d'un groupe sont rapprochés. |
+| `name`, `color`, `collapsed` | D'un `[[group]]` : le nom du [groupe](tabs-and-panes.md#groupes-donglets), unique dans le fichier, sa couleur (écrite comme celle d'un onglet ; sans elle, l'une est choisie) et s'il s'ouvre replié. Le groupe de l'onglet affiché s'ouvre déplié. |
+
+Les onglets peuvent aussi avoir une couleur, une icône et un groupe. Un groupe est une
+table `[[group]]`, que ses onglets nomment :
+
+```toml
+[[group]]
+name = "api"
+color = "green"
+collapsed = false
+
+[[tab]]
+group = "api"
+color = "#aa3355"
+icon = "docker"
+[tab.pane]
+```
 
 Une erreur est décrite dans la bannière à l'ouverture du layout, et le reste du
 fichier s'applique.
@@ -299,7 +333,7 @@ signale dans le bandeau.
 ## Enregistrer la fenêtre comme layout
 
 La fenêtre est enregistrée telle qu'elle est : onglets, splits et leurs tailles,
-titres, onglet et panneaux actifs, répertoire et profil de chaque panneau. Les
+titres, couleurs et icônes que vous avez choisies, groupes, onglet et panneaux actifs, répertoire et profil de chaque panneau. Les
 programmes lancés dans les panneaux ne sont pas enregistrés : un panneau relance son
 shell, ou la commande de son profil. Un nom déjà pris demande confirmation avant de
 remplacer le fichier.
@@ -315,6 +349,8 @@ modifie les layouts sans ouvrir de fichier :
   l'ouvrent.
 - À droite, les onglets du layout : ajoutez-les, renommez-les, déplacez-les, supprimez-les et
   choisissez celui affiché à l'ouverture.
+- Au-dessus de l'aperçu, la couleur, l'icône et le groupe de l'onglet. Saisissez un nom pour
+  créer un groupe, puis renommez-le, colorez-le, faites-le s'ouvrir replié ou dissolvez-le.
 - En dessous, un aperçu à l'échelle de l'onglet. Cliquez sur un panneau pour modifier son
   profil, sa commande, son répertoire, ses variables et dire s'il est actif ; scindez-le à
   droite ou en bas, ou supprimez-le ; glissez une bordure pour le redimensionner.

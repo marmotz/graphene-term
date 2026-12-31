@@ -13,6 +13,7 @@ Un **layout** è una disposizione con un nome di schede e divisioni, con ciò ch
 - [Chiavi di un profilo](#chiavi-di-un-profilo)
 - [Colori di un riquadro](#colori-di-un-riquadro)
 - [Carattere di un riquadro](#carattere-di-un-riquadro)
+- [Colore della scheda di un profilo](#colore-della-scheda-di-un-profilo)
 - [Profilo predefinito](#profilo-predefinito)
 - [Cambio automatico](#cambio-automatico)
 - [Modifica nelle impostazioni](#modifica-nelle-impostazioni)
@@ -55,6 +56,7 @@ background = "#3b0000"
 | `cwd` | Cartella di partenza, `~` per la cartella personale. Senza, la cartella del riquadro attivo. Una cartella che non esiste più dà la superiore più vicina. |
 | `[env]` | Variabili aggiunte all'ambiente del programma. |
 | `theme` | Tema del riquadro, per nome: vedi [colori di un riquadro](#colori-di-un-riquadro). |
+| `tab_color` | Colore delle schede il cui riquadro attivo ha questo profilo: `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` o `#rrggbb`. Vedi [colore della scheda di un profilo](#colore-della-scheda-di-un-profilo). |
 | `[font]` | `family`, `size` (punti da 6 a 72, oppure `"+2"` / `"-1"` rispetto a `font.size`), `line_height`, `letter_spacing`, `fallback`, e famiglia e stile `bold_*`, `italic_*` e `bold_italic_*`. Vedi [carattere di un riquadro](#carattere-di-un-riquadro). |
 | `[colors]`, `[ui]` | Colori che sostituiscono quelli del tema, con le chiavi di un [file di tema](themes.md). |
 
@@ -100,6 +102,18 @@ e il resto dell'interfaccia mantengono il proprio.
 - Legature e `font.features` sono quelli di `config.toml` per tutti i riquadri.
 
 Salvare il profilo o la configurazione cambia subito il carattere dei riquadri aperti.
+
+## Colore della scheda di un profilo
+
+`tab_color` colora la scheda finché un riquadro del profilo è il suo riquadro attivo: la
+scheda della tua shell di produzione diventa rossa e torna al suo aspetto normale quando
+passi a un altro riquadro.
+
+- I colori con nome sono quelli del tema della finestra, non quelli del profilo.
+- Un [colore dato alla scheda](tabs-and-panes.md#colori-delle-schede) prevale su quello del
+  profilo.
+- Le regole del [cambio automatico](#cambio-automatico) lo cambiano come il resto
+  dell'aspetto.
 
 ## Profilo predefinito
 
@@ -150,7 +164,7 @@ when = 'dir ~ "~/slides/**" && !(command == "vim")'
   rovesciata.
 - Un test su un valore che il riquadro non ha è falso, `!=` e `!~` compresi:
   `host != "prod"` è falso sul proprio computer, `!(host == "prod")` è vero.
-- Si applica solo l'aspetto del profilo: tema, colori e carattere. Un programma già avviato
+- Si applica solo l'aspetto del profilo: tema, colori, carattere e colore della scheda. Un programma già avviato
   mantiene comando, cartella e variabili.
 - Quando più regole corrispondono, si sommano nell'ordine del file: la prima che imposta un
   valore lo mantiene, le successive impostano il resto, e il profilo del riquadro viene per
@@ -235,6 +249,26 @@ una `split`.
 | `profile` | [Profilo](#file-dei-profili) del riquadro, altrimenti quello predefinito. |
 | `command`, `cwd`, `[env]` | Ciò che il riquadro avvia, al posto di quanto dice il suo profilo. `command` viene digitato nella shell, che resta aperta quando termina. Senza `cwd` né qui né nel profilo, la cartella del riquadro attivo; una cartella che non esiste più dà la più vicina cartella superiore. |
 | `focus` | Il riquadro con la tastiera nella sua scheda, altrimenti il primo. |
+| `color` | [Colore](tabs-and-panes.md#colori-delle-schede) della scheda: `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` o `#rrggbb`. Senza, quello del profilo. |
+| `icon` | [Icona](tabs-and-panes.md#icone-delle-schede) della scheda: `shell`, `editor`, `ssh`, `docker`, `kubernetes`, `git`, `python`, `rust`, `javascript`, `java`, `database`, `build`, `packages`, `files`, `pager`, `monitor`, `network`, `assistant` o `program`. Senza, l'icona automatica. |
+| `group` | `name` del `[[group]]` della scheda. Le schede di un gruppo vengono accostate. |
+| `name`, `color`, `collapsed` | Di un `[[group]]`: il nome del [gruppo](tabs-and-panes.md#gruppi-di-schede), unico nel file, il suo colore (scritto come per una scheda; senza, ne viene scelto uno) e se si apre compresso. Il gruppo della scheda mostrata si apre espanso. |
+
+Le schede possono avere anche un colore, un'icona e un gruppo. Un gruppo è una tabella
+`[[group]]`, che le sue schede nominano:
+
+```toml
+[[group]]
+name = "api"
+color = "green"
+collapsed = false
+
+[[tab]]
+group = "api"
+color = "#aa3355"
+icon = "docker"
+[tab.pane]
+```
 
 Un errore è descritto nel banner all'apertura del layout, e il resto del file si
 applica.
@@ -302,8 +336,8 @@ segnala nel banner.
 
 ## Salvare la finestra come layout
 
-La finestra è salvata così com'è: schede, divisioni e loro dimensioni, titoli, scheda
-e riquadri attivi, cartella e profilo di ogni riquadro. I programmi in esecuzione non
+La finestra è salvata così com'è: schede, divisioni e loro dimensioni, titoli, colori
+e icone che hai scelto, gruppi, scheda e riquadri attivi, cartella e profilo di ogni riquadro. I programmi in esecuzione non
 sono salvati: un riquadro riavvia la sua shell, o il comando del suo profilo. Un nome
 già usato chiede conferma prima di sostituire il file.
 
@@ -318,6 +352,8 @@ modifica i layout senza aprire un file:
   aprono.
 - A destra, le schede del layout: aggiungile, rinominale, spostale, rimuovile e scegli
   quella mostrata all'apertura.
+- Sopra l'anteprima, il colore, l'icona e il gruppo della scheda. Digita un nome per creare
+  un gruppo, poi rinominalo, coloralo, fallo aprire compresso o scioglilo.
 - Sotto, un'anteprima in scala della scheda. Fai clic su un riquadro per modificarne il
   profilo, il comando, la cartella, le variabili e se è quello attivo; dividilo a destra o
   in basso, o rimuovilo; trascina un bordo per ridimensionarlo.

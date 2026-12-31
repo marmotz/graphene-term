@@ -451,8 +451,20 @@ Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
 | `reopen_closed`                          | Riaprire l'ultima scheda o riquadro chiuso |
 | `new_tab`, `close_tab`                   | Aprire / chiudere una scheda                      |
 | `rename_tab`                             | Rinominare la scheda (nessuna scorciatoia predefinita) |
+| `tab_color_red`, `tab_color_green`, `tab_color_yellow`, `tab_color_blue`, `tab_color_magenta`, `tab_color_cyan` | Colorare la scheda attiva (nessuna scorciatoia predefinita) |
+| `tab_color_custom`                       | Chiedere un colore `#rrggbb` per la scheda attiva (nessuna scorciatoia predefinita) |
+| `tab_color_default`                      | Togliere il colore della scheda attiva (nessuna scorciatoia predefinita) |
+| `tab_icon_shell`, `tab_icon_editor`, `tab_icon_ssh`, `tab_icon_docker`, `tab_icon_kubernetes`, `tab_icon_git`, `tab_icon_python`, `tab_icon_rust`, `tab_icon_javascript`, `tab_icon_java`, `tab_icon_database`, `tab_icon_build`, `tab_icon_packages`, `tab_icon_files`, `tab_icon_pager`, `tab_icon_monitor`, `tab_icon_network`, `tab_icon_assistant`, `tab_icon_program` | Dare un'icona alla scheda attiva (nessuna scorciatoia predefinita) |
+| `tab_icon_automatic`                     | Tornare all'icona del programma (nessuna scorciatoia predefinita) |
+| `new_tab_group`                          | Mettere la scheda attiva in un nuovo gruppo (nessuna scorciatoia predefinita) |
+| `remove_tab_from_group`                  | Togliere la scheda attiva dal suo gruppo (nessuna scorciatoia predefinita) |
+| `rename_tab_group`                       | Rinominare il gruppo della scheda attiva (nessuna scorciatoia predefinita) |
+| `collapse_tab_group`                     | Comprimere il gruppo della scheda attiva (nessuna scorciatoia predefinita) |
+| `ungroup_tabs`                           | Sciogliere il gruppo della scheda attiva (nessuna scorciatoia predefinita) |
+| `tab_group_color_red`, `tab_group_color_green`, `tab_group_color_yellow`, `tab_group_color_blue`, `tab_group_color_magenta`, `tab_group_color_cyan` | Colorare il gruppo della scheda attiva (nessuna scorciatoia predefinita) |
+| `tab_group_color_custom`                 | Chiedere un colore `#rrggbb` del gruppo della scheda attiva (nessuna scorciatoia predefinita) |
 | `next_tab`, `previous_tab`               | Scorrere le schede                                |
-| `move_tab_left`, `move_tab_right`        | Spostare la scheda di un posto, senza effetto al bordo (nessuna scorciatoia predefinita) |
+| `move_tab_left`, `move_tab_right`        | Spostare la scheda di un posto, o farla uscire o entrare in un gruppo; senza effetto al bordo (nessuna scorciatoia predefinita) |
 | `go_to_tab_1` ... `go_to_tab_255`        | Andare a una scheda tramite il suo numero         |
 | `command_palette`                        | Aprire la tavolozza dei comandi                   |
 | `open_settings`                          | Aprire la finestra delle impostazioni             |

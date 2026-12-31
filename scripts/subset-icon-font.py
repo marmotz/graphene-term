@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Reduces the Phosphor icon font to the glyphs the settings, the command palette
-and the toasts use (stdlib only).
+"""Reduces the Phosphor icon font to the glyphs the settings, the command palette,
+the toasts and the tabs use (stdlib only).
 
 Source: `src/regular/Phosphor.ttf` of the npm package `@phosphor-icons/web` 2.1.2.
 Usage: scripts/subset-icon-font.py <Phosphor.ttf> assets/fonts/phosphor-subset.ttf
 
 Add a code point (see `style.css` of the same package) to `CODE_POINTS` when a new
 icon is needed, and keep `section_icon` of the settings view, `group_icon` of the
-command palette and `toast_icon` of the bubbles in step. The glyphs of
+command palette, `toast_icon` of the bubbles and `TabIcon::glyph` in step. The glyphs of
 `DRAWN` are not Phosphor ones: they are drawn here, so the subset itself can be given
 as the source to add one.
 """
@@ -18,31 +18,48 @@ import sys
 CODE_POINTS = [
     0xE094,  # arrows-clockwise
     0xE0CE,  # bell
+    0xE0E6,  # book-open
     0xE0EA,  # bookmark-simple
     0xE196,  # clipboard
     0xE1A0,  # clock-counter-clockwise
     0xE1BC,  # code
+    0xE1C2,  # coffee
     0xE1D6,  # crosshair
+    0xE1DA,  # cube
+    0xE1DE,  # database
+    0xE256,  # folder-open
+    0xE270,  # gear
+    0xE278,  # git-branch
+    0xE288,  # globe
     0xE2CE,  # info
     0xE2D8,  # keyboard
     0xE2DE,  # lightning
     0xE2E2,  # link
+    0xE390,  # package
+    0xE3B4,  # pencil-simple
     0xE3E8,  # question
     0xE3FE,  # rocket-launch
     0xE478,  # tag
     0xE4A2,  # translate
     0xE4C2,  # user
     0xE4E2,  # warning-circle
+    0xE4EA,  # wifi-high
     0xE546,  # columns
     0xE5DA,  # app-window
+    0xE628,  # gauge
     0xE69A,  # selection
     0xE6A2,  # sparkle
     0xE6C8,  # palette
     0xE6D6,  # layout
     0xE6EE,  # text-aa
     0xE778,  # tabs
+    0xE78C,  # shipping-container
     0xE7D8,  # cursor-text
+    0xE80E,  # hammer
     0xEAE8,  # terminal-window
+    0xEB24,  # file-js
+    0xEB28,  # file-rs
+    0xEB2C,  # file-py
     0xEB7A,  # scroll
     0xF000,  # robot, drawn below
     0xF001,  # command block, drawn below

@@ -44,6 +44,7 @@ mod rules;
 mod ssh;
 #[cfg(target_os = "linux")]
 mod tab_drag;
+mod tab_groups;
 mod tips;
 mod tmux;
 mod tmux_actions;
@@ -55,6 +56,7 @@ use std::time::{Duration, Instant};
 
 use alacritty_terminal::index::Point;
 use alacritty_terminal::term::Config as TermConfig;
+use uuid::Uuid;
 use winit::dpi::PhysicalPosition;
 use winit::event_loop::EventLoopProxy;
 use winit::keyboard::ModifiersState;
@@ -141,6 +143,16 @@ enum Drag {
     /// Tab `index` of the bar being moved, grabbed `grab_offset` pixels right of its
     /// left edge.
     Tab { index: usize, grab_offset: f32 },
+    /// The label of a group pressed at `press` along the bar, `grab_offset` pixels after
+    /// its start: a click until the pointer moves past
+    /// [`pane_bar::PANE_DRAG_THRESHOLD`](crate::renderer::chrome::pane_bar::PANE_DRAG_THRESHOLD),
+    /// then the group is dragged.
+    Group {
+        id: Uuid,
+        grab_offset: f32,
+        press: f32,
+        started: bool,
+    },
     /// A pane grabbed by its title bar: pending until the pointer moves past
     /// [`pane_bar::PANE_DRAG_THRESHOLD`](crate::renderer::chrome::pane_bar::PANE_DRAG_THRESHOLD),
     /// then
@@ -335,6 +347,11 @@ struct Session {
     bookmark_name_clicks: ClickTracker<(PaneId, BlockId)>,
     /// Clicks on the tabs, per index: a double click on a tab opens its rename box.
     tab_bar_clicks: ClickTracker<usize>,
+    /// Clicks on the group labels: a double click renames the group.
+    group_clicks: ClickTracker<Uuid>,
+    /// The group the last click on a label collapsed or expanded, and the pane shown
+    /// before: put back when that click starts a double click.
+    group_toggled: Option<(Uuid, PaneId)>,
     /// Fraction of a font size step left by the pixel deltas of `Ctrl`+wheel.
     font_wheel_accumulator: f64,
     /// Title last applied to the window.
@@ -350,6 +367,8 @@ struct Session {
     /// `[[profiles.rules]]`.
     rules: Vec<Rule>,
     tab_position: TabBarPosition,
+    /// Whether tabs show the icon of the program of their active pane.
+    tab_icons: bool,
     /// Shortcuts of the application actions.
     keybindings: Keybindings,
     /// Sequence being typed or mode being active.

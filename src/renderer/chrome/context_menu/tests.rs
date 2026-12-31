@@ -1,6 +1,7 @@
 use super::*;
 use crate::i18n::ActionMsg;
 use crate::input::platform::Platform;
+use crate::renderer::chrome::tab_icon::TabIcon;
 use std::collections::BTreeMap;
 
 fn context() -> MenuContext<'static> {
@@ -31,6 +32,7 @@ fn only_the_menus_of_the_quick_terminal_offer_to_quit_it() {
                 0,
                 &context,
                 &MoveTargets::default(),
+                &GroupChoices::default(),
                 &keybindings,
                 Lang::EnUs,
             ),
@@ -480,6 +482,7 @@ fn tab_menu_keeps_clicked_index_and_respects_only_tab() {
         4,
         &ctx,
         &MoveTargets::default(),
+        &GroupChoices::default(),
         &Keybindings::default(),
         Lang::EnUs,
     );
@@ -918,7 +921,7 @@ fn active_theme_is_marked_and_hits_can_be_chosen() {
     assert_eq!(menu.depth(), 1);
     let layout = MenuLayout::new(&menu, Rect::from_size(400, 200), METRICS, width);
     let submenu = &layout.submenus[0];
-    assert!(submenu.rows[0].active_theme);
+    assert!(submenu.rows[0].current);
     assert_eq!(
         menu.choose(MenuHit::Entry {
             level: MenuLevel(1),
@@ -1090,7 +1093,14 @@ fn the_assistant_entries_only_show_with_a_target() {
 
 /// The commands of the submenu moving the tab 2 to `moves`, `None` without submenu.
 fn move_entries(moves: &MoveTargets) -> Option<Vec<Option<Command>>> {
-    let items = tab_menu(2, &context(), moves, &Keybindings::default(), Lang::EnUs);
+    let items = tab_menu(
+        2,
+        &context(),
+        moves,
+        &GroupChoices::default(),
+        &Keybindings::default(),
+        Lang::EnUs,
+    );
     items.iter().find_map(|item| match item {
         Item::Submenu { label, entries } if label.as_str() == "Move tab" => Some(
             entries
@@ -1153,6 +1163,301 @@ fn two_items() -> Vec<Item> {
         accelerated("Copy", None, true, Action::Copy),
         accelerated("Paste", None, true, Action::Paste),
     ]
+}
+
+/// The tab menu of tab 2, colored `current`, with its color submenu open.
+fn color_menu(current: Option<TabColor>) -> ContextMenu {
+    let items = tab_menu(
+        2,
+        &context(),
+        &MoveTargets::default(),
+        &GroupChoices::default(),
+        &Keybindings::default(),
+        Lang::EnUs,
+    );
+    let index = items
+        .iter()
+        .position(|item| matches!(item, Item::Submenu { label, .. } if label == "Color"))
+        .expect("color submenu");
+    let mut menu = ContextMenu::new((0.0, 0.0), items);
+    menu.set_tab_colors(TabColors::new(&Palette::default(), current));
+    menu.hover(MenuHit::Entry {
+        level: MenuLevel(0),
+        index,
+    });
+    menu
+}
+
+fn color_rows(menu: &ContextMenu) -> Vec<MenuRow> {
+    let layout = MenuLayout::new(menu, Rect::from_size(800, 800), METRICS, width);
+    layout.submenus[0]
+        .rows
+        .iter()
+        .filter(|row| !row.separator)
+        .cloned()
+        .collect()
+}
+
+#[test]
+fn the_color_submenu_offers_the_named_colors_another_one_and_the_default() {
+    let palette = Palette::default();
+    let rows = color_rows(&color_menu(None));
+    let labels: Vec<String> = rows
+        .iter()
+        .map(|row| row.label.as_ref().unwrap().to_string())
+        .collect();
+    assert_eq!(
+        labels,
+        [
+            "Red", "Green", "Yellow", "Blue", "Magenta", "Cyan", "Other...", "Default"
+        ]
+    );
+    for (row, named) in rows.iter().zip(NamedTabColor::ALL) {
+        let (color, square) = row.swatch.expect("swatch");
+        assert_eq!(color, palette.indexed[named.ansi_index()]);
+        assert!(square.x + square.width < row.text_x, "before the label");
+    }
+    assert!(rows[6].swatch.is_none() && rows[7].swatch.is_none());
+    // Every label of the submenu starts at the same place.
+    assert!(rows.iter().all(|row| row.text_x == rows[0].text_x));
+    // Without a color, the default is the current one.
+    let current: Vec<bool> = rows.iter().map(|row| row.current).collect();
+    assert_eq!(
+        current,
+        [false, false, false, false, false, false, false, true]
+    );
+}
+
+#[test]
+fn the_color_submenu_marks_the_color_of_the_tab() {
+    let green = TabColor::Named(NamedTabColor::Green);
+    let rows = color_rows(&color_menu(Some(green)));
+    assert!(rows[1].current);
+    assert_eq!(rows.iter().filter(|row| row.current).count(), 1);
+
+    let custom = Rgb { r: 1, g: 2, b: 3 };
+    let rows = color_rows(&color_menu(Some(TabColor::Custom(custom))));
+    assert!(rows[6].current);
+    assert_eq!(rows[6].swatch.map(|(color, _)| color), Some(custom));
+    assert_eq!(rows.iter().filter(|row| row.current).count(), 1);
+}
+
+#[test]
+fn the_color_entries_color_the_clicked_tab() {
+    let choose = |index| {
+        let menu = color_menu(None);
+        menu.choose(MenuHit::Entry {
+            level: MenuLevel(1),
+            index,
+        })
+    };
+    assert_eq!(
+        choose(0),
+        Some(Outcome::Run(Command::SetTabColor {
+            tab: 2,
+            color: Some(TabColor::Named(NamedTabColor::Red)),
+        }))
+    );
+    assert_eq!(choose(6), Some(Outcome::Run(Command::CustomTabColor(2))));
+    assert_eq!(
+        choose(8),
+        Some(Outcome::Run(Command::SetTabColor {
+            tab: 2,
+            color: None
+        }))
+    );
+}
+
+/// The tab menu of tab 2, of manual icon `current`, with its icon submenu open.
+fn icon_menu(current: Option<TabIcon>, theme_rows: usize) -> ContextMenu {
+    let context = MenuContext {
+        theme_rows,
+        ..context()
+    };
+    let items = tab_menu(
+        2,
+        &context,
+        &MoveTargets::default(),
+        &GroupChoices::default(),
+        &Keybindings::default(),
+        Lang::EnUs,
+    );
+    let index = items
+        .iter()
+        .position(|item| matches!(item, Item::Submenu { label, .. } if label == "Icon"))
+        .expect("icon submenu");
+    let mut menu = ContextMenu::new((0.0, 0.0), items);
+    menu.set_tab_icon(current);
+    menu.hover(MenuHit::Entry {
+        level: MenuLevel(0),
+        index,
+    });
+    menu
+}
+
+fn icon_rows(menu: &ContextMenu) -> Vec<MenuRow> {
+    let layout = MenuLayout::new(menu, Rect::from_size(800, 2000), METRICS, width);
+    layout.submenus[0]
+        .rows
+        .iter()
+        .filter(|row| !row.separator)
+        .cloned()
+        .collect()
+}
+
+#[test]
+fn the_icon_submenu_offers_automatic_then_every_icon_with_its_glyph() {
+    let rows = icon_rows(&icon_menu(None, 30));
+    assert_eq!(rows.len(), 1 + TabIcon::ALL.len());
+    assert_eq!(rows[0].label.as_ref().unwrap().to_string(), "Automatic");
+    assert!(rows[0].icon.is_none() && rows[0].current);
+    for (row, icon) in rows[1..].iter().zip(TabIcon::ALL) {
+        let (shown, square) = row.icon.expect("icon");
+        assert_eq!(shown, icon);
+        assert!(square.x + square.width <= row.text_x);
+        assert!(!row.current);
+    }
+    assert!(rows.iter().all(|row| row.text_x == rows[0].text_x));
+}
+
+#[test]
+fn the_icon_submenu_marks_the_icon_of_the_tab_and_sets_the_clicked_one() {
+    let menu = icon_menu(Some(TabIcon::Editor), 30);
+    let rows = icon_rows(&menu);
+    let current: Vec<_> = rows.iter().filter(|row| row.current).collect();
+    assert_eq!(current.len(), 1);
+    assert_eq!(current[0].icon.map(|(icon, _)| icon), Some(TabIcon::Editor));
+    let choose = |index| {
+        menu.choose(MenuHit::Entry {
+            level: MenuLevel(1),
+            index,
+        })
+    };
+    assert_eq!(
+        choose(0),
+        Some(Outcome::Run(Command::SetTabIcon { tab: 2, icon: None }))
+    );
+    assert_eq!(
+        choose(2),
+        Some(Outcome::Run(Command::SetTabIcon {
+            tab: 2,
+            icon: Some(TabIcon::Shell)
+        }))
+    );
+}
+
+#[test]
+fn a_long_icon_submenu_goes_on_behind_more() {
+    let rows = icon_rows(&icon_menu(None, 8));
+    assert_eq!(rows.len(), 7, "{rows:?}");
+    let more = rows.last().unwrap();
+    assert!(more.submenu_arrow);
+}
+
+fn tab_group(id: u128, name: &str, collapsed: bool) -> TabGroup {
+    TabGroup {
+        id: Uuid::from_u128(id),
+        name: name.to_owned(),
+        color: TabColor::Named(NamedTabColor::Green),
+        collapsed,
+    }
+}
+
+/// Every row of `items`, separators as `---`.
+fn rows(items: &[Item]) -> Vec<String> {
+    items
+        .iter()
+        .map(|item| match item {
+            Item::Entry { label, .. } | Item::Submenu { label, .. } => label.to_string(),
+            Item::Separator => "---".to_owned(),
+        })
+        .collect()
+}
+
+fn submenu<'a>(items: &'a [Item], name: &str) -> &'a [Item] {
+    items
+        .iter()
+        .find_map(|item| match item {
+            Item::Submenu { label, entries } if &**label == name => Some(entries.as_slice()),
+            _ => None,
+        })
+        .unwrap()
+}
+
+#[test]
+fn the_group_submenu_of_a_tab_offers_the_groups_and_to_leave_its_own() {
+    let groups = [tab_group(1, "api", false), tab_group(2, "web", false)];
+    let choices = GroupChoices {
+        groups: &groups,
+        current: Some(Uuid::from_u128(2)),
+    };
+    let items = tab_menu(
+        3,
+        &context(),
+        &MoveTargets::default(),
+        &choices,
+        &Keybindings::default(),
+        Lang::EnUs,
+    );
+    let entries = submenu(&items, "Group");
+
+    assert_eq!(
+        rows(entries),
+        [
+            "New tab group",
+            "Remove from the group",
+            "---",
+            "api",
+            "web"
+        ]
+    );
+    assert!(matches!(
+        &entries[3],
+        Item::Entry {
+            command: Command::AddTabToGroup { tab: 3, group, .. },
+            ..
+        } if *group == Uuid::from_u128(1)
+    ));
+
+    let none = tab_menu(
+        0,
+        &context(),
+        &MoveTargets::default(),
+        &GroupChoices::default(),
+        &Keybindings::default(),
+        Lang::EnUs,
+    );
+    assert_eq!(labels(submenu(&none, "Group")), ["New tab group"]);
+}
+
+#[test]
+fn the_menu_of_a_group_label_renames_colors_collapses_and_ungroups() {
+    let open = group_menu(&tab_group(1, "api", false), false, Lang::EnUs);
+    assert_eq!(
+        labels(&open),
+        [
+            "Rename the group",
+            "Color",
+            "Collapse the group",
+            "Ungroup the tabs"
+        ]
+    );
+    // Collapsing it would hide every tab.
+    assert!(matches!(&open[2], Item::Entry { enabled: false, .. }));
+    assert_eq!(submenu(&open, "Color").len(), 7);
+
+    let collapsed = group_menu(&tab_group(1, "api", true), false, Lang::EnUs);
+    assert!(matches!(
+        &collapsed[2],
+        Item::Entry {
+            enabled: true,
+            command: Command::SetGroupCollapsed {
+                collapsed: false,
+                ..
+            },
+            ..
+        }
+    ));
 }
 
 #[test]

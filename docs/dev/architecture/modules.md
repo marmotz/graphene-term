@@ -112,6 +112,8 @@ src/
     moves.rs         a tab moved to another window: whether it can, what the source lets go of
                      and how the target takes it
     tab_drag.rs      a dragged window on X11: the tab bars published, the tab dropped on one
+    tab_groups.rs    groups of tabs in the window: what the bar shows, the pointer on their
+                     labels, their menu and the commands changing them
     notices.rs       desktop notifications of the panes, unseen counts, window badge
     overlays.rs      dialog, command palette and context menus
     rules.rs         automatic profile switching: reads the pane contexts, applies the rules
@@ -421,7 +423,11 @@ src/
                        colors of the pane bars (pure)
       search_bar.rs    pane search bar: layout at the top right of the content, narrow layouts
                        dropping the selectors then the toggles, hit-testing (pure)
-      tab_bar.rs       tab bar layout, hit-testing, dragged tab slots (pure)
+      tab_bar.rs       tab bar layout, hit-testing (pure)
+      tab_bar/
+        groups.rs      group labels of the bar, where a dragged tab or group lands (pure)
+      tab_icon.rs      icons of the tabs: the closed list, the program to icon table and the
+                       icon a tab shows (pure)
       tip.rs           bubble of a contextual tip: card in the bottom right corner of the panes,
                        label, title, wrapped text, rows of key caps, link, hit-testing (pure)
       toast.rs         toasts: cards of short notices stacked in the bottom right corner of the
@@ -635,6 +641,8 @@ src/
                      shared by the pane bars and `theme.minimum_contrast` (pure)
     edit.rs          user theme files written by the theme editor of the settings
     palette.rs       Palette (terminal, selection and UI colors), 256-color table, color resolution
+    tab_color.rs     color of a tab (named from the theme's ANSI colors or `#rrggbb`) and the
+                     readable tint of its background (pure)
   timeline/
     mod.rs           command blocks: finished blocks frozen in their own Term, current block (pure)
     triggers.rs      compiled triggers (pure): the enabled entries with their regex, a generation
@@ -723,6 +731,9 @@ src/
                      and where it comes back (pure)
     drop.rs          drop targets of a dragged pane: edge or center of a pane, tab, new tab,
                      highlight (pure)
+    groups.rs        named tab groups (`TabGroup`) and their invariants (tabs of a group next to each
+                     other, no empty group, unique names, shown tab never hidden), moves in and out,
+                     collapse (pure)
     tmux.rs          tabs of the tmux windows: origin, rectangles from the cells of tmux, size of the
                      client, borders and the size that moves them, tabs opened, updated and
                      removed (pure)

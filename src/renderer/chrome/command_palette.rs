@@ -14,6 +14,7 @@
 //! actions, then each [`PaletteGroup`].
 
 use crate::i18n::ActionMsg;
+use crate::theme::tab_color::TabColorChoice;
 use std::cell::Cell;
 use std::cmp::Reverse;
 use std::ffi::OsString;
@@ -53,7 +54,7 @@ use crate::workspace::{RESIZE_STEP_CELLS, TitleSource, Workspace};
 /// Name of the recent actions file inside the state directory.
 pub const RECENT_FILE: &str = "palette-recent";
 /// Most actions the recent file keeps.
-pub const MAX_RECENT: usize = 128;
+pub const MAX_RECENT: usize = 256;
 /// Most rows shown at once; the others are reached by scrolling.
 pub const VISIBLE_ROWS: usize = 12;
 /// Most entries of the recent group of a grouped palette.
@@ -321,6 +322,7 @@ pub struct Context {
 }
 
 /// Whether `action` would do something now, in `workspace` laid out in `geometry`.
+#[expect(clippy::too_many_lines, reason = "one arm per action")]
 pub fn available<P>(
     action: Action,
     workspace: &Workspace<P>,
@@ -355,6 +357,24 @@ pub fn available<P>(
         Action::AssistantFix => context.assistant && pane.assistant_fix,
         Action::AssistantSuggest => context.assistant && context.pane.is_some(),
         Action::RenameTab => workspace.active_tab().is_some(),
+        Action::TabColor(TabColorChoice::Default) => workspace
+            .active_tab()
+            .is_some_and(|tab| tab.color.is_some()),
+        Action::TabColor(_) => workspace.active_tab().is_some(),
+        Action::TabIcon(None) => workspace
+            .active_tab()
+            .is_some_and(|tab| tab.icon.is_some()),
+        Action::TabIcon(Some(_)) => workspace.active_tab().is_some(),
+        Action::NewTabGroup => workspace.active_tab().is_some(),
+        Action::RemoveTabFromGroup
+        | Action::RenameTabGroup
+        | Action::UngroupTabs
+        | Action::TabGroupColor(_) => workspace.active_tab().is_some_and(|tab| tab.group.is_some()),
+        // Refused when every tab would be hidden.
+        Action::CollapseTabGroup => workspace
+            .active_tab()
+            .and_then(|tab| tab.group)
+            .is_some_and(|group| workspace.can_collapse(group)),
         Action::GoToTab(number) => usize::from(number) <= workspace.tabs().len(),
         Action::SplitRight => workspace.can_split(Axis::Horizontal, geometry),
         Action::SplitDown => workspace.can_split(Axis::Vertical, geometry),
@@ -362,9 +382,14 @@ pub fn available<P>(
         Action::NextTab | Action::PreviousTab => {
             workspace.tabs().len() > 1
         }
-        Action::MoveTabLeft => workspace.active_index() > 0,
+        // At the edge of the bar, a grouped tab still leaves its group.
+        Action::MoveTabLeft => {
+            workspace.active_index() > 0
+                || workspace.active_tab().is_some_and(|tab| tab.group.is_some())
+        }
         Action::MoveTabRight => {
             workspace.active_index() + 1 < workspace.tabs().len()
+                || workspace.active_tab().is_some_and(|tab| tab.group.is_some())
         }
         Action::NextPane => workspace.next_pane().is_some(),
         Action::PreviousPane => workspace.previous_pane().is_some(),

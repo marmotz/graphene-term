@@ -3,6 +3,28 @@ use std::collections::BTreeSet;
 use crate::i18n::{ActionMsg, Direction, Lang, Msg, text};
 use crate::input::keybindings::Launch;
 use crate::input::{Action, ActionGroup};
+use crate::renderer::chrome::tab_icon::TabIcon;
+use crate::theme::tab_color::{NamedTabColor, TabColorChoice};
+
+/// Every choice of a tab color.
+pub(in crate::i18n) fn tab_color_choices() -> [TabColorChoice; 8] {
+    let [red, green, yellow, blue, magenta, cyan] = NamedTabColor::ALL.map(TabColorChoice::Named);
+    [
+        red,
+        green,
+        yellow,
+        blue,
+        magenta,
+        cyan,
+        TabColorChoice::Custom,
+        TabColorChoice::Default,
+    ]
+}
+
+/// Every choice of a tab icon.
+pub(in crate::i18n) fn tab_icon_choices() -> Vec<Option<TabIcon>> {
+    TabIcon::ALL.map(Some).into_iter().chain([None]).collect()
+}
 
 /// A message of every variant, and of every value which has its own identifier: the
 /// tests of `i18n` check their texts.
@@ -94,6 +116,20 @@ pub(in crate::i18n) fn all_messages() -> Vec<ActionMsg> {
         ActionMsg::EqualisePanes,
         ActionMsg::DetachPane,
         ActionMsg::RenameTab,
+        ActionMsg::TabColorMenu,
+        ActionMsg::TabIconMenu,
+        ActionMsg::TabColorHeading,
+        ActionMsg::TabColorHint,
+        ActionMsg::TabColorInvalid,
+        ActionMsg::NewTabGroup,
+        ActionMsg::RemoveTabFromGroup,
+        ActionMsg::RenameTabGroup,
+        ActionMsg::CollapseTabGroup,
+        ActionMsg::ExpandTabGroup,
+        ActionMsg::UngroupTabs,
+        ActionMsg::TabGroupMenu,
+        ActionMsg::TabGroupColorHeading,
+        ActionMsg::TabGroupColorHint,
         ActionMsg::SaveAsLayout,
         ActionMsg::OpenSettings,
         ActionMsg::Quit,
@@ -164,6 +200,12 @@ pub(in crate::i18n) fn all_messages() -> Vec<ActionMsg> {
         Direction::Up,
         Direction::Down,
     ];
+    messages.extend(tab_color_choices().map(ActionMsg::TabColor));
+    messages.extend(tab_color_choices().map(ActionMsg::TabColorName));
+    messages.extend(NamedTabColor::ALL.map(|color| ActionMsg::TabGroupColor(Some(color))));
+    messages.push(ActionMsg::TabGroupColor(None));
+    messages.extend(tab_icon_choices().into_iter().map(ActionMsg::TabIcon));
+    messages.extend(tab_icon_choices().into_iter().map(ActionMsg::TabIconName));
     messages.extend(directions.map(ActionMsg::FocusPane));
     messages.extend(directions.map(ActionMsg::ResizePane));
     messages.extend(ActionGroup::ALL.map(ActionMsg::ActionGroup));

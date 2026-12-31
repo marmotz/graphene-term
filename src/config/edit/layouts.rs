@@ -4,7 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
-use toml_edit::{ArrayOfTables, DocumentMut, Item, Table};
+use toml_edit::{DocumentMut, Item, Table};
 
 use super::{
     ConfigEdit, create, default_file_text, rename_file, rename_shortcuts, write, write_error,
@@ -12,24 +12,31 @@ use super::{
 };
 use crate::config::CONFIG_FILE;
 use crate::config::error::ConfigError;
-use crate::config::layouts::{self, LayoutFile, LayoutNode, LayoutTab, LeafSpec};
+use crate::config::layouts::{self, LayoutFile, LayoutGroup, LayoutNode, LayoutTab, LeafSpec};
 use crate::i18n::ConfigMsg;
 use crate::input::keybindings::Launch;
 use crate::terminal::PaneId;
+use crate::theme::tab_color::{NamedTabColor, TabColor};
 use crate::workspace::tree::{Branch, Node};
 
-/// A layout being edited: its tabs, each remembering which tab of the file it comes
-/// from, so that the comments of a tab follow it.
+/// A layout being edited: its tabs and groups, each remembering which one of the file it
+/// comes from, so that its comments follow it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LayoutDraft {
     pub layout: LayoutFile,
     sources: Vec<Option<usize>>,
+    group_sources: Vec<Option<usize>>,
 }
 
 impl LayoutDraft {
     pub fn new(layout: LayoutFile) -> Self {
         let sources = (0..layout.tabs.len()).map(Some).collect();
-        Self { layout, sources }
+        let group_sources = (0..layout.groups.len()).map(Some).collect();
+        Self {
+            layout,
+            sources,
+            group_sources,
+        }
     }
 
     /// Adds a tab of one default pane after the last; returns its index.
@@ -42,9 +49,115 @@ impl LayoutDraft {
     /// Removes a tab; the last one stays.
     pub fn remove_tab(&mut self, index: usize) {
         if self.layout.tabs.len() > 1 && index < self.layout.tabs.len() {
-            self.layout.tabs.remove(index);
+            let removed = self.layout.tabs.remove(index);
             self.sources.remove(index);
+            self.drop_if_empty(removed.group);
         }
+    }
+
+    /// Puts a tab in the group named `name`, or in none. A group it leaves without any
+    /// tab is removed.
+    pub fn set_group(&mut self, index: usize, name: Option<String>) {
+        let Some(tab) = self.layout.tabs.get_mut(index) else {
+            return;
+        };
+        if tab.group != name {
+            let left = std::mem::replace(&mut tab.group, name);
+            self.drop_if_empty(left);
+        }
+    }
+
+    /// Puts a tab in a new group named `name`, trimmed, with a number after it when
+    /// another group has that name, and the color the fewest groups have. `false`,
+    /// nothing changed, for an empty name or an unknown tab.
+    pub fn new_group(&mut self, index: usize, name: &str) -> bool {
+        let name = name.trim();
+        if name.is_empty() || index >= self.layout.tabs.len() {
+            return false;
+        }
+        let name = self.unique_name(name, None);
+        let groups = &self.layout.groups;
+        let used = |color: &NamedTabColor| {
+            let color = TabColor::Named(*color);
+            groups
+                .iter()
+                .enumerate()
+                .filter(|(rank, group)| group.shown_color(*rank) == color)
+                .count()
+        };
+        let color = NamedTabColor::ALL.into_iter().min_by_key(used);
+        self.layout.groups.push(LayoutGroup {
+            name: name.clone(),
+            color: color.map(TabColor::Named),
+            collapsed: false,
+        });
+        self.group_sources.push(None);
+        self.set_group(index, Some(name));
+        true
+    }
+
+    /// Renames the group `from`, the new name made unique as by [`Self::new_group`];
+    /// an empty one changes nothing.
+    pub fn rename_group(&mut self, from: &str, to: &str) {
+        let to = to.trim();
+        let Some(rank) = self.layout.groups.iter().position(|g| g.name == from) else {
+            return;
+        };
+        if to.is_empty() {
+            return;
+        }
+        let to = self.unique_name(to, Some(rank));
+        for tab in &mut self.layout.tabs {
+            if tab.group.as_deref() == Some(from) {
+                tab.group = Some(to.clone());
+            }
+        }
+        self.layout.groups[rank].name = to;
+    }
+
+    /// Removes the group `name`, its tabs staying where they are.
+    pub fn remove_group(&mut self, name: &str) {
+        for tab in &mut self.layout.tabs {
+            if tab.group.as_deref() == Some(name) {
+                tab.group = None;
+            }
+        }
+        if let Some(rank) = self.layout.groups.iter().position(|g| g.name == name) {
+            self.layout.groups.remove(rank);
+            self.group_sources.remove(rank);
+        }
+    }
+
+    /// Removes the group `name`, just left by a tab, when it has no other.
+    fn drop_if_empty(&mut self, name: Option<String>) {
+        if let Some(name) = name
+            && self
+                .layout
+                .tabs
+                .iter()
+                .all(|tab| tab.group.as_ref() != Some(&name))
+        {
+            self.remove_group(&name);
+        }
+    }
+
+    /// `name`, else the first of `name 2`, `name 3`... that no group but the one of rank
+    /// `own` has.
+    fn unique_name(&self, name: &str, own: Option<usize>) -> String {
+        let taken = |name: &str| {
+            self.layout
+                .groups
+                .iter()
+                .enumerate()
+                .any(|(rank, group)| Some(rank) != own && group.name == name)
+        };
+        let mut unique = name.to_owned();
+        let mut number = 1;
+        while taken(&unique) {
+            number += 1;
+            unique = format!("{name} {number}");
+        }
+        unique
     }
 
     /// Swaps a tab with the one before it (`left`) or after it; returns where it is now.
@@ -204,6 +317,7 @@ impl LayoutOp {
             Self::Create(name) => {
                 let layout = LayoutFile {
                     tabs: vec![LayoutTab::default()],
+                    ..LayoutFile::default()
                 };
                 create(&layout_file(dir, name)?, &layout.to_toml(None))
             }
@@ -214,7 +328,7 @@ impl LayoutOp {
                 write_existing(&file, |edit| {
                     let text = draft.layout.to_toml(home.as_deref());
                     let mut new = ConfigEdit::parse(&text, &file)?;
-                    keep_comments(edit.document_mut(), new.document_mut(), &draft.sources);
+                    keep_comments(edit.document_mut(), new.document_mut(), draft);
                     *edit.document_mut() = std::mem::take(new.document_mut());
                     Ok(())
                 })
@@ -273,26 +387,65 @@ fn default_layout(dir: &Path) -> Option<String> {
         .map(str::to_owned)
 }
 
-/// Copies the comments of `old` to the freshly written `new`, the tab of rank `i` of
-/// `new` coming from the tab `sources[i]` of `old`.
-fn keep_comments(old: &DocumentMut, new: &mut DocumentMut, sources: &[Option<usize>]) {
+/// Copies the comments of `old` to `new`, freshly written from `draft`.
+fn keep_comments(old: &DocumentMut, new: &mut DocumentMut, draft: &LayoutDraft) {
     new.set_trailing(old.trailing().clone());
-    let tabs = |document: &DocumentMut| -> Option<ArrayOfTables> {
-        document
-            .get("tab")
-            .and_then(Item::as_array_of_tables)
-            .cloned()
-    };
-    let (Some(old_tabs), Some(new_tabs)) = (
-        tabs(old),
-        new.get_mut("tab").and_then(Item::as_array_of_tables_mut),
+    copy_tables_decor(old, new, "group", &draft.group_sources);
+    copy_tables_decor(old, new, "tab", &draft.sources);
+    if old.get("group").is_none() {
+        move_header_to_groups(new);
+    }
+}
+
+/// Copies the comments of the `[[key]]` tables of `old` to those of `new`, the table of
+/// rank `i` of `new` coming from the one of rank `sources[i]` of `old`.
+fn copy_tables_decor(
+    old: &DocumentMut,
+    new: &mut DocumentMut,
+    key: &str,
+    sources: &[Option<usize>],
+) {
+    let (Some(old_tables), Some(new_tables)) = (
+        old.get(key).and_then(Item::as_array_of_tables),
+        new.get_mut(key).and_then(Item::as_array_of_tables_mut),
     ) else {
         return;
     };
-    for (tab, source) in new_tabs.iter_mut().zip(sources) {
-        if let Some(old_tab) = source.and_then(|index| old_tabs.get(index)) {
-            copy_decor(old_tab, tab);
+    for (table, source) in new_tables.iter_mut().zip(sources) {
+        if let Some(old_table) = source.and_then(|index| old_tables.get(index)) {
+            copy_decor(old_table, table);
         }
+    }
+}
+
+/// Gives the first group added to a file what was above its first tab, its header
+/// comment, the groups being written before the tabs.
+fn move_header_to_groups(document: &mut DocumentMut) {
+    let first = |document: &mut DocumentMut, key: &str, prefix: Option<String>| {
+        let table = document
+            .get_mut(key)
+            .and_then(Item::as_array_of_tables_mut)
+            .and_then(|tables| tables.iter_mut().next())?;
+        let old = table
+            .decor()
+            .prefix()
+            .and_then(|prefix| prefix.as_str())
+            .unwrap_or_default()
+            .to_owned();
+        if let Some(prefix) = prefix {
+            table.decor_mut().set_prefix(prefix);
+        }
+        Some(old)
+    };
+    if first(document, "group", None).is_none() {
+        return;
+    }
+    if let Some(header) = first(document, "tab", Some("\n".to_owned())) {
+        first(
+            document,
+            "group",
+            Some(header.trim_start_matches('\n').to_owned()),
+        );
     }
 }
 

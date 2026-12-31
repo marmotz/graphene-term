@@ -54,6 +54,7 @@ fn panes_are_split_removed_focused_and_resized() {
 fn tabs_are_added_moved_removed_and_one_is_shown() {
     let mut draft = LayoutDraft::new(LayoutFile {
         tabs: vec![LayoutTab::default()],
+        ..LayoutFile::default()
     });
     assert_eq!(draft.add_tab(), 1);
     assert_eq!(draft.move_tab(1, true), 0);
@@ -125,5 +126,66 @@ fn renaming_and_deleting_follow_the_default_layout_and_the_shortcuts() {
     LayoutOp::Delete("work".to_owned()).write(&dir).unwrap();
     assert!(!dir.join("layouts/work.toml").exists());
     assert!(!read(&dir, CONFIG_FILE).contains("default = \""));
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn groups_are_made_renamed_and_removed_with_their_tabs() {
+    let mut draft = LayoutDraft::new(LayoutFile {
+        tabs: vec![LayoutTab::default(), LayoutTab::default()],
+        ..LayoutFile::default()
+    });
+    assert!(!draft.new_group(0, "  "));
+    assert!(draft.new_group(0, " api "));
+    assert!(draft.new_group(1, "api"));
+    let names = |draft: &LayoutDraft| {
+        let groups = &draft.layout.groups;
+        groups.iter().map(|g| g.name.clone()).collect::<Vec<_>>()
+    };
+    assert_eq!(names(&draft), ["api", "api 2"]);
+    assert_ne!(draft.layout.groups[0].color, draft.layout.groups[1].color);
+    draft.rename_group("api 2", "api");
+    assert_eq!(names(&draft), ["api", "api 2"]);
+    draft.rename_group("api 2", "web");
+    assert_eq!(draft.layout.tabs[1].group.as_deref(), Some("web"));
+    // A group left by its last tab goes.
+    draft.set_group(1, Some("api".to_owned()));
+    assert_eq!(names(&draft), ["api"]);
+    draft.remove_tab(1);
+    assert_eq!(names(&draft), ["api"]);
+    draft.remove_group("api");
+    assert_eq!(draft.layout.tabs[0].group, None);
+    assert_eq!(draft.layout.groups, []);
+}
+
+#[test]
+fn a_written_group_keeps_the_comments_of_the_file() {
+    let dir = temporary("group-comments");
+    std::fs::write(
+        dir.join("layouts/dev.toml"),
+        "# The dev layout.\n[[tab]]\ntitle = \"api\" # the server\n[tab.pane]\n",
+    )
+    .unwrap();
+    let mut draft = LayoutDraft::new(load(&dir, "dev"));
+    assert!(draft.new_group(0, "back"));
+    let write = |draft: &LayoutDraft| {
+        let op = LayoutOp::Write {
+            name: "dev".to_owned(),
+            draft: draft.clone(),
+        };
+        op.write(&dir).unwrap();
+        read(&dir, "layouts/dev.toml")
+    };
+    let text = write(&draft);
+    assert!(text.starts_with("# The dev layout.\n[[group]]\n"), "{text}");
+    assert!(text.contains("title = \"api\" # the server"), "{text}");
+    assert_eq!(load(&dir, "dev"), draft.layout);
+    let commented = text.replace("name = \"back\"", "name = \"back\" # mine");
+    std::fs::write(dir.join("layouts/dev.toml"), commented).unwrap();
+    let mut draft = LayoutDraft::new(load(&dir, "dev"));
+    draft.layout.groups[0].collapsed = true;
+    let text = write(&draft);
+    assert!(text.contains("name = \"back\" # mine"), "{text}");
+    assert!(text.contains("collapsed = true"), "{text}");
     std::fs::remove_dir_all(&dir).unwrap();
 }

@@ -690,6 +690,8 @@ pub enum SettingsField {
     /// Whether the paths of existing files are clickable.
     FilePaths,
     TabPosition,
+    /// Whether tabs show an icon of their program.
+    TabIcons,
     /// "Follow the system appearance": sets or removes `theme.light` and `theme.dark`.
     ThemeFollow,
     ThemeName,
@@ -726,7 +728,7 @@ pub enum SettingsField {
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 77] = [
+    pub const ALL: [SettingsField; 78] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -773,6 +775,7 @@ impl SettingsField {
         SettingsField::ConfirmPaste,
         SettingsField::FilePaths,
         SettingsField::TabPosition,
+        SettingsField::TabIcons,
         SettingsField::ThemeFollow,
         SettingsField::ThemeName,
         SettingsField::ThemeLight,
@@ -830,11 +833,16 @@ pub enum LayoutMsg {
     DefaultPaneProfile,
     PaneActive,
     Shell,
+    NoGroup,
+    NewGroupName,
+    GroupName,
+    GroupColor,
+    GroupCollapsed,
 }
 
 impl LayoutMsg {
     #[cfg(test)]
-    pub const ALL: [LayoutMsg; 20] = [
+    pub const ALL: [LayoutMsg; 25] = [
         LayoutMsg::New,
         LayoutMsg::SaveWindow,
         LayoutMsg::NoLayouts,
@@ -855,6 +863,11 @@ impl LayoutMsg {
         LayoutMsg::DefaultPaneProfile,
         LayoutMsg::PaneActive,
         LayoutMsg::Shell,
+        LayoutMsg::NoGroup,
+        LayoutMsg::NewGroupName,
+        LayoutMsg::GroupName,
+        LayoutMsg::GroupColor,
+        LayoutMsg::GroupCollapsed,
     ];
 
     fn key(self) -> &'static str {
@@ -879,6 +892,11 @@ impl LayoutMsg {
             Self::DefaultPaneProfile => "default-pane-profile",
             Self::PaneActive => "pane-active",
             Self::Shell => "shell",
+            Self::NoGroup => "no-group",
+            Self::NewGroupName => "new-group-name",
+            Self::GroupName => "group-name",
+            Self::GroupColor => "group-color",
+            Self::GroupCollapsed => "group-collapsed",
         }
     }
 }
@@ -912,6 +930,9 @@ pub enum ProfileMsg {
     LetterSpacingInvalid,
     Colors,
     AddColor,
+    TabColor,
+    NoTabColor,
+    TabColorHint,
     RemoveValue,
     Add,
     New,
@@ -929,7 +950,7 @@ pub enum ProfileMsg {
 
 impl ProfileMsg {
     #[cfg(test)]
-    pub const ALL: [ProfileMsg; 39] = [
+    pub const ALL: [ProfileMsg; 42] = [
         ProfileMsg::Command,
         ProfileMsg::CommandExample,
         ProfileMsg::CommandUnterminated,
@@ -956,6 +977,9 @@ impl ProfileMsg {
         ProfileMsg::LetterSpacingInvalid,
         ProfileMsg::Colors,
         ProfileMsg::AddColor,
+        ProfileMsg::TabColor,
+        ProfileMsg::NoTabColor,
+        ProfileMsg::TabColorHint,
         ProfileMsg::RemoveValue,
         ProfileMsg::Add,
         ProfileMsg::New,
@@ -999,6 +1023,9 @@ impl ProfileMsg {
             Self::LetterSpacingInvalid => "letter-spacing-invalid",
             Self::Colors => "colors",
             Self::AddColor => "add-color",
+            Self::TabColor => "tab-color",
+            Self::NoTabColor => "no-tab-color",
+            Self::TabColorHint => "tab-color-hint",
             Self::RemoveValue => "remove",
             Self::Add => "add",
             Self::New => "new",
@@ -1589,6 +1616,7 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::ConfirmPaste => "confirm-paste",
         SettingsField::FilePaths => "file-paths",
         SettingsField::TabPosition => "tab-position",
+        SettingsField::TabIcons => "tab-icons",
         SettingsField::ThemeFollow => "theme-follow",
         SettingsField::ThemeName => "theme-name",
         SettingsField::ThemeLight => "theme-light",

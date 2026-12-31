@@ -1858,6 +1858,28 @@ window takes them with `--attach` as any other. A direct dialogue between window
 rejected (a second IPC channel), and so was an internal `graphene ctl` (subject to the
 remote control settings).
 
+## Tab icons: a closed list of glyphs of the icon font
+
+The icon of a tab is one of a closed list (`TabIcon`), each with a stable name written in
+sessions, chosen from the name of the foreground program. Its glyph comes from the Phosphor
+subset already embedded for egui, so no new dependency or font. Free glyphs or images per
+tab were rejected: they would need the whole icon font or files to load.
+
+## Tab colors: the ANSI colors of the theme
+
+The six named colors of a tab are the ANSI colors 1 to 6 of the window's theme, so every
+theme, imported ones included, has them without a new key. A key per tab color in the themes
+was rejected: every theme would have to be completed. The title keeps the theme's text color,
+and the tint behind it is weakened until it stays readable, whatever the free color chosen.
+
+## Tab group drag: the gap nearest to the dragged tab
+
+With group labels, the elements of the bar no longer share one size. A dragged tab goes to
+the gap between elements whose place is nearest to its own start, which with tabs only is
+the slot under its center, as before. A collapsed label adds a place at its middle, which
+joins the group. Testing the pointer against element rectangles was rejected: a label is
+narrower than the dragged tab, which could then not reach the places around it.
+
 ## jq steps of the output filter: `jaq`, inside the process
 
 - The `jaq-core`, `jaq-std` and `jaq-json` crates run the jq programs. Running the `jq` of

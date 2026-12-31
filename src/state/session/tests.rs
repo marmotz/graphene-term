@@ -1,4 +1,7 @@
 use super::*;
+use crate::renderer::chrome::tab_icon::TabIcon;
+use crate::theme::tab_color::NamedTabColor;
+use crate::workspace::groups::TabGroup;
 
 struct TempDir(PathBuf);
 
@@ -35,6 +38,9 @@ fn snapshot() -> WindowSnapshot {
             TabSnapshot {
                 id: Uuid::from_u128(1),
                 title: Some("build".to_owned()),
+                color: None,
+                icon: None,
+                group: None,
                 tree: NodeSnapshot::Split {
                     axis: Axis::Vertical,
                     ratio: 0.25,
@@ -57,6 +63,9 @@ fn snapshot() -> WindowSnapshot {
             TabSnapshot {
                 id: Uuid::from_u128(2),
                 title: None,
+                color: None,
+                icon: None,
+                group: None,
                 tree: NodeSnapshot::Pane {
                     cwd: Some(PathBuf::from("/")),
                     font_offset: -2.0,
@@ -67,6 +76,7 @@ fn snapshot() -> WindowSnapshot {
                 zoomed: false,
             },
         ],
+        groups: Vec::new(),
         active_tab: 1,
         closed_at: Some(1_700_000_000),
     }
@@ -146,6 +156,29 @@ fn font_offset_is_left_out_of_the_file_at_zero() {
         pane(1.5),
         serde_json::json!({ "Pane": { "cwd": null, "font_offset": 1.5 } })
     );
+}
+
+#[test]
+fn groups_are_read_back_and_absent_from_older_files() {
+    let mut saved = snapshot();
+    saved.groups = vec![TabGroup {
+        id: Uuid::from_u128(7),
+        name: "api".to_owned(),
+        color: TabColor::Named(NamedTabColor::Green),
+        collapsed: true,
+    }];
+    saved.tabs[0].group = Some(Uuid::from_u128(7));
+    let mut json = serde_json::to_value(&saved).unwrap();
+    assert_eq!(json["groups"][0]["color"], "green");
+    assert_eq!(
+        serde_json::from_value::<WindowSnapshot>(json.clone()).unwrap(),
+        saved
+    );
+    let object = json.as_object_mut().unwrap();
+    object.remove("groups");
+    object["tabs"][0].as_object_mut().unwrap().remove("group");
+    let old: WindowSnapshot = serde_json::from_value(json).unwrap();
+    assert_eq!(old, snapshot());
 }
 
 #[test]
@@ -707,4 +740,44 @@ fn the_last_session_is_reopened_in_a_running_process() {
     assert_eq!(reopened.len(), 1);
     assert!(!first.exists() && !second.exists());
     assert!(!has_last(&dir.0, WindowKind::Normal, instance.file()));
+}
+
+#[test]
+fn a_tab_color_is_saved_and_a_file_without_one_still_reads() {
+    let mut saved = snapshot();
+    saved.tabs[0].color = Some("#aa3355".parse().unwrap());
+    let text = serde_json::to_string(&saved).unwrap();
+    assert!(text.contains("\"color\":\"#aa3355\""), "{text}");
+    assert_eq!(
+        serde_json::from_str::<WindowSnapshot>(&text).unwrap(),
+        saved
+    );
+    let old = serde_json::to_string(&snapshot())
+        .unwrap()
+        .replace("\"color\":null,", "");
+    assert!(!old.contains("color"), "{old}");
+    assert_eq!(
+        serde_json::from_str::<WindowSnapshot>(&old).unwrap(),
+        snapshot()
+    );
+}
+
+#[test]
+fn a_tab_icon_is_saved_and_a_file_without_one_still_reads() {
+    let mut saved = snapshot();
+    saved.tabs[0].icon = Some(TabIcon::Docker);
+    let text = serde_json::to_string(&saved).unwrap();
+    assert!(text.contains("\"icon\":\"docker\""), "{text}");
+    assert_eq!(
+        serde_json::from_str::<WindowSnapshot>(&text).unwrap(),
+        saved
+    );
+    let old = serde_json::to_string(&snapshot())
+        .unwrap()
+        .replace("\"icon\":null,", "");
+    assert!(!old.contains("icon"), "{old}");
+    assert_eq!(
+        serde_json::from_str::<WindowSnapshot>(&old).unwrap(),
+        snapshot()
+    );
 }

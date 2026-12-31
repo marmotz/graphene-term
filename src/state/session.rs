@@ -18,7 +18,10 @@ use uuid::Uuid;
 use crate::config;
 use crate::platform::atomic_file;
 use crate::platform::file_lock::lock;
+use crate::renderer::chrome::tab_icon::TabIcon;
 use crate::state::window_state::WindowState;
+use crate::theme::tab_color::TabColor;
+use crate::workspace::groups::TabGroup;
 use crate::workspace::tree::Axis;
 
 /// Version of the format written; a file of another version is ignored and removed.
@@ -63,6 +66,9 @@ pub struct WindowSnapshot {
     /// Tabs in order. Empty when the window closed because its last shell exited:
     /// nothing is left to reopen.
     pub tabs: Vec<TabSnapshot>,
+    /// Groups of the tabs; none in a file without them.
+    #[serde(default)]
+    pub groups: Vec<TabGroup>,
     /// Index of the shown tab in `tabs`.
     pub active_tab: usize,
     /// Unix seconds of the clean exit; `None` while the window runs, or after a crash.
@@ -86,6 +92,15 @@ pub struct TabSnapshot {
     pub id: Uuid,
     /// Title given by the user; `None` for the automatic title.
     pub title: Option<String>,
+    /// Color given by the user; `None` for the default look, as in a file without it.
+    #[serde(default)]
+    pub color: Option<TabColor>,
+    /// Icon given by the user; `None` for the automatic one, as in a file without it.
+    #[serde(default)]
+    pub icon: Option<TabIcon>,
+    /// Id of the group of the tab, one of [`WindowSnapshot::groups`].
+    #[serde(default)]
+    pub group: Option<Uuid>,
     pub tree: NodeSnapshot,
     /// Rank of the active pane among the leaves of `tree`, depth first.
     pub active: usize,

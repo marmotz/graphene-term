@@ -371,6 +371,7 @@ ganz ausgewählt wird.
 | Einstellung | Standard | Werte                                                                  |
 |-------------|----------|------------------------------------------------------------------------|
 | `position` | `"top"` | Rand der Tableiste: `"top"`, `"bottom"`, `"left"` oder `"right"`. Siehe [Tabs und Bereiche](tabs-and-panes.md#tabs). |
+| `icons`    | `true`  | Zeigt auf jedem Tab das Symbol des Programms seines aktiven Bereichs. Siehe [Tab-Symbole](tabs-and-panes.md#tab-symbole). |
 
 ### `[theme]`
 

@@ -36,7 +36,7 @@ sie zu ändern.
 | Den Tab in ein neues Fenster lösen     | Den Tab aus dem Fenster ziehen                   |
 | Den Tab umbenennen                     | Doppelklick auf den Tab, **Tab umbenennen** in seinem Menü oder in der Befehlspalette |
 | Den Tab in ein anderes Fenster verschieben | **Tab verschieben** in seinem Menü oder die Befehlspalette ([Fenster](#fenster)) |
-| Tab-Menü (neuer Tab, schließen, umbenennen, verschieben, Einstellungen, Designs) | Rechtsklick auf einen Tab |
+| Tab-Menü (neuer Tab, schließen, umbenennen, Farbe, Symbol, Gruppe, verschieben, Einstellungen, Designs) | Rechtsklick auf einen Tab |
 
 Die Tableiste wird immer angezeigt. Ihr erster Platz, ein Schieberegler-Symbol, ist kein Tab: Er öffnet das
 [Einstellungsfenster](configuration.md#einstellungsfenster).
@@ -51,6 +51,89 @@ verschoben wird, und der Fenstertitel folgt ihm. Ein leerer Name kehrt zum
 automatischen Titel zurück. Die Titelleisten der Bereiche behalten ihre eigenen Titel,
 und ein in einen neuen Tab verschobener Bereich beginnt mit dem automatischen Titel.
 Das Feld wird mit den [Tasten eines Textfelds](keybindings.md#textfelder) bearbeitet.
+
+### Tab-Farben
+
+Geben Sie einem Tab eine Farbe, um ihn unter den anderen wiederzufinden: Rechtsklick auf
+den Tab, dann **Farbe**.
+
+- **Rot**, **Grün**, **Gelb**, **Blau**, **Magenta** und **Cyan** sind die des
+  [Designs](themes.md): Der Tab folgt einem Designwechsel.
+- **Andere...** fragt nach einer freien Farbe, geschrieben als `#rrggbb`. Ein leeres Feld
+  entfernt die Farbe.
+- **Standard** entfernt die von Ihnen gegebene Farbe: Der Tab übernimmt die des
+  [Profils seines aktiven Bereichs](profiles-and-layouts.md#tab-farbe-eines-profils), falls
+  vorhanden.
+
+Die Farbe tönt den Hintergrund des Tabs, beim angezeigten Tab stärker, und lässt den Titel
+unverändert: Die Tönung wird abgeschwächt, wenn der Titel sonst schwer lesbar würde. Die
+Farbe bleibt beim Tab, wenn er verschoben wird, auch in ein anderes Fenster, und wird mit
+der Sitzung wiederhergestellt. [Layouts](profiles-and-layouts.md#layoutdateien) behalten sie auch.
+
+Die [Befehlspalette](#befehlspalette) färbt den aktiven Tab, und jede dieser Aktionen kann
+ein [Tastenkürzel](keybindings.md) erhalten: Keine hat standardmäßig eines.
+
+### Tab-Symbole
+
+Jeder Tab zeigt vor seinem Titel ein Symbol des Programms, das in seinem aktiven Bereich
+läuft: eine Shell an ihrer Eingabeaufforderung, ein Editor, `ssh`, Container (`docker`,
+`podman`), Kubernetes, `git`, Python, Rust, JavaScript, Java, Datenbanken,
+Build-Werkzeuge, Paket- und Dateimanager, Pager, Systemmonitore, Netzwerkwerkzeuge,
+KI-Assistenten oder ein Zahnrad für jedes andere Programm. Das Symbol folgt dem Fokus von
+Bereich zu Bereich. Eine `ssh`-Sitzung an ihrer Eingabeaufforderung zeigt das
+`ssh`-Symbol, wenn der Bereich auf dem Host [Befehlsblöcke](command-blocks.md) hat.
+
+Um einem Tab ein eigenes Symbol zu geben, klicken Sie ihn mit der rechten Maustaste an und
+wählen **Symbol**. Es bleibt, was auch immer im Tab läuft, wandert mit ihm in ein anderes
+Fenster und wird mit der Sitzung wiederhergestellt. [Layouts](profiles-and-layouts.md#layoutdateien) behalten es auch. **Automatisch** kehrt zum Symbol des Programms zurück. Die
+[Befehlspalette](#befehlspalette) tut dasselbe für den aktiven Tab, und jede dieser
+Aktionen kann ein [Tastenkürzel](keybindings.md) erhalten: Keine hat eines vorab.
+
+`icons = false` im Abschnitt `[tabs]` der
+[Konfiguration](configuration.md#tabs) oder **Programmsymbole** im Einstellungsfenster
+schaltet die automatischen Symbole aus: Nur die von Ihnen gewählten werden angezeigt.
+
+Außerhalb von Linux kennt ein Bereich, der ohne den
+[Hintergrundprozess](#schließen-und-bestätigung) läuft, sein Programm nicht: Sein Tab
+behält das Shell-Symbol. Ein [tmux](tmux.md)-Tab behält seine eigene Markierung und zeigt
+nur dann ein zweites Symbol, wenn Sie eines gewählt haben.
+
+### Tab-Gruppen
+
+Fassen Sie zusammengehörige Tabs in einer Gruppe mit Namen und Farbe zusammen: Rechtsklick
+auf einen Tab, dann **Gruppe**, **Neue Tab-Gruppe**, und den Namen eingeben. Dasselbe Menü
+fügt den Tab einer vorhandenen Gruppe hinzu oder nimmt ihn mit **Aus der Gruppe entfernen**
+aus seiner.
+
+Die Tabs einer Gruppe folgen ihrem Etikett und tragen ihre Farbe bei einer Leiste oben oder
+unten im Fenster an der unteren Kante, bei einer seitlichen Leiste an der äußeren Kante. Jeder Tab
+behält seine eigene Farbe und sein eigenes Symbol.
+
+| Ziel                           | So geht es                                            |
+|--------------------------------|-------------------------------------------------------|
+| Gruppe ein- oder ausklappen    | Klick auf ihr Etikett                                 |
+| Die ganze Gruppe verschieben   | Ihr Etikett entlang der Leiste ziehen                 |
+| Einen Tab zur Gruppe hinzufügen | Ihn zwischen zwei ihrer Tabs oder auf ihr Etikett ziehen |
+| Einen Tab aus der Gruppe nehmen | Ihn von den anderen Tabs der Gruppe wegziehen        |
+| Die Gruppe umbenennen          | Doppelklick auf ihr Etikett                           |
+| Gruppenmenü (umbenennen, Farbe, einklappen, auflösen) | Rechtsklick auf ihr Etikett |
+
+Eine eingeklappte Gruppe zeigt nur ihr Etikett, mit der Zahl ihrer Tabs, den darin noch nicht
+gesehenen [Benachrichtigungen](configuration.md#notifications) und dem Balken eines
+[Fortschritts](#fortschritt) mit Fehler. Ein Sprung zu einem ihrer Tabs, über die
+Befehlspalette oder mit `Alt+1` ... `Alt+9`, klappt die Gruppe aus: verborgene Tabs behalten
+ihre Nummer. Wird die Gruppe des angezeigten Tabs eingeklappt, erscheint der nächstgelegene
+verbleibende Tab; die letzte Gruppe mit allen Tabs lässt sich nicht einklappen.
+
+**Gruppe auflösen** entfernt die Gruppe und lässt ihre Tabs, wo sie sind. Eine Gruppe
+verschwindet mit ihrem letzten Tab. Gruppen werden mit der Sitzung wiederhergestellt, und ein
+in ein anderes Fenster verschobener Tab nimmt seine Gruppe mit.
+[Layouts](profiles-and-layouts.md#layoutdateien) behalten sie ebenfalls; die Sitzung
+bei [tmux](tmux.md)-Tabs nicht.
+
+Die [Befehlspalette](#befehlspalette) wirkt auf die Gruppe des aktiven Tabs: neue Gruppe,
+umbenennen, Farbe, einklappen, auflösen und den Tab entfernen. Jede dieser Aktionen kann ein
+[Tastenkürzel](keybindings.md) erhalten: keine hat standardmäßig eines.
 
 ## Fenster
 

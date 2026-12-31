@@ -49,6 +49,7 @@ fn one_tab_layout(
         return None;
     }
     let tab = window.tabs.swap_remove(rank);
+    window.groups.retain(|group| tab.group == Some(group.id));
     window.tabs = vec![tab];
     window.active_tab = 0;
     window.kind = WindowKind::Normal;
@@ -196,7 +197,12 @@ impl Session {
     fn drop_tab_gestures(&mut self) {
         match self.drag {
             Some(Drag::Pane { .. }) => self.cancel_pane_drag(),
-            Some(Drag::Tab { .. } | Drag::Divider { .. } | Drag::TmuxBorder { .. }) => {
+            Some(
+                Drag::Tab { .. }
+                | Drag::Group { .. }
+                | Drag::Divider { .. }
+                | Drag::TmuxBorder { .. },
+            ) => {
                 self.drag = None;
             }
             _ => {}

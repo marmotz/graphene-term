@@ -176,6 +176,7 @@ pub(crate) fn spec(field: Field) -> Option<&'static OptionSpec> {
         Field::ConfirmPaste => &CONFIRM_PASTE,
         Field::FilePaths => &FILE_PATHS,
         Field::TabPosition => &TAB_POSITION,
+        Field::TabIcons => &TAB_ICONS,
         Field::ThemeName => &THEME_NAME,
         Field::ThemeLight => &THEME_LIGHT,
         Field::ThemeDark => &THEME_DARK,
@@ -925,6 +926,22 @@ const TAB_POSITION: OptionSpec = OptionSpec {
             path,
             &mut config.tab_position,
             &previous.tab_position,
+            Checked::Valid,
+        );
+    },
+};
+
+const TAB_ICONS: OptionSpec = OptionSpec {
+    path: &["tabs", "icons"],
+    control: Control::Toggle,
+    get: |config| Scalar::Bool(config.tab_icons),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.tab_icons,
+            &previous.tab_icons,
             Checked::Valid,
         );
     },

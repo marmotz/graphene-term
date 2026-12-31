@@ -90,6 +90,16 @@ panneaux.
 - **Onglets et panneaux**, déplacement des panneaux à la souris, zoom sur un panneau,
   saisie dans plusieurs panneaux à la fois : [onglets et panneaux](docs/fr/tabs-and-panes.md),
   [diffusion](docs/fr/tabs-and-panes.md#diffusion).
+- **Couleurs des onglets** : donnez à un onglet une couleur du thème, ou n'importe quel
+  `#rrggbb`, pour le retrouver d'un coup d'œil :
+  [couleurs des onglets](docs/fr/tabs-and-panes.md#couleurs-des-onglets). Un profil peut la fixer
+  pour le panneau actif : [couleur d'onglet d'un profil](docs/fr/profiles-and-layouts.md#couleur-donglet-dun-profil).
+- **Icônes des onglets** : chaque onglet affiche une icône du programme de son panneau actif
+  (shell, éditeur, `ssh`, conteneurs, `git`...), ou celle que vous lui choisissez :
+  [icônes des onglets](docs/fr/tabs-and-panes.md#icônes-des-onglets).
+- **Groupes d'onglets** : nommez et colorez des groupes d'onglets, repliez-les,
+  glissez-les ou leurs onglets le long de la barre :
+  [groupes d'onglets](docs/fr/tabs-and-panes.md#groupes-donglets).
 - **Nouvelle fenêtre** par un raccourci ou la palette de commandes, dans le dossier du panneau
   actif : [fenêtres](docs/fr/tabs-and-panes.md#fenêtres).
 - **Déplacer un onglet vers une autre fenêtre**, ou vers une nouvelle, depuis son menu ou la palette
@@ -101,13 +111,13 @@ panneaux.
   disposition, dossiers et nom compris, avec des shells neufs, et leur sortie précédente
   quand l'historique des blocs est activé :
   [réouverture](docs/fr/tabs-and-panes.md#rouvrir-les-onglets-et-panneaux-fermés).
-- **Profils** : des jeux nommés (commande, répertoire, environnement, thème, couleurs, police) pour un panneau,
+- **Profils** : des jeux nommés (commande, répertoire, environnement, thème, couleurs, police, couleur d'onglet) pour un panneau,
   avec un profil par défaut : [profils](docs/fr/profiles-and-layouts.md). Eux et leurs règles se
   [modifient dans les réglages](docs/fr/profiles-and-layouts.md#modifier-dans-les-réglages).
-- **Changement de profil automatique** : un panneau change de couleurs et de police selon des règles sur
+- **Changement de profil automatique** : un panneau change de couleurs, de police et de couleur d'onglet selon des règles sur
   l'utilisateur, l'hôte ssh, le répertoire ou la commande :
   [changement automatique](docs/fr/profiles-and-layouts.md#changement-automatique).
-- **Layouts** : onglets, splits et ce que lance chaque panneau, décrits dans un fichier ou capturés depuis la fenêtre :
+- **Layouts** : onglets avec leurs couleurs, icônes et groupes, splits et ce que lance chaque panneau, décrits dans un fichier ou capturés depuis la fenêtre :
   [layouts](docs/fr/profiles-and-layouts.md#fichiers-de-layout). Modifiez-les
   [dans les réglages](docs/fr/profiles-and-layouts.md#modifier-les-layouts-dans-les-réglages), sur un aperçu à l'échelle.
 - **Profils et layouts à portée de main** : un menu à côté du `+`, des entrées dans la palette et vos

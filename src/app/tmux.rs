@@ -205,7 +205,12 @@ impl Session {
         if tabs {
             match self.drag {
                 Some(Drag::Pane { .. }) => self.cancel_pane_drag(),
-                Some(Drag::Tab { .. } | Drag::Divider { .. } | Drag::TmuxBorder { .. }) => {
+                Some(
+                    Drag::Tab { .. }
+                    | Drag::Group { .. }
+                    | Drag::Divider { .. }
+                    | Drag::TmuxBorder { .. },
+                ) => {
                     self.drag = None;
                 }
                 _ => {}

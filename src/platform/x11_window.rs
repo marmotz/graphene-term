@@ -163,19 +163,17 @@ const TAB_BAR: &[u8] = b"_GRAPHENE_TAB_BAR";
 /// A rectangle as `x`, `y`, `width`, `height`, in physical pixels.
 pub type Area = [i32; 4];
 
-/// The tab bar a window publishes: its area in the window, then along it where the first
-/// tab starts, the size of a tab and their number.
-#[derive(Debug, Clone, Copy, PartialEq)]
+/// The tab bar a window publishes: its area in the window, then the places along it a
+/// dropped tab can go to.
+#[derive(Debug, Clone, PartialEq)]
 pub struct PublishedBar {
     pub area: Area,
-    pub start: f32,
-    pub step: f32,
-    pub count: usize,
+    pub gaps: Vec<f32>,
     pub vertical: bool,
 }
 
 /// The window that takes a tab dropped where the cursor is.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Target {
     /// Its window on the server.
     pub id: u64,
@@ -194,17 +192,14 @@ fn holds([x, y, width, height]: Area, (px, py): (i32, i32)) -> bool {
     px >= x && px < x + width && py >= y && py < y + height
 }
 
-fn tab_bar_value(server: &str, id: u64, bar: PublishedBar) -> String {
+fn tab_bar_value(server: &str, id: u64, bar: &PublishedBar) -> String {
     let [x, y, width, height] = bar.area;
-    let PublishedBar {
-        start,
-        step,
-        count,
-        vertical,
-        ..
-    } = bar;
-    let vertical = u8::from(vertical);
-    format!("{server}\n{id}\n{x} {y} {width} {height}\n{start} {step} {count} {vertical}")
+    let vertical = u8::from(bar.vertical);
+    let gaps: Vec<String> = bar.gaps.iter().map(f32::to_string).collect();
+    format!(
+        "{server}\n{id}\n{x} {y} {width} {height}\n{vertical} {}",
+        gaps.join(" ")
+    )
 }
 
 /// The window and the tab bar of a [`TAB_BAR`] value, when it is one of `server`.
@@ -218,14 +213,14 @@ fn parse_tab_bar(value: &str, server: &str) -> Option<(u64, PublishedBar)> {
     let mut next = || numbers.next()?.ok();
     let area = [next()?, next()?, next()?, next()?];
     let mut slots = lines.next()?.split(' ');
+    let vertical = slots.next()? == "1";
+    let gaps = slots.map(str::parse).collect::<Result<_, _>>().ok()?;
     Some((
         id,
         PublishedBar {
             area,
-            start: slots.next()?.parse().ok()?,
-            step: slots.next()?.parse().ok()?,
-            count: slots.next()?.parse().ok()?,
-            vertical: slots.next()? == "1",
+            gaps,
+            vertical,
         },
     ))
 }
@@ -252,7 +247,7 @@ pub fn publish_tab_bar(
     window: &Window,
     server: &str,
     id: u64,
-    bar: PublishedBar,
+    bar: &PublishedBar,
 ) -> anyhow::Result<()> {
     let Some(window) = window_id(window)? else {
         return Ok(());

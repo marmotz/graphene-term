@@ -246,6 +246,8 @@ pub enum ValueError {
     ColorNotString,
     /// A string that is not a `#rrggbb` color.
     NotAColor(String),
+    /// Neither the name of a tab color nor `#rrggbb`.
+    NotATabColor(String),
     /// A name that cannot be an environment variable.
     VariableName,
     /// A name that cannot be an HTTP header.
@@ -280,6 +282,12 @@ pub enum ValueError {
     Ratio,
     /// The `tab` key of a layout is not a list of tables.
     TabTables,
+    /// The `group` key of a layout is not a list of tables.
+    GroupTables,
+    /// Two groups of a layout have the same name.
+    DuplicateGroup,
+    /// A tab of a layout names a group it does not define.
+    UnknownGroup(String),
     /// A value that is not one of `expected`.
     NotOneOf {
         value: String,
@@ -582,6 +590,12 @@ fn reason_fluent<'a>(reason: &'a ValueError, args: &mut FluentArgs<'a>) -> &'sta
         ValueError::Direction => "direction",
         ValueError::Ratio => "ratio",
         ValueError::TabTables => "tab-tables",
+        ValueError::GroupTables => "group-tables",
+        ValueError::DuplicateGroup => "duplicate-group",
+        ValueError::UnknownGroup(name) => {
+            args.set("name", name.as_str());
+            "unknown-group"
+        }
         ValueError::NotOneOf { value, expected } => {
             args.set("value", value.as_str());
             args.set("expected", expected.as_str());
@@ -632,6 +646,10 @@ fn reason_fluent<'a>(reason: &'a ValueError, args: &mut FluentArgs<'a>) -> &'sta
         ValueError::NotAColor(text) => {
             args.set("text", text.as_str());
             "not-a-color"
+        }
+        ValueError::NotATabColor(text) => {
+            args.set("text", text.as_str());
+            "not-a-tab-color"
         }
         ValueError::VariableName => "variable-name",
         ValueError::HeaderName => "header-name",

@@ -188,6 +188,94 @@ split-horizontal = Dividi orizzontalmente
 equalise-panes = Uniforma i riquadri
 detach-pane = Sposta il riquadro in una nuova scheda
 rename-tab = Rinomina la scheda
+tab-color = { $color ->
+    [red] Colora la scheda di rosso
+    [green] Colora la scheda di verde
+    [yellow] Colora la scheda di giallo
+    [blue] Colora la scheda di blu
+    [magenta] Colora la scheda di magenta
+    [cyan] Colora la scheda di ciano
+    [custom] Colora la scheda con un colore libero...
+   *[default] Togli il colore della scheda
+}
+tab-color-menu = Colore
+tab-color-name = { $color ->
+    [red] Rosso
+    [green] Verde
+    [yellow] Giallo
+    [blue] Blu
+    [magenta] Magenta
+    [cyan] Ciano
+    [custom] Altro...
+   *[default] Predefinito
+}
+tab-color-heading = Colore della scheda
+tab-color-hint = Scrivi un colore #rrggbb, o lascia vuoto per quello predefinito.
+tab-color-invalid = Questo non è un colore: scrivi # e sei cifre esadecimali.
+# Voci del menu della scheda, del menu dell'etichetta di un gruppo e della tavolozza.
+new-tab-group = Nuovo gruppo di schede
+remove-tab-from-group = Rimuovi dal gruppo
+rename-tab-group = Rinomina il gruppo
+collapse-tab-group = Comprimi il gruppo
+expand-tab-group = Espandi il gruppo
+ungroup-tabs = Sciogli il gruppo
+tab-group-menu = Gruppo
+tab-group-color = { $color ->
+    [red] Colora il gruppo di schede di rosso
+    [green] Colora il gruppo di schede di verde
+    [yellow] Colora il gruppo di schede di giallo
+    [blue] Colora il gruppo di schede di blu
+    [magenta] Colora il gruppo di schede di magenta
+    [cyan] Colora il gruppo di schede di ciano
+   *[custom] Colora il gruppo di schede con un colore personalizzato...
+}
+tab-group-color-heading = Colore del gruppo
+tab-group-color-hint = Scrivi un colore #rrggbb.
+tab-icon = { $icon ->
+    [shell] Icona della scheda: Shell
+    [editor] Icona della scheda: Editor
+    [ssh] Icona della scheda: SSH
+    [docker] Icona della scheda: Container
+    [kubernetes] Icona della scheda: Kubernetes
+    [git] Icona della scheda: Git
+    [python] Icona della scheda: Python
+    [rust] Icona della scheda: Rust
+    [javascript] Icona della scheda: JavaScript
+    [java] Icona della scheda: Java
+    [database] Icona della scheda: Database
+    [build] Icona della scheda: Compilazione
+    [packages] Icona della scheda: Pacchetti
+    [files] Icona della scheda: Gestore di file
+    [pager] Icona della scheda: Paginatore
+    [monitor] Icona della scheda: Monitor di sistema
+    [network] Icona della scheda: Rete
+    [assistant] Icona della scheda: Assistente
+    [program] Icona della scheda: Altro programma
+   *[automatic] Icona della scheda automatica
+}
+tab-icon-menu = Icona
+tab-icon-name = { $icon ->
+    [shell] Shell
+    [editor] Editor
+    [ssh] SSH
+    [docker] Container
+    [kubernetes] Kubernetes
+    [git] Git
+    [python] Python
+    [rust] Rust
+    [javascript] JavaScript
+    [java] Java
+    [database] Database
+    [build] Compilazione
+    [packages] Pacchetti
+    [files] Gestore di file
+    [pager] Paginatore
+    [monitor] Monitor di sistema
+    [network] Rete
+    [assistant] Assistente
+    [program] Altro programma
+   *[automatic] Automatica
+}
 themes = Temi
 more-themes = Altro...
 command-palette = Tavolozza dei comandi
@@ -342,6 +430,7 @@ settings-field = { $field ->
     [program-write] Scrittura degli appunti da parte dei programmi
     [confirm-paste] Conferma l'incollaggio di più righe
     [tab-position] Posizione
+    [tab-icons] Icone dei programmi
     [theme-follow] Segui l'aspetto del sistema
     [theme-name] Tema
     [theme-light] Tema chiaro
@@ -452,6 +541,7 @@ settings-field-hint = { $field ->
     [program-write] Cosa può fare un programma che copia del testo, dal riquadro attivo della finestra con il focus. Predefinito: consenti.
     [confirm-paste] Chiede prima di incollare più righe in un programma che le eseguirebbe una per una. Predefinito: attivo.
     [tab-position] Bordo della finestra dove si trova la barra delle schede. Predefinito: in alto.
+    [tab-icons] Mostra su ogni scheda un'icona del programma del riquadro attivo. Un'icona scelta per una scheda è sempre mostrata. Predefinito: attivo.
     [theme-follow] Passa da un tema chiaro a uno scuro insieme al sistema. Predefinito: disattivo.
     [theme-name] Tema del terminale e dell'interfaccia. Predefinito: Graphene Night.
     [theme-light] Tema usato quando il sistema è in modalità chiara.
@@ -679,6 +769,46 @@ action-description = { $action ->
     [new-tab] Apre una scheda dopo l'ultima, con una nuova shell.
     [close-tab] Chiude la scheda e i suoi riquadri, chiedendo conferma se un programma è in esecuzione.
     [rename-tab] Dà alla scheda un nome tuo al posto del suo titolo.
+    [tab-color-red] Tinge la scheda con il rosso del tema.
+    [tab-color-green] Tinge la scheda con il verde del tema.
+    [tab-color-yellow] Tinge la scheda con il giallo del tema.
+    [tab-color-blue] Tinge la scheda con il blu del tema.
+    [tab-color-magenta] Tinge la scheda con il magenta del tema.
+    [tab-color-cyan] Tinge la scheda con il ciano del tema.
+    [tab-color-custom] Tinge la scheda con un colore scritto come #rrggbb.
+    [tab-color-default] Restituisce alla scheda l'aspetto predefinito.
+    [tab-icon-shell] Mostra sulla scheda l'icona che raffigura un terminale, qualunque programma sia in esecuzione.
+    [tab-icon-editor] Mostra sulla scheda l'icona che raffigura una matita, qualunque programma sia in esecuzione.
+    [tab-icon-ssh] Mostra sulla scheda l'icona che raffigura un globo, qualunque programma sia in esecuzione.
+    [tab-icon-docker] Mostra sulla scheda l'icona che raffigura un container, qualunque programma sia in esecuzione.
+    [tab-icon-kubernetes] Mostra sulla scheda l'icona che raffigura un cubo, qualunque programma sia in esecuzione.
+    [tab-icon-git] Mostra sulla scheda l'icona che raffigura un ramo, qualunque programma sia in esecuzione.
+    [tab-icon-python] Mostra sulla scheda l'icona che raffigura Python, qualunque programma sia in esecuzione.
+    [tab-icon-rust] Mostra sulla scheda l'icona che raffigura Rust, qualunque programma sia in esecuzione.
+    [tab-icon-javascript] Mostra sulla scheda l'icona che raffigura JavaScript, qualunque programma sia in esecuzione.
+    [tab-icon-java] Mostra sulla scheda l'icona che raffigura una tazza di caffè, qualunque programma sia in esecuzione.
+    [tab-icon-database] Mostra sulla scheda l'icona che raffigura un database, qualunque programma sia in esecuzione.
+    [tab-icon-build] Mostra sulla scheda l'icona che raffigura un martello, qualunque programma sia in esecuzione.
+    [tab-icon-packages] Mostra sulla scheda l'icona che raffigura un pacchetto, qualunque programma sia in esecuzione.
+    [tab-icon-files] Mostra sulla scheda l'icona che raffigura una cartella, qualunque programma sia in esecuzione.
+    [tab-icon-pager] Mostra sulla scheda l'icona che raffigura un libro, qualunque programma sia in esecuzione.
+    [tab-icon-monitor] Mostra sulla scheda l'icona che raffigura un indicatore, qualunque programma sia in esecuzione.
+    [tab-icon-network] Mostra sulla scheda l'icona che raffigura un segnale, qualunque programma sia in esecuzione.
+    [tab-icon-assistant] Mostra sulla scheda l'icona che raffigura un robot, qualunque programma sia in esecuzione.
+    [tab-icon-program] Mostra sulla scheda l'icona che raffigura un ingranaggio, qualunque programma sia in esecuzione.
+    [tab-icon-automatic] Torna a seguire il programma del riquadro attivo.
+    [new-tab-group] Mette la scheda in un nuovo gruppo, con il nome che scrivi.
+    [remove-tab-from-group] Toglie la scheda dal suo gruppo.
+    [rename-tab-group] Rinomina il gruppo della scheda.
+    [collapse-tab-group] Nasconde le schede del gruppo dietro la sua etichetta.
+    [ungroup-tabs] Scioglie il gruppo; le sue schede restano.
+    [tab-group-color-red] Dà al gruppo il rosso del tema.
+    [tab-group-color-green] Dà al gruppo il verde del tema.
+    [tab-group-color-yellow] Dà al gruppo il giallo del tema.
+    [tab-group-color-blue] Dà al gruppo il blu del tema.
+    [tab-group-color-magenta] Dà al gruppo il magenta del tema.
+    [tab-group-color-cyan] Dà al gruppo il ciano del tema.
+    [tab-group-color-custom] Dà al gruppo il valore #rrggbb che scrivi.
     [close-pane] Chiude il riquadro, chiedendo conferma se un programma è in esecuzione.
     [split-right] Divide il riquadro in due, il nuovo a destra.
     [split-down] Divide il riquadro in due, il nuovo sotto.
@@ -1100,6 +1230,9 @@ config-invalid-value = valore non valido per `{ $path }`: { $reason ->
     [direction] atteso "right" o "down"
     [ratio] atteso un numero tra 0 e 1
     [tab-tables] attese tabelle [[tab]]
+    [group-tables] attese tabelle [[group]]
+    [duplicate-group] un altro gruppo ha già questo nome
+    [unknown-group] nessun [[group]] si chiama «{ $name }»
     [invalid-feature] funzionalità non valida "{ $item }", atteso "tag", "+tag", "-tag" o "tag=N" con un tag di 4 caratteri ASCII
     [font-style] stile "{ $style }" sconosciuto, atteso uno spessore come "Regular" o "Bold", seguito o no da "Italic" o "Oblique"
     [empty-screen] non deve essere vuoto, atteso "active", "primary" o il nome di uno schermo
@@ -1114,6 +1247,7 @@ config-invalid-value = valore non valido per `{ $path }`: { $reason ->
     [mode-name] il nome di una modalità contiene solo lettere senza accenti, cifre e "_"
     [color-not-string] atteso un testo "#rrggbb"
     [not-a-color] `{ $text }` non è un colore "#rrggbb"
+    [not-a-tab-color] `{ $text }` non è red, green, yellow, blue, magenta, cyan né un colore "#rrggbb"
     [variable-name] non è un nome di variabile
     [header-name] non è un nome di intestazione HTTP
     [header-reserved] Graphene scrive da sé questa intestazione
@@ -1332,6 +1466,11 @@ layout-editor = { $label ->
     [pane-profile] Profilo
     [default-pane-profile] Profilo predefinito
     [pane-active] Riquadro attivo
+    [no-group] Nessun gruppo
+    [new-group-name] Nome di un nuovo gruppo
+    [group-name] Nome del gruppo
+    [group-color] Colore del gruppo
+    [group-collapsed] Compresso all'apertura
    *[shell] Shell
 }
 confirm-delete-layout = Eliminare il layout «{ $name }»?
@@ -1363,6 +1502,9 @@ profile-editor = { $label ->
     [size-invalid] Inserisci una dimensione da 6 a 72, o una variazione come +2 o -1
     [colors] Colori
     [add-color] Aggiungi un colore
+    [tab-color] Colore della scheda
+    [no-tab-color] Nessun colore
+    [tab-color-hint] Tinge le schede il cui riquadro attivo usa questo profilo. Un colore dato alla scheda ha la precedenza.
     [remove] Rimuovi
     [add] Aggiungi
     [new] Nuovo profilo

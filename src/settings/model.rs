@@ -609,7 +609,7 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
         ],
         Section::Links => &[Field::FilePaths],
         Section::Hints => &[],
-        Section::Tabs => &[Field::TabPosition],
+        Section::Tabs => &[Field::TabPosition, Field::TabIcons],
         Section::Language => &[Field::Language],
         Section::Theme => &[
             Field::ThemeFollow,
@@ -1501,6 +1501,8 @@ impl SettingsModel {
                         ProfileMsg::Directory,
                         ProfileMsg::Environment,
                         ProfileMsg::Theme,
+                        ProfileMsg::TabColor,
+                        ProfileMsg::TabColorHint,
                         ProfileMsg::FontFamily,
                         ProfileMsg::FontSize,
                         ProfileMsg::LineHeight,
@@ -1521,6 +1523,9 @@ impl SettingsModel {
                 &[
                     Msg::Settings(SettingsMsg::LayoutEditor(LayoutMsg::TabTitle)),
                     Msg::Settings(SettingsMsg::LayoutEditor(LayoutMsg::TabShown)),
+                    Msg::Action(ActionMsg::TabColorMenu),
+                    Msg::Action(ActionMsg::TabIconMenu),
+                    Msg::Action(ActionMsg::TabGroupMenu),
                     Msg::Settings(SettingsMsg::LayoutEditor(LayoutMsg::Hint)),
                     Msg::Settings(SettingsMsg::LayoutEditor(LayoutMsg::PaneProfile)),
                     Msg::Settings(SettingsMsg::ProfileEditor(ProfileMsg::Command)),

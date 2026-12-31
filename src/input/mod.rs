@@ -11,6 +11,8 @@ pub mod physical_keys;
 pub mod platform;
 
 use crate::i18n::ActionMsg;
+use crate::renderer::chrome::tab_icon::TabIcon;
+use crate::theme::tab_color::{NamedTabColor, TabColorChoice};
 use alacritty_terminal::term::TermMode;
 
 use crate::i18n::{AssistantMsg, Direction, Msg, TerminalMsg};
@@ -126,6 +128,23 @@ pub enum Action {
     DetachPane,
     /// Opens a box renaming the active tab; no default key.
     RenameTab,
+    /// Colors the active tab, or gives it its default look back; no default key.
+    TabColor(TabColorChoice),
+    /// Gives the active tab an icon, `None` for the automatic one; no default key.
+    TabIcon(Option<TabIcon>),
+    /// Asks a name for a new group holding the active tab; no default key.
+    NewTabGroup,
+    /// Takes the active tab out of its group; no default key.
+    RemoveTabFromGroup,
+    /// Opens a box renaming the group of the active tab; no default key.
+    RenameTabGroup,
+    /// Collapses the group of the active tab; no default key.
+    CollapseTabGroup,
+    /// Dissolves the group of the active tab; no default key.
+    UngroupTabs,
+    /// Colors the group of the active tab, `None` asking for a `#rrggbb` color; no
+    /// default key.
+    TabGroupColor(Option<NamedTabColor>),
     /// Opens a tab after the last one.
     NewTab,
     CloseTab,
@@ -183,10 +202,50 @@ pub enum Action {
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 96] = [
+    pub const ALL: [Action; 136] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
+        Action::TabColor(TabColorChoice::Named(NamedTabColor::Red)),
+        Action::TabColor(TabColorChoice::Named(NamedTabColor::Green)),
+        Action::TabColor(TabColorChoice::Named(NamedTabColor::Yellow)),
+        Action::TabColor(TabColorChoice::Named(NamedTabColor::Blue)),
+        Action::TabColor(TabColorChoice::Named(NamedTabColor::Magenta)),
+        Action::TabColor(TabColorChoice::Named(NamedTabColor::Cyan)),
+        Action::TabColor(TabColorChoice::Custom),
+        Action::TabColor(TabColorChoice::Default),
+        Action::TabIcon(Some(TabIcon::Shell)),
+        Action::TabIcon(Some(TabIcon::Editor)),
+        Action::TabIcon(Some(TabIcon::Ssh)),
+        Action::TabIcon(Some(TabIcon::Docker)),
+        Action::TabIcon(Some(TabIcon::Kubernetes)),
+        Action::TabIcon(Some(TabIcon::Git)),
+        Action::TabIcon(Some(TabIcon::Python)),
+        Action::TabIcon(Some(TabIcon::Rust)),
+        Action::TabIcon(Some(TabIcon::Javascript)),
+        Action::TabIcon(Some(TabIcon::Java)),
+        Action::TabIcon(Some(TabIcon::Database)),
+        Action::TabIcon(Some(TabIcon::Build)),
+        Action::TabIcon(Some(TabIcon::Packages)),
+        Action::TabIcon(Some(TabIcon::Files)),
+        Action::TabIcon(Some(TabIcon::Pager)),
+        Action::TabIcon(Some(TabIcon::Monitor)),
+        Action::TabIcon(Some(TabIcon::Network)),
+        Action::TabIcon(Some(TabIcon::Assistant)),
+        Action::TabIcon(Some(TabIcon::Program)),
+        Action::TabIcon(None),
+        Action::NewTabGroup,
+        Action::RemoveTabFromGroup,
+        Action::RenameTabGroup,
+        Action::CollapseTabGroup,
+        Action::UngroupTabs,
+        Action::TabGroupColor(Some(NamedTabColor::Red)),
+        Action::TabGroupColor(Some(NamedTabColor::Green)),
+        Action::TabGroupColor(Some(NamedTabColor::Yellow)),
+        Action::TabGroupColor(Some(NamedTabColor::Blue)),
+        Action::TabGroupColor(Some(NamedTabColor::Magenta)),
+        Action::TabGroupColor(Some(NamedTabColor::Cyan)),
+        Action::TabGroupColor(None),
         Action::ClosePane,
         Action::SplitRight,
         Action::SplitDown,
@@ -341,6 +400,21 @@ impl Action {
             Action::EqualisePanes => "equalise_panes",
             Action::DetachPane => "detach_pane",
             Action::RenameTab => "rename_tab",
+            Action::TabColor(choice) => return format!("tab_color_{}", choice.name()),
+            Action::TabIcon(icon) => {
+                return format!("tab_icon_{}", icon.map_or("automatic", TabIcon::name));
+            }
+            Action::NewTabGroup => "new_tab_group",
+            Action::RemoveTabFromGroup => "remove_tab_from_group",
+            Action::RenameTabGroup => "rename_tab_group",
+            Action::CollapseTabGroup => "collapse_tab_group",
+            Action::UngroupTabs => "ungroup_tabs",
+            Action::TabGroupColor(color) => {
+                return format!(
+                    "tab_group_color_{}",
+                    color.map_or("custom", NamedTabColor::name)
+                );
+            }
             Action::NewTab => "new_tab",
             Action::CloseTab => "close_tab",
             Action::NextTab => "next_tab",
@@ -439,6 +513,14 @@ impl Action {
             Action::EqualisePanes => Msg::Action(ActionMsg::EqualisePanes),
             Action::DetachPane => Msg::Action(ActionMsg::DetachPane),
             Action::RenameTab => Msg::Action(ActionMsg::RenameTab),
+            Action::TabColor(choice) => Msg::Action(ActionMsg::TabColor(choice)),
+            Action::TabIcon(icon) => Msg::Action(ActionMsg::TabIcon(icon)),
+            Action::NewTabGroup => Msg::Action(ActionMsg::NewTabGroup),
+            Action::RemoveTabFromGroup => Msg::Action(ActionMsg::RemoveTabFromGroup),
+            Action::RenameTabGroup => Msg::Action(ActionMsg::RenameTabGroup),
+            Action::CollapseTabGroup => Msg::Action(ActionMsg::CollapseTabGroup),
+            Action::UngroupTabs => Msg::Action(ActionMsg::UngroupTabs),
+            Action::TabGroupColor(color) => Msg::Action(ActionMsg::TabGroupColor(color)),
             Action::NewTab => Msg::Action(ActionMsg::NewTab),
             Action::CloseTab => Msg::Action(ActionMsg::CloseTab),
             Action::NextTab => Msg::Action(ActionMsg::NextTab),
@@ -533,6 +615,14 @@ impl Action {
             Action::NewTab
             | Action::CloseTab
             | Action::RenameTab
+            | Action::TabColor(_)
+            | Action::TabIcon(_)
+            | Action::NewTabGroup
+            | Action::RemoveTabFromGroup
+            | Action::RenameTabGroup
+            | Action::CollapseTabGroup
+            | Action::UngroupTabs
+            | Action::TabGroupColor(_)
             | Action::NextTab
             | Action::PreviousTab
             | Action::MoveTabLeft

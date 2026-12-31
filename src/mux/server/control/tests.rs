@@ -30,6 +30,9 @@ fn layout() -> Layout {
     let tab = |id, title: Option<&str>, tree, active| TabSnapshot {
         id: Uuid::from_u128(id),
         title: title.map(str::to_owned),
+        color: None,
+        icon: None,
+        group: None,
         tree,
         active,
         zoomed: false,
@@ -50,6 +53,7 @@ fn layout() -> Layout {
         },
         placement: None,
         tabs: vec![tab(10, Some("build"), split, 1), tab(20, None, leaf(), 0)],
+        groups: Vec::new(),
         active_tab: 1,
         closed_at: None,
     };

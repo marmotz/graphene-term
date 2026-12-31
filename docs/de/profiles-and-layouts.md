@@ -13,6 +13,7 @@ Ein **Layout** ist eine benannte Anordnung von Tabs und Teilungen, mit dem, was 
 - [Schlüssel eines Profils](#schlüssel-eines-profils)
 - [Farben eines Bereichs](#farben-eines-bereichs)
 - [Schrift eines Bereichs](#schrift-eines-bereichs)
+- [Tab-Farbe eines Profils](#tab-farbe-eines-profils)
 - [Standardprofil](#standardprofil)
 - [Automatischer Wechsel](#automatischer-wechsel)
 - [In den Einstellungen bearbeiten](#in-den-einstellungen-bearbeiten)
@@ -55,6 +56,7 @@ background = "#3b0000"
 | `cwd` | Startverzeichnis, `~` für Ihren persönlichen Ordner. Ohne diesen Schlüssel das Verzeichnis des aktiven Bereichs. Ein nicht mehr vorhandenes Verzeichnis ergibt das nächste übergeordnete. |
 | `[env]` | Variablen, die der Umgebung des Programms hinzugefügt werden. |
 | `theme` | Design des Bereichs, nach Name: siehe [Farben eines Bereichs](#farben-eines-bereichs). |
+| `tab_color` | Farbe der Tabs, deren aktiver Bereich dieses Profil hat: `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` oder `#rrggbb`. Siehe [Tab-Farbe eines Profils](#tab-farbe-eines-profils). |
 | `[font]` | `family`, `size` (Punkte von 6 bis 72 oder `"+2"` / `"-1"` relativ zu `font.size`), `line_height`, `letter_spacing`, `fallback` sowie Familie und Stil `bold_*`, `italic_*` und `bold_italic_*`. Siehe [Schrift eines Bereichs](#schrift-eines-bereichs). |
 | `[colors]`, `[ui]` | Farben, die die des Designs ersetzen, mit den Schlüsseln einer [Designdatei](themes.md). |
 
@@ -101,6 +103,18 @@ Bereiche sofort neu eingefärbt.
 - Ligaturen und `font.features` gelten aus `config.toml` für alle Bereiche.
 
 Das Speichern des Profils oder der Konfiguration ändert die Schrift offener Bereiche sofort.
+
+## Tab-Farbe eines Profils
+
+`tab_color` färbt den Tab, solange ein Bereich des Profils sein aktiver Bereich ist: Der
+Tab Ihrer Produktions-Shell wird rot und erhält wieder sein gewöhnliches Aussehen, wenn Sie
+zu einem anderen Bereich wechseln.
+
+- Die benannten Farben sind die des Designs des Fensters, nicht die des Profils.
+- Eine [dem Tab gegebene Farbe](tabs-and-panes.md#tab-farben) hat Vorrang vor der des
+  Profils.
+- Die Regeln des [automatischen Wechsels](#automatischer-wechsel) ändern sie wie das
+  übrige Aussehen.
 
 ## Standardprofil
 
@@ -150,7 +164,7 @@ when = 'dir ~ "~/slides/**" && !(command == "vim")'
   und einen umgekehrten Schrägstrich.
 - Ein Test auf einen Wert, den der Bereich nicht hat, ist falsch, auch `!=` und `!~`:
   `host != "prod"` ist auf Ihrem Rechner falsch, `!(host == "prod")` ist wahr.
-- Nur das Aussehen des Profils gilt: Design, Farben und Schrift. Ein laufendes Programm
+- Nur das Aussehen des Profils gilt: Design, Farben, Schrift und Tab-Farbe. Ein laufendes Programm
   behält Befehl, Verzeichnis und Variablen.
 - Treffen mehrere Regeln zu, addieren sie sich in der Reihenfolge der Datei: Die erste, die
   einen Wert setzt, behält ihn, die folgenden setzen den Rest, und das Profil des Bereichs
@@ -235,6 +249,26 @@ wiederum eine `split`.
 | `profile` | [Profil](#profildateien) des Bereichs, sonst das Standardprofil. |
 | `command`, `cwd`, `[env]` | Was der Bereich startet, anstelle dessen, was sein Profil sagt. `command` wird in Ihrer Shell eingegeben, die nach ihrem Ende offen bleibt. Ohne `cwd` hier oder im Profil das Verzeichnis des aktiven Bereichs; ein nicht mehr vorhandenes Verzeichnis ergibt sein nächstes übergeordnetes. |
 | `focus` | Der Bereich mit der Tastatur in seinem Tab, sonst der erste. |
+| `color` | [Farbe](tabs-and-panes.md#tab-farben) des Tabs: `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` oder `#rrggbb`. Ohne sie die des Profils. |
+| `icon` | [Symbol](tabs-and-panes.md#tab-symbole) des Tabs: `shell`, `editor`, `ssh`, `docker`, `kubernetes`, `git`, `python`, `rust`, `javascript`, `java`, `database`, `build`, `packages`, `files`, `pager`, `monitor`, `network`, `assistant` oder `program`. Ohne ihn das automatische Symbol. |
+| `group` | `name` der `[[group]]` des Tabs. Die Tabs einer Gruppe werden nebeneinander gerückt. |
+| `name`, `color`, `collapsed` | Einer `[[group]]`: der Name der [Gruppe](tabs-and-panes.md#tab-gruppen), eindeutig in der Datei, ihre Farbe (wie beim Tab geschrieben; ohne sie wird eine gewählt) und ob sie eingeklappt geöffnet wird. Die Gruppe des angezeigten Tabs wird ausgeklappt geöffnet. |
+
+Tabs können auch eine Farbe, ein Symbol und eine Gruppe haben. Eine Gruppe ist eine
+`[[group]]`-Tabelle, die ihre Tabs nennen:
+
+```toml
+[[group]]
+name = "api"
+color = "green"
+collapsed = false
+
+[[tab]]
+group = "api"
+color = "#aa3355"
+icon = "docker"
+[tab.pane]
+```
 
 Ein Fehler wird beim Öffnen des Layouts im Banner beschrieben, der Rest der Datei
 gilt.
@@ -302,7 +336,7 @@ Drücken meldet es das im Hinweisbalken.
 ## Das Fenster als Layout speichern
 
 Das Fenster wird so gespeichert, wie es ist: Tabs, Teilungen und ihre Größen, Titel,
-aktiver Tab und aktive Bereiche, Verzeichnis und Profil jedes Bereichs. Die laufenden
+von Ihnen gewählte Farben und Symbole, Gruppen, aktiver Tab und aktive Bereiche, Verzeichnis und Profil jedes Bereichs. Die laufenden
 Programme werden nicht gespeichert: Ein Bereich startet wieder seine Shell oder den
 Befehl seines Profils. Bei einem vergebenen Namen wird vor dem Ersetzen der Datei
 nachgefragt.
@@ -318,6 +352,9 @@ bearbeitet Layouts, ohne eine Datei zu öffnen:
   Tastenkürzel, die es öffnen.
 - Rechts die Tabs des Layouts: hinzufügen, umbenennen, verschieben, entfernen und den beim
   Öffnen angezeigten wählen.
+- Über der Vorschau Farbe, Symbol und Gruppe des Tabs. Geben Sie einen Namen ein, um eine
+  Gruppe anzulegen, dann benennen Sie sie um, färben sie, lassen sie eingeklappt öffnen oder
+  lösen sie auf.
 - Darunter eine maßstäbliche Vorschau des Tabs. Klicken Sie auf einen Bereich, um sein
   Profil, seinen Befehl, sein Verzeichnis, seine Variablen und ob er aktiv ist zu ändern;
   teilen Sie ihn rechts oder unten oder entfernen Sie ihn; ziehen Sie einen Rand, um seine

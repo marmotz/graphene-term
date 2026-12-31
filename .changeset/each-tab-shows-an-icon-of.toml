@@ -1,0 +1,6 @@
+type = "feature"
+guide = "tabs-and-panes.md#tab-icons"
+
+en = """
+Each tab shows an icon of the program running in its active pane. Pick another one from the tab menu or the command palette, or turn the automatic icons off in the settings.
+"""

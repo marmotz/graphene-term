@@ -126,7 +126,21 @@ Part of the [architecture](../architecture.md).
   shapes, the window keeps the pointer, and the hover and the drag come with the layout
   (`Session::frame_tab_bar`). Its pixels are turned into points with the window's scale,
   so egui's zoom shortcuts are turned off.
+- A tab's color is `Tab::color` (a `theme::tab_color::TabColor`), else the `tab_color` of
+  the appearance of its active pane (profile and matching rules, `Appearances::tab_color`).
+  It is resolved with the window's palette in `Session::tab_bar`, carried by `TabSlot::color`, and drawn as a tint of the
+  tab's background, weakened until the title stays readable.
+- A tab's icon is `Tab::icon` (a `chrome::tab_icon::TabIcon`), else, with `tabs.icons`, that
+  of the program in the cached context of its active pane (`TabIcon::shown`). Nothing is
+  read from the system while drawing: see the rules tick in [session](session.md). The
+  glyph comes from the embedded icon font (`fonts::ICONS`).
 
+- A group of tabs is a label before its tabs (`TabBarLayout::set_groups`, hidden ones left
+  out of `TabBarLayout::tabs`), so the bar is a row of elements of different sizes: places
+  are summed along it, and `TabSlot::index` is the tab's index in the workspace. A dragged
+  tab takes the gap nearest to its start (`TabBarLayout::dragged` gives the index and the
+  group, or the collapsed group to join), a dragged group only goes between groups and
+  tabs of none. The bar published to the other windows on X11 is the list of those places.
 - The tab bar is always shown, even for a single tab: its first slot, a sliders icon
   (`TabBarLayout::settings`, `TabBarHit::Settings`), is a button which opens the settings
   window. It is never active, takes no split, and the tab shortcuts (next, previous, tab N)

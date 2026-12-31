@@ -112,6 +112,9 @@ impl Layout {
             .map(|_| TabSnapshot {
                 id: Uuid::now_v7(),
                 title: None,
+                color: None,
+                icon: None,
+                group: None,
                 tree: NodeSnapshot::Pane {
                     cwd: None,
                     font_offset: 0.0,
@@ -128,6 +131,7 @@ impl Layout {
             window: state,
             placement: None,
             tabs,
+            groups: Vec::new(),
             active_tab: 0,
             closed_at: None,
         };

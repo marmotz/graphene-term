@@ -238,12 +238,18 @@ impl Session {
     }
 
     /// Shows the tab chosen by `select` on the workspace, when it changes the shown tab.
+    /// A change which leaves it shown only draws the bar again.
     pub(super) fn change_tab(&mut self, select: impl FnOnce(&mut Workspace<Pane>) -> bool) {
         let (old, index) = (
             self.workspace.active_pane_id(),
             self.workspace.active_index(),
         );
-        if select(&mut self.workspace) && self.workspace.active_index() != index {
+        if !select(&mut self.workspace) {
+            return;
+        }
+        if self.workspace.active_index() == index {
+            self.window.request_redraw();
+        } else {
             self.focus_changed(old);
         }
     }
@@ -274,7 +280,7 @@ impl Session {
     /// clean exit. The placement is `None` where the platform does not give the
     /// position (Wayland).
     pub(super) fn window_snapshot(&self, closed_at: Option<u64>) -> WindowSnapshot {
-        let (tabs, active_tab) = self.workspace.snapshot();
+        let (tabs, groups, active_tab) = self.workspace.snapshot();
         let placement = self.window.outer_position().ok().map(|position| Placement {
             x: position.x,
             y: position.y,
@@ -293,6 +299,7 @@ impl Session {
             window: self.window_state(),
             placement,
             tabs,
+            groups,
             active_tab,
             closed_at,
         }
@@ -401,7 +408,7 @@ impl Session {
         let shown_tab = self.workspace.tab_of(id) == Some(self.workspace.active_index());
         match self.drag {
             Some(Drag::Divider { .. } | Drag::TmuxBorder { .. }) if shown_tab => self.drag = None,
-            Some(Drag::Tab { .. }) => self.drag = None,
+            Some(Drag::Tab { .. } | Drag::Group { .. }) => self.drag = None,
             _ => {}
         }
         if record {
@@ -437,7 +444,7 @@ impl Session {
         // The tabs move: what is dragged is dropped, or put back.
         match self.drag {
             Some(Drag::Pane { .. }) => self.cancel_pane_drag(),
-            Some(Drag::Tab { .. } | Drag::Divider { .. }) => self.drag = None,
+            Some(Drag::Tab { .. } | Drag::Group { .. } | Drag::Divider { .. }) => self.drag = None,
             _ => {}
         }
         let old = self.workspace.active_pane_id();
