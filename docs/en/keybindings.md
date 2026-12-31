@@ -63,6 +63,7 @@ At the prompt, `Shift+Home` and `Shift+End` select in the command line instead (
 | `Ctrl+Shift+Z`                            | Fold / unfold the selected (or last) blocks         |
 | `Ctrl+Shift+M`                            | Mark the selected (or last) block, or remove its bookmark |
 | `Ctrl+Shift+J` | Show the structured view of the selected (or last) block, or its text |
+| `Ctrl+Shift+L` | Filter the output of the selected (or last) block, or show its text |
 | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown`   | Select the previous / next bookmarked block |
 | List the bookmarked blocks of the pane    | `Ctrl+Alt+B`                                |
 | Search the block history                  | `Ctrl+Alt+F`                                |
@@ -150,6 +151,7 @@ On macOS the `Cmd` shortcuts replace the `Ctrl` ones: the `Ctrl` keys they used 
 | `Cmd+Alt+F`, `Cmd+Alt+P`, `Cmd+Shift+Alt+P` | Search the block history; private pane; private tab |
 | `Cmd+Shift+Alt+Up` / `Cmd+Shift+Alt+Down` | Select the previous / next bookmarked block |
 | `Cmd+Shift+J` | Structured view of a block, or its text |
+| `Cmd+Shift+L` | Filter the output of a block, or show its text |
 | `Cmd+F` | Search the pane's history |
 | `Cmd+D`, `Cmd+Shift+D` | Split the pane, new pane on the right / below |
 | `Cmd+W`, `Cmd+Alt+W` | Close the pane / the tab |
@@ -410,6 +412,7 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `export_block`                           | Open the export window                            |
 | `toggle_fold`, `toggle_fold_all`         | Fold a block / all blocks                         |
 | `toggle_structured_view` | Show a block output as structured data, or as text |
+| `toggle_filter` | Filter a block output, or show it as text |
 | `toggle_bookmark`, `previous_bookmark`, `next_bookmark` | Mark a block / move between bookmarks |
 | `name_bookmark` | Name a bookmark (no default shortcut) |
 | `open_search`                            | Open the history search bar                       |

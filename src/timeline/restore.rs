@@ -7,6 +7,7 @@ use alacritty_terminal::grid::Dimensions;
 
 use crate::state::history::{Fingerprint, Record, replay};
 use crate::timeline::diagnosis::Diagnosis;
+use crate::timeline::filter::Filter;
 use crate::timeline::structured::Structured;
 use crate::timeline::{
     Block, BlockId, BlockKind, FINGERPRINTS_MAX, Status, Timeline, empty_term, last_lines,
@@ -155,6 +156,7 @@ fn blank(id: BlockId, kind: BlockKind) -> Block {
         host: None,
         remote_output: false,
         structured: Structured::default(),
+        filter: Filter::default(),
         diagnosis: None,
     }
 }

@@ -32,3 +32,15 @@ fn an_unchanged_or_empty_output_is_not_sent() {
     assert_eq!(scan.send("a".to_owned(), start + INTERVAL), None);
     assert!(!scan.ready(start + INTERVAL), "the bytes were looked at");
 }
+
+#[test]
+fn an_invalidated_scan_sends_again_at_once() {
+    let mut scan = LiveScan::default();
+    let start = Instant::now();
+    assert_eq!(scan.send("a".to_owned(), start).as_deref(), Some("a"));
+    scan.invalidate();
+    assert!(!scan.ready(start), "one request at a time");
+    scan.answered();
+    assert!(scan.ready(start), "without waiting for the interval");
+    assert_eq!(scan.send("a".to_owned(), start).as_deref(), Some("a"));
+}

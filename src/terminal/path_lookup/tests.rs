@@ -483,3 +483,27 @@ fn a_file_link_of_remote_output_is_blocked_and_no_other_link() {
     let local = self::session(&format!("{}$ make\r\n{}out\r\n", cwd("/a"), start("make")));
     assert!(!blocked(&local, RowSource::Live, "file:///etc/passwd"));
 }
+
+#[test]
+fn the_filtered_output_of_a_running_command_is_looked_up_as_its_live_grid() {
+    let mut session = session(&format!("{}$ x\r\n{}a.rs:3\r\n", cwd("/a"), start("make")));
+    let id = session.timeline.current().id;
+    assert!(session.timeline.toggle_filter(id, &session.term, 60));
+    let found = |source, line| {
+        request(
+            &session.term,
+            &session.timeline,
+            source,
+            Point::new(Line(line), Column(0)),
+            || None,
+            || None,
+        )
+    };
+    // Under the controls of the filter.
+    let view = session.timeline.filter_view(id).expect("open");
+    let first = view.control_rows() as i32;
+    let (candidates, directories) = found(RowSource::Filtered(id), first).expect("request");
+    let live = found(RowSource::Live, 0).expect("request");
+    assert_eq!(candidates[0].path, live.0[0].path);
+    assert_eq!(directories, live.1);
+}

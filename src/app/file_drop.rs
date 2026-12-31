@@ -92,7 +92,7 @@ impl Session {
             pane_field: self
                 .workspace
                 .active_pane()
-                .is_some_and(|pane| pane.search_focused() || pane.structured_focused().is_some()),
+                .is_some_and(|pane| pane.search_focused() || pane.filter_focused()),
             assistant: self.assistant.panel.focused && self.side_layout().assistant.is_some(),
         };
         match route(context) {

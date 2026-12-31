@@ -44,6 +44,10 @@ toggle-bookmark = Lesezeichen setzen / entfernen
 toggle-structured-view = Strukturierte Ansicht / Text
 show-as-format = Als { $format } anzeigen
 show-as-text = Text anzeigen
+toggle-filter = Ausgabe filtern / Text
+filter-output = Ausgabe filtern
+copy-result = Ergebnis kopieren
+copy-as-command = Als Befehl kopieren
 copy-value = Wert kopieren
 copy-row = Zeile kopieren
 copy-subtree = Teilbaum kopieren
@@ -58,6 +62,24 @@ structured-text = Text
 structured-table = Tabelle
 structured-filter = Filter:
 structured-slow = Große Ausgabe: Die strukturierte Ansicht kann langsam sein
+filter-label = Filter
+filter-keep = behalten
+filter-exclude = ausschließen
+filter-before = davor
+filter-after = danach
+filter-add-text = + Text
+filter-waiting = wartet auf das Ende des JSON
+filter-not-json = die Eingabe ist kein JSON
+filter-truncated = Ausgabe gekürzt: zu groß
+filter-lines = { $shown ->
+    [one] { $shown } Zeile
+   *[other] { $shown } Zeilen
+}
+# $shown: the lines the filter leaves; $total: the lines of the output.
+filter-count = { $total ->
+    [one] { $shown } / { $total } Zeile
+   *[other] { $shown } / { $total } Zeilen
+}
 block-menu = Blockmenü
 name-bookmark = Lesezeichen benennen
 previous-bookmark = Vorheriges Lesezeichen
@@ -688,6 +710,7 @@ action-description = { $action ->
     [toggle-fold] Klappt die Ausgabe des ausgewählten (oder letzten) Blocks ein oder aus.
     [toggle-fold-all] Klappt alle beendeten Blöcke ein, oder alle aus.
     [toggle-structured-view] Zeigt die Ausgabe des ausgewählten (oder letzten) Blocks als Baum oder Tabelle an oder kehrt zum Text zurück.
+    [toggle-filter] Filtert die Ausgabe des ausgewählten (oder letzten) Blocks mit Text- oder Regex-Schritten oder kehrt zum Text zurück.
     [toggle-bookmark] Markiert den ausgewählten (oder letzten) Block oder entfernt sein Lesezeichen. Markierte Blöcke bleiben, wenn der Verlauf voll ist.
     [name-bookmark] Benennt das Lesezeichen des ausgewählten (oder letzten) Blocks und setzt es bei Bedarf.
     [previous-bookmark] Wählt den markierten Block darüber aus.

@@ -104,6 +104,7 @@ use crate::terminal::{Host, PaneId, UserEvent};
 use crate::theme::appearance::Appearance;
 use crate::theme::palette::Palette;
 use crate::timeline::BlockId;
+use crate::timeline::filter::worker::FilterWorker;
 use crate::timeline::structured::worker::StructuredWorker;
 use crate::timeline::triggers::Triggers;
 use crate::timeline::view::RowSource;
@@ -321,6 +322,7 @@ struct Session {
     lookup: PathLookup,
     /// The `structured` thread of the window.
     structured: StructuredWorker,
+    filter: FilterWorker,
     /// Whether paths are detected, and the rules opening files.
     links: LinksConfig,
     /// The settings and the progress of the hint mode.

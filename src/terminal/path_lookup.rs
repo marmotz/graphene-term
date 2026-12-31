@@ -161,7 +161,9 @@ fn directories_for(
         return None;
     }
     let directories = match source {
-        RowSource::Output(id) | RowSource::Structured(id) if id != timeline.current().id => {
+        RowSource::Output(id) | RowSource::Structured(id) | RowSource::Filtered(id)
+            if id != timeline.current().id =>
+        {
             let block = timeline.block(id)?;
             [&block.directory, &block.end_directory]
         }
@@ -188,14 +190,17 @@ fn is_remote(
     foreground: impl FnOnce() -> Option<String>,
 ) -> bool {
     let (command, host, remote_output) = match source {
-        RowSource::Output(id) | RowSource::Structured(id) if id != timeline.current().id => {
+        RowSource::Output(id) | RowSource::Structured(id) | RowSource::Filtered(id)
+            if id != timeline.current().id =>
+        {
             let Some(block) = timeline.block(id) else {
                 return true;
             };
             (block.command.as_str(), &block.host, block.remote_output)
         }
-        // The running command, on the live grid or in its view.
-        RowSource::Live | RowSource::Structured(_) => {
+        // The running command, on the live grid, in its view or filtered: the blocks
+        // already finished were matched above.
+        RowSource::Live | RowSource::Structured(_) | RowSource::Filtered(_) => {
             let current = timeline.current();
             (
                 current.command.as_str(),

@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#filtering-an-output"
+
+en = """
+Filter the output of a finished command without running it again: chain text or regex steps that keep or exclude lines, with context lines, from the **Filter** label, the right-click menu or `Ctrl+Shift+L`.
+"""

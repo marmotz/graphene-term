@@ -346,6 +346,103 @@ gefilterten Zeilen in der sortierten Reihenfolge oder die gefilterten Knoten, im
 Ausgabe) und **vollständig** (in der Reihenfolge der Ausgabe). Eine Ausgabe über 1 MiB wird
 im Hintergrund umgewandelt und liegt dann in der Zwischenablage.
 
+## Eine Ausgabe filtern
+
+Grenzen Sie die Ausgabe eines Befehls ein, ohne ihn mit `| grep` oder `| jq` erneut
+auszuführen: Seine Befehlszeile trägt ein Etikett **Filter**, wenn die Ausgabe mindestens
+zwei Zeilen hat oder JSON ist. Der Filter ersetzt die Ausgabe im Block, mit einer Zeile je Schritt und
+danach den Zeilen, die alle Schritte passieren, in ihren Farben. Die Ausgabe selbst bleibt
+unverändert.
+
+| Aktion | So geht es |
+|---|---|
+| Den Filter öffnen | Klick auf das Etikett **Filter**, `Ctrl+Shift+L` oder **Ausgabe filtern** im Rechtsklick-Menü |
+| Zum Text zurückkehren | Klick auf das Etikett **Text**, `Ctrl+Shift+L` oder **Text anzeigen** im Rechtsklick-Menü |
+| Einen Textschritt hinzufügen | `Enter` oder Klick auf **+ Text** |
+| Einen jq-Schritt hinzufügen, bei JSON oder JSON Lines | Klick auf **+ jq** |
+| Einen Schritt entfernen | Klick auf sein `×` |
+| Treffer behalten oder ausschließen | Klick auf **behalten** / **ausschließen** |
+| Das Muster als Regex lesen | Klick auf `.*` |
+| Groß- und Kleinschreibung beachten | Klick auf `Aa` |
+| Zeilen um jeden Treffer anzeigen | Klick auf **davor** oder **danach**, dann eine Zahl eingeben |
+| Zum nächsten oder vorherigen Feld | `Tab`, `Shift+Tab` |
+| Die Tastatur an die Shell zurückgeben | `Escape` oder Klick an eine andere Stelle |
+| Die angezeigten Zeilen kopieren | **Ergebnis kopieren** im Rechtsklick-Menü des Blocks |
+| Den entsprechenden Shell-Befehl kopieren | **Als Befehl kopieren** im Rechtsklick-Menü des Blocks |
+
+Jeder Schritt filtert, was der vorherige übrig lässt, wie eine Kette von `grep`. Ein
+Schritt sucht den Text wie eingegeben, ohne Groß- und Kleinschreibung zu beachten, außer
+wenn `.*` oder `Aa` eingeschaltet ist; ein eingeschalteter Schalter ist hervorgehoben.
+**davor** und **danach** entsprechen `-B` und `-A` von `grep`: Zeilengruppen, die sich
+nicht berühren, werden durch `--` getrennt. Eine vom Terminal umgebrochene Zeile zählt als
+eine Zeile. Ein Schritt mit leerem Muster wird ignoriert, ebenso einer mit ungültiger
+Regex; der Grund steht in seiner Zeile. Der Zähler unter den Schritten nennt die
+verbleibenden Zeilen.
+
+Der Filter eines laufenden Befehls (`tail -f`, ein Build) folgt seiner Ausgabe: Die
+passenden Zeilen erscheinen, sobald sie geschrieben werden, ohne die Zeile, die gerade noch
+geschrieben wird, und der Filter bleibt, wenn der Befehl endet. Ein Block an seinem Ende
+folgt den neuen Zeilen; nach oben gescrollt, bleibt er stehen. Eine Änderung an einem
+Schritt springt zurück ans Ende. Es gibt keinen Filter, solange ein Vollbildprogramm den
+alternativen Bildschirm nutzt (`vim`, `less`), und keinen ohne
+[Shell-Integration](#shell-integration), die die Befehle unterscheidet.
+
+Ohne ausgewählten Block wirkt `Ctrl+Shift+L` auf den letzten beendeten Block, oder auf den
+laufenden Befehl, wenn es keinen gibt. Solange ein
+Feld des Filters die Tastatur hat, geht nichts Getipptes an die Shell. Auswahl und Suche
+arbeiten auf den angezeigten Zeilen; das Kopieren der Blockausgabe, der Export und der
+Assistent verwenden weiterhin die ganze Ausgabe. Die Schritte bleiben so lange wie der
+Block, auch bei geschlossenem Filter, und nichts davon wird auf die Festplatte
+geschrieben. Ein Block zeigt seinen Filter oder eine
+[strukturierte Ansicht](#strukturierte-ansicht), nicht beides.
+
+**Als Befehl kopieren** liefert den Befehl des Blocks, gefolgt von einem `grep` oder `jq` je Schritt,
+um ihn erneut auszuführen oder in ein Skript zu setzen:
+`make 2>&1 | grep -F -i error | grep -F -v -i warning`. Ein wörtlicher Schritt wird als
+`grep -F` geschrieben, eine Regex als `grep -E`, ein jq-Schritt als `jq '...'`. Mehrere Befehle (`;`, `&&`, `||`, `&`,
+mehrere Zeilen) werden zuerst gruppiert, mit `{ ...; }` oder `begin; ...; end`, wenn die
+Shell des Bereichs fish ist. Der Eintrag ist ausgegraut, wenn der Befehl nicht bekannt ist.
+Prüfen Sie eine Regex, bevor Sie sich darauf verlassen: Der Filter liest nicht genau die
+Syntax von `grep -E` (`\d` zum Beispiel ist im Filter eine Ziffer, für `grep -E` aber
+nicht).
+
+### jq-Schritte
+
+Bei einer als JSON oder JSON Lines erkannten Ausgabe fügt **+ jq** einen Schritt hinzu, der
+ein [jq](https://jqlang.org/manual/)-Programm ausführt, etwa
+`.items[] | select(.size > 10) | .name`. jq selbst muss nicht installiert sein. Der Schritt
+liest, was die Schritte davor übrig lassen, als Folge von JSON-Werten, und schreibt
+eingerücktes JSON ohne die Farben der Ausgabe; die Textschritte danach filtern diesen Text.
+Die Programme laufen beim Tippen erneut: Ein unvollständiges oder ungültiges wird
+ignoriert, mit dem Grund in seiner Zeile, ebenso eines, das fehlschlägt, ohne etwas zu
+schreiben.
+
+Solange das Ergebnis JSON ist, öffnet das Format-Etikett der Befehlszeile (`JSON`,
+`JSON lines`) es in der [strukturierten Ansicht](#strukturierte-ansicht); mehrere Werte
+erscheinen als Liste. Ein erneuter Klick auf das Etikett oder `Ctrl+Shift+J` führt zum
+Filter zurück.
+
+Bei einem laufenden Befehl wartet ein jq-Schritt, solange das JSON unvollständig ist: Er
+behält sein letztes Ergebnis und sagt dies in seiner Zeile. **+ jq** wird erst angeboten,
+wenn die Ausgabe als JSON erkannt ist: bei einem einzelnen JSON-Dokument, wenn der Befehl
+endet.
+
+Die Programme führt [jaq](https://gedenkt.at/jaq/manual/) aus, das sich in einigen Punkten
+von jq unterscheidet:
+
+- eine Definition kann sich nicht selbst aufrufen (`def f: ... f ...;`): die eingebauten
+  `recurse`, `while`, `until` und `repeat` funktionieren;
+- `input`, `inputs`, `import` und `include` stehen nicht zur Verfügung;
+- einige Filter und Fehlermeldungen weichen ab, siehe das Handbuch von jaq.
+
+Ein Schritt schreibt höchstens 10 000 Werte, 20 000 Zeilen oder 1 MiB und meldet dann, dass
+seine Ausgabe gekürzt wurde; eine Eingabe mit mehr als 256 Verschachtelungsebenen wird
+abgelehnt. Ein Programm, das in einer Schleife läuft, ohne etwas zu schreiben
+(`repeat(empty)`), oder einen riesigen Wert aufbaut (`[range(1e12)]`), lässt sich nicht
+unterbrechen: Die jq-Schritte und laufenden Befehle des Fensters werden bis zu seinem Ende
+nicht mehr gefiltert, und es kann viel Speicher belegen. Schließen Sie das Fenster, um es
+zu beenden.
+
 ## Blättern
 
 Ein Block zeigt höchstens eine Fensterhöhe; eine längere Ausgabe scrollt innerhalb

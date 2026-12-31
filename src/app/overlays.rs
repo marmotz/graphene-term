@@ -580,6 +580,21 @@ impl Session {
                     pane.toggle_structured_view_of(block);
                 }
             }
+            MenuCommand::BlockFilter(block) => {
+                if let Some(pane) = self.workspace.active_pane_mut() {
+                    pane.toggle_filter_of(block);
+                }
+            }
+            MenuCommand::FilterCopy(block, what) => {
+                let text = self
+                    .workspace
+                    .active_pane()
+                    .and_then(|pane| pane.filter_copy(block, what));
+                if text.is_none() {
+                    log::warn!("nothing to copy from the filter: {what:?}");
+                }
+                self.set_clipboard(text);
+            }
             MenuCommand::ViewCopy(block, what) => self.copy_from_view(block, what),
             MenuCommand::BlockExport(target) => self.open_export(target),
             MenuCommand::Theme(name) => {

@@ -47,6 +47,7 @@ pub fn section(action: Action) -> (&'static str, &'static str) {
         }
         Action::ToggleFold | Action::ToggleFoldAll => ("command-blocks.md", "folding"),
         Action::ToggleStructuredView => ("command-blocks.md", "structured-view"),
+        Action::ToggleFilter => ("command-blocks.md", "filtering-an-output"),
         Action::ToggleBookmark
         | Action::NameBookmark
         | Action::PreviousBookmark

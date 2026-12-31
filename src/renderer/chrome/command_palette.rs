@@ -182,6 +182,8 @@ pub struct PaneContext {
     pub toggle_bookmark: bool,
     /// The target block has a structured format.
     pub structured_view: bool,
+    /// The output of the targeted block can be filtered.
+    pub filter: bool,
     pub name_bookmark: bool,
     pub previous_bookmark: bool,
     pub next_bookmark: bool,
@@ -278,6 +280,9 @@ impl PaneContext {
                         .unwrap_or(timeline.current().id),
                 )
                 .is_some_and(|structured| matches!(structured.detection, Detection::Found(..))),
+            filter: timeline.filterable(
+                block_actions::focused_target(timeline, selection).unwrap_or(timeline.current().id),
+            ),
             previous_bookmark: marks(BlockDirection::Previous),
             next_bookmark: marks(BlockDirection::Next),
             list_bookmarks: !timeline.bookmarked_blocks().is_empty(),
@@ -394,6 +399,7 @@ pub fn available<P>(
         Action::ToggleFoldAll => pane.toggle_fold_all,
         Action::ToggleBookmark => pane.toggle_bookmark,
         Action::ToggleStructuredView => pane.structured_view,
+        Action::ToggleFilter => pane.filter,
         Action::NameBookmark => pane.name_bookmark,
         Action::PreviousBookmark => pane.previous_bookmark,
         Action::NextBookmark => pane.next_bookmark,

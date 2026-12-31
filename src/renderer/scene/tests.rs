@@ -1565,3 +1565,35 @@ fn the_dashes_can_be_turned_off() {
         [([2.0, 0.0], [2.0, 40.0], RECT)]
     );
 }
+
+#[test]
+fn the_filter_label_is_drawn_after_the_format_label() {
+    let mut row = vec![cell(' '); 20];
+    for (column, c) in "$ cat".chars().enumerate() {
+        row[column] = cell(c);
+    }
+    let mut frame = frame(vec![row]);
+    frame.decorations[0].badge = Some(frame::Badge {
+        format: Format::Json,
+        open: false,
+        warn: false,
+    });
+    frame.decorations[0].filter = Some(false);
+    let layout = GridLayout::new(
+        Rect::from_size(400, 100),
+        CellSize {
+            width: 10.0,
+            height: 20.0,
+        },
+        0.0,
+    );
+    let glyphs: Vec<(usize, char)> = build_base(&frame, &layout, false, false)
+        .glyphs
+        .iter()
+        .map(|glyph| {
+            let column = ((glyph.origin[0] - layout.cell_x(0)) / 10.0).round() as usize;
+            (column, glyph.key.c)
+        })
+        .collect();
+    assert_eq!(shown(&glyphs), "$ cat JSON  Filter");
+}

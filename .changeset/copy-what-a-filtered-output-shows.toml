@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#filtering-an-output"
+
+en = """
+Copy what a filtered output shows with **Copy result**, or the matching shell command, your command piped through `grep`, with **Copy as command**, from the right-click menu of the block.
+"""

@@ -203,12 +203,14 @@ fn bounds<L>(timeline: &Timeline, live: &Term<L>, source: RowSource) -> Option<B
             live.bottommost_line(),
             live.last_column(),
         )),
-        source => view::frozen_term(timeline, source).map(|term| {
-            (
-                term.topmost_line(),
-                term.bottommost_line(),
-                term.last_column(),
-            )
+        source => view::frozen_term(timeline, source).and_then(|term| {
+            // A selection in a filtered output takes its result, never its controls.
+            let top = match source {
+                RowSource::Filtered(id) => Line(timeline.filtered_grid(id)?.1 as i32),
+                _ => term.topmost_line(),
+            };
+            (top <= term.bottommost_line())
+                .then(|| (top, term.bottommost_line(), term.last_column()))
         }),
     }
 }
@@ -229,6 +231,11 @@ fn order(end: &End) -> Point {
 fn grid_of(timeline: &Timeline, source: RowSource) -> RowSource {
     match source {
         RowSource::Bar(id) => RowSource::Header(id),
+        RowSource::Summary(id) | RowSource::Explanation(id)
+            if timeline.filtered_grid(id).is_some() =>
+        {
+            RowSource::Filtered(id)
+        }
         RowSource::Summary(id) => match timeline.block(id) {
             _ if timeline.structured(id).is_some_and(|s| s.view.is_some()) => {
                 RowSource::Structured(id)

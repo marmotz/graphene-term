@@ -14,8 +14,10 @@ pub mod bookmarks;
 pub mod diagnosis;
 pub mod explanation;
 pub mod export;
+pub mod filter;
 pub mod fold_animation;
 mod frozen_view;
+pub mod live_scan;
 pub mod pane_text;
 pub mod private;
 pub mod restore;
@@ -50,13 +52,14 @@ use crate::state::history::writer::Sink;
 use crate::terminal::progress::Progress;
 use crate::timeline::bookmarks::Bookmark;
 use crate::timeline::diagnosis::Diagnosis;
+use crate::timeline::filter::Filter;
 use crate::timeline::frozen_view::FrozenView;
+use crate::timeline::live_scan::LiveScan;
 use crate::timeline::private::{Privacy, PrivateSpan};
 use crate::timeline::signals::{Chunk, EnvName, Notice, Origin, Signal};
 use crate::timeline::ssh::{Level, Link, SshEvent};
 use crate::timeline::stopwatch::Stopwatch;
 use crate::timeline::structured::copy::{self, Extract, Job, ViewMenu};
-use crate::timeline::structured::live::LiveScan;
 use crate::timeline::structured::{Detection, Format, Structured, StructuredView};
 use crate::timeline::triggers::{TriggerId, Triggers};
 use crate::timeline::view::{RowSource, ViewRow};
@@ -187,6 +190,8 @@ pub struct Block {
     pub remote_output: bool,
     /// Structured data found in the output.
     pub structured: Structured,
+    /// The filter of the output, see [`filter`].
+    pub filter: Filter,
     /// Why the command failed, when its exit code and its output tell (see
     /// [`diagnosis`]).
     pub diagnosis: Option<Diagnosis>,
@@ -263,6 +268,10 @@ pub struct Current {
     pub remote_output: bool,
     /// See [`Block::structured`].
     pub structured: Structured,
+    /// See [`Block::filter`].
+    pub filter: Filter,
+    /// Complete rows of output printed by the running command, as of the last bytes.
+    printed: usize,
     /// Analysis of the output while the command runs.
     live_scan: LiveScan,
     /// The triggers whose actions already happened in this block: each acts once per
@@ -299,6 +308,8 @@ impl Current {
             host: None,
             remote_output: false,
             structured: Structured::default(),
+            filter: Filter::default(),
+            printed: 0,
             live_scan: LiveScan::default(),
             fired: HashSet::new(),
             triggered: false,
@@ -433,6 +444,10 @@ pub struct Timeline {
     pub progress: Option<Progress>,
     /// See [`Timeline::set_filter_label`].
     filter_label: String,
+    /// See [`Timeline::set_filter_lang`].
+    filter_lang: Lang,
+    /// The alternate screen is active.
+    alternate: bool,
     /// See [`Timeline::set_triggers`].
     triggers: Triggers,
     /// The command Graphene runs for the user, and the typed line to put back.
@@ -482,6 +497,8 @@ impl Timeline {
             ssh_events: Vec::new(),
             progress: None,
             filter_label: String::new(),
+            filter_lang: Lang::default(),
+            alternate: false,
             triggers: Triggers::default(),
             token: String::new(),
             history: None,
@@ -781,8 +798,8 @@ impl Timeline {
         &mut self.current
     }
 
-    /// Every frozen terminal, top to bottom: each finished block's header, output and
-    /// open structured view, then the current block's header. Each comes with the view
+    /// Every frozen terminal, top to bottom: each finished block's header, output, open
+    /// structured view and open filter, then the current block's header. Each comes with the view
     /// source it belongs to.
     pub fn frozen(&self) -> impl Iterator<Item = (RowSource, &Term<VoidListener>)> {
         let current = &self.current;
@@ -794,12 +811,18 @@ impl Timeline {
                     .view
                     .as_ref()
                     .map(|view| (RowSource::Structured(block.id), &view.grid));
+                let filtered = block
+                    .filter
+                    .view
+                    .as_ref()
+                    .map(|view| (RowSource::Filtered(block.id), &view.grid));
                 [
                     (RowSource::Header(block.id), &block.header),
                     (RowSource::Output(block.id), &block.output),
                 ]
                 .into_iter()
                 .chain(view)
+                .chain(filtered)
             })
             .chain(
                 current
@@ -814,6 +837,13 @@ impl Timeline {
                     .as_ref()
                     .map(|view| (RowSource::Structured(current.id), &view.grid)),
             )
+            .chain(
+                current
+                    .filter
+                    .view
+                    .as_ref()
+                    .map(|view| (RowSource::Filtered(current.id), &view.grid)),
+            )
     }
 
     /// Mutable [`Timeline::frozen`].
@@ -827,12 +857,18 @@ impl Timeline {
                     .view
                     .as_mut()
                     .map(|view| (RowSource::Structured(block.id), &mut view.grid));
+                let filtered = block
+                    .filter
+                    .view
+                    .as_mut()
+                    .map(|view| (RowSource::Filtered(block.id), &mut view.grid));
                 [
                     (RowSource::Header(block.id), &mut block.header),
                     (RowSource::Output(block.id), &mut block.output),
                 ]
                 .into_iter()
                 .chain(view)
+                .chain(filtered)
             })
             .chain(
                 current
@@ -846,6 +882,13 @@ impl Timeline {
                     .view
                     .as_mut()
                     .map(|view| (RowSource::Structured(current.id), &mut view.grid)),
+            )
+            .chain(
+                current
+                    .filter
+                    .view
+                    .as_mut()
+                    .map(|view| (RowSource::Filtered(current.id), &mut view.grid)),
             )
     }
 
@@ -883,19 +926,36 @@ impl Timeline {
         let Some(slot) = self.view_slot(id) else {
             return false;
         };
-        if slot.structured.view.take().is_some() {
+        if let Some(view) = slot.structured.view.take() {
             *slot.scroll = 0;
+            if view.result_text().is_some() {
+                // The top of a finished output, the end of a running one.
+                if id != self.current.id
+                    && let Some(block) = self.block_mut(id)
+                {
+                    block.scroll = usize::MAX;
+                }
+                self.restore_filter(id, columns);
+            }
             return true;
         }
-        let Detection::Found(format, data, _) = &slot.structured.detection else {
+        // An open filter with a JSON result shows that result.
+        let view = if let Some((format, data, text)) = self.set_filter_aside(id) {
+            StructuredView::open(format, data, columns, &label).of_result(text)
+        } else {
+            let Some(Detection::Found(format, data, _)) =
+                self.structured(id).map(|structured| &structured.detection)
+            else {
+                return false;
+            };
+            let view = StructuredView::open(*format, Arc::clone(data), columns, &label);
+            self.close_filter(id);
+            view
+        };
+        let Some(slot) = self.view_slot(id) else {
             return false;
         };
-        slot.structured.view = Some(StructuredView::open(
-            *format,
-            Arc::clone(data),
-            columns,
-            &label,
-        ));
+        slot.structured.view = Some(view);
         *slot.folded = false;
         // Clamped to the top by the view.
         *slot.scroll = usize::MAX;
@@ -992,7 +1052,15 @@ impl Timeline {
         }
         current.structured.detection = detection;
         current.live_scan.keep();
-        let Some(view) = current.structured.view.as_mut() else {
+        self.offer_jq(id);
+        let current = &mut self.current;
+        // The view of a filtered result does not follow the output.
+        let Some(view) = current
+            .structured
+            .view
+            .as_mut()
+            .filter(|view| view.result_text().is_none())
+        else {
             return false;
         };
         let before = view.grid.screen_lines();
@@ -1016,8 +1084,10 @@ impl Timeline {
     /// What copying `what` from the shown view of block `id` takes.
     pub fn view_copy(&self, id: BlockId, what: Extract) -> Option<Job> {
         let view = self.shown_view(id)?;
-        let text = if id == self.current.id {
-            self.current.live_scan.analyzed().to_owned()
+        let text = if let Some(text) = view.result_text() {
+            text.to_owned()
+        } else if id == self.current.id {
+            self.current.live_scan.analyzed().clone()
         } else {
             block_actions::text(self, id, block_actions::Part::Output)?
         };
@@ -1131,6 +1201,7 @@ impl Timeline {
             .structured
             .view
             .as_ref()
+            .filter(|view| view.result_text().is_none())
             .is_some_and(|view| match &detection {
                 Detection::Found(format, ..) => *format != view.format,
                 Detection::None => true,
@@ -1139,7 +1210,11 @@ impl Timeline {
         if other {
             block.structured.view = None;
         }
+        let detected = matches!(detection, Detection::Found(..) | Detection::None);
         block.structured.detection = detection;
+        if detected {
+            self.offer_jq(id);
+        }
         // A frozen view shows its own copy: its scroll stays.
         if other
             && !self.is_frozen_on(id)
@@ -1155,11 +1230,8 @@ impl Timeline {
         if let Some(block) = self.blocks.iter_mut().find(|block| block.id == id) {
             let mut stale = block.header.columns() != columns || block.output.columns() != columns;
             block.reflow(columns);
-            if let Detection::Found(_, data, _) = &block.structured.detection
-                && let Some(view) = block.structured.view.as_mut()
-            {
-                stale |= view.redraw(data, columns, &self.filter_label);
-            }
+            stale |= redraw_view(&mut block.structured, columns, &self.filter_label);
+            stale |= block.filter.redraw(columns, self.filter_lang);
             return stale;
         }
         if self.current.id != id {
@@ -1172,12 +1244,8 @@ impl Timeline {
             reflow(header, columns);
             stale = true;
         }
-        let structured = &mut self.current.structured;
-        if let Detection::Found(_, data, _) = &structured.detection
-            && let Some(view) = structured.view.as_mut()
-        {
-            stale |= view.redraw(data, columns, &self.filter_label);
-        }
+        stale |= redraw_view(&mut self.current.structured, columns, &self.filter_label);
+        stale |= self.current.filter.redraw(columns, self.filter_lang);
         stale
     }
 
@@ -1203,7 +1271,10 @@ impl Timeline {
             }
         }
         match chunk {
-            Chunk::Bytes(_) => self.current.live_scan.bytes_arrived(),
+            Chunk::Bytes(_) => {
+                self.current.live_scan.bytes_arrived();
+                self.current.filter.output_arrived();
+            }
             Chunk::Signal(origin, signal) if alt => {
                 self.pending
                     .push((origin, signal, self.offset, self.replaying));
@@ -1221,6 +1292,11 @@ impl Timeline {
             }
             // Keyboard requests, handled by the PTY thread.
             Chunk::ModifyOtherKeys(_) | Chunk::ModifyOtherKeysQuery | Chunk::VersionQuery => {}
+        }
+        self.alternate = term.mode().contains(TermMode::ALT_SCREEN);
+        if self.current.phase == Phase::Running && !self.alternate {
+            let grid = term.grid();
+            self.current.printed = grid.history_size() + grid.cursor.point.line.0.max(0) as usize;
         }
     }
 
@@ -1446,8 +1522,10 @@ impl Timeline {
             host: current.host,
             remote_output: current.remote_output,
             structured,
+            filter: current.filter,
             diagnosis,
         });
+        self.finish_filter(current.id);
         &mut self.blocks[index]
     }
 
@@ -1588,6 +1666,22 @@ fn freeze(mut grid: Grid<Cell>) -> Term<VoidListener> {
     let mut term = empty_term_sized(columns, grid.screen_lines());
     *term.grid_mut() = grid;
     term
+}
+
+/// Draws the structured view of a block again for `columns`, from the data found in its
+/// output, or from its own for the view of a filtered result. Returns whether it did.
+fn redraw_view(structured: &mut Structured, columns: usize, filter_label: &str) -> bool {
+    let Some(view) = structured.view.as_mut() else {
+        return false;
+    };
+    let data = if view.result_text().is_some() {
+        Arc::clone(view.data())
+    } else if let Detection::Found(_, data, _) = &structured.detection {
+        Arc::clone(data)
+    } else {
+        return false;
+    };
+    view.redraw(&data, columns, filter_label)
 }
 
 /// Reflows a frozen terminal for `columns`, keeping all its rows.

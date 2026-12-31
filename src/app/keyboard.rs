@@ -529,12 +529,7 @@ impl Session {
             Some(id) if self.workspace.pane(id).is_some_and(Pane::search_focused) => {
                 ImeTarget::Search(id)
             }
-            Some(id)
-                if self
-                    .workspace
-                    .pane(id)
-                    .is_some_and(|pane| pane.structured_focused().is_some()) =>
-            {
+            Some(id) if self.workspace.pane(id).is_some_and(Pane::filter_focused) => {
                 ImeTarget::Filter(id)
             }
             Some(id) => ImeTarget::Pane(id),
@@ -780,7 +775,7 @@ impl Session {
             return false;
         };
         let Some(block) = pane.structured_focused() else {
-            return false;
+            return self.text_filter_key(id, event, event_loop);
         };
         let selection = pane.filter_has_selection();
         let Some(bar) = self.resolve_bar_key(event, selection) else {
@@ -802,6 +797,61 @@ impl Session {
                 session.with_pane(id, |pane| pane.edit_filter(edit));
             }),
             FilterCommand::Edit => self.with_pane(id, |pane| {
+                pane.edit_filter(|field| {
+                    field.key(
+                        &event.logical_key,
+                        event.text.as_deref(),
+                        modifiers,
+                        platform,
+                    )
+                });
+            }),
+        }
+        true
+    }
+
+    /// [`Self::filter_key`] for the filter of an output of pane `id`: `Escape` gives the
+    /// keyboard back to the shell, `Tab` goes to the next field, `Enter` adds a text
+    /// step.
+    fn text_filter_key(
+        &mut self,
+        id: PaneId,
+        event: &KeyEvent,
+        event_loop: &ActiveEventLoop,
+    ) -> bool {
+        let Some(pane) = self.workspace.pane(id) else {
+            return false;
+        };
+        let Some(block) = pane.text_filter_focused() else {
+            return false;
+        };
+        let selection = pane.filter_has_selection();
+        let modifiers = self.modifiers;
+        if event.logical_key == Key::Named(NamedKey::Tab)
+            && !(modifiers.control_key() || modifiers.alt_key() || modifiers.super_key())
+        {
+            self.with_pane(id, |pane| pane.next_filter_field(modifiers.shift_key()));
+            return true;
+        }
+        let Some(bar) = self.resolve_bar_key(event, selection) else {
+            return true;
+        };
+        let platform = self.keybindings.platform();
+        match text_filter_command(bar) {
+            TextFilterCommand::Blur => {
+                self.with_pane(id, |pane| {
+                    pane.blur_filter();
+                });
+            }
+            TextFilterCommand::AddStep => self.with_pane(id, Pane::add_filter_step),
+            TextFilterCommand::Close => {
+                self.with_pane(id, |pane| pane.toggle_filter_of(block));
+            }
+            TextFilterCommand::Run(action) => self.run_action(action, event_loop),
+            TextFilterCommand::Field(op) => self.apply_field_op(op, |session, edit| {
+                session.with_pane(id, |pane| pane.edit_filter(edit));
+            }),
+            TextFilterCommand::Edit => self.with_pane(id, |pane| {
                 pane.edit_filter(|field| {
                     field.key(
                         &event.logical_key,
@@ -982,6 +1032,37 @@ enum FilterCommand {
     Edit,
 }
 
+/// What a key does in the filter of an output.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum TextFilterCommand {
+    /// Gives the keyboard back to the shell.
+    Blur,
+    /// Adds a text step.
+    AddStep,
+    /// Closes the filter.
+    Close,
+    /// Runs a shortcut as usual.
+    Run(Action),
+    /// Copy, cut, paste or select all in the field.
+    Field(FieldKey),
+    /// Edits the field.
+    Edit,
+}
+
+/// What a key meaning `bar` in a search bar does in the filter of an output.
+fn text_filter_command(bar: BarKey) -> TextFilterCommand {
+    match bar {
+        BarKey::Close => TextFilterCommand::Blur,
+        BarKey::Older | BarKey::Newer => TextFilterCommand::AddStep,
+        // The search shortcut: the search bar takes the keyboard.
+        BarKey::SelectAll => TextFilterCommand::Run(Action::OpenSearch),
+        BarKey::Shortcut(Action::ToggleFilter) => TextFilterCommand::Close,
+        BarKey::Shortcut(action) => TextFilterCommand::Run(action),
+        BarKey::Field(op) => TextFilterCommand::Field(op),
+        BarKey::Edit => TextFilterCommand::Edit,
+    }
+}
+
 /// What a key meaning `bar` in a search bar does in the filter of a view.
 fn filter_command(bar: BarKey) -> FilterCommand {
     match bar {
@@ -1002,7 +1083,7 @@ pub(super) enum ImeTarget {
     Pane(PaneId),
     /// The search bar of a pane.
     Search(PaneId),
-    /// The filter of a structured view of a pane.
+    /// The filter of a structured view, or of an output, of a pane.
     Filter(PaneId),
     /// The command palette.
     Palette,
@@ -1064,6 +1145,7 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         Action::ToggleFold => pane.toggle_fold(),
         Action::ToggleBookmark => pane.toggle_bookmark(),
         Action::ToggleStructuredView => pane.toggle_structured_view(),
+        Action::ToggleFilter => pane.toggle_filter(),
         Action::PreviousBookmark => pane.navigate_bookmark(Direction::Previous),
         Action::NextBookmark => pane.navigate_bookmark(Direction::Next),
         Action::ToggleFoldAll => pane.change_folds(|timeline, _| timeline.toggle_fold_all()),

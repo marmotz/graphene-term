@@ -50,6 +50,16 @@ Renderer::render(pane frames, interface rects)
   is `UserEvent::StructuredLive`, ignored once the command ended. At its end the frozen
   output is analyzed anew; an open view closes if the format differs. The thread ends with
   the window.
+- The `filter` thread of a window (`timeline::filter::worker`) applies the steps of the
+  output filters, apart from the `structured` thread so that a slow filter never delays the
+  detection of the formats. The redraw takes the requests (`Timeline::queue_filters`): the
+  complete lines of a running command with an open filter, at most every 250 ms and one
+  request at a time (`timeline::live_scan`), at once when its steps changed; the whole
+  output of one which just ended; and that of a finished block whose chain holds a jq
+  step, each time its steps change. jq programs run there, with a 32 MiB stack. A request carries the generation of the steps, and the
+  answer, `UserEvent::Filtered(PaneId, BlockId, Answer)`, is ignored when they changed
+  since, or when the filter was closed. The text steps of a finished block without a jq
+  step apply on the UI thread. The thread ends with the window.
 - In a window connected to the multiplexing server, the `mux reader` thread of
   `mux::client` takes the place of the PTY threads: it parses the output of every pane
   of the window with the same `pty::OutputReader`, and `Terminal::write` / `resize`

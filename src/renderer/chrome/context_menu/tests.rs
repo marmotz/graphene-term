@@ -94,6 +94,60 @@ fn no_label_is_cut_when_texts_measure_fractions_of_pixels() {
 }
 
 #[test]
+fn the_menu_of_an_open_filter_copies_its_result_or_its_command() {
+    let keys = Keybindings::default();
+    let mut ctx = context();
+    let mut block = BlockState {
+        target: BlockTarget::One(BlockId(9)),
+        command_copyable: true,
+        output_copyable: true,
+        folded: false,
+        exportable: true,
+        finished: true,
+        bookmarkable: true,
+        bookmarked: false,
+        clicked: BlockId(9),
+        nameable: true,
+        structured: None,
+        filter: None,
+    };
+    for (result, command) in [(true, true), (false, true), (true, false)] {
+        block.filter = Some(FilterMenu::Open { result, command });
+        ctx.block = Some(block);
+        let items = block_menu(&ctx, &keys, Lang::EnUs);
+        for (label, enabled, what) in [
+            ("Copy result", result, FilterCopy::Result),
+            ("Copy as command", command, FilterCopy::Command),
+        ] {
+            assert!(
+                matches!(
+                    entry_at(&items, label),
+                    Item::Entry {
+                        command: Command::FilterCopy(BlockId(9), copied),
+                        enabled: shown,
+                        ..
+                    } if *copied == what && *shown == enabled
+                ),
+                "{label}"
+            );
+        }
+    }
+    block.filter = Some(FilterMenu::Closed);
+    ctx.block = Some(block);
+    assert!(
+        !block_menu(&ctx, &keys, Lang::EnUs)
+            .iter()
+            .any(|item| matches!(
+                item,
+                Item::Entry {
+                    command: Command::FilterCopy(..),
+                    ..
+                }
+            ))
+    );
+}
+
+#[test]
 fn the_block_menu_marks_and_the_running_command_has_nothing_else() {
     let keys = Keybindings::default();
     let mut ctx = context();
@@ -109,6 +163,7 @@ fn the_block_menu_marks_and_the_running_command_has_nothing_else() {
         clicked: BlockId(9),
         nameable: true,
         structured: None,
+        filter: None,
     });
     let running = pane_menu(&ctx, &keys, Lang::EnUs);
     assert!(matches!(
@@ -153,6 +208,7 @@ fn the_menu_of_the_header_bar_button_only_acts_on_its_block() {
         clicked: BlockId(9),
         nameable: true,
         structured: None,
+        filter: None,
     });
     ctx.assistant = Some(AssistantState {
         clicked: Some(BlockId(9)),
@@ -315,6 +371,7 @@ fn the_block_menu_switches_the_structured_view_of_a_detected_output() {
         clicked: BlockId(9),
         nameable: true,
         structured: Some((Format::Json, false)),
+        filter: None,
     };
     for (structured, label) in [
         (Some((Format::Json, false)), "Show as JSON"),
@@ -378,6 +435,7 @@ fn pane_menu_has_context_sensitive_block_zoom_and_close_entries() {
         clicked: BlockId(9),
         nameable: true,
         structured: None,
+        filter: None,
     });
     ctx.last_pane = true;
     ctx.single_pane_tab = true;
@@ -1095,4 +1153,58 @@ fn two_items() -> Vec<Item> {
         accelerated("Copy", None, true, Action::Copy),
         accelerated("Paste", None, true, Action::Paste),
     ]
+}
+
+#[test]
+fn the_block_menu_opens_and_closes_the_filter_of_an_output() {
+    let keys = Keybindings::default();
+    let mut ctx = context();
+    let mut block = BlockState {
+        target: BlockTarget::One(BlockId(9)),
+        command_copyable: true,
+        output_copyable: true,
+        folded: false,
+        exportable: true,
+        finished: true,
+        bookmarkable: true,
+        bookmarked: false,
+        clicked: BlockId(9),
+        nameable: true,
+        structured: None,
+        filter: None,
+    };
+    let open = FilterMenu::Open {
+        result: true,
+        command: true,
+    };
+    for (filter, label) in [
+        (FilterMenu::Closed, "Filter the output"),
+        (open, "Show the text"),
+    ] {
+        block.filter = Some(filter);
+        ctx.block = Some(block);
+        let items = pane_menu(&ctx, &keys, Lang::EnUs);
+        assert!(matches!(
+            entry_at(&items, label),
+            Item::Entry {
+                command: Command::BlockFilter(BlockId(9)),
+                enabled: true,
+                shortcut: Some(_),
+                ..
+            }
+        ));
+    }
+    block.filter = None;
+    ctx.block = Some(block);
+    assert!(
+        !pane_menu(&ctx, &keys, Lang::EnUs)
+            .iter()
+            .any(|item| matches!(
+                item,
+                Item::Entry {
+                    command: Command::BlockFilter(_),
+                    ..
+                }
+            ))
+    );
 }

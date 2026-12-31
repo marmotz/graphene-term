@@ -1941,3 +1941,81 @@ fn a_tall_block_frozen_while_running_keeps_its_scroll_bar_once_finished() {
     );
     assert_eq!(texts(&finished), texts(&frozen));
 }
+
+#[test]
+fn an_output_of_several_rows_has_a_filter_label_after_the_format_one() {
+    let mut session = Session::sized(40, 10, 1000);
+    session.command("cat", &["one", "two"], 0);
+    session.command("ls", &["one"], 0);
+    let labels_of = |session: &Session| {
+        let view = view::rows(&session.timeline, &session.term, 10);
+        let (decorations, _) = marks(&session.term, &session.timeline, &view);
+        decorations
+    };
+    let decorations = labels_of(&session);
+    assert_eq!(decorations[0].filter, Some(false));
+    // A single line has nothing to filter.
+    assert!(decorations[1..].iter().all(|d| d.filter.is_none()));
+
+    // "$ cat", a space, then the label.
+    let under = |session: &Session, column| {
+        let view = view::rows(&session.timeline, &session.term, 10);
+        badge_under(
+            &session.term,
+            &session.timeline,
+            &view,
+            0,
+            column,
+            Lang::EnUs,
+        )
+    };
+    assert_eq!(under(&session, 5), None);
+    assert_eq!(
+        under(&session, 6),
+        Some((BlockId(0), Label::Filter { open: false }))
+    );
+    assert_eq!(under(&session, 12), None);
+
+    let badge = Badge {
+        format: Format::Json,
+        open: false,
+        warn: false,
+    };
+    let (text, cells) = labels(
+        RowDecoration {
+            summary: None,
+            badge: Some(badge),
+            filter: Some(false),
+        },
+        Lang::EnUs,
+    );
+    assert_eq!(text, "JSON  Filter");
+    assert_eq!(
+        cells,
+        [
+            (0..4, Label::Format(badge)),
+            (6..12, Label::Filter { open: false })
+        ]
+    );
+
+    assert!(
+        session
+            .timeline
+            .toggle_filter(BlockId(0), &session.term, 40)
+    );
+    assert_eq!(labels_of(&session)[0].filter, Some(true));
+    assert_eq!(Label::Filter { open: true }.text(Lang::EnUs), "Text");
+}
+
+#[test]
+fn a_running_command_takes_the_filter_label_from_two_complete_lines() {
+    let mut session = Session::sized(40, 10, 1000);
+    session.feed(&format!("$ tail\r\n{}one\r\n", start("tail")));
+    let id = session.timeline.current().id;
+    let label = |session: &Session| filter_label(&session.timeline, id, Line(0));
+    assert_eq!(label(&session), None);
+    session.feed("two\r\n");
+    assert_eq!(label(&session), Some(false));
+    assert!(session.timeline.toggle_filter(id, &session.term, 40));
+    assert_eq!(label(&session), Some(true));
+}

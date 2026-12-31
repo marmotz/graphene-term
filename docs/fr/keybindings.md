@@ -68,6 +68,7 @@ commande (voir [Éditeur de saisie](input-editor.md)).
 | `Ctrl+Shift+Z`                              | Replier / déplier les blocs sélectionnés (ou le dernier)  |
 | `Ctrl+Shift+M`                            | Marquer le bloc sélectionné (ou le dernier), ou retirer son signet |
 | `Ctrl+Shift+J` | Afficher la vue structurée du bloc sélectionné (ou du dernier), ou son texte |
+| `Ctrl+Shift+L` | Filtrer la sortie du bloc sélectionné (ou du dernier), ou afficher son texte |
 | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown`   | Sélectionner le bloc marqué précédent / suivant |
 | Lister les blocs marqués du panneau       | `Ctrl+Alt+B`                                    |
 | Rechercher dans l'historique des blocs    | `Ctrl+Alt+F`                                    |
@@ -155,6 +156,7 @@ Sous macOS, les raccourcis `Cmd` remplacent ceux avec `Ctrl` : les touches `Ctrl
 | `Cmd+Alt+F`, `Cmd+Alt+P`, `Cmd+Shift+Alt+P` | Rechercher dans l'historique des blocs ; panneau privé ; onglet privé |
 | `Cmd+Shift+Alt+Up` / `Cmd+Shift+Alt+Down` | Sélectionner le bloc marqué précédent / suivant |
 | `Cmd+Shift+J` | Vue structurée d'un bloc, ou son texte |
+| `Cmd+Shift+L` | Filtrer la sortie du bloc sélectionné (ou du dernier), ou afficher son texte |
 | `Cmd+F` | Rechercher dans l'historique du panneau |
 | `Cmd+D`, `Cmd+Shift+D` | Diviser le pane, nouveau pane à droite / en dessous |
 | `Cmd+W`, `Cmd+Alt+W` | Fermer le pane / l'onglet |
@@ -433,6 +435,7 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `export_block`                           | Ouvrir la fenêtre d'export                       |
 | `toggle_fold`, `toggle_fold_all`         | Replier un bloc / tous les blocs                  |
 | `toggle_structured_view` | Afficher la sortie d'un bloc en données structurées, ou en texte |
+| `toggle_filter` | Filtrer la sortie d'un bloc, ou l'afficher en texte |
 | `toggle_bookmark`, `previous_bookmark`, `next_bookmark` | Marquer un bloc / aller de signet en signet |
 | `name_bookmark` | Nommer un signet (aucun raccourci par défaut) |
 | `open_search`                            | Ouvrir la barre de recherche dans l'historique    |
