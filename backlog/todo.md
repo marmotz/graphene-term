@@ -1,4 +1,4 @@
-<!-- backlog-sync 2026-12-31T08:35Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
+<!-- backlog-sync 2026-12-31T10:26Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
 
 # Backlog
 
@@ -168,13 +168,18 @@ _tâches créées — voir [technical.md](features/redacted-export/technical.md)
 | [ ]  | [#661](https://github.com/marmotz/graphene-term/issues/661) | feat: hide the user, host and home directory in block exports | #660       |
 | [ ]  | [#662](https://github.com/marmotz/graphene-term/issues/662) | feat: restore or add redactions in the export preview         | #660       |
 
-## Bugs
+## Enregistrement de session ·  [overview](features/session-recording/overview.md)
 
-### Amélioration des snippets : création dans le répertoire courant ·  [overview](bugs/snippets-current-directory/overview.md)
+_tâches créées, voir [technical.md](features/session-recording/technical.md)_ — 0/9 tasks done
 
-_terminé — voir [technical.md](bugs/snippets-current-directory/technical.md)_ — 2/2 tasks done
-
-| Done | Issue | Title | Blocked by |
-|------|-------|-------|------------|
-| [x]  | [#794](https://github.com/marmotz/graphene-term/issues/794) | fix(settings): offer the current directory as a snippet location | — |
-| [x]  | [#795](https://github.com/marmotz/graphene-term/issues/795) | fix(settings): rename "My snippets" to "Global snippets" | — |
+| Done | Issue                                                       | Title                                                        | Blocked by       |
+|------|-------------------------------------------------------------|--------------------------------------------------------------|------------------|
+| [ ]  | [#798](https://github.com/marmotz/graphene-term/issues/798) | Record a pane into memory                                    | —                |
+| [ ]  | [#799](https://github.com/marmotz/graphene-term/issues/799) | Write a recording as an asciicast v2 file                    | #798             |
+| [ ]  | [#800](https://github.com/marmotz/graphene-term/issues/800) | Add the recording export window                              | #798, #799       |
+| [ ]  | [#801](https://github.com/marmotz/graphene-term/issues/801) | Mask secrets in the recording export                         | #800, #658, #741 |
+| [ ]  | [#802](https://github.com/marmotz/graphene-term/issues/802) | Export a recording as a GIF                                  | #800             |
+| [ ]  | [#803](https://github.com/marmotz/graphene-term/issues/803) | Record a whole tab                                           | #800             |
+| [ ]  | [#804](https://github.com/marmotz/graphene-term/issues/804) | Record the whole window                                      | #803             |
+| [ ]  | [#805](https://github.com/marmotz/graphene-term/issues/805) | Mask secrets drawn by the interface while recording a window | #804, #658       |
+| [ ]  | [#806](https://github.com/marmotz/graphene-term/issues/806) | Show the interface in the GIF of a window recording          | #802, #804, #805 |

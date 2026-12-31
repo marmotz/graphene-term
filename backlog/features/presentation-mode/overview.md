@@ -39,3 +39,7 @@ Présenter son terminal sans préparation.
 - [redacted-export](../redacted-export/overview.md),
   [#658](https://github.com/marmotz/graphene-term/issues/658) : détection des secrets
   partagée.
+
+## Ordre des features
+
+- [session-recording](../session-recording/overview.md) dépend de cette feature.
