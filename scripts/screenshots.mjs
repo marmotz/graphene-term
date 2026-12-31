@@ -963,7 +963,29 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(`screenshots: ${error.message}`);
-  process.exitCode = 1;
-});
+/** What `scripts/demo-video.mjs` reuses to run the same isolated instance. */
+export {
+  build,
+  createSandbox,
+  destroySandbox,
+  disguised,
+  LAYOUT,
+  onPath,
+  processesOf,
+  PROJECT,
+  PROMPT,
+  run,
+  SCENARIO,
+  signal,
+  THEMES,
+  waitFor,
+  WINDOW,
+};
+
+// Only when run as a program, not when imported.
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(`screenshots: ${error.message}`);
+    process.exitCode = 1;
+  });
+}
