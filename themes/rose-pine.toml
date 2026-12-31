@@ -1,0 +1,71 @@
+# Rosé Pine
+#
+# Colors from Rosé Pine for Alacritty, https://github.com/rose-pine/alacritty
+#
+# Copyright (c) Rosé Pine
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+[colors]
+foreground = "#e0def4"
+background = "#191724"
+cursor = "#524f67"
+cursor_text = "#e0def4"
+selection_background = "#403d52"
+selection_foreground = "#e0def4"
+
+[colors.normal]
+black = "#26233a"
+red = "#eb6f92"
+green = "#31748f"
+yellow = "#f6c177"
+blue = "#9ccfd8"
+magenta = "#c4a7e7"
+cyan = "#ebbcba"
+white = "#e0def4"
+
+[colors.bright]
+black = "#6e6a86"
+red = "#eb6f92"
+green = "#31748f"
+yellow = "#f6c177"
+blue = "#9ccfd8"
+magenta = "#c4a7e7"
+cyan = "#ebbcba"
+white = "#e0def4"
+
+[ui]
+tab_bar_background = "#14121d"
+tab_active_background = "#312f3d"
+tab_active_text = "#e0def4"
+tab_inactive_text = "#9a98ab"
+pane_border = "#4b4958"
+pane_broadcast = "#ebbcba"
+palette_background = "#292735"
+palette_text = "#e0def4"
+palette_match = "#f6c177"
+palette_selection_background = "#3d3b49"
+banner_background = "#eb6f92"
+banner_text = "#000000"
+search_match_background = "#5b4a3d"
+search_current_background = "#937552"
+hint_label_foreground = "#101010"
+hint_label_background = "#ffc82e"
+hint_target_background = "#423726"
+hint_checked_background = "#403d52"

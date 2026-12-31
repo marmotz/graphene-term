@@ -56,6 +56,16 @@ riquadri un tema proprio.
 | `gruvbox-light`           | chiaro                 |
 | `catppuccin-mocha`        | scuro                  |
 | `catppuccin-latte`        | chiaro                 |
+| `dracula`                 | scuro                  |
+| `nord`                    | scuro                  |
+| `tokyo-night`             | scuro                  |
+| `one-dark`                | scuro                  |
+| `rose-pine`               | scuro                  |
+| `rose-pine-dawn`          | chiaro                 |
+| `everforest-dark`         | scuro                  |
+| `kanagawa`                | scuro                  |
+| `ayu-dark`                | scuro                  |
+| `nightfox`                | scuro                  |
 
 Nei due temi ad alto contrasto, il testo e i colori ANSI raggiungono almeno 7:1 sullo
 sfondo, tranne il nero in quello scuro e il bianco in quello chiaro, che i programmi

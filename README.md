@@ -223,7 +223,7 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   installed with the tabs and programs kept, or on demand with
   `graphene --restart` or the command palette:
   [configuration](docs/en/configuration.md).
-- **Ten built-in themes**, two of them high contrast, your own theme files, a theme
+- **Twenty built-in themes**, two of them high contrast, your own theme files, a theme
   editor, and themes that follow the system light/dark mode, with the high contrast ones
   when the system asks for more contrast: [themes](docs/en/themes.md).
 - **Theme import**: **Import a theme…** in the theme editor, with a live preview, or

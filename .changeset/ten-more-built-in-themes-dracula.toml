@@ -1,0 +1,6 @@
+type = "feature"
+guide = "themes.md#built-in-themes"
+
+en = """
+Ten more built-in themes: Dracula, Nord, Tokyo Night, One Dark, Rosé Pine, Rosé Pine Dawn, Everforest Dark, Kanagawa, Ayu Dark and Nightfox.
+"""

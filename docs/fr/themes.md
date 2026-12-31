@@ -54,6 +54,16 @@ panneaux un thème à eux.
 | `gruvbox-light`           | clair                  |
 | `catppuccin-mocha`        | sombre                 |
 | `catppuccin-latte`        | clair                  |
+| `dracula`                 | sombre                 |
+| `nord`                    | sombre                 |
+| `tokyo-night`             | sombre                 |
+| `one-dark`                | sombre                 |
+| `rose-pine`               | sombre                 |
+| `rose-pine-dawn`          | clair                  |
+| `everforest-dark`         | sombre                 |
+| `kanagawa`                | sombre                 |
+| `ayu-dark`                | sombre                 |
+| `nightfox`                | sombre                 |
 
 Dans les deux thèmes à fort contraste, le texte et les couleurs ANSI atteignent au
 moins 7:1 sur le fond, sauf le noir dans le sombre et le blanc dans le clair, que les

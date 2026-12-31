@@ -56,6 +56,16 @@ ein eigenes Design geben.
 | `gruvbox-light`           | hell                   |
 | `catppuccin-mocha`        | dunkel                 |
 | `catppuccin-latte`        | hell                   |
+| `dracula`                 | dunkel                 |
+| `nord`                    | dunkel                 |
+| `tokyo-night`             | dunkel                 |
+| `one-dark`                | dunkel                 |
+| `rose-pine`               | dunkel                 |
+| `rose-pine-dawn`          | hell                   |
+| `everforest-dark`         | dunkel                 |
+| `kanagawa`                | dunkel                 |
+| `ayu-dark`                | dunkel                 |
+| `nightfox`                | dunkel                 |
 
 In den beiden Designs mit hohem Kontrast erreichen der Text und die ANSI-Farben
 mindestens 7:1 auf dem Hintergrund, außer Schwarz im dunklen und Weiß im hellen, die

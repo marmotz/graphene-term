@@ -128,8 +128,8 @@ Kanagawa, Ayu Dark, Nightfox.
 - Un fichier par thème dans `themes/`, produit avec l'import puis ajusté à la main, avec
   la notice de licence en tête (le mot `Copyright` la conserve à la duplication), et une
   entrée dans `BUILT_IN`.
-- Les licences **ne sont pas encore vérifiées**. Un thème sans licence compatible est
-  retiré et signalé.
+- Licences vérifiées dans les dépôts amont : les dix thèmes sont sous licence MIT, aucun
+  n'est retiré. Chaque fichier nomme sa source en tête.
 - Un fichier utilisateur du même nom continue de masquer le thème intégré.
 
 ## Documentation et traductions

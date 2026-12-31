@@ -53,6 +53,16 @@ their own.
 | `gruvbox-light`           | light                |
 | `catppuccin-mocha`        | dark                 |
 | `catppuccin-latte`        | light                |
+| `dracula`                 | dark                 |
+| `nord`                    | dark                 |
+| `tokyo-night`             | dark                 |
+| `one-dark`                | dark                 |
+| `rose-pine`               | dark                 |
+| `rose-pine-dawn`          | light                |
+| `everforest-dark`         | dark                 |
+| `kanagawa`                | dark                 |
+| `ayu-dark`                | dark                 |
+| `nightfox`                | dark                 |
 
 In the two high contrast themes, the text and the ANSI colors reach at least 7:1 on the
 background, except black in the dark one and white in the light one, which programs

@@ -240,7 +240,7 @@ panneaux.
   mise à jour, redémarrage sur la version qui vient d'être installée en gardant onglets
   et programmes, ou à la demande avec `graphene --restart` ou la palette de commandes :
   [configuration](docs/fr/configuration.md).
-- **Dix thèmes intégrés**, dont deux à fort contraste, vos propres fichiers de thème, un
+- **Vingt thèmes intégrés**, dont deux à fort contraste, vos propres fichiers de thème, un
   éditeur de thème, et des thèmes qui suivent le mode clair/sombre du système, avec ceux à fort contraste
   quand le système demande plus de contraste : [thèmes](docs/fr/themes.md).
 - **Import de thèmes** : **Importer un thème…** dans l'éditeur de thème, avec aperçu en

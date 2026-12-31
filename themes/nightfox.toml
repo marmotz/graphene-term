@@ -1,0 +1,72 @@
+# Nightfox
+#
+# Colors from nightfox.nvim by James Simpson,
+# https://github.com/EdenEast/nightfox.nvim
+#
+# Copyright (c) 2021 James Simpson
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+[colors]
+foreground = "#cdcecf"
+background = "#192330"
+cursor = "#cdcecf"
+cursor_text = "#192330"
+selection_background = "#2b3b51"
+selection_foreground = "#cdcecf"
+
+[colors.normal]
+black = "#393b44"
+red = "#c94f6d"
+green = "#81b29a"
+yellow = "#dbc074"
+blue = "#719cd6"
+magenta = "#9d79d6"
+cyan = "#63cdcf"
+white = "#dfdfe0"
+
+[colors.bright]
+black = "#575860"
+red = "#d16983"
+green = "#8ebaa4"
+yellow = "#e0c989"
+blue = "#86abdc"
+magenta = "#baa1e2"
+cyan = "#7ad5d6"
+white = "#e4e4e5"
+
+[ui]
+tab_bar_background = "#141c26"
+tab_active_background = "#2f3843"
+tab_active_text = "#cdcecf"
+tab_inactive_text = "#8e9297"
+pane_border = "#464e58"
+pane_broadcast = "#7ad5d6"
+palette_background = "#27313d"
+palette_text = "#cdcecf"
+palette_match = "#e0c989"
+palette_selection_background = "#39424d"
+banner_background = "#c94f6d"
+banner_text = "#000000"
+search_match_background = "#535244"
+search_current_background = "#787051"
+hint_label_foreground = "#101010"
+hint_label_background = "#ffc82e"
+hint_target_background = "#424130"
+hint_checked_background = "#2b3b51"

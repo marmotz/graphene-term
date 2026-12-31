@@ -77,6 +77,22 @@ pub const BUILT_IN: &[(&str, &str)] = &[
         "catppuccin-latte",
         include_str!("../../themes/catppuccin-latte.toml"),
     ),
+    ("dracula", include_str!("../../themes/dracula.toml")),
+    ("nord", include_str!("../../themes/nord.toml")),
+    ("tokyo-night", include_str!("../../themes/tokyo-night.toml")),
+    ("one-dark", include_str!("../../themes/one-dark.toml")),
+    ("rose-pine", include_str!("../../themes/rose-pine.toml")),
+    (
+        "rose-pine-dawn",
+        include_str!("../../themes/rose-pine-dawn.toml"),
+    ),
+    (
+        "everforest-dark",
+        include_str!("../../themes/everforest-dark.toml"),
+    ),
+    ("kanagawa", include_str!("../../themes/kanagawa.toml")),
+    ("ayu-dark", include_str!("../../themes/ayu-dark.toml")),
+    ("nightfox", include_str!("../../themes/nightfox.toml")),
 ];
 
 /// Hidden themes, by name: loadable like built-in themes, but only listed by

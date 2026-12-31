@@ -29,7 +29,7 @@ features:
     page: tabs-and-panes.md#tavolozza-dei-comandi
   - id: themes
     title: Come piace a te, senza modificare file
-    text: Una finestra delle impostazioni a parte, da mettere accanto al terminale, con ricerca, dieci temi integrati, un editor dei temi e temi che seguono la modalità chiara o scura del sistema, e la sua richiesta di più contrasto. I temi di iTerm2, Kitty, Alacritty e Ghostty si possono importare, con anteprima dal vivo.
+    text: Una finestra delle impostazioni a parte, da mettere accanto al terminale, con ricerca, venti temi integrati, un editor dei temi e temi che seguono la modalità chiara o scura del sistema, e la sua richiesta di più contrasto. I temi di iTerm2, Kitty, Alacritty e Ghostty si possono importare, con anteprima dal vivo.
     screenshot:
       scene: settings
       alt: La finestra delle impostazioni nella sezione dei temi, con l'editor dei temi.

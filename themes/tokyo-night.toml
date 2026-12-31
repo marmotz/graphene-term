@@ -1,0 +1,72 @@
+# Tokyo Night
+#
+# Colors from Tokyo Night by Enkia (editor background and foreground, terminal ANSI
+# colors), https://github.com/enkia/tokyo-night-vscode-theme
+#
+# Copyright (c) 2018-present Enkia
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+[colors]
+foreground = "#a9b1d6"
+background = "#1a1b26"
+cursor = "#c0caf5"
+cursor_text = "#1a1b26"
+selection_background = "#2b2f41"
+selection_foreground = ""
+
+[colors.normal]
+black = "#363b54"
+red = "#f7768e"
+green = "#73daca"
+yellow = "#e0af68"
+blue = "#7aa2f7"
+magenta = "#bb9af7"
+cyan = "#7dcfff"
+white = "#787c99"
+
+[colors.bright]
+black = "#363b54"
+red = "#f7768e"
+green = "#73daca"
+yellow = "#e0af68"
+blue = "#7aa2f7"
+magenta = "#bb9af7"
+cyan = "#7dcfff"
+white = "#acb0d0"
+
+[ui]
+tab_bar_background = "#15161e"
+tab_active_background = "#2b2d3b"
+tab_active_text = "#a9b1d6"
+tab_inactive_text = "#777d98"
+pane_border = "#3e4152"
+pane_broadcast = "#7dcfff"
+palette_background = "#252734"
+palette_text = "#a9b1d6"
+palette_match = "#e0af68"
+palette_selection_background = "#343646"
+banner_background = "#f7768e"
+banner_text = "#000000"
+search_match_background = "#55473a"
+search_current_background = "#6d5942"
+hint_label_foreground = "#101010"
+hint_label_background = "#ffc82e"
+hint_target_background = "#433a27"
+hint_checked_background = "#2b2f41"

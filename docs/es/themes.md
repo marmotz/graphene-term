@@ -55,6 +55,16 @@ un tema propio.
 | `gruvbox-light`           | claro                  |
 | `catppuccin-mocha`        | oscuro                 |
 | `catppuccin-latte`        | claro                  |
+| `dracula`                 | oscuro                 |
+| `nord`                    | oscuro                 |
+| `tokyo-night`             | oscuro                 |
+| `one-dark`                | oscuro                 |
+| `rose-pine`               | oscuro                 |
+| `rose-pine-dawn`          | claro                  |
+| `everforest-dark`         | oscuro                 |
+| `kanagawa`                | oscuro                 |
+| `ayu-dark`                | oscuro                 |
+| `nightfox`                | oscuro                 |
 
 En los dos temas de alto contraste, el texto y los colores ANSI alcanzan al menos 7:1
 sobre el fondo, salvo el negro en el oscuro y el blanco en el claro, que los programas

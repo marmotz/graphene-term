@@ -1,0 +1,71 @@
+# Nord
+#
+# Colors from Nord for Alacritty by Sven Greb, https://github.com/nordtheme/alacritty
+#
+# Copyright (c) 2016-present Sven Greb <development@svengreb.de> (https://www.svengreb.de)
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+[colors]
+foreground = "#d8dee9"
+background = "#2e3440"
+cursor = "#d8dee9"
+cursor_text = "#2e3440"
+selection_background = "#4c566a"
+selection_foreground = ""
+
+[colors.normal]
+black = "#3b4252"
+red = "#bf616a"
+green = "#a3be8c"
+yellow = "#ebcb8b"
+blue = "#81a1c1"
+magenta = "#b48ead"
+cyan = "#88c0d0"
+white = "#e5e9f0"
+
+[colors.bright]
+black = "#4c566a"
+red = "#bf616a"
+green = "#a3be8c"
+yellow = "#ebcb8b"
+blue = "#81a1c1"
+magenta = "#b48ead"
+cyan = "#8fbcbb"
+white = "#eceff4"
+
+[ui]
+tab_bar_background = "#252a33"
+tab_active_background = "#424854"
+tab_active_text = "#d8dee9"
+tab_inactive_text = "#9da3ae"
+pane_border = "#595f6a"
+pane_broadcast = "#8fbcbb"
+palette_background = "#3c424e"
+palette_text = "#d8dee9"
+palette_match = "#ebcb8b"
+palette_selection_background = "#4d535e"
+banner_background = "#bf616a"
+banner_text = "#000000"
+search_match_background = "#676156"
+search_current_background = "#857962"
+hint_label_foreground = "#101010"
+hint_label_background = "#ffc82e"
+hint_target_background = "#544f3d"
+hint_checked_background = "#4c566a"
