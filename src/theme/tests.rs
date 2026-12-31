@@ -692,3 +692,18 @@ fn the_popular_themes_keep_their_upstream_colors() {
         assert_eq!(palette.indexed[1], rgb(red), "{name}");
     }
 }
+
+#[test]
+fn the_default_configuration_lists_every_built_in_theme() {
+    let list = crate::config::DEFAULT_CONFIG
+        .lines()
+        .find(|line| line.contains("Built-ins:"))
+        .expect("the theme comment of config.default.toml");
+    let names: Vec<&str> = list
+        .split_once("Built-ins: ")
+        .and_then(|(_, rest)| rest.split_once(';'))
+        .map(|(names, _)| names.split(", ").collect())
+        .expect("a list ended by `;`");
+    let built_in: Vec<&str> = BUILT_IN.iter().map(|(name, _)| *name).collect();
+    assert_eq!(names, built_in);
+}

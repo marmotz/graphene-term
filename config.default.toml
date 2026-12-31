@@ -139,7 +139,7 @@
 ## Rules in [[profiles.rules]] tables change the look of a pane after what runs in it, with a profile and a condition "when" on user, host (ssh), dir and command, e.g. user == "root". See "Profiles and layouts" in the guide.
 
 # [theme]
-## Theme name. Built-ins: graphene-night, graphene-day, graphene-contrast-dark, graphene-contrast-light, solarized-dark, solarized-light, gruvbox-dark, gruvbox-light, catppuccin-mocha, catppuccin-latte; custom theme files are also supported.
+## Theme name. Built-ins: graphene-night, graphene-day, graphene-contrast-dark, graphene-contrast-light, solarized-dark, solarized-light, gruvbox-dark, gruvbox-light, catppuccin-mocha, catppuccin-latte, dracula, nord, tokyo-night, one-dark, rose-pine, rose-pine-dawn, everforest-dark, kanagawa, ayu-dark, nightfox; custom theme files are also supported.
 # name = "graphene-night"
 ## Optional light theme name (built-in or custom file); set both `light` and `dark` to follow system appearance (the high contrast themes are used when the system asks for more contrast).
 ## light = "graphene-day"
