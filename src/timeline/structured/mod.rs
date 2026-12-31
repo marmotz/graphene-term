@@ -6,7 +6,6 @@ mod aligned;
 pub mod copy;
 pub mod detect;
 pub mod export;
-pub mod live;
 pub mod render;
 pub mod state;
 pub mod table;
@@ -81,6 +80,9 @@ pub struct StructuredView {
     filter_label: String,
     /// Whether the filter has the keyboard: its caret shows.
     focused: bool,
+    /// The text of the filtered result shown, when the view is not that of the output:
+    /// closing it goes back to the filter.
+    result_text: Option<String>,
 }
 
 impl StructuredView {
@@ -95,7 +97,19 @@ impl StructuredView {
             data,
             filter_label: filter_label.to_owned(),
             focused: false,
+            result_text: None,
         }
+    }
+
+    /// The view of the JSON result of an output filter, whose text is `text`.
+    pub fn of_result(mut self, text: String) -> Self {
+        self.result_text = Some(text);
+        self
+    }
+
+    /// The text of the filtered result shown, `None` for the view of an output.
+    pub fn result_text(&self) -> Option<&str> {
+        self.result_text.as_deref()
     }
 
     /// Draws the view again when `data`, the width or the label changed. Returns whether

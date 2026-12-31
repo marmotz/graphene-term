@@ -82,6 +82,8 @@ pub enum Action {
     ToggleFoldAll,
     ToggleBookmark,
     ToggleStructuredView,
+    /// Opens the filter of the output of a block, or closes it.
+    ToggleFilter,
     NameBookmark,
     PreviousBookmark,
     NextBookmark,
@@ -200,7 +202,7 @@ pub enum Action {
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 135] = [
+    pub const ALL: [Action; 136] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -281,6 +283,7 @@ impl Action {
         Action::ToggleFoldAll,
         Action::ToggleBookmark,
         Action::ToggleStructuredView,
+        Action::ToggleFilter,
         Action::NameBookmark,
         Action::PreviousBookmark,
         Action::NextBookmark,
@@ -370,6 +373,7 @@ impl Action {
             Action::ToggleFoldAll => "toggle_fold_all",
             Action::ToggleBookmark => "toggle_bookmark",
             Action::ToggleStructuredView => "toggle_structured_view",
+            Action::ToggleFilter => "toggle_filter",
             Action::NameBookmark => "name_bookmark",
             Action::PreviousBookmark => "previous_bookmark",
             Action::NextBookmark => "next_bookmark",
@@ -482,6 +486,7 @@ impl Action {
             Action::ToggleFoldAll => Msg::Action(ActionMsg::ToggleFoldAll),
             Action::ToggleBookmark => Msg::Action(ActionMsg::ToggleBookmark),
             Action::ToggleStructuredView => Msg::Action(ActionMsg::ToggleStructuredView),
+            Action::ToggleFilter => Msg::Action(ActionMsg::ToggleFilter),
             Action::NameBookmark => Msg::Action(ActionMsg::NameBookmark),
             Action::PreviousBookmark => Msg::Action(ActionMsg::PreviousBookmark),
             Action::NextBookmark => Msg::Action(ActionMsg::NextBookmark),
@@ -655,6 +660,7 @@ impl Action {
             | Action::ToggleFoldAll
             | Action::ToggleBookmark
             | Action::ToggleStructuredView
+            | Action::ToggleFilter
             | Action::NameBookmark
             | Action::PreviousBookmark
             | Action::NextBookmark

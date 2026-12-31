@@ -66,6 +66,7 @@ Al prompt, `Shift+Home` e `Shift+End` selezionano invece nella riga di comando (
 | `Ctrl+Shift+Z`                            | Comprimere / espandere i blocchi selezionati (o l'ultimo)|
 | `Ctrl+Shift+M`                            | Contrassegnare il blocco selezionato (o l'ultimo) o rimuoverne il segnalibro |
 | `Ctrl+Shift+J` | Mostrare la vista strutturata del blocco selezionato (o dell'ultimo), o il suo testo |
+| `Ctrl+Shift+L` | Filtrare l'output del blocco selezionato (o dell'ultimo), o mostrarne il testo |
 | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown`   | Selezionare il blocco contrassegnato precedente / successivo |
 | Elencare i blocchi contrassegnati del riquadro | `Ctrl+Alt+B`                                                 |
 | Cerca nella cronologia dei blocchi             | `Ctrl+Alt+F`                                                 |
@@ -154,6 +155,7 @@ Su macOS le scorciatoie con `Cmd` sostituiscono quelle con `Ctrl`: i tasti `Ctrl
 | `Cmd+Alt+F`, `Cmd+Alt+P`, `Cmd+Shift+Alt+P` | Cerca nella cronologia dei blocchi; riquadro privato; scheda privata |
 | `Cmd+Shift+Alt+Up` / `Cmd+Shift+Alt+Down` | Selezionare il blocco segnato precedente / successivo |
 | `Cmd+Shift+J` | Vista strutturata di un blocco, o il suo testo |
+| `Cmd+Shift+L` | Filtrare l'output del blocco selezionato (o dell'ultimo), o mostrarne il testo |
 | `Cmd+F` | Cerca nella cronologia del riquadro |
 | `Cmd+D`, `Cmd+Shift+D` | Dividere il pannello, nuovo pannello a destra / sotto |
 | `Cmd+W`, `Cmd+Alt+W` | Chiudere il pannello / la scheda |
@@ -426,6 +428,7 @@ Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
 | `export_block`                           | Aprire la finestra di esportazione                |
 | `toggle_fold`, `toggle_fold_all`         | Comprimere un blocco / tutti i blocchi            |
 | `toggle_structured_view` | Mostrare l'output di un blocco come dati strutturati o come testo |
+| `toggle_filter` | Filtrare l'output di un blocco o mostrarlo come testo |
 | `toggle_bookmark`, `previous_bookmark`, `next_bookmark` | Contrassegnare un blocco / passare tra i segnalibri |
 | `name_bookmark` | Dare un nome a un segnalibro (nessuna scorciatoia predefinita) |
 | `open_search`                            | Aprire la barra di ricerca nella cronologia       |

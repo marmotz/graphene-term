@@ -81,6 +81,9 @@ serde-saphyr = { version = "2.2", default-features = false, features = ["seriali
 csv = "1.4"
 getrandom = "0.4.3"
 uuid = { version = "1.29.2", features = ["v7", "serde"] }
+jaq-core = "3.1"
+jaq-std = "3.0"
+jaq-json = "2.0"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 sys-locale = "0.3.2"

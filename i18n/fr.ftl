@@ -43,6 +43,10 @@ toggle-bookmark = Marquer le bloc / retirer le signet
 toggle-structured-view = Vue structurée / texte
 show-as-format = Afficher en { $format }
 show-as-text = Afficher le texte
+toggle-filter = Filtrer la sortie / texte
+filter-output = Filtrer la sortie
+copy-result = Copier le résultat
+copy-as-command = Copier en commande
 copy-value = Copier la valeur
 copy-row = Copier la ligne
 copy-subtree = Copier le sous-arbre
@@ -57,6 +61,24 @@ structured-text = Texte
 structured-table = Tableau
 structured-filter = Filtre :
 structured-slow = Sortie volumineuse : la vue structurée peut être lente
+filter-label = Filtrer
+filter-keep = garder
+filter-exclude = exclure
+filter-before = avant
+filter-after = après
+filter-add-text = + texte
+filter-waiting = en attente de la fin du JSON
+filter-not-json = l'entrée n'est pas du JSON
+filter-truncated = sortie coupée : trop grande
+filter-lines = { $shown ->
+    [one] { $shown } ligne
+   *[other] { $shown } lignes
+}
+# $shown: the lines the filter leaves; $total: the lines of the output.
+filter-count = { $total ->
+    [one] { $shown } / { $total } ligne
+   *[other] { $shown } / { $total } lignes
+}
 block-menu = Menu du bloc
 name-bookmark = Nommer le signet
 previous-bookmark = Signet précédent
@@ -818,6 +840,7 @@ action-description = { $action ->
     [toggle-fold] Replie la sortie du bloc sélectionné (ou du dernier), ou la déplie.
     [toggle-fold-all] Replie tous les blocs terminés, ou les déplie tous.
     [toggle-structured-view] Affiche la sortie du bloc sélectionné (ou du dernier) en arbre ou en tableau, ou revient à son texte.
+    [toggle-filter] Filtre la sortie du bloc sélectionné (ou du dernier) par des étapes texte ou regex, ou revient à son texte.
     [toggle-bookmark] Marque le bloc sélectionné (ou le dernier), ou retire son signet. Les blocs marqués restent quand l'historique est plein.
     [name-bookmark] Nomme le signet du bloc sélectionné (ou du dernier), en le marquant au besoin.
     [previous-bookmark] Sélectionne le bloc marqué au-dessus.

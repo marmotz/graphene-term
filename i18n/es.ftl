@@ -44,6 +44,10 @@ toggle-bookmark = Poner / quitar marcador
 toggle-structured-view = Vista estructurada / texto
 show-as-format = Mostrar como { $format }
 show-as-text = Mostrar el texto
+toggle-filter = Filtrar la salida / texto
+filter-output = Filtrar la salida
+copy-result = Copiar el resultado
+copy-as-command = Copiar como comando
 copy-value = Copiar el valor
 copy-row = Copiar la fila
 copy-subtree = Copiar el subárbol
@@ -58,6 +62,24 @@ structured-text = Texto
 structured-table = Tabla
 structured-filter = Filtro:
 structured-slow = Salida grande: la vista estructurada puede ser lenta
+filter-label = Filtrar
+filter-keep = conservar
+filter-exclude = excluir
+filter-before = antes
+filter-after = después
+filter-add-text = + texto
+filter-waiting = esperando el final del JSON
+filter-not-json = la entrada no es JSON
+filter-truncated = salida cortada: demasiado grande
+filter-lines = { $shown ->
+    [one] { $shown } línea
+   *[other] { $shown } líneas
+}
+# $shown: the lines the filter leaves; $total: the lines of the output.
+filter-count = { $total ->
+    [one] { $shown } / { $total } línea
+   *[other] { $shown } / { $total } líneas
+}
 block-menu = Menú del bloque
 name-bookmark = Nombrar el marcador
 previous-bookmark = Marcador anterior
@@ -818,6 +840,7 @@ action-description = { $action ->
     [toggle-fold] Pliega la salida del bloque seleccionado (o del último), o la despliega.
     [toggle-fold-all] Pliega todos los bloques terminados, o los despliega todos.
     [toggle-structured-view] Muestra la salida del bloque seleccionado (o del último) como árbol o tabla, o vuelve a su texto.
+    [toggle-filter] Filtra la salida del bloque seleccionado (o del último) con pasos de texto o regex, o vuelve a su texto.
     [toggle-bookmark] Marca el bloque seleccionado (o el último), o quita su marcador. Los bloques marcados se conservan cuando el historial está lleno.
     [name-bookmark] Nombra el marcador del bloque seleccionado (o el último), marcándolo si hace falta.
     [previous-bookmark] Selecciona el bloque marcado de arriba.

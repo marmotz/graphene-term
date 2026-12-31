@@ -45,6 +45,10 @@ toggle-bookmark = Bookmark / unbookmark block
 toggle-structured-view = Structured view / text
 show-as-format = Show as { $format }
 show-as-text = Show the text
+toggle-filter = Filter the output / text
+filter-output = Filter the output
+copy-result = Copy result
+copy-as-command = Copy as command
 copy-value = Copy value
 copy-row = Copy row
 copy-subtree = Copy subtree
@@ -59,6 +63,24 @@ structured-text = Text
 structured-table = Table
 structured-filter = Filter:
 structured-slow = Large output: the structured view may be slow
+filter-label = Filter
+filter-keep = keep
+filter-exclude = exclude
+filter-before = before
+filter-after = after
+filter-add-text = + text
+filter-waiting = waiting for the end of the JSON
+filter-not-json = the input is not JSON
+filter-truncated = output cut: too large
+filter-lines = { $shown ->
+    [one] { $shown } line
+   *[other] { $shown } lines
+}
+# $shown: the lines the filter leaves; $total: the lines of the output.
+filter-count = { $total ->
+    [one] { $shown } / { $total } line
+   *[other] { $shown } / { $total } lines
+}
 block-menu = Block menu
 name-bookmark = Name the bookmark
 previous-bookmark = Previous bookmark
@@ -847,6 +869,7 @@ action-description = { $action ->
     [toggle-fold] Folds the output of the selected (or last) block, or unfolds it.
     [toggle-fold-all] Folds every finished block, or unfolds them all.
     [toggle-structured-view] Shows the output of the selected (or last) block as a tree or a table, or goes back to its text.
+    [toggle-filter] Filters the output of the selected (or last) block with text or regex steps, or goes back to its text.
     [toggle-bookmark] Marks the selected (or last) block, or removes its bookmark. Marked blocks stay when the history is full.
     [name-bookmark] Names the bookmark of the selected (or last) block, marking it first.
     [previous-bookmark] Selects the bookmarked block above.

@@ -801,6 +801,7 @@ fn pane_and_clipboard_actions_follow_the_context() {
         toggle_fold_all: true,
         toggle_bookmark: true,
         structured_view: true,
+        filter: true,
         name_bookmark: true,
         previous_bookmark: true,
         next_bookmark: true,

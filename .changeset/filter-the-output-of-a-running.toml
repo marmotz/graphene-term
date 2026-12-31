@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#filtering-an-output"
+
+en = """
+Filter the output of a running command, such as `tail -f` or a build: the matching lines show up as they are printed, and the filter stays when the command ends.
+"""

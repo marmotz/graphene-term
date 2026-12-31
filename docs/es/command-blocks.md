@@ -340,6 +340,95 @@ filtradas en el orden elegido, o los nodos filtrados, en el formato de la salida
 **completo** (en el orden de la salida). Una salida de más de 1 MiB se convierte en segundo
 plano y después llega al portapapeles.
 
+## Filtrar una salida
+
+Acote la salida de un comando sin volver a ejecutarlo con `| grep` o `| jq`: su línea de
+comando muestra una etiqueta **Filtrar** cuando la salida tiene al menos dos líneas, o es JSON. El
+filtro sustituye a la salida dentro del bloque, con una línea por paso y después las líneas
+que superan todos, con sus colores. La salida en sí queda como estaba.
+
+| Para | Haga esto |
+|---|---|
+| Abrir el filtro | Haga clic en la etiqueta **Filtrar**, `Ctrl+Shift+L`, o **Filtrar la salida** en el menú del clic derecho |
+| Volver al texto | Haga clic en la etiqueta **Texto**, `Ctrl+Shift+L`, o **Mostrar el texto** en el menú del clic derecho |
+| Añadir un paso de texto | `Intro`, o haga clic en **+ texto** |
+| Añadir un paso jq, sobre JSON o JSON Lines | Haga clic en **+ jq** |
+| Quitar un paso | Haga clic en su `×` |
+| Conservar o excluir las líneas encontradas | Haga clic en **conservar** / **excluir** |
+| Leer el patrón como una regex | Haga clic en `.*` |
+| Distinguir mayúsculas | Haga clic en `Aa` |
+| Mostrar líneas alrededor de cada resultado | Haga clic en **antes** o **después** y escriba un número |
+| Ir al campo siguiente o anterior | `Tab`, `Shift+Tab` |
+| Devolver el teclado al shell | `Escape`, o haga clic en otro sitio |
+| Copiar las líneas mostradas | **Copiar el resultado** en el menú del clic derecho del bloque |
+| Copiar el comando de shell equivalente | **Copiar como comando** en el menú del clic derecho del bloque |
+
+Cada paso filtra lo que deja el anterior, como una cadena de `grep`. Un paso busca el texto
+tal cual, sin distinguir mayúsculas, salvo que `.*` o `Aa` estén activados; un interruptor
+activado aparece resaltado. **antes** y **después** son los `-B` y `-A` de `grep`: los
+grupos de líneas que no se tocan se separan con `--`. Una línea que el terminal dividió
+cuenta como una sola. Un paso con el patrón vacío se ignora, igual que uno con una regex
+no válida, con el motivo en su línea. El contador bajo los pasos indica cuántas líneas
+quedan.
+
+El filtro de un comando en ejecución (`tail -f`, una compilación) sigue su salida: las
+líneas que pasan aparecen a medida que se escriben, sin la línea que aún se está
+escribiendo, y el filtro permanece cuando el comando termina. Un bloque en su final sigue
+las líneas nuevas; desplazado hacia arriba, se queda donde está. Cambiar un paso vuelve al
+final. No hay filtro mientras un programa a pantalla completa usa la pantalla alternativa
+(`vim`, `less`), ni sin la [integración con el shell](#integración-con-el-shell), que
+distingue los comandos.
+
+Sin un bloque seleccionado, `Ctrl+Shift+L` actúa sobre el último bloque terminado, o sobre
+el comando en ejecución cuando no hay ninguno. Mientras
+un campo del filtro tiene el teclado, nada de lo que escriba va al shell. La selección y la
+búsqueda trabajan sobre las líneas mostradas; copiar la salida del bloque, exportarlo y el
+asistente siguen usando la salida completa. Los pasos duran tanto como el bloque, incluso
+con el filtro cerrado, y nada de ellos se escribe en el disco. Un bloque muestra su filtro
+o una [vista estructurada](#vista-estructurada), no ambos.
+
+**Copiar como comando** da el comando del bloque seguido de un `grep` o un `jq` por paso, para volver a
+ejecutarlo o ponerlo en un script: `make 2>&1 | grep -F -i error | grep -F -v -i warning`.
+Un paso literal se escribe `grep -F`, una regex `grep -E`, un paso jq `jq '...'`. Varios comandos (`;`, `&&`,
+`||`, `&`, varias líneas) se agrupan antes, con `{ ...; }`, o `begin; ...; end` cuando el
+shell del panel es fish. La entrada aparece atenuada cuando no se conoce el comando.
+Compruebe una regex antes de fiarse: el filtro no lee exactamente la sintaxis de `grep -E`
+(`\d`, por ejemplo, es un dígito en el filtro pero no para `grep -E`).
+
+### Los pasos jq
+
+En una salida reconocida como JSON o JSON Lines, **+ jq** añade un paso que ejecuta un
+programa [jq](https://jqlang.org/manual/), como `.items[] | select(.size > 10) | .name`.
+No hace falta tener jq instalado. El paso lee lo que dejan los pasos anteriores, como una
+secuencia de valores JSON, y escribe JSON indentado, sin los colores de la salida; los
+pasos de texto posteriores filtran ese texto. Los programas se vuelven a ejecutar mientras
+escribe: uno incompleto o no válido se ignora, con el motivo en su línea, igual que uno
+que falla sin escribir nada.
+
+Mientras el resultado sea JSON, la etiqueta de formato de la línea de comando (`JSON`,
+`JSON lines`) lo abre en la [vista estructurada](#vista-estructurada); varios valores se
+muestran como una lista. Haga clic de nuevo en la etiqueta, o pulse `Ctrl+Shift+J`, para
+volver al filtro.
+
+En un comando en ejecución, un paso jq espera mientras el JSON está incompleto: conserva
+su último resultado y lo indica en su línea. **+ jq** solo se ofrece cuando la salida se
+reconoce como JSON: para un único documento JSON, al terminar el comando.
+
+Los programas los ejecuta [jaq](https://gedenkt.at/jaq/manual/), que se diferencia de jq
+en algunos puntos:
+
+- una definición no puede llamarse a sí misma (`def f: ... f ...;`): las funciones
+  integradas `recurse`, `while`, `until` y `repeat` funcionan;
+- `input`, `inputs`, `import` e `include` no están disponibles;
+- algunas funciones y mensajes de error difieren, vea el manual de jaq.
+
+Un paso escribe como máximo 10 000 valores, 20 000 líneas o 1 MiB, y entonces indica que
+su salida se ha cortado; una entrada anidada en más de 256 niveles se rechaza. Un programa
+que entra en bucle sin escribir nada (`repeat(empty)`) o construye un valor enorme
+(`[range(1e12)]`) no se puede interrumpir: los pasos jq y los comandos en ejecución de la
+ventana dejan de filtrarse hasta que termine, y puede consumir mucha memoria. Cierre la
+ventana para detenerlo.
+
 ## Desplazamiento
 
 Un bloque muestra como mucho la altura de una ventana; una salida más larga se desplaza

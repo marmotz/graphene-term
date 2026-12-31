@@ -24,7 +24,9 @@ use crate::terminal::pane::{self, Hold, Pane};
 use crate::terminal::progress::{self, ProgressView};
 use crate::theme::palette::Palette;
 use crate::timeline::explanation::ButtonKind;
+use crate::timeline::filter::worker::{Answer, FilterWorker};
 use crate::timeline::stopwatch::Stopwatch;
+use crate::timeline::structured::worker::StructuredWorker;
 use crate::timeline::triggers::highlights;
 use crate::timeline::view::{RowSource, ViewRow};
 use crate::timeline::{BlockId, Timeline};
@@ -112,7 +114,44 @@ struct CaptureContext {
     composing: Option<(PaneId, Preedit)>,
 }
 
+/// Sends the threads of the window what the blocks of pane `id`, shown by `rows`, have to
+/// be analyzed or filtered, and plans the redraw which sends what arrived too soon.
+fn queue_analyses<L>(
+    (structured, filter): (&StructuredWorker, &FilterWorker),
+    redraw_at: &mut Option<Instant>,
+    (id, timeline, term): (PaneId, &mut Timeline, &Term<L>),
+    rows: &[ViewRow],
+    now: Instant,
+) {
+    for (block, text) in timeline.queue_detection(rows.iter().filter_map(|row| row.block)) {
+        structured.analyze(id, block, text);
+    }
+    for request in timeline.queue_filters(id, term, now) {
+        filter.filter(request);
+    }
+    let mut due = timeline.filter_due();
+    let current = timeline.current().id;
+    if rows.iter().any(|row| row.block == Some(current)) {
+        if let Some((block, text, known)) = timeline.queue_live(term, now) {
+            structured.analyze_live(id, block, text, known);
+        }
+        // Output that arrived too soon after the last analysis is read later, even when
+        // nothing else asks for a redraw.
+        due = due.into_iter().chain(timeline.live_due()).min();
+    }
+    if let Some(due) = due {
+        *redraw_at = Some(redraw_at.map_or(due, |at| at.min(due)));
+    }
+}
+
 impl Session {
+    /// Hands pane `id` what the `filter` thread found for block `block`.
+    pub(in crate::app) fn set_filtered(&mut self, id: PaneId, block: BlockId, answer: Answer) {
+        if let Some(pane) = self.workspace.pane_mut(id) {
+            pane.set_filtered(block, answer);
+        }
+    }
+
     /// Captures the frames of the panes of `layout`. Returns the composition of the input method, with the pane it is typed in.
     pub(super) fn capture_panes(
         &mut self,
@@ -245,21 +284,15 @@ impl Session {
             self.lang,
             &Msg::Terminal(TerminalMsg::StructuredFilter),
         ));
+        timeline.set_filter_lang(self.lang);
         let rows = pane::shown_rows(&pane.anchor, &term, &mut timeline);
-        for (block, text) in timeline.queue_detection(rows.iter().filter_map(|row| row.block)) {
-            self.structured.analyze(id, block, text);
-        }
-        let current = timeline.current().id;
-        if rows.iter().any(|row| row.block == Some(current)) {
-            if let Some((block, text, known)) = timeline.queue_live(&term, now) {
-                self.structured.analyze_live(id, block, text, known);
-            }
-            // Output that arrived too soon after the last analysis is read later,
-            // even when nothing else asks for a redraw.
-            if let Some(due) = timeline.live_due() {
-                self.redraw_at = Some(self.redraw_at.map_or(due, |at| at.min(due)));
-            }
-        }
+        queue_analyses(
+            (&self.structured, &self.filter),
+            &mut self.redraw_at,
+            (id, &mut timeline, &term),
+            &rows,
+            now,
+        );
         let pane_palette = self
             .appearances
             .of_layers(&pane.rule_profiles, pane.profile.as_deref())

@@ -1879,3 +1879,17 @@ the gap between elements whose place is nearest to its own start, which with tab
 the slot under its center, as before. A collapsed label adds a place at its middle, which
 joins the group. Testing the pointer against element rectangles was rejected: a label is
 narrower than the dragged tab, which could then not reach the places around it.
+
+## jq steps of the output filter: `jaq`, inside the process
+
+- The `jaq-core`, `jaq-std` and `jaq-json` crates run the jq programs. Running the `jq` of
+  the system was rejected: it is not always installed, and it would start a program at
+  each keystroke.
+- A stack overflow cannot be caught and would abort the terminal with all its panes, so
+  definitions which call themselves are refused before the program runs (a definition
+  only sees itself and the earlier ones, so this covers every user recursion), the nesting
+  of the input is bounded and the `filter` thread has a large stack. Built-ins built on
+  recursion, fed with huge values, remain able to overflow it.
+- A program which writes nothing cannot be interrupted: it keeps the `filter` thread busy.
+  A process which could be killed was not worth its cost and its packaging constraints.
+- `jaq_core::unwrap_valr` is not used: it exits the process on `halt`.

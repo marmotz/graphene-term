@@ -66,6 +66,7 @@ Am Prompt wählen `Shift+Home` und `Shift+End` stattdessen in der Befehlszeile a
 | `Ctrl+Shift+Z`                            | Die ausgewählten (oder den letzten) Blöcke ein- / ausklappen|
 | `Ctrl+Shift+M`                            | Den ausgewählten (oder letzten) Block markieren oder sein Lesezeichen entfernen |
 | `Ctrl+Shift+J` | Die strukturierte Ansicht des ausgewählten (oder letzten) Blocks oder seinen Text anzeigen |
+| `Ctrl+Shift+L` | Die Ausgabe des ausgewählten (oder letzten) Blocks filtern oder seinen Text anzeigen |
 | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown`   | Den vorherigen / nächsten markierten Block auswählen |
 | Die markierten Blöcke des Bereichs auflisten | `Ctrl+Alt+B`                                         |
 | Im Blockverlauf suchen                       | `Ctrl+Alt+F`                                         |
@@ -153,6 +154,7 @@ Unter macOS ersetzen die `Cmd`-Kürzel die `Ctrl`-Kürzel: Die freigewordenen `C
 | `Cmd+Alt+F`, `Cmd+Alt+P`, `Cmd+Shift+Alt+P` | Im Blockverlauf suchen; privater Bereich; privater Tab |
 | `Cmd+Shift+Alt+Up` / `Cmd+Shift+Alt+Down` | Vorherigen / nächsten markierten Block auswählen |
 | `Cmd+Shift+J` | Strukturierte Ansicht eines Blocks oder sein Text |
+| `Cmd+Shift+L` | Die Ausgabe des ausgewählten (oder letzten) Blocks filtern oder seinen Text anzeigen |
 | `Cmd+F` | Im Verlauf des Bereichs suchen |
 | `Cmd+D`, `Cmd+Shift+D` | Bereich teilen, neuer Bereich rechts / unten |
 | `Cmd+W`, `Cmd+Alt+W` | Bereich / Tab schließen |
@@ -435,6 +437,7 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 | `export_block`                           | Das Exportfenster öffnen                          |
 | `toggle_fold`, `toggle_fold_all`         | Einen Block / alle Blöcke einklappen              |
 | `toggle_structured_view` | Die Ausgabe eines Blocks strukturiert oder als Text anzeigen |
+| `toggle_filter` | Die Ausgabe eines Blocks filtern oder als Text anzeigen |
 | `toggle_bookmark`, `previous_bookmark`, `next_bookmark` | Einen Block markieren / zwischen Lesezeichen wechseln |
 | `name_bookmark` | Ein Lesezeichen benennen (kein Standardkürzel) |
 | `open_search`                            | Die Suchleiste des Verlaufs öffnen                |

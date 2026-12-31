@@ -61,6 +61,7 @@ use crate::terminal::{EventProxy, Host, Terminal, UserEvent};
 use crate::theme;
 use crate::theme::appearance::{self, Appearance, AppearanceState};
 use crate::theme::palette::Palette;
+use crate::timeline::filter::worker::FilterWorker;
 use crate::timeline::structured::worker::StructuredWorker;
 use crate::timeline::triggers::Triggers;
 use crate::update;
@@ -667,6 +668,7 @@ impl App {
             hover: Hover::default(),
             lookup: PathLookup::spawn(self.proxy.clone()),
             structured: StructuredWorker::spawn(self.proxy.clone()),
+            filter: FilterWorker::spawn(self.proxy.clone()),
             links: self.config.links.clone(),
             hints: HintState::new(self.config.hints.clone()),
             link_press: None,
@@ -1345,6 +1347,7 @@ impl ApplicationHandler<UserEvent> for App {
             | UserEvent::Structured(..)
             | UserEvent::StructuredLive(..)
             | UserEvent::StructuredCopy(_)
+            | UserEvent::Filtered(..)
             | UserEvent::Update(_)
             | UserEvent::NotificationClicked(_)
             | UserEvent::FilesDropped { .. }
@@ -1411,6 +1414,7 @@ impl ApplicationHandler<UserEvent> for App {
                     pane.set_live_detection(block, detection);
                 }
             }
+            UserEvent::Filtered(pane, block, answer) => session.set_filtered(pane, block, answer),
             UserEvent::ConfigChanged
             | UserEvent::Appearance(_)
             | UserEvent::Quick(_)

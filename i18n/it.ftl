@@ -44,6 +44,10 @@ toggle-bookmark = Aggiungi / rimuovi segnalibro
 toggle-structured-view = Vista strutturata / testo
 show-as-format = Mostra come { $format }
 show-as-text = Mostra il testo
+toggle-filter = Filtra l'output / testo
+filter-output = Filtra l'output
+copy-result = Copia il risultato
+copy-as-command = Copia come comando
 copy-value = Copia valore
 copy-row = Copia riga
 copy-subtree = Copia sottoalbero
@@ -58,6 +62,24 @@ structured-text = Testo
 structured-table = Tabella
 structured-filter = Filtro:
 structured-slow = Output grande: la vista strutturata può essere lenta
+filter-label = Filtra
+filter-keep = tieni
+filter-exclude = escludi
+filter-before = prima
+filter-after = dopo
+filter-add-text = + testo
+filter-waiting = in attesa della fine del JSON
+filter-not-json = l'input non è JSON
+filter-truncated = output troncato: troppo grande
+filter-lines = { $shown ->
+    [one] { $shown } riga
+   *[other] { $shown } righe
+}
+# $shown: the lines the filter leaves; $total: the lines of the output.
+filter-count = { $total ->
+    [one] { $shown } / { $total } riga
+   *[other] { $shown } / { $total } righe
+}
 block-menu = Menu del blocco
 name-bookmark = Dai un nome al segnalibro
 previous-bookmark = Segnalibro precedente
@@ -818,6 +840,7 @@ action-description = { $action ->
     [toggle-fold] Piega l'output del blocco selezionato (o dell'ultimo), o lo dispiega.
     [toggle-fold-all] Piega tutti i blocchi terminati, o li dispiega tutti.
     [toggle-structured-view] Mostra l'output del blocco selezionato (o dell'ultimo) come albero o tabella, o torna al testo.
+    [toggle-filter] Filtra l'output del blocco selezionato (o dell'ultimo) con passaggi di testo o regex, o torna al testo.
     [toggle-bookmark] Contrassegna il blocco selezionato (o l'ultimo) o ne rimuove il segnalibro. I blocchi contrassegnati restano quando la cronologia è piena.
     [name-bookmark] Dà un nome al segnalibro del blocco selezionato (o dell'ultimo), aggiungendolo se serve.
     [previous-bookmark] Seleziona il blocco contrassegnato sopra.

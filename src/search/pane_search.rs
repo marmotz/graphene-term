@@ -355,6 +355,7 @@ fn part(source: RowSource) -> u8 {
         RowSource::Output(_)
         | RowSource::Summary(_)
         | RowSource::Structured(_)
+        | RowSource::Filtered(_)
         | RowSource::Explanation(_) => 1,
         RowSource::Live => 2,
     }

@@ -116,3 +116,29 @@ fn any_key_but_a_modifier_alone_closes_a_waiting_pane() {
         assert!(!closes_hold(&Key::Named(key)), "{key:?}");
     }
 }
+
+#[test]
+fn keys_in_the_filter_of_an_output_add_steps_and_close_it() {
+    assert_eq!(text_filter_command(BarKey::Close), TextFilterCommand::Blur);
+    assert_eq!(
+        text_filter_command(BarKey::Older),
+        TextFilterCommand::AddStep
+    );
+    assert_eq!(
+        text_filter_command(BarKey::Shortcut(Action::ToggleFilter)),
+        TextFilterCommand::Close
+    );
+    assert_eq!(
+        text_filter_command(BarKey::SelectAll),
+        TextFilterCommand::Run(Action::OpenSearch)
+    );
+    assert_eq!(
+        text_filter_command(BarKey::Shortcut(Action::NewTab)),
+        TextFilterCommand::Run(Action::NewTab)
+    );
+    assert_eq!(
+        text_filter_command(BarKey::Field(FieldKey::Paste)),
+        TextFilterCommand::Field(FieldKey::Paste)
+    );
+    assert_eq!(text_filter_command(BarKey::Edit), TextFilterCommand::Edit);
+}

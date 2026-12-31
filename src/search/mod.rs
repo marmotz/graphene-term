@@ -17,6 +17,7 @@ use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::ops::RangeInclusive;
 
+use alacritty_terminal::event::VoidListener;
 use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::{Column, Direction, Line, Point};
 use alacritty_terminal::term::Term;
@@ -160,7 +161,10 @@ impl Match {
     fn key(&self) -> (BlockId, u8, Point) {
         let part = match self.source {
             RowSource::Bar(_) | RowSource::Header(_) | RowSource::Summary(_) => 0,
-            RowSource::Output(_) | RowSource::Structured(_) | RowSource::Explanation(_) => 1,
+            RowSource::Output(_)
+            | RowSource::Structured(_)
+            | RowSource::Filtered(_)
+            | RowSource::Explanation(_) => 1,
             RowSource::Live => 2,
         };
         (self.block, part, *self.range.start())
@@ -260,8 +264,15 @@ impl Searcher {
                 Zone::Command => false,
                 Zone::Output => current.phase == Phase::Running,
             };
-        // An open structured view shows in place of the live output.
-        if let Some(grid) = current.structured {
+        // An open filter or structured view shows in place of the live output.
+        if let Some((grid, controls)) = current.filtered {
+            if !status_on
+                && query.zone != Zone::Command
+                && collector.push(self.found_filtered(current.id, grid, controls))
+            {
+                return collector.finish();
+            }
+        } else if let Some(grid) = current.structured {
             if !status_on
                 && query.zone != Zone::Command
                 && collector.push(self.found(current.id, grid))
@@ -295,11 +306,14 @@ impl Searcher {
                 continue;
             }
             if query.zone != Zone::Command {
-                // An open structured view shows in place of the output. Not cached: it
-                // is redrawn as the user folds or sorts it.
-                let matches = match &block.structured.view {
-                    Some(view) => self.found(block.id, &view.grid),
-                    None => self.cached(block.id, Part::Output, &block.output, ""),
+                // An open structured view or filter shows in place of the output. Not
+                // cached: it is redrawn as the user folds, sorts or filters it.
+                let matches = match (&block.filter.view, &block.structured.view) {
+                    (Some(view), _) => {
+                        self.found_filtered(block.id, &view.grid, view.control_rows())
+                    }
+                    (None, Some(view)) => self.found(block.id, &view.grid),
+                    (None, None) => self.cached(block.id, Part::Output, &block.output, ""),
                 };
                 if collector.push(matches) {
                     return collector.finish();
@@ -328,6 +342,23 @@ impl Searcher {
                 range,
             })
             .collect()
+    }
+
+    /// The matches in the result of the filter of block `id`: its controls are not
+    /// part of the history.
+    fn found_filtered(
+        &mut self,
+        id: BlockId,
+        grid: &Term<VoidListener>,
+        controls: usize,
+    ) -> Vec<Match> {
+        let first = Line(controls as i32);
+        let mut matches = self.found(id, grid);
+        matches.retain(|found| found.range.start().line >= first);
+        for found in &mut matches {
+            found.source = RowSource::Filtered(id);
+        }
+        matches
     }
 
     /// The matches of the frozen grid `term`, part `part` of block `id`, from the cache

@@ -29,3 +29,4 @@ Partager une sortie sans devoir la relire ligne par ligne.
 ## Ordre des features
 
 - [presentation-mode](../presentation-mode/overview.md) dépend de cette feature.
+- [session-recording](../session-recording/overview.md) dépend de cette feature.

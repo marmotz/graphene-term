@@ -38,6 +38,8 @@ pub(super) struct FrozenView {
     pub(super) header: Option<Term<VoidListener>>,
     /// Copy of the grid of the open structured view, shown in place of the live grid.
     pub(super) structured: Option<Term<VoidListener>>,
+    /// Copy of the grid of the open filter, with its rows of controls.
+    pub(super) filtered: Option<(Term<VoidListener>, usize)>,
     /// Fold and scroll of the block, used once it is evicted: until then they are those
     /// of the block itself.
     pub(super) folded: bool,
@@ -51,6 +53,9 @@ impl FrozenView {
         match source {
             RowSource::Header(id) if id == self.id => Some(self.header.as_ref()),
             RowSource::Structured(id) if id == self.id => Some(self.structured.as_ref()),
+            RowSource::Filtered(id) if id == self.id => {
+                Some(self.filtered.as_ref().map(|(grid, _)| grid))
+            }
             _ => None,
         }
     }
@@ -66,6 +71,8 @@ pub(crate) struct ShownCurrent<'a> {
     pub(crate) header: Option<&'a Term<VoidListener>>,
     /// The grid of the open structured view.
     pub(crate) structured: Option<&'a Term<VoidListener>>,
+    /// The grid of the open filter and its rows of controls.
+    pub(crate) filtered: Option<(&'a Term<VoidListener>, usize)>,
 }
 
 /// A terminal holding a copy of `grid`.
@@ -99,6 +106,11 @@ impl Timeline {
                 .view
                 .as_ref()
                 .map(|view| copy(view.grid.grid())),
+            filtered: current
+                .filter
+                .view
+                .as_ref()
+                .map(|view| (copy(view.grid.grid()), view.control_rows())),
             folded: current.folded,
             scroll: current.scroll,
         }));
@@ -126,6 +138,10 @@ impl Timeline {
                 command: &frozen.command,
                 header: frozen.header.as_ref(),
                 structured: frozen.structured.as_ref(),
+                filtered: frozen
+                    .filtered
+                    .as_ref()
+                    .map(|(grid, controls)| (grid, *controls)),
             };
         }
         let current = &self.current;
@@ -136,7 +152,22 @@ impl Timeline {
             command: &current.command,
             header: current.header.as_ref(),
             structured: current.structured.view.as_ref().map(|view| &view.grid),
+            filtered: current
+                .filter
+                .view
+                .as_ref()
+                .map(|view| (&view.grid, view.control_rows())),
         }
+    }
+
+    /// The grid of the open filter of block `id` as the view shows it, with its rows of
+    /// controls.
+    pub(crate) fn filtered_grid(&self, id: BlockId) -> Option<(&Term<VoidListener>, usize)> {
+        if self.is_frozen_on(id) {
+            return self.shown_current().filtered;
+        }
+        self.filter_view(id)
+            .map(|view| (&view.grid, view.control_rows()))
     }
 
     /// The terminal the view reads the rows of `source` from: the copies while frozen.
@@ -156,6 +187,7 @@ impl Timeline {
                 .into_iter()
                 .chain(frozen.header.as_mut())
                 .chain(frozen.structured.as_mut())
+                .chain(frozen.filtered.as_mut().map(|(grid, _)| grid))
         })
     }
 
@@ -176,6 +208,9 @@ impl Timeline {
                 RowSource::Live => return Some(&mut frozen.live),
                 RowSource::Header(id) if id == frozen.id => return frozen.header.as_mut(),
                 RowSource::Structured(id) if id == frozen.id => return frozen.structured.as_mut(),
+                RowSource::Filtered(id) if id == frozen.id => {
+                    return frozen.filtered.as_mut().map(|(grid, _)| grid);
+                }
                 _ => {}
             }
         }
@@ -198,6 +233,14 @@ impl Timeline {
                 .iter_mut()
                 .find(|block| block.id == id)
                 .and_then(|block| block.structured.view.as_mut())
+                .map(|view| &mut view.grid),
+            RowSource::Filtered(id) if id == current.id => {
+                current.filter.view.as_mut().map(|view| &mut view.grid)
+            }
+            RowSource::Filtered(id) => finished
+                .iter_mut()
+                .find(|block| block.id == id)
+                .and_then(|block| block.filter.view.as_mut())
                 .map(|view| &mut view.grid),
             RowSource::Live
             | RowSource::Bar(_)

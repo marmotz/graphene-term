@@ -1,9 +1,9 @@
 use super::*;
 use crate::config::BlocksConfig;
+use crate::timeline::live_scan::INTERVAL;
 use crate::timeline::structured::Detection;
 use crate::timeline::structured::copy::Extract;
 use crate::timeline::structured::detect::{detect, detect_live};
-use crate::timeline::structured::live::INTERVAL;
 use crate::timeline::structured::state::PathStep;
 use crate::timeline::testing::{LINES, Session, end, start, texts};
 use alacritty_terminal::event::VoidListener;
@@ -29,7 +29,9 @@ fn view(session: &Session, rows: &[ViewRow]) -> Vec<String> {
                 RowSource::Bar(_) => "[bar]".to_owned(),
                 RowSource::Summary(_) => format!("[s] {}", row.hidden),
                 RowSource::Explanation(_) => "[why]".to_owned(),
-                RowSource::Structured(_) => text(frozen_term(timeline, row.source).expect("view")),
+                RowSource::Structured(_) | RowSource::Filtered(_) => {
+                    text(frozen_term(timeline, row.source).expect("view"))
+                }
             }
         })
         .collect()
