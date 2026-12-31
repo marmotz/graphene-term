@@ -5719,3 +5719,15 @@ fn the_movements_of_the_copy_mode_are_listed_with_the_modes_only() {
             .contains(&crate::input::keybindings::Target::Binding(left))
     );
 }
+
+#[test]
+fn the_snippets_of_a_location_are_listed_by_name_not_by_file() {
+    let dir = SnippetDir::new("order");
+    dir.write("global/a.toml", "name = \"10 last\"\ncommand = \"a\"\n");
+    dir.write("global/b.toml", "name = \"2 first\"\ncommand = \"b\"\n");
+    let model = snippets_model("", &dir, None);
+    let (texts, _) = snippets_texts(&mut View::default(), &model, Lang::Fr);
+    let first = rect_of(&texts, "2 first");
+    let last = rect_of(&texts, "10 last");
+    assert!(first.bottom() <= last.top(), "{first:?} vs {last:?}");
+}

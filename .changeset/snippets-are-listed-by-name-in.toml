@@ -1,0 +1,6 @@
+type = "fix"
+guide = "snippets.md#inserting-a-snippet"
+
+en = """
+Snippets are listed by name in the command palette and in the settings, numbers counting as numbers.
+"""

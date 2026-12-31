@@ -18,7 +18,7 @@ use std::collections::HashSet;
 use std::path::{Component, Path, PathBuf};
 
 use super::file::{self, Problem};
-use super::{Origin, Snippet};
+use super::{Origin, Snippet, compare_names};
 use crate::config::SnippetsConfig;
 
 /// Folder of a project holding its snippets, relative to the project.
@@ -42,7 +42,7 @@ pub struct Level {
     pub duplicates: Vec<String>,
 }
 
-/// What [`discover`] found, deepest level first, one snippet per name.
+/// What [`discover`] found, one snippet per name, sorted by name.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Discovery {
     pub snippets: Vec<Snippet>,
@@ -114,6 +114,10 @@ pub fn discover(
             }
         }
     }
+    // Sorted last: the levels decide which snippet of a name wins.
+    discovery
+        .snippets
+        .sort_by(|a, b| compare_names(&a.name, &b.name));
     discovery
 }
 

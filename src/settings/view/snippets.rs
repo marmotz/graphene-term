@@ -27,6 +27,7 @@ use crate::settings::snippets::{
     Category, Draft, FolderError, NameProblem, ParamDraft, Root, RootKind, RootLabel, SnippetOp,
     categories, check_name, destinations, filter, folders_holding, root_labels,
 };
+use crate::snippets::compare_names;
 use crate::snippets::tree::{Notice, Tree};
 
 /// Width of the multi-line command field, in points.
@@ -753,46 +754,50 @@ impl SnippetsUi {
     /// the buttons; the one being edited shows its form instead.
     fn snippet_rows(&mut self, ui: &mut Ui, cx: &Ctx, tree: &Tree, edits: &mut Edits) {
         let label = |msg: Msg| i18n::text(cx.lang, &msg);
-        for file in &tree.files {
-            for snippet in &file.snippets {
-                let editing = self.draft.as_ref().is_some_and(|draft| {
-                    draft.source.as_ref() == Some(&file.path)
-                        && draft.current.as_deref() == Some(&snippet.name)
-                });
-                if editing {
-                    self.form(ui, cx, edits);
-                    continue;
-                }
-                ui.push_id((&file.path, &snippet.name), |ui| {
-                    ui.separator();
-                    ui.horizontal(|ui| {
-                        ui.vertical(|ui| {
-                            let name = cx.marks.text(UiText::user(&snippet.name));
-                            cx.marks.label(ui, name);
-                            let line = preview(&snippet.command);
-                            if !line.is_empty() {
-                                ui.show_label(UiText::user(line).weak().small());
-                            }
-                        });
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if small_button(ui, label(Msg::Settings(SettingsMsg::Delete))) {
-                                self.start_deleting(Confirm::Snippet {
-                                    file: file.path.clone(),
-                                    name: snippet.name.clone(),
-                                });
-                            }
-                            if small_button(ui, label(Msg::Settings(SettingsMsg::Edit))) {
-                                self.start_editing(&file.path, &tree.path, snippet);
-                            }
-                        });
-                    });
-                    let wanted = Confirm::Snippet {
-                        file: file.path.clone(),
-                        name: snippet.name.clone(),
-                    };
-                    self.confirm_row(ui, cx.lang, |c| *c == wanted, &snippet.name, edits);
-                });
+        let mut rows: Vec<_> = tree
+            .files
+            .iter()
+            .flat_map(|file| file.snippets.iter().map(move |snippet| (file, snippet)))
+            .collect();
+        rows.sort_by(|(_, a), (_, b)| compare_names(&a.name, &b.name));
+        for (file, snippet) in rows {
+            let editing = self.draft.as_ref().is_some_and(|draft| {
+                draft.source.as_ref() == Some(&file.path)
+                    && draft.current.as_deref() == Some(&snippet.name)
+            });
+            if editing {
+                self.form(ui, cx, edits);
+                continue;
             }
+            ui.push_id((&file.path, &snippet.name), |ui| {
+                ui.separator();
+                ui.horizontal(|ui| {
+                    ui.vertical(|ui| {
+                        let name = cx.marks.text(UiText::user(&snippet.name));
+                        cx.marks.label(ui, name);
+                        let line = preview(&snippet.command);
+                        if !line.is_empty() {
+                            ui.show_label(UiText::user(line).weak().small());
+                        }
+                    });
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if small_button(ui, label(Msg::Settings(SettingsMsg::Delete))) {
+                            self.start_deleting(Confirm::Snippet {
+                                file: file.path.clone(),
+                                name: snippet.name.clone(),
+                            });
+                        }
+                        if small_button(ui, label(Msg::Settings(SettingsMsg::Edit))) {
+                            self.start_editing(&file.path, &tree.path, snippet);
+                        }
+                    });
+                });
+                let wanted = Confirm::Snippet {
+                    file: file.path.clone(),
+                    name: snippet.name.clone(),
+                };
+                self.confirm_row(ui, cx.lang, |c| *c == wanted, &snippet.name, edits);
+            });
         }
     }
 

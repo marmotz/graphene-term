@@ -35,6 +35,10 @@ listés dans la palette complète (`Ctrl+Shift+P`), dans leur groupe **Snippets*
 Les snippets proposés sont ceux du dossier courant du panneau actif. Ils sont relus à
 chaque ouverture de la palette.
 
+La palette et les réglages listent les snippets par nom, sans tenir compte de la casse ;
+les nombres comptent comme des nombres, `2` passe donc avant `10`. Commencez un nom par un
+numéro pour choisir l'ordre.
+
 ### Caractères cachés
 
 Une commande contenant des contrôles bidirectionnels, qui réordonnent le texte affiché, ou des
