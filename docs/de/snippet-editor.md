@@ -26,12 +26,24 @@ Unter dem Schalter wählt eine Auswahl den Speicherort, dessen Snippets Sie sehe
 Reihenfolge, in der Graphene sie liest:
 
 1. **Meine Snippets**, der globale Ordner (`snippets/` im [Konfigurationsordner](configuration.md#speicherorte-der-dateien));
-2. **Projekt** gefolgt vom Namen seines Ordners, für jedes Projekt, das vom aktuellen
+2. **Aktueller Ordner:** gefolgt vom Pfad des aktuellen Ordners des aktiven Panes;
+3. **Projekt** gefolgt vom Namen seines Ordners, für jedes Projekt, das vom aktuellen
    Ordner jedes Panes des Fensters aus gefunden wird;
-3. die Ordner, die Sie hinzugefügt haben, benannt nach ihrem Ordner.
+4. die Ordner, die Sie hinzugefügt haben, benannt nach ihrem Ordner.
 
 Zwei Speicherorte mit demselben Namen zeigen daneben ihren Pfad. Der Pfad des gewählten
 Speicherorts steht unter der Auswahl, mit **Entfernen**, wenn Sie ihn hinzugefügt haben.
+
+**Meine Snippets** ist der Speicherort, der beim Öffnen des Abschnitts angezeigt wird. Wählen
+Sie **Aktueller Ordner**, um Snippets bei dem Ordner aufzubewahren, in dem Sie arbeiten:
+`.graphene/snippets/` muss nicht existieren, es wird mit dem ersten Snippet oder der ersten
+Kategorie erstellt. Der Eintrag folgt dem aktiven Pane, solange die Einstellungen offen sind:
+Ein Wechsel des Ordners oder Panes ändert die angezeigten Snippets. Während Sie ein Snippet
+oder einen Namen eingeben, eine Kategorie verschieben oder ein Löschen bestätigen, bleibt der
+Abschnitt bei dem Ordner, in dem Sie begonnen haben. Auch ein Ordner innerhalb eines Projekts
+wird angeboten, neben dem Projekt selbst. Der Eintrag fehlt, wenn der aktuelle Ordner schon
+selbst ein Speicherort ist (der globale Ordner oder ein von Ihnen hinzugefügter
+Snippet-Ordner) oder wenn das aktive Pane keinen lokalen Ordner hat.
 
 Darunter folgen ein Suchfeld und die Schaltflächen **Neue Kategorie** und **Neues
 Snippet**, dann der Baum: Jede Kategorie ist eine Kopfzeile, die ihre Snippets auflistet
@@ -55,10 +67,6 @@ enthält, wird als Projekt hinzugefügt, jeder andere als Snippet-Ordner. Er wir
 
 Die Schaltfläche **Entfernen** eines hinzugefügten Speicherorts nimmt ihn aus der Liste und
 lässt seine Dateien unberührt.
-
-**.graphene/snippets im aktuellen Ordner anlegen** erscheint an derselben Stelle, wenn der
-aktuelle Ordner des aktiven Panes noch keinen Projektordner hat. Es legt den Ordner an,
-bereit für die Snippets, die Sie mit diesem Projekt aufbewahren.
 
 ## Kategorien und Snippets
 

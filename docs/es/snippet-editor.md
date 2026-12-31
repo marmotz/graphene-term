@@ -25,12 +25,23 @@ Bajo el interruptor, un selector elige la ubicación cuyos snippets ve, en el or
 Graphene los lee:
 
 1. **Mis snippets**, la carpeta global (`snippets/` en el [directorio de configuración](configuration.md#ubicación-de-los-archivos));
-2. **Proyecto** seguido del nombre de su carpeta, para cada proyecto encontrado desde el
+2. **Carpeta actual:** seguido de la ruta del directorio actual del panel activo;
+3. **Proyecto** seguido del nombre de su carpeta, para cada proyecto encontrado desde el
    directorio actual de cada panel de la ventana;
-3. las carpetas que ha añadido, con el nombre de su carpeta.
+4. las carpetas que ha añadido, con el nombre de su carpeta.
 
 Dos ubicaciones con el mismo nombre muestran su ruta al lado. La ruta de la ubicación
 elegida se muestra bajo el selector, con **Quitar** cuando la ha añadido.
+
+**Mis snippets** es la ubicación que se muestra al abrir la sección. Elija **Carpeta actual**
+para guardar snippets con el directorio en el que trabaja: `.graphene/snippets/` no tiene que
+existir, se crea con el primer snippet o la primera categoría. La entrada sigue al panel
+activo mientras los ajustes están abiertos: cambiar de directorio o de panel cambia los
+snippets que ve. Mientras escribe un snippet o un nombre, mueve una categoría o confirma una
+eliminación, la sección permanece en la carpeta en la que empezó. También se ofrece una
+carpeta dentro de un proyecto, junto al propio proyecto. La entrada no aparece cuando el
+directorio actual ya es una ubicación en sí (la carpeta global, o una carpeta de snippets que
+ha añadido), ni cuando el panel activo no tiene un directorio local.
 
 Debajo vienen un campo de búsqueda y los botones **Nueva categoría** y **Nuevo snippet**, y
 luego el árbol: cada categoría es un encabezado que lista sus snippets (el nombre, la
@@ -53,10 +64,6 @@ se añade como proyecto, cualquier otra como carpeta de snippets. Se escribe en
 
 El botón **Quitar** de una ubicación añadida la saca de la lista y deja sus archivos
 intactos.
-
-**Crear .graphene/snippets en la carpeta actual** aparece en el mismo lugar cuando el
-directorio actual del panel activo aún no tiene carpeta de proyecto. Crea la carpeta, lista
-para los snippets que guarda con ese proyecto.
 
 ## Categorías y snippets
 

@@ -172,9 +172,9 @@ _tâches créées — voir [technical.md](features/redacted-export/technical.md)
 
 ### Amélioration des snippets : création dans le répertoire courant ·  [overview](bugs/snippets-current-directory/overview.md)
 
-_tâches créées — voir [technical.md](bugs/snippets-current-directory/technical.md)_ — 0/2 tasks done
+_tâches créées — voir [technical.md](bugs/snippets-current-directory/technical.md)_ — 1/2 tasks done
 
 | Done | Issue | Title | Blocked by |
 |------|-------|-------|------------|
-| [ ]  | [#794](https://github.com/marmotz/graphene-term/issues/794) | fix(settings): offer the current directory as a snippet location | — |
+| [x]  | [#794](https://github.com/marmotz/graphene-term/issues/794) | fix(settings): offer the current directory as a snippet location | — |
 | [ ]  | [#795](https://github.com/marmotz/graphene-term/issues/795) | fix(settings): rename "My snippets" to "Global snippets" | — |

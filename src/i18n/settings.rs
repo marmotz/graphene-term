@@ -30,14 +30,16 @@ messages! {
         SnippetsGlobalRoot => "snippets-global-root",
         /// Location of the snippet selector: the snippets of a project, named by its folder.
         SnippetsProjectRoot { name: String } => "snippets-project-root",
+        /// Location of the snippet selector: the current directory of the active pane.
+        SnippetsCurrentRoot { path: String } => "snippets-current-root",
+        /// Hint under the current directory while it has no snippet folder yet.
+        SnippetsCurrentPending => "snippets-current-pending",
         /// Button opening the field that adds a location of snippets.
         SnippetsAddFolder => "snippets-add-folder",
         /// What the field adding a folder accepts.
         SnippetsAddFolderHint => "snippets-add-folder-hint",
         /// The typed folder does not exist.
         SnippetsFolderMissing => "snippets-folder-missing",
-        /// Button creating `.graphene/snippets` in the current folder.
-        SnippetsCreateProjectDir => "snippets-create-project-dir",
         /// Button creating a category (a folder) in the snippet tree.
         SnippetsNewCategory => "snippets-new-category",
         /// Button creating a category inside a category.

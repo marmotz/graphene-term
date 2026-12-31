@@ -88,25 +88,107 @@ fn a_folder_added_twice_or_found_by_a_pane_is_listed_once() {
     assert_eq!(roots(&env, &folders).len(), 1);
 }
 
-#[test]
-fn the_project_folder_is_offered_where_the_active_pane_has_none() {
-    let temp = Temp::new("creatable");
-    temp.write("plain/x", "");
-    temp.write("with/.graphene/snippets/a.toml", "command = \"a\"\n");
-    let at = |dir: &str| Env {
+fn active(temp: &Temp, dir: &str) -> Env {
+    Env {
+        global: Some(temp.0.join("global")),
         active_dir: Some(temp.0.join(dir)),
         ..Env::default()
+    }
+}
+
+#[test]
+fn the_current_folder_comes_after_the_global_one_before_it_has_snippets() {
+    let temp = Temp::new("current");
+    temp.write("plain/x", "");
+
+    let roots = roots(&active(&temp, "plain"), &[]);
+    assert_eq!(kinds(&roots), [RootKind::Global, RootKind::Project]);
+    assert!(!roots[0].current && roots[1].current);
+    assert_eq!(roots[1].base, temp.0.join("plain"));
+    assert_eq!(roots[1].dir, temp.0.join("plain/.graphene/snippets"));
+    assert_eq!(roots[1].configured, None);
+    assert!(roots[1].tree.is_empty());
+    assert!(!roots[1].dir.exists(), "nothing is created by looking");
+}
+
+#[test]
+fn the_current_folder_of_a_known_location_is_moved_up_and_listed_once() {
+    let temp = Temp::new("current-dup");
+    temp.write("app/.graphene/snippets/a.toml", "command = \"a\"\n");
+    temp.write("other/.graphene/snippets/b.toml", "command = \"b\"\n");
+    let env = Env {
+        pane_dirs: vec![temp.0.join("other")],
+        ..active(&temp, "app")
     };
-    assert_eq!(
-        creatable_project(&at("plain"), &[]),
-        Some(temp.0.join("plain"))
-    );
-    assert_eq!(creatable_project(&at("with"), &[]), None);
-    assert_eq!(creatable_project(&at("missing"), &[]), None);
-    assert_eq!(creatable_project(&Env::default(), &[]), None);
-    // A folder of snippets added by the user is not offered another folder inside.
-    let folder = roots(&Env::default(), &[temp.0.join("plain")]);
-    assert_eq!(creatable_project(&at("plain"), &folder), None);
+    let found = roots(&env, &[temp.0.join("app")]);
+    assert_eq!(found.len(), 3);
+    assert!(found[1].current);
+    assert_eq!(found[1].base, temp.0.join("app"));
+    // It can still be removed from the added folders.
+    assert_eq!(found[1].configured, Some(temp.0.join("app")));
+    assert_eq!(found[1].tree.files.len(), 1);
+    assert!(!found[2].current);
+}
+
+#[test]
+fn the_folder_under_a_project_is_listed_beside_it() {
+    let temp = Temp::new("current-sub");
+    temp.write("app/.graphene/snippets/a.toml", "command = \"a\"\n");
+    temp.write("app/src/x", "");
+    let env = Env {
+        pane_dirs: vec![temp.0.join("app/src")],
+        ..active(&temp, "app/src")
+    };
+    let found = roots(&env, &[]);
+    assert_eq!(found.len(), 3);
+    assert_eq!(found[1].base, temp.0.join("app/src"));
+    assert!(found[1].current && !found[2].current);
+    assert_eq!(found[2].base, temp.0.join("app"));
+}
+
+#[test]
+fn no_current_folder_is_added_without_one_or_inside_a_folder_of_snippets() {
+    let temp = Temp::new("current-none");
+    temp.write("plain/x", "");
+    temp.write("global/g.toml", "command = \"g\"\n");
+    assert!(roots(&active(&temp, "missing"), &[]).len() == 1);
+    for (dir, folders) in [("global", vec![]), ("plain", vec![temp.0.join("plain")])] {
+        let found = roots(&active(&temp, dir), &folders);
+        assert!(found.iter().all(|root| !root.current), "{dir}: {found:?}");
+    }
+}
+
+#[test]
+fn the_first_snippet_of_the_current_folder_creates_its_folders() {
+    let temp = Temp::new("current-first");
+    temp.write("plain/x", "");
+    let env = active(&temp, "plain");
+    let root = roots(&env, &[]).remove(1);
+    SnippetOp::CreateSnippet {
+        folder: root.tree.path.clone(),
+        snippet: Box::new(sample("first")),
+    }
+    .write()
+    .unwrap();
+    let root = roots(&env, &[]).remove(1);
+    assert!(root.current && root.dir.is_dir());
+    assert_eq!(snippet_names(&root.tree), ["first"]);
+}
+
+#[test]
+fn the_current_folder_is_named_by_its_path_apart_from_the_homonyms() {
+    let temp = Temp::new("current-label");
+    temp.write("a/app/x", "");
+    temp.write("b/app/.graphene/snippets/a.toml", "command = \"a\"\n");
+    let env = Env {
+        pane_dirs: vec![temp.0.join("b/app")],
+        ..active(&temp, "a/app")
+    };
+    let labels = root_labels(&roots(&env, &[]));
+    assert!(labels[1].current);
+    assert_eq!(labels[1].path, Some(temp.0.join("a/app")));
+    assert!(!labels[2].current);
+    assert_eq!(labels[2].path, None);
 }
 
 #[test]
@@ -353,15 +435,6 @@ fn a_snippet_name_is_unique_in_the_whole_root() {
         check_snippet_name(&tree, "   ", None),
         Err(NameProblem::Invalid)
     );
-}
-
-#[test]
-fn the_project_folder_is_created_in_a_dot_graphene_folder() {
-    let temp = Temp::new("project-dir");
-    SnippetOp::CreateProjectDir(temp.0.clone()).write().unwrap();
-    assert!(temp.0.join(".graphene/snippets").is_dir());
-    // Created again, it is refused and left alone.
-    assert!(SnippetOp::CreateProjectDir(temp.0.clone()).write().is_err());
 }
 
 fn sample(name: &str) -> Snippet {

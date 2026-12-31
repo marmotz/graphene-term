@@ -118,6 +118,7 @@ fn a_move_starts_at_the_first_destination_and_not_where_there_is_none() {
         base: dir.clone(),
         dir: dir.clone(),
         configured: None,
+        current: false,
         tree: tree::scan(&dir, &Origin::Global),
     };
     let mut ui = SnippetsUi::default();
@@ -160,6 +161,7 @@ fn a_location_is_named_by_its_kind_and_its_path_tells_two_of_a_name_apart() {
     let label = |kind, path: Option<&str>| RootLabel {
         kind,
         name: "work".into(),
+        current: false,
         path: path.map(PathBuf::from),
     };
     let text = |label: &RootLabel| root_text(Lang::EnUs, label, home).into_string();
@@ -169,6 +171,20 @@ fn a_location_is_named_by_its_kind_and_its_path_tells_two_of_a_name_apart() {
     assert_eq!(
         text(&label(RootKind::Folder, Some("/home/me/a/work"))),
         "work (~/a/work)"
+    );
+}
+
+#[test]
+fn the_current_folder_is_named_by_its_path() {
+    let label = RootLabel {
+        kind: RootKind::Project,
+        name: "work".into(),
+        current: true,
+        path: Some(PathBuf::from("/home/me/work")),
+    };
+    assert_eq!(
+        root_text(Lang::EnUs, &label, Some(Path::new("/home/me"))).into_string(),
+        "Current folder: ~/work"
     );
 }
 

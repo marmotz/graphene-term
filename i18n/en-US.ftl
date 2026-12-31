@@ -187,10 +187,12 @@ remove = Remove
 snippets-global-root = My snippets
 # $name: the folder of the project.
 snippets-project-root = Project { $name }
+# $path: the current folder of the active pane.
+snippets-current-root = Current folder: { $path }
+snippets-current-pending = .graphene/snippets is created with the first snippet
 snippets-add-folder = Add a location
 snippets-add-folder-hint = A folder of snippets, or a project with a .graphene/snippets folder. ~ stands for the home folder.
 snippets-folder-missing = This folder does not exist
-snippets-create-project-dir = Create .graphene/snippets in the current folder
 snippets-new-category = New category
 snippets-subcategory = Subcategory
 snippets-no-category = No category

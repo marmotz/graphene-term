@@ -1914,9 +1914,9 @@ fn the_snippets_section_has_the_project_switch_and_reads_the_added_folders() {
         pane_dirs: Vec::new(),
         active_dir: Some(dir.join("extra")),
     });
-    // Only the global root while nothing is added; it is not there yet.
-    assert_eq!(m.snippet_roots().len(), 1);
-    assert_eq!(m.creatable_project(), Some(dir.join("extra")));
+    // The global root, not there yet, then the current folder while nothing is added.
+    assert_eq!(m.snippet_roots().len(), 2);
+    assert!(m.snippet_roots()[1].current);
 
     // The change adds the folder as typed; after the reload the root is read.
     let Ok(Some(change)) = m.add_snippet_folder("~/extra") else {
@@ -1932,7 +1932,7 @@ fn the_snippets_section_has_the_project_switch_and_reads_the_added_folders() {
     );
     assert_eq!(m.snippet_roots()[1].tree.files.len(), 1);
     // A folder of snippets is not offered another one inside.
-    assert_eq!(m.creatable_project(), None);
+    assert!(!m.snippet_roots()[1].current);
     assert_eq!(
         m.remove_snippet_folder(std::path::Path::new("~/extra")),
         Change::Set(

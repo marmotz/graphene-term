@@ -34,6 +34,8 @@ pub struct Root {
     pub dir: PathBuf,
     /// The entry of `snippets.folders` the root comes from, as written; it can be removed.
     pub configured: Option<PathBuf>,
+    /// Whether it is the location of the current directory of the active pane.
+    pub current: bool,
     pub tree: Tree,
 }
 
@@ -51,19 +53,21 @@ pub struct Env {
 }
 
 /// The roots of the tree: the global folder, the projects found from the panes of the
-/// window, then the folders of `folders`, each root only once.
+/// window, then the folders of `folders`, each root only once. The location of the current
+/// directory of the active pane comes right after the global one, even before its
+/// `.graphene/snippets/` exists.
 pub fn roots(env: &Env, folders: &[PathBuf]) -> Vec<Root> {
     let mut roots: Vec<Root> = Vec::new();
     let mut seen: HashSet<PathBuf> = HashSet::new();
     let mut add = |kind, base: PathBuf, dir: PathBuf, configured: Option<PathBuf>| {
-        let key = dir.canonicalize().unwrap_or_else(|_| dir.clone());
-        if seen.insert(key) {
+        if seen.insert(real_path(&dir)) {
             let tree = tree::scan(&dir, &Origin::Dir(base.clone()));
             roots.push(Root {
                 kind,
                 base,
                 dir,
                 configured,
+                current: false,
                 tree,
             });
         }
@@ -93,21 +97,50 @@ pub fn roots(env: &Env, folders: &[PathBuf]) -> Vec<Root> {
             add(RootKind::Folder, base.clone(), base, Some(folder.clone()));
         }
     }
+    if let Some(active) = env.active_dir.as_deref().filter(|dir| dir.is_dir()) {
+        place_current(&mut roots, active);
+    }
     roots
 }
 
-/// The folder where `.graphene/snippets/` can be created: the current directory of the
-/// active pane, unless a root of the tree is there already.
-pub fn creatable_project(env: &Env, roots: &[Root]) -> Option<PathBuf> {
-    let dir = env.active_dir.as_ref()?;
-    if !dir.is_dir() || dir.join(PROJECT_DIR).is_dir() {
-        return None;
-    }
-    let real = dir.canonicalize().unwrap_or_else(|_| dir.clone());
-    let covered = roots
-        .iter()
-        .any(|root| root.dir.canonicalize().is_ok_and(|dir| dir == real));
-    (!covered).then(|| dir.clone())
+/// Puts the location of `active` right after the global one: the root already there, or
+/// a new one. Nothing is added when `active` is itself the folder of a root.
+fn place_current(roots: &mut Vec<Root>, active: &Path) {
+    let dir = active.join(PROJECT_DIR);
+    let real = real_path(&dir);
+    let root = match roots.iter().position(|root| real_path(&root.dir) == real) {
+        Some(found) if roots[found].kind == RootKind::Global => return,
+        Some(found) => roots.remove(found),
+        None => {
+            let real = real_path(active);
+            if roots.iter().any(|root| real_path(&root.dir) == real) {
+                return;
+            }
+            Root {
+                kind: RootKind::Project,
+                base: active.to_path_buf(),
+                tree: tree::scan(&dir, &Origin::Dir(active.to_path_buf())),
+                dir,
+                configured: None,
+                current: false,
+            }
+        }
+    };
+    let global = roots
+        .first()
+        .is_some_and(|root| root.kind == RootKind::Global);
+    roots.insert(
+        usize::from(global),
+        Root {
+            current: true,
+            ..root
+        },
+    );
+}
+
+/// `path` with its links resolved, as is when it does not exist.
+fn real_path(path: &Path) -> PathBuf {
+    path.canonicalize().unwrap_or_else(|_| path.to_path_buf())
 }
 
 /// Why a typed folder is not added.
@@ -194,7 +227,10 @@ pub struct RootLabel {
     /// The name of the folder of the project or of the added folder; empty for the
     /// global root.
     pub name: String,
-    /// The full path, set when another root has the same label, to tell them apart.
+    /// Whether it is the location of the current directory, named by its path.
+    pub current: bool,
+    /// The full path, set for the current directory and when another root has the same
+    /// label, to tell them apart.
     pub path: Option<PathBuf>,
 }
 
@@ -212,16 +248,21 @@ pub fn root_labels(roots: &[Root]) -> Vec<RootLabel> {
                     .map(|name| name.to_string_lossy().into_owned())
                     .unwrap_or_else(|| root.base.to_string_lossy().into_owned()),
             },
-            path: None,
+            current: root.current,
+            path: root.current.then(|| root.base.clone()),
         })
         .collect();
     let same: Vec<bool> = labels
         .iter()
         .enumerate()
         .map(|(index, label)| {
-            labels.iter().enumerate().any(|(other, candidate)| {
-                other != index && candidate.kind == label.kind && candidate.name == label.name
-            })
+            !label.current
+                && labels.iter().enumerate().any(|(other, candidate)| {
+                    other != index
+                        && !candidate.current
+                        && candidate.kind == label.kind
+                        && candidate.name == label.name
+                })
         })
         .collect();
     for ((label, root), same) in labels.iter_mut().zip(roots).zip(same) {
@@ -382,8 +423,6 @@ pub fn check_snippet_name(
 /// A change to the folders and files of the snippets, or to the snippets of a file.
 #[derive(Debug, Clone, PartialEq)]
 pub enum SnippetOp {
-    /// Creates `.graphene/snippets/` in this folder.
-    CreateProjectDir(PathBuf),
     CreateFolder {
         parent: PathBuf,
         name: String,
@@ -425,12 +464,6 @@ impl SnippetOp {
     /// Writes the change.
     pub fn write(&self) -> Result<(), ConfigError> {
         match self {
-            Self::CreateProjectDir(dir) => {
-                let (parent, name) = PROJECT_DIR
-                    .split_once('/')
-                    .unwrap_or((".graphene", "snippets"));
-                edit::create_folder(&dir.join(parent), name).map(drop)
-            }
             Self::CreateFolder { parent, name } => edit::create_folder(parent, name).map(drop),
             Self::RenameFolder { folder, name } => edit::rename_folder(folder, name).map(drop),
             Self::DeleteFolder(folder) => edit::delete_folder(folder),

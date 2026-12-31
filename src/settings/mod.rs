@@ -577,14 +577,15 @@ impl SettingsWindow {
 
     /// Whether the section shown needs the directories of the panes, which the window
     /// gives with [`Self::set_snippet_dirs`]. The snippet tree is read again when the
-    /// section opens, to show the files changed by hand since.
+    /// section opens, to show the files changed by hand since. Nothing is wanted while an
+    /// input is pending, so that it stays in the folder it was started in.
     pub fn wants_snippet_dirs(&mut self) -> bool {
-        let wanted = self.view.section == SettingsSection::Snippets;
-        if wanted && !self.snippets_shown {
+        let shown = self.view.section == SettingsSection::Snippets;
+        if shown && !self.snippets_shown {
             self.model.read_snippet_roots();
         }
-        self.snippets_shown = wanted;
-        wanted
+        self.snippets_shown = shown;
+        self.view.follows_pane_dirs()
     }
 
     /// Gives the current directory of each pane of the window and of the active one, the
@@ -633,7 +634,12 @@ impl SettingsWindow {
         }
         self.history_shown = history;
         self.model.set_history(self.history.status());
+        let pending = self.view.snippets_pending();
         self.shown = self.view.show(ui, self.lang, &self.model);
+        // Another frame takes the directories left aside during the input.
+        if pending && !self.view.snippets_pending() {
+            self.window.request_redraw();
+        }
     }
 
     /// Draws the `fields` of `section` alone, for the first steps window;

@@ -1,0 +1,6 @@
+type = "fix"
+guide = "snippet-editor.md#the-location"
+
+en = """
+The snippet settings offer the current directory of the active pane as a location, following it while they are open; its .graphene/snippets folder is created with the first snippet. This replaces the button shown after Add a location.
+"""

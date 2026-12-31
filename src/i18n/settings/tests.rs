@@ -83,10 +83,13 @@ pub(in crate::i18n) fn all_messages() -> Vec<SettingsMsg> {
         SettingsMsg::SnippetsProjectRoot {
             name: "my-project".into(),
         },
+        SettingsMsg::SnippetsCurrentRoot {
+            path: "~/work/app".into(),
+        },
+        SettingsMsg::SnippetsCurrentPending,
         SettingsMsg::SnippetsAddFolder,
         SettingsMsg::SnippetsAddFolderHint,
         SettingsMsg::SnippetsFolderMissing,
-        SettingsMsg::SnippetsCreateProjectDir,
         SettingsMsg::SnippetsNewCategory,
         SettingsMsg::SnippetsSubcategory,
         SettingsMsg::SnippetsNoCategory,

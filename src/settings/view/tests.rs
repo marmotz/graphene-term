@@ -3153,12 +3153,20 @@ fn snippets_texts_in(
 
 /// Opens the `Advanced options` of the snippet form, by a click on its title.
 fn open_advanced(ctx: &egui::Context, view: &mut View, model: &SettingsModel, lang: Lang) {
+    let title = i18n::text(lang, &Msg::Settings(SettingsMsg::SnippetsAdvanced)).into_string();
+    click_in_snippets(ctx, view, model, lang, &title);
+}
+
+/// Clicks the text `wanted` of the snippets section.
+fn click_in_snippets(
+    ctx: &egui::Context,
+    view: &mut View,
+    model: &SettingsModel,
+    lang: Lang,
+    wanted: &str,
+) {
     let (texts, _) = snippets_texts_in(ctx, view, model, lang);
-    let title = rect_of(
-        &texts,
-        &i18n::text(lang, &Msg::Settings(SettingsMsg::SnippetsAdvanced)).into_string(),
-    );
-    let pos = title.center();
+    let pos = rect_of(&texts, wanted).center();
     let screen = Rect::from_min_size(Pos2::ZERO, Vec2::new(900.0, 2400.0));
     let button = |pressed| egui::Event::PointerButton {
         pos,
@@ -3296,24 +3304,77 @@ fn an_added_folder_that_is_gone_says_so() {
     );
 }
 
+fn current_entry(active: &str) -> String {
+    fr(Msg::Settings(SettingsMsg::SnippetsCurrentRoot {
+        path: format!("~/{active}"),
+    }))
+}
+
+fn current_pending() -> String {
+    fr(Msg::Settings(SettingsMsg::SnippetsCurrentPending))
+}
+
 #[test]
-fn the_project_folder_is_offered_only_where_the_active_pane_has_none() {
-    let dir = SnippetDir::new("create");
+fn the_current_folder_is_picked_over_the_global_one_and_says_when_it_is_created() {
+    let dir = SnippetDir::new("current");
+    dir.write("global/g.toml", "command = \"echo global\"\n");
     dir.write("plain/x", "");
-    dir.write("with/.graphene/snippets/a.toml", "command = \"a\"\n");
-    let button = fr(Msg::Settings(SettingsMsg::SnippetsCreateProjectDir));
-    let shown = |active: &str, adding: bool| {
-        let model = snippets_model("", &dir, Some(dir.0.join(active)));
-        let mut view = View::default();
-        view.snippets.adding = adding;
-        let (texts, _) = snippets_texts(&mut view, &model, Lang::Fr);
-        count(&texts, &button)
-    };
-    assert_eq!(shown("plain", true), 1);
-    assert_eq!(shown("with", true), 0);
-    assert_eq!(shown("absent", true), 0);
-    // It comes with the field adding a location, not before.
-    assert_eq!(shown("plain", false), 0);
+    dir.write(
+        "with/.graphene/snippets/a.toml",
+        "command = \"echo with\"\n",
+    );
+    let model = snippets_model("", &dir, Some(dir.0.join("plain")));
+
+    // The global location stays the one shown when the section opens.
+    let (texts, _) = snippets_texts(&mut View::default(), &model, Lang::Fr);
+    assert_eq!(count(&texts, "echo global"), 1);
+    assert_eq!(count(&texts, &current_entry("plain")), 0);
+    assert_eq!(count(&texts, &current_pending()), 0);
+
+    let mut view = View::default();
+    view.snippets.follow_current = true;
+    let (texts, width) = snippets_texts(&mut view, &model, Lang::Fr);
+    assert_eq!(count(&texts, "echo global"), 0);
+    let entry = rect_of(&texts, &current_entry("plain"));
+    let add = rect_of(&texts, &fr(Msg::Settings(SettingsMsg::SnippetsAddFolder)));
+    let path = rect_of(&texts, "~/plain");
+    let hint = rect_of(&texts, &current_pending());
+    let search = rect_of(&texts, &fr(Msg::Settings(SettingsMsg::SnippetsNewCategory)));
+    assert!((entry.center().y - add.center().y).abs() < 6.0);
+    assert!(entry.bottom() <= path.top() + 0.5, "{entry:?} vs {path:?}");
+    assert!(path.bottom() <= hint.top() + 0.5, "{path:?} vs {hint:?}");
+    assert!(hint.bottom() <= search.top(), "{hint:?} vs {search:?}");
+    for (text, rect) in &texts {
+        assert!(rect.right() <= width, "{text:?}: {rect:?}");
+    }
+
+    // It follows the active pane, and the hint goes where the folder exists.
+    let model = snippets_model("", &dir, Some(dir.0.join("with")));
+    let (texts, _) = snippets_texts(&mut view, &model, Lang::Fr);
+    assert_eq!(count(&texts, &current_entry("with")), 1);
+    assert_eq!(count(&texts, "echo with"), 1);
+    assert_eq!(count(&texts, &current_pending()), 0);
+
+    // Without a local directory, the first location; the current one comes back after.
+    let model = snippets_model("", &dir, None);
+    let (texts, _) = snippets_texts(&mut view, &model, Lang::Fr);
+    assert_eq!(count(&texts, "echo global"), 1);
+    let model = snippets_model("", &dir, Some(dir.0.join("plain")));
+    let (texts, _) = snippets_texts(&mut view, &model, Lang::Fr);
+    assert_eq!(count(&texts, &current_entry("plain")), 1);
+}
+
+#[test]
+fn a_long_current_folder_leaves_the_button_in_the_window() {
+    let dir = SnippetDir::new("current-long");
+    let name = "a-very-long-folder-name/".repeat(8);
+    dir.write(&format!("{name}x"), "");
+    let model = snippets_model("", &dir, Some(dir.0.join(&name)));
+    let mut view = View::default();
+    view.snippets.follow_current = true;
+    let (texts, width) = snippets_texts(&mut view, &model, Lang::Fr);
+    let add = rect_of(&texts, &fr(Msg::Settings(SettingsMsg::SnippetsAddFolder)));
+    assert!(add.right() <= width, "{add:?}");
 }
 
 #[test]
@@ -4278,6 +4339,58 @@ fn a_search_leaves_a_snippet_being_typed_in_its_location() {
     view.snippets.escape();
     let texts = search_snippets(&ctx, &mut view, &model, "ship");
     assert_eq!(count(&texts, "ship"), 1);
+}
+
+#[test]
+fn a_search_leaves_the_current_folder_and_gives_it_back() {
+    let dir = SnippetDir::new("found-current");
+    dir.write("global/ship.toml", "command = \"ls\"\n");
+    dir.write("plain/x", "");
+    let model = snippets_model("", &dir, Some(dir.0.join("plain")));
+    let ctx = context();
+    let mut view = View::default();
+    view.snippets.follow_current = true;
+    let texts = search_snippets(&ctx, &mut view, &model, "ship");
+    assert_eq!(count(&texts, "ship"), 1);
+    assert!(!view.snippets.follow_current);
+    search_snippets(&ctx, &mut view, &model, "");
+    assert!(view.snippets.follow_current);
+    // Kept when the section is left, as the location shown is.
+    view.select_section(SettingsSection::Font);
+    assert!(view.snippets.follow_current);
+}
+
+#[test]
+fn the_pane_directories_are_left_aside_while_an_input_is_pending() {
+    let dir = SnippetDir::new("frozen");
+    // A category without snippets has one button of each kind.
+    dir.write("global/docker/readme", "");
+    let model = snippets_model("", &dir, None);
+    let docker = model.snippet_roots()[0].tree.folders[0].path.clone();
+    let mut view = View::default();
+    assert!(!view.follows_pane_dirs(), "another section");
+    view.section = SettingsSection::Snippets;
+    assert!(view.follows_pane_dirs());
+
+    view.snippets.start_snippet(docker);
+    assert!(!view.follows_pane_dirs(), "form");
+    view.escape();
+    // A name being typed and a deletion waiting for its confirmation.
+    for button in [SettingsMsg::SnippetsSubcategory, SettingsMsg::Delete] {
+        let ctx = context();
+        let text = fr(Msg::Settings(button.clone()));
+        click_in_snippets(&ctx, &mut view, &model, Lang::Fr, &text);
+        assert!(!view.follows_pane_dirs(), "{button:?}");
+        view.escape();
+        assert!(view.follows_pane_dirs(), "{button:?}");
+    }
+
+    dir.write("global/git/readme", "");
+    let model = snippets_model("", &dir, None);
+    let root = &model.snippet_roots()[0];
+    view.snippets
+        .start_moving(root, &root.tree.folders[0].path.clone());
+    assert!(!view.follows_pane_dirs(), "move");
 }
 
 #[test]
