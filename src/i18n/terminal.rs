@@ -174,10 +174,6 @@ messages! {
         ChangeGroup(kind: ChangeType) => change_group_id,
         /// A folded group of fixes of the version log: how many it holds.
         FixesCount { count: usize } => "fixes-count",
-        /// Status of an exported command that succeeded.
-        ExportSucceeded => "export-succeeded",
-        /// Status of an exported command that failed, by its exit code.
-        ExportFailed { code: i32 } => "export-failed",
         /// Title of the export window, by the number of blocks.
         ExportTitle { count: usize } => "export-title",
         ExportFormat(format: Format) => export_format_id,

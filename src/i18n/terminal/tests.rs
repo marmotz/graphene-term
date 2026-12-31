@@ -142,8 +142,6 @@ pub(in crate::i18n) fn all_messages() -> Vec<TerminalMsg> {
         TerminalMsg::FailureDiskFull,
         TerminalMsg::FailureInsert,
         TerminalMsg::FailureRun,
-        TerminalMsg::ExportSucceeded,
-        TerminalMsg::ExportFailed { code: 2 },
         TerminalMsg::ExportTitle { count: 1 },
         TerminalMsg::ExportTitle { count: 3 },
         TerminalMsg::ExportTooLarge { max: 8192 },

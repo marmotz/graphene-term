@@ -14,4 +14,5 @@ Les blocs exportés ne contiennent plus la durée des commandes.
 ## Décisions actées
 
 - La durée est retirée de l'export, sans réglage pour la réafficher.
-- Le statut (succès, échec et code de sortie) reste exporté.
+- Le statut (succès, échec et code de sortie) est retiré aussi : un bloc exporté ne contient
+  que la commande et sa sortie (décision du 2026-12-31, à la place de le garder).

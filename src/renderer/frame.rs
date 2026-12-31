@@ -1018,16 +1018,12 @@ impl Frame {
             overrides,
             blank,
         };
-        let status_style = FrameCell {
-            fg: block_colors.dim,
-            ..blank
-        };
         let mut rows = Vec::new();
         let mut row_tops = Vec::new();
         let mut cards = Vec::new();
         for exported in &document.blocks {
             let output = outputs.output(exported.id, columns);
-            let block_rows = export_rows(output, exported, &style, status_style, lang);
+            let block_rows = export_rows(output, exported, &style);
             if block_rows.is_empty() {
                 continue;
             }
@@ -1042,7 +1038,7 @@ impl Frame {
                 bar: None,
                 buttons: None,
                 checkbox: None,
-                status: Some(exported.status),
+                status: None,
                 chevron: None,
                 bookmark: None,
                 assistant: None,
@@ -1171,13 +1167,11 @@ impl ExportOutputs for Term<VoidListener> {
     }
 }
 
-/// Rows of one exported block: its command, its output, its status.
+/// Rows of one exported block: its command and its output.
 fn export_rows(
     output: Option<&Grid<Cell>>,
     exported: &ExportBlock,
     style: &RowStyle<'_>,
-    status_style: FrameCell,
-    lang: Lang,
 ) -> Vec<Vec<FrameCell>> {
     let mut rows = Vec::new();
     if let Some(command) = exported.prompted_command() {
@@ -1191,9 +1185,6 @@ fn export_rows(
         let shows = |row: &Vec<FrameCell>| row.iter().any(|cell| *cell != style.blank);
         let end = rows.iter().rposition(shows).map_or(0, |last| last + 1);
         rows.truncate(end.max(start));
-    }
-    if let Some(status) = exported.status_line(lang) {
-        rows.extend(text_rows(&status, status_style, style.columns));
     }
     rows
 }

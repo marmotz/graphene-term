@@ -1161,8 +1161,6 @@ duration-hours = { $min ->
     [0] { $h } h
    *[other] { $h } h { $min } min
 }
-export-succeeded = Riuscito
-export-failed = Non riuscito (codice { $code })
 
 ## Export window
 

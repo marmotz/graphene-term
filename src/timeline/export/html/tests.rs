@@ -3,7 +3,7 @@ use crate::timeline::export::testing::document;
 use crate::timeline::testing::Session;
 
 fn html(session: &Session, palette: &Palette) -> String {
-    render(&document(session), Lang::EnUs, palette, &Colors::default())
+    render(&document(session), palette, &Colors::default())
 }
 
 #[test]
@@ -12,7 +12,7 @@ fn text_is_escaped_and_each_block_has_its_pre() {
     session.command("a && b", &["<i>&"], 0);
     session.command("two", &[], 1);
     let html = html(&session, &Palette::default());
-    assert!(html.contains("$ a &amp;&amp; b\n&lt;i&gt;&amp;\nSucceeded"));
+    assert!(html.contains("$ a &amp;&amp; b\n&lt;i&gt;&amp;</pre>"));
     assert!(!html.contains("<i>"));
     assert_eq!(html.matches("<pre ").count(), 2);
     assert_eq!(html.matches("</pre>").count(), 2);

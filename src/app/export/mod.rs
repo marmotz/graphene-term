@@ -110,12 +110,12 @@ impl ExportWindow {
         self.error = None;
         self.preview = match format {
             Format::Markdown => Preview::Plain(
-                markdown::render(&self.document, lang)
+                markdown::render(&self.document)
                     .lines()
                     .map(str::to_owned)
                     .collect(),
             ),
-            Format::Html | Format::Ansi => self.colored(lang),
+            Format::Html | Format::Ansi => self.colored(),
             Format::Png => {
                 let max = self.max_side;
                 let frame = self.frame.as_ref();
@@ -151,7 +151,7 @@ impl ExportWindow {
     }
 
     /// The command, the output and the status of each block, in the colors of the theme.
-    fn colored(&self, lang: Lang) -> Preview {
+    fn colored(&self) -> Preview {
         let resolve = |name| color32(self.palette.resolve(Color::Named(name), &self.overrides));
         let background = resolve(NamedColor::Background);
         let foreground = resolve(NamedColor::Foreground);
@@ -177,7 +177,6 @@ impl ExportWindow {
                 background,
                 &block.lines,
             ));
-            lines.extend(block.status_line(lang).map(plain));
         }
         Preview::Colored {
             background,
@@ -187,25 +186,25 @@ impl ExportWindow {
     }
 
     /// What copying the shown format puts in the clipboard; `None` without a picture.
-    fn payload(&self, lang: Lang) -> Option<Payload> {
-        self.payload_of(self.format, lang)
+    fn payload(&self) -> Option<Payload> {
+        self.payload_of(self.format)
     }
 
-    fn payload_of(&self, format: Format, lang: Lang) -> Option<Payload> {
+    fn payload_of(&self, format: Format) -> Option<Payload> {
         Some(match format {
-            Format::Markdown => Payload::Text(markdown::render(&self.document, lang)),
-            Format::Ansi => Payload::Text(ansi::render(&self.document, lang)),
+            Format::Markdown => Payload::Text(markdown::render(&self.document)),
+            Format::Ansi => Payload::Text(ansi::render(&self.document)),
             Format::Html => Payload::Html {
-                html: html::render(&self.document, lang, &self.palette, &self.overrides),
-                text: self.document.plain_text(lang),
+                html: html::render(&self.document, &self.palette, &self.overrides),
+                text: self.document.plain_text(),
             },
             Format::Png => Payload::Picture(self.picture.as_ref()?.as_ref().ok()?.clone()),
         })
     }
 
     /// What a file of `format` holds; `None` without a picture.
-    fn contents(&self, format: Format, lang: Lang) -> Option<Vec<u8>> {
-        Some(match self.payload_of(format, lang)? {
+    fn contents(&self, format: Format) -> Option<Vec<u8>> {
+        Some(match self.payload_of(format)? {
             Payload::Text(text) => text.into_bytes(),
             Payload::Html { html, .. } => html.into_bytes(),
             Payload::Picture(png) => png,
@@ -232,7 +231,7 @@ impl ExportWindow {
         }
         let format = self.saving.take()?;
         let path = path?;
-        let contents = self.contents(format, lang)?;
+        let contents = self.contents(format)?;
         if let Err(error) = write_atomic(path, contents) {
             log::warn!("cannot write {}: {error}", path.display());
             self.error = Some(i18n::text(
@@ -520,7 +519,7 @@ impl Session {
         let Some(Overlay::Export(window)) = &mut self.overlay else {
             return;
         };
-        let Some(payload) = window.payload(lang) else {
+        let Some(payload) = window.payload() else {
             return;
         };
         let format = window.format;

@@ -15,7 +15,6 @@ use alacritty_terminal::term::Term;
 use alacritty_terminal::term::cell::{Cell, Flags};
 use alacritty_terminal::vte::ansi::{Color, NamedColor};
 
-use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::renderer::graphics::placeholder::PLACEHOLDER;
 use crate::state::history::Finished;
 use crate::timeline::{Block, BlockId, Status, Timeline};
@@ -81,7 +80,6 @@ pub struct ExportBlock {
     pub id: BlockId,
     /// Command line sent by the shell, without the prompt: `None` when it sent none.
     pub command: Option<String>,
-    pub status: Status,
     /// Output lines, those cut by the width joined again.
     pub lines: Vec<Vec<Span>>,
 }
@@ -115,14 +113,16 @@ impl Document {
     }
 
     /// The document without any style, replacing the HTML where only text can be pasted.
-    pub fn plain_text(&self, lang: Lang) -> String {
+    pub fn plain_text(&self) -> String {
         let blocks: Vec<String> = self
             .blocks
             .iter()
             .map(|block| {
-                let mut lines = block.text_lines();
-                lines.extend(block.status_line(lang));
-                lines.iter().map(|line| format!("{line}\n")).collect()
+                block
+                    .text_lines()
+                    .iter()
+                    .map(|line| format!("{line}\n"))
+                    .collect()
             })
             .collect();
         blocks.join("\n")
@@ -131,21 +131,16 @@ impl Document {
 
 impl ExportBlock {
     fn capture(block: &Block) -> Self {
-        Self::new(block.id, &block.command, block.status, lines(&block.output))
+        Self::new(block.id, &block.command, lines(&block.output))
     }
 
     /// A block of the history, `lines` being its stored output replayed. Its identifier
     /// is that of no block of a timeline.
-    pub fn recorded(command: &str, exit_code: Option<i32>, lines: Vec<Vec<Span>>) -> Self {
-        let status = match exit_code {
-            Some(0) => Status::Success,
-            Some(code) => Status::Failure(code),
-            None => Status::Unknown,
-        };
-        Self::new(BlockId(0), command, status, lines)
+    pub fn recorded(command: &str, lines: Vec<Vec<Span>>) -> Self {
+        Self::new(BlockId(0), command, lines)
     }
 
-    fn new(id: BlockId, command: &str, status: Status, lines: Vec<Vec<Span>>) -> Self {
+    fn new(id: BlockId, command: &str, lines: Vec<Vec<Span>>) -> Self {
         // Control characters typed in a command must not reach a terminal or a page.
         let command: String = command
             .chars()
@@ -154,7 +149,6 @@ impl ExportBlock {
         ExportBlock {
             id,
             command: Some(command).filter(|command| !command.is_empty()),
-            status,
             lines,
         }
     }
@@ -171,16 +165,6 @@ impl ExportBlock {
             line.trim_end().to_owned()
         });
         self.prompted_command().into_iter().chain(output).collect()
-    }
-
-    /// The status of the command, `None` when it is unknown.
-    pub(crate) fn status_line(&self, lang: Lang) -> Option<String> {
-        let status = match self.status {
-            Status::Success => TerminalMsg::ExportSucceeded,
-            Status::Failure(code) => TerminalMsg::ExportFailed { code },
-            _ => return None,
-        };
-        Some(i18n::text(lang, &Msg::Terminal(status)).into_string())
     }
 }
 

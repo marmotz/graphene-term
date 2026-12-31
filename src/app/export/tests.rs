@@ -45,7 +45,7 @@ fn each_text_format_copies_its_rendering() {
     let mut window = window(&mut shell(), true);
     let mut copy = |format| {
         window.select(format, Lang::EnUs, |_, _| panic!("no picture asked"));
-        window.payload(Lang::EnUs).unwrap()
+        window.payload().unwrap()
     };
     let Payload::Text(markdown) = copy(Format::Markdown) else {
         panic!("text expected");
@@ -88,7 +88,7 @@ fn the_picture_is_drawn_once_when_first_selected() {
     }
     assert_eq!(draws, 1);
     assert!(matches!(window.preview, Preview::Picture { .. }));
-    assert_eq!(window.payload(Lang::EnUs), Some(Payload::Picture(bytes)));
+    assert_eq!(window.payload(), Some(Payload::Picture(bytes)));
 }
 
 #[test]
@@ -112,7 +112,7 @@ fn a_picture_too_large_is_explained_and_not_copied() {
                 &Msg::Terminal(TerminalMsg::ExportTooLarge { max: 8192 })
             )
         );
-        assert_eq!(window.payload(Lang::EnUs), None);
+        assert_eq!(window.payload(), None);
     }
 }
 
@@ -148,10 +148,7 @@ fn a_save_writes_the_format_asked_for() {
         let path = dir.join(file_name(format));
         let id = window.id;
         assert_eq!(window.save(id, Some(&path), Lang::EnUs), Some(format));
-        assert_eq!(
-            Some(std::fs::read(&path).unwrap()),
-            window.contents(format, Lang::EnUs)
-        );
+        assert_eq!(Some(std::fs::read(&path).unwrap()), window.contents(format));
     }
     assert_eq!(
         std::fs::read(dir.join("graphene-export.png")).unwrap(),

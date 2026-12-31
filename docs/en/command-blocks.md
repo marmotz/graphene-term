@@ -260,8 +260,8 @@ The assistant can be asked about a block: see [From a block](assistant.md#from-a
 
 `Ctrl+Shift+Alt+S`, or **Export block…** in the right-click menu (**Export N blocks…** with several selected), opens a window that
 copies or saves the selected blocks, or the last finished one, in the order of the terminal.
-Each block holds its command after a `$` (never the prompt), its whole output and its status.
-A command still running is not exported.
+Each block holds its command after a `$` (never the prompt) and its whole output,
+nothing else. A command still running is not exported.
 
 | Format                                 | What goes to the clipboard                          |
 |----------------------------------------|-----------------------------------------------------|

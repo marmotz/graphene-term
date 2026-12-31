@@ -7,7 +7,6 @@ use alacritty_terminal::term::cell::Flags;
 use alacritty_terminal::term::color::Colors;
 use alacritty_terminal::vte::ansi::{Color, NamedColor, Rgb};
 
-use crate::i18n::Lang;
 use crate::theme::palette::Palette;
 use crate::timeline::export::{Document, ExportBlock, Span};
 
@@ -19,7 +18,7 @@ struct Theme<'a> {
     background: Rgb,
 }
 
-pub fn render(document: &Document, lang: Lang, palette: &Palette, overrides: &Colors) -> String {
+pub fn render(document: &Document, palette: &Palette, overrides: &Colors) -> String {
     let theme = Theme {
         palette,
         overrides,
@@ -28,12 +27,12 @@ pub fn render(document: &Document, lang: Lang, palette: &Palette, overrides: &Co
     };
     let mut html = String::from("<meta charset=\"utf-8\">\n");
     for block in &document.blocks {
-        render_block(&mut html, block, lang, &theme);
+        render_block(&mut html, block, &theme);
     }
     html
 }
 
-fn render_block(html: &mut String, block: &ExportBlock, lang: Lang, theme: &Theme<'_>) {
+fn render_block(html: &mut String, block: &ExportBlock, theme: &Theme<'_>) {
     let mut lines: Vec<String> = block
         .prompted_command()
         .iter()
@@ -45,7 +44,6 @@ fn render_block(html: &mut String, block: &ExportBlock, lang: Lang, theme: &Them
             .map(|span| render_span(span, theme))
             .collect::<String>()
     }));
-    lines.extend(block.status_line(lang).map(|status| escape(&status)));
     let _ignored = writeln!(
         html,
         "<pre style=\"color:{};background-color:{};font-family:monospace;padding:8px\">{}</pre>",

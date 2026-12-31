@@ -267,7 +267,7 @@ L'assistente può essere interrogato su un blocco: vedi [Da un blocco](assistant
 `Ctrl+Shift+Alt+S`, o **Esporta blocco…** nel menu del clic destro (**Esporta N blocchi…** con più blocchi selezionati), apre una finestra che
 copia o salva i blocchi selezionati, o l'ultimo terminato, nell'ordine del terminale.
 Ogni blocco
-contiene il suo comando dopo un `$` (mai il prompt), tutto il suo output e il suo stato.
+contiene il suo comando dopo un `$` (mai il prompt), tutto il suo output, nient'altro.
 Un comando in esecuzione non si esporta.
 
 | Formato                                | Cosa va negli appunti                               |
