@@ -1038,7 +1038,7 @@ impl Frame {
                 bar: None,
                 buttons: None,
                 checkbox: None,
-                status: None,
+                status: Some(exported.status),
                 chevron: None,
                 bookmark: None,
                 assistant: None,

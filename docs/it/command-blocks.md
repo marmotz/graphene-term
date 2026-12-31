@@ -269,6 +269,7 @@ copia o salva i blocchi selezionati, o l'ultimo terminato, nell'ordine del termi
 Ogni blocco
 contiene il suo comando dopo un `$` (mai il prompt), tutto il suo output, nient'altro.
 Un comando in esecuzione non si esporta.
+In un'immagine, la barra di ogni blocco mantiene il colore del suo stato.
 
 | Formato                                | Cosa va negli appunti                               |
 |----------------------------------------|-----------------------------------------------------|

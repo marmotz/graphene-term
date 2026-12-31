@@ -6,6 +6,7 @@ use crate::i18n::Lang;
 use crate::renderer::Headless;
 use crate::renderer::graphics::ImageStore;
 use crate::theme::palette::Palette;
+use crate::timeline::Status;
 use crate::timeline::export::testing::document;
 use crate::timeline::export::{Document, ExportBlock};
 use crate::timeline::testing::Session;
@@ -67,8 +68,9 @@ fn the_frame_holds_command_and_output_of_each_block() {
     assert_eq!(frame.row_tops, [0, 2, 4, 6, 9]);
     let cards: Vec<_> = frame.cards.iter().map(|c| c.rows.clone()).collect();
     assert_eq!(cards, [0..4, 4..5]);
-    // No status: the cards are neutral.
-    assert!(frame.cards.iter().all(|c| c.status.is_none()));
+    // The status colors the bar of each card, without a line of text.
+    let statuses: Vec<_> = frame.cards.iter().map(|c| c.status).collect();
+    assert_eq!(statuses, [Some(Status::Success), Some(Status::Failure(1))]);
     // Nothing of the view: no host, chevron, selection, fold nor cursor.
     assert!(
         frame
@@ -171,6 +173,7 @@ fn a_block_of_the_history_is_drawn_from_its_replayed_output() {
     let document = Document {
         blocks: vec![ExportBlock::recorded(
             "make",
+            Some(0),
             crate::state::history::replay::lines(output),
         )],
     };

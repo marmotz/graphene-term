@@ -262,6 +262,7 @@ The assistant can be asked about a block: see [From a block](assistant.md#from-a
 copies or saves the selected blocks, or the last finished one, in the order of the terminal.
 Each block holds its command after a `$` (never the prompt) and its whole output,
 nothing else. A command still running is not exported.
+In a picture, the bar of each block keeps the color of its status.
 
 | Format                                 | What goes to the clipboard                          |
 |----------------------------------------|-----------------------------------------------------|

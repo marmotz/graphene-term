@@ -80,6 +80,8 @@ pub struct ExportBlock {
     pub id: BlockId,
     /// Command line sent by the shell, without the prompt: `None` when it sent none.
     pub command: Option<String>,
+    /// Colors the bar of the block in a picture; no format writes it.
+    pub status: Status,
     /// Output lines, those cut by the width joined again.
     pub lines: Vec<Vec<Span>>,
 }
@@ -131,16 +133,21 @@ impl Document {
 
 impl ExportBlock {
     fn capture(block: &Block) -> Self {
-        Self::new(block.id, &block.command, lines(&block.output))
+        Self::new(block.id, &block.command, block.status, lines(&block.output))
     }
 
     /// A block of the history, `lines` being its stored output replayed. Its identifier
     /// is that of no block of a timeline.
-    pub fn recorded(command: &str, lines: Vec<Vec<Span>>) -> Self {
-        Self::new(BlockId(0), command, lines)
+    pub fn recorded(command: &str, exit_code: Option<i32>, lines: Vec<Vec<Span>>) -> Self {
+        let status = match exit_code {
+            Some(0) => Status::Success,
+            Some(code) => Status::Failure(code),
+            None => Status::Unknown,
+        };
+        Self::new(BlockId(0), command, status, lines)
     }
 
-    fn new(id: BlockId, command: &str, lines: Vec<Vec<Span>>) -> Self {
+    fn new(id: BlockId, command: &str, status: Status, lines: Vec<Vec<Span>>) -> Self {
         // Control characters typed in a command must not reach a terminal or a page.
         let command: String = command
             .chars()
@@ -149,6 +156,7 @@ impl ExportBlock {
         ExportBlock {
             id,
             command: Some(command).filter(|command| !command.is_empty()),
+            status,
             lines,
         }
     }

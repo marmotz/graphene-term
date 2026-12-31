@@ -267,6 +267,7 @@ L'assistant peut être interrogé sur un bloc : voir [Depuis un bloc](assistant.
 fenêtre qui copie ou enregistre les blocs sélectionnés, ou le dernier terminé, dans
 l'ordre du terminal. Chaque bloc contient sa commande après un `$` (jamais l'invite), toute sa
 sortie, rien d'autre. Une commande en cours ne s'exporte pas.
+Dans une image, la barre de chaque bloc garde la couleur de son statut.
 
 | Format                                 | Ce qui part dans le presse-papiers                  |
 |----------------------------------------|-----------------------------------------------------|

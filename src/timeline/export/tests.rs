@@ -58,6 +58,7 @@ fn only_finished_commands_are_captured() {
         .map(|b| b.command.as_deref())
         .collect();
     assert_eq!(commands, [Some("one"), Some("two")]);
+    assert_eq!(document.blocks[1].status, Status::Failure(3));
     assert!(document.blocks[1].lines.is_empty());
     assert_eq!(Document::capture(timeline, &[timeline.current().id]), None);
 }
@@ -72,8 +73,15 @@ fn plain_text_separates_the_blocks() {
 }
 
 #[test]
-fn a_recorded_block_keeps_its_command_without_control_characters() {
-    let block = ExportBlock::recorded("ls\x1b -l", Vec::new());
-    assert_eq!(block.command.as_deref(), Some("ls -l"));
-    assert_eq!(ExportBlock::recorded("", Vec::new()).command, None);
+fn a_recorded_block_takes_its_status_from_the_exit_code() {
+    for (exit_code, status) in [
+        (Some(0), Status::Success),
+        (Some(2), Status::Failure(2)),
+        (None, Status::Unknown),
+    ] {
+        let block = ExportBlock::recorded("ls\x1b -l", exit_code, Vec::new());
+        assert_eq!(block.status, status);
+        assert_eq!(block.command.as_deref(), Some("ls -l"));
+    }
+    assert_eq!(ExportBlock::recorded("", Some(0), Vec::new()).command, None);
 }

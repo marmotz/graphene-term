@@ -273,6 +273,7 @@ ausgewählten Blöcke oder den letzten beendeten in der Reihenfolge des Terminal
 oder speichert.
 Jeder Block enthält seinen Befehl nach einem `$` (nie den Prompt), seine ganze Ausgabe,
 sonst nichts. Ein noch laufender Befehl wird nicht exportiert.
+In einem Bild behält der Balken jedes Blocks die Farbe seines Status.
 
 | Format                                 | Was in die Zwischenablage geht                      |
 |----------------------------------------|-----------------------------------------------------|

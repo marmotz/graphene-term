@@ -396,7 +396,11 @@ impl HistoryWindow {
     fn export_block(&self) -> Option<(ExportBlock, &str)> {
         let shown = self.shown.as_ref()?;
         let record = &shown.preview.record;
-        let block = ExportBlock::recorded(&record.command, shown.preview.output.clone());
+        let block = ExportBlock::recorded(
+            &record.command,
+            record.exit_code,
+            shown.preview.output.clone(),
+        );
         Some((block, &record.output))
     }
 

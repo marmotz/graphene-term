@@ -269,6 +269,7 @@ que copia o guarda los bloques seleccionados, o el último terminado, en el orde
 terminal.
 Cada bloque contiene su comando tras un `$` (nunca el prompt), toda su salida, nada más.
 Un comando en ejecución no se exporta.
+En una imagen, la barra de cada bloque conserva el color de su estado.
 
 | Formato                                | Lo que va al portapapeles                           |
 |----------------------------------------|-----------------------------------------------------|
