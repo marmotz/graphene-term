@@ -1,5 +1,5 @@
-//! Pace of the analysis of a running command: its output is sent to the `structured`
-//! thread again as it grows, at most every [`INTERVAL`] and one request at a time.
+//! Pace of the analysis of a running command: its output is sent to a worker thread
+//! again as it grows, at most every [`INTERVAL`] and one request at a time.
 
 use std::time::{Duration, Instant};
 

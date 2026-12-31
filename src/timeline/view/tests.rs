@@ -1,9 +1,9 @@
 use super::*;
 use crate::config::BlocksConfig;
+use crate::timeline::live_scan::INTERVAL;
 use crate::timeline::structured::Detection;
 use crate::timeline::structured::copy::Extract;
 use crate::timeline::structured::detect::{detect, detect_live};
-use crate::timeline::structured::live::INTERVAL;
 use crate::timeline::structured::state::PathStep;
 use crate::timeline::testing::{LINES, Session, end, start, texts};
 use alacritty_terminal::event::VoidListener;

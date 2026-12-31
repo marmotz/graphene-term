@@ -6,7 +6,6 @@ mod aligned;
 pub mod copy;
 pub mod detect;
 pub mod export;
-pub mod live;
 pub mod render;
 pub mod state;
 pub mod table;

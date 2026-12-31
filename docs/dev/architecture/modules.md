@@ -678,6 +678,8 @@ src/
     ssh.rs           remote sessions: levels pushed by the ssh signals, events for the UI thread (pure)
     stopwatch.rs     live duration of the running command: the second shown and when the next
                      one is due (pure, time passed in)
+    live_scan.rs     pace of the analysis of a running command: at most every 250 ms, one request
+                     at a time (pure, time passed in)
     filter/          filter of the output of a finished command (pure)
       mod.rs         text steps, field with the keyboard, result shown, what is copied from it
       apply.rs       the steps applied to the logical lines of an output, like `grep`
@@ -685,7 +687,6 @@ src/
       render.rs      controls and result drawn into a grid, with the clickable zones
     structured/      structured output of a command (pure, apart from its detection thread)
       mod.rs         formats, parsed data, size above which the view warns
-      live.rs        pace of the analysis of a running command
       detect.rs      format of a text: JSON, JSON Lines, TSV, CSV, TOML, YAML, aligned table, the
                      first rule that succeeds wins
       tree.rs        ordered tree of JSON, JSON Lines, YAML and TOML documents, written back by serde
