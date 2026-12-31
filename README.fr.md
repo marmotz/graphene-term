@@ -243,8 +243,9 @@ panneaux.
 - **Dix thèmes intégrés**, dont deux à fort contraste, vos propres fichiers de thème, un
   éditeur de thème, et des thèmes qui suivent le mode clair/sombre du système, avec ceux à fort contraste
   quand le système demande plus de contraste : [thèmes](docs/fr/themes.md).
-- **Import de thèmes** : `graphene --import-theme <fichier>` reprend les couleurs d'un
-  fichier de thème iTerm2, Kitty, Alacritty ou Ghostty :
+- **Import de thèmes** : **Importer un thème…** dans l'éditeur de thème, avec aperçu en
+  direct, ou `graphene --import-theme <fichier>`, reprend les couleurs d'un fichier de
+  thème iTerm2, Kitty, Alacritty ou Ghostty :
   [importer un thème](docs/fr/themes.md#importer-un-thème).
 - **Contraste minimal** (à activer) : un texte trop peu lisible sur son fond est corrigé
   à l'affichage, à 4,5:1 ou 7:1 : [thèmes](docs/fr/themes.md#contraste-minimal).

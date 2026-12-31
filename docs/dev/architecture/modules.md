@@ -515,6 +515,7 @@ src/
     testing.rs       those fields without a window, for the tests of the views showing them
     model.rs         SettingsModel: field values from Config, errors by key, locked state, edits ->
                      changes to write (pure)
+    model/draft.rs   the imported theme not saved yet, previewed and adjusted in memory
     search.rs        what the search field finds: Query, the sections holding a match and what
                      matches in each (pure)
     assistant.rs     assistant section: the provider being edited and its problems (pure), the
@@ -555,6 +556,8 @@ src/
                        deletions and the snippet form
       text.rs          egui text methods taking only UiText (Texts)
       theme_editor.rs  theme section: color pickers, user themes
+      theme_import.rs  theme import of the theme editor: file button, name, warnings,
+                       replacement of a user theme
       trigger_editor.rs  trigger editor of the triggers section: fields, actions, preview
   state/
     mod.rs           declarations only

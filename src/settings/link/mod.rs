@@ -14,8 +14,9 @@ use super::trigger_editor::TriggerQuery;
 /// What the settings ask of a terminal.
 pub trait TerminalLink {
     /// Shows these colors until the next reload: the active theme with the color being
-    /// picked, then the theme as loaded once the picker closes.
-    fn colors(&mut self, palette: Palette);
+    /// picked, then the theme as loaded once the picker closes. With `held`, those of an
+    /// imported theme, which stay over the reloads until the next call.
+    fn colors(&mut self, palette: Palette, held: bool);
     /// A theme was picked for the current appearance.
     fn theme_picked(&mut self);
     /// Saves the window as a layout under this name.
@@ -59,6 +60,8 @@ pub struct HelpRequest {
 #[derive(Debug, Default)]
 pub struct Requests {
     pub colors: Option<Palette>,
+    /// Whether `colors` stay over the reloads.
+    pub hold_colors: bool,
     pub theme_picked: bool,
     pub save_layout: Option<String>,
     pub help: HelpRequest,
@@ -66,8 +69,9 @@ pub struct Requests {
 }
 
 impl TerminalLink for Requests {
-    fn colors(&mut self, palette: Palette) {
+    fn colors(&mut self, palette: Palette, held: bool) {
         self.colors = Some(palette);
+        self.hold_colors = held;
     }
 
     fn theme_picked(&mut self) {
@@ -90,6 +94,8 @@ impl TerminalLink for Requests {
 /// What the settings have yet to send to the terminal.
 #[derive(Debug, Default)]
 pub(super) struct Outbound {
+    /// Whether the colors to show are those of an imported theme.
+    pub hold_colors: bool,
     /// A theme was picked for the current appearance.
     pub theme_picked: bool,
     /// The layout name the window has to be saved under.
@@ -108,7 +114,7 @@ impl Outbound {
         link: &mut dyn TerminalLink,
     ) {
         if let Some(palette) = colors {
-            link.colors(palette);
+            link.colors(palette, self.hold_colors);
         }
         if std::mem::take(&mut self.theme_picked) {
             link.theme_picked();

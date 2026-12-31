@@ -640,6 +640,24 @@ theme-editor-intro = Modifiez les couleurs de vos propres thèmes. Les thèmes i
 theme-colors-hint = Cliquez sur une pastille pour choisir une couleur, ou saisissez ou collez son code #rrggbb. Chaque changement est enregistré aussitôt dans le fichier du thème.
 invalid-hex-color = Saisissez une couleur au format #rrggbb
 open-themes-folder = Ouvrir le dossier des thèmes
+import-theme = Importer un thème…
+theme-import-preview = Pas encore enregistré : le terminal prend les couleurs de ce thème importé jusqu'à l'enregistrement ou l'annulation.
+theme-import-name = Nom du thème
+theme-import-save = Enregistrer
+theme-import-colors-hint = Cliquez sur une pastille pour choisir une couleur, ou saisissez ou collez son code #rrggbb. Rien n'est écrit avant l'enregistrement.
+theme-import-taken = Vous avez déjà un thème nommé { $name }. Remplacez-le, ou saisissez un autre nom.
+theme-import-built-in = { $name } est un thème intégré : saisissez un autre nom.
+theme-import-replace = Remplacer
+theme-import-read-error = Impossible de lire le fichier : { $error }
+theme-import-too-large = Ce fichier dépasse 1 Mio : ce n'est pas un thème.
+theme-import-syntax-error = Ce fichier n'est pas un thème valide : { $error }
+theme-import-no-colors = Ce fichier n'a ni couleur de fond ni couleur de texte : Graphene ne peut pas l'importer comme thème.
+theme-import-unsupported-color = { $key } : la couleur { $value } n'est pas prise en charge et a été laissée de côté.
+theme-import-include = Le fichier inclus { $file } n'est pas lu.
+theme-import-more-warnings = { $count ->
+    [one] { $count } autre élément a été laissé de côté.
+   *[other] { $count } autres éléments ont été laissés de côté.
+}
 edited-theme = Thème à modifier
 duplicate = Dupliquer
 rename = Renommer

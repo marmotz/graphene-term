@@ -1014,6 +1014,9 @@ impl App {
         if let Some(session) = self.session.as_mut() {
             session.appearance = appearance;
             session.apply_config(&old, &self.config, &self.palette, banner);
+            if let Some(palette) = self.settings_link.held_colors() {
+                session.preview_palette(palette);
+            }
             session.window.request_redraw();
             session
                 .renderer

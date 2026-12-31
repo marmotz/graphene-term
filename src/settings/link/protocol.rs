@@ -26,7 +26,12 @@ const WRITE_TIMEOUT: Duration = Duration::from_secs(1);
 pub enum ToTerminal {
     /// The colors to show until the next reload: the color being picked, then the
     /// theme again.
-    Colors { palette: Box<Palette> },
+    Colors {
+        palette: Box<Palette>,
+        /// Whether to keep them over the reloads: those of an imported theme.
+        #[serde(default)]
+        held: bool,
+    },
     /// A theme was picked: it replaces the high contrast one.
     ThemePicked,
     /// Looks for a trigger pattern in the output of the active pane, answered with

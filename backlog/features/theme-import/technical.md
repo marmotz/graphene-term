@@ -101,8 +101,10 @@ avec un commentaire d'origine, écriture atomique.
 
 - Bouton « Importer » à côté d'« Ouvrir le dossier des thèmes ». Sélecteur `rfd` non
   bloquant, sur le modèle de `ask_path`
-  ([src/app/export/mod.rs](../../../src/app/export/mod.rs)), avec un
-  `UserEvent::ThemeImportPath`.
+  ([src/app/export/mod.rs](../../../src/app/export/mod.rs)) ; les réglages ont leur propre
+  processus, la réponse passe par `Reply::ThemeFile`.
+- Les couleurs du brouillon sont envoyées aux terminaux avec `held` : ils les reprennent
+  après chaque rechargement.
 - `SettingsModel` garde un brouillon `{ name, palette, warnings }`, en mémoire seulement.
   `edited_theme` et `edited_palette` le renvoient ; les changements de couleur le modifient
   sans écrire.

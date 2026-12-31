@@ -41,6 +41,10 @@ settings-group = { $group ->
 theme-editor-intro = Change the colours of your own themes. Built-in themes cannot be changed: duplicate one to get a copy you can edit.
 theme-colors-hint = Click a swatch to pick a colour, or type or paste its #rrggbb code. Each change is saved to the theme file right away.
 invalid-hex-color = Enter a colour as #rrggbb
+theme-import-preview = Not saved yet: the terminal shows the colours of this imported theme until you save or cancel.
+theme-import-colors-hint = Click a swatch to pick a colour, or type or paste its #rrggbb code. Nothing is written until you save.
+theme-import-no-colors = This file has no background or text colour: it is not a theme Graphene can import.
+theme-import-unsupported-color = { $key }: the colour { $value } is not supported and was left out.
 keep-text-color = Keep the text colour
 theme-color-group = { $group ->
     [terminal] Terminal colours

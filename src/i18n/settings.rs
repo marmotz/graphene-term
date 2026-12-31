@@ -195,6 +195,36 @@ messages! {
         InvalidHexColor => "invalid-hex-color",
         /// Button opening the user themes folder.
         OpenThemesFolder => "open-themes-folder",
+        /// Button choosing a theme file of another terminal, and title of its dialog.
+        ImportTheme => "import-theme",
+        /// What an imported theme not saved yet is.
+        ThemeImportPreview => "theme-import-preview",
+        /// Label of the name field of an imported theme.
+        ThemeImportName => "theme-import-name",
+        /// Button saving an imported theme.
+        ThemeImportSave => "theme-import-save",
+        /// How to change a color of an imported theme, above the colors.
+        ThemeImportColorsHint => "theme-import-colors-hint",
+        /// A user theme has the name of the imported one.
+        ThemeImportTaken { name: String } => "theme-import-taken",
+        /// A built-in theme has the name of the imported one.
+        ThemeImportBuiltIn { name: String } => "theme-import-built-in",
+        /// Button saving an imported theme over the one of its name.
+        ThemeImportReplace => "theme-import-replace",
+        /// The chosen theme file cannot be read.
+        ThemeImportReadError { error: String } => "theme-import-read-error",
+        /// The chosen theme file is too large.
+        ThemeImportTooLarge => "theme-import-too-large",
+        /// The chosen file is not a valid property list or TOML document.
+        ThemeImportSyntaxError { error: String } => "theme-import-syntax-error",
+        /// The chosen file has neither a background nor a text color.
+        ThemeImportNoColors => "theme-import-no-colors",
+        /// A color of the imported file which is left out.
+        ThemeImportUnsupportedColor { key: String, value: String } => "theme-import-unsupported-color",
+        /// A file the imported theme includes, which is not read.
+        ThemeImportInclude { file: String } => "theme-import-include",
+        /// Count of the warnings of an import which are not listed.
+        ThemeImportMoreWarnings { count: usize } => "theme-import-more-warnings",
         /// Label of the theme editor's theme selector.
         EditedTheme => "edited-theme",
         /// Button copying the edited theme to a new user theme.

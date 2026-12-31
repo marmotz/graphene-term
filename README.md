@@ -226,8 +226,9 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
 - **Ten built-in themes**, two of them high contrast, your own theme files, a theme
   editor, and themes that follow the system light/dark mode, with the high contrast ones
   when the system asks for more contrast: [themes](docs/en/themes.md).
-- **Theme import**: `graphene --import-theme <file>` takes the colors of an iTerm2, Kitty,
-  Alacritty or Ghostty theme file: [importing a theme](docs/en/themes.md#importing-a-theme).
+- **Theme import**: **Import a theme…** in the theme editor, with a live preview, or
+  `graphene --import-theme <file>`, takes the colors of an iTerm2, Kitty, Alacritty or
+  Ghostty theme file: [importing a theme](docs/en/themes.md#importing-a-theme).
 - **Minimum contrast** (opt-in): a text too faint to read on its background is corrected
   on screen, to 4.5:1 or 7:1: [themes](docs/en/themes.md#minimum-contrast).
 - **Animated cursor** (opt-in): a smooth glide or a

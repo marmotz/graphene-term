@@ -142,7 +142,21 @@ Para crear o cambiar un tema sin editar su archivo a mano, use el
 ## Importar un tema
 
 Graphene lee los archivos de tema de iTerm2, Kitty, Alacritty y Ghostty, y guarda sus
-colores como [un tema propio](#temas-personalizados):
+colores como [un tema propio](#temas-personalizados), desde el
+[editor de temas](#editor-de-temas) o desde la línea de comandos.
+
+En el editor de temas, **Importar un tema…** abre un selector de archivos. El tema
+importado se muestra en el editor y los terminales toman sus colores, pero todavía no se
+escribe nada:
+
+- Cambie los colores que quiera y el **Nombre del tema** (al principio, el del archivo).
+- **Guardar** escribe el tema y lo añade a la lista, sin seleccionarlo: los terminales
+  vuelven al tema en uso. **Cancelar**, o cerrar la ventana de ajustes, lo descarta.
+- Si un tema propio tiene ese nombre, **Reemplazar** lo sobrescribe, o escriba otro
+  nombre. El nombre de un tema integrado no se puede usar.
+- Lo que la importación ha omitido se enumera debajo del nombre.
+
+En la línea de comandos:
 
 ```sh
 graphene --import-theme ~/Downloads/Dracula.itermcolors
@@ -152,7 +166,7 @@ graphene --import-theme colors.toml --name my-theme
 - Un archivo `.itermcolors` se lee como tema de iTerm2, un archivo `.toml` como tema de
   Alacritty, y cualquier otro como tema de Kitty o de Ghostty, según sus líneas.
 - El tema toma el nombre del archivo, sin extensión ni puntos iniciales; `--name` le da
-  otro nombre.
+  otro nombre en la línea de comandos.
 - No queda seleccionado: [elíjalo](#elegir-un-tema) como cualquier otro tema.
 - Solo se leen los colores, ni las fuentes ni los atajos. Los colores que faltan en el
   archivo, y los de la interfaz de Graphene, se deducen de los demás; cámbielos en el
@@ -160,8 +174,8 @@ graphene --import-theme colors.toml --name my-theme
 - Solo se leen los colores hexadecimales. Los demás (nombres de colores, OKLCH) se
   señalan y se sustituyen por colores deducidos, y los archivos incluidos (`include` de
   Kitty, `import` de Alacritty) no se leen.
-- Un tema propio con el mismo nombre solo se sobrescribe con `--replace`. El nombre de un
-  tema integrado se rechaza: use `--name`.
+- En la línea de comandos, un tema propio con el mismo nombre solo se sobrescribe con
+  `--replace`. El nombre de un tema integrado se rechaza: use `--name`.
 - El archivo debe definir un color de fondo o de texto, y no superar 1 MiB.
 
 El comando muestra el archivo escrito. Cuando no se importa nada, muestra el motivo y
@@ -194,6 +208,8 @@ pero cualquier tema se puede editar sin cambiar a él.
   `dark` que lo nombraban vuelven a `graphene-night`.
 - Un nombre no debe estar vacío, contener `/` o `\`, empezar por un punto, ni ser el
   nombre de un tema existente (integrado o suyo).
+- **Importar un tema…** lee un tema de otro terminal: consulte
+  [importar un tema](#importar-un-tema).
 - **Abrir la carpeta de temas** abre la carpeta `themes/` de su configuración en el
   gestor de archivos, creándola si falta.
 

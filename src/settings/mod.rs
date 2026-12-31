@@ -30,7 +30,7 @@ use crate::config::edit::layouts::LayoutOp;
 use crate::config::edit::profiles::ProfileOp;
 use crate::config::edit::triggers::TriggerOp;
 use crate::config::{self, Config, ConfigError};
-use crate::i18n::{Lang, SettingsField as Field, SettingsSection};
+use crate::i18n::{self, Lang, Msg, SettingsField as Field, SettingsMsg, SettingsSection};
 use crate::input::Action;
 use crate::input::keybindings::Shortcut;
 use crate::input::platform::event_shortcut_key;
@@ -40,6 +40,8 @@ use crate::renderer::egui_layer::EguiLayer;
 use crate::state::history::writer::History;
 use crate::theme;
 use crate::theme::appearance::Appearance;
+use crate::theme::edit::CreateError;
+use crate::theme::import::ImportError;
 use crate::theme::palette::Palette;
 
 use crate::platform::keychain::header_account;
@@ -57,7 +59,7 @@ use model::{Change, SettingsModel, ThemeOp};
 pub use model::{LoadErrors, reference};
 use snippets::SnippetOp;
 pub use trigger_editor::{Preview, TriggerQuery};
-use view::{Edits, HistoryOp, View};
+use view::{Edits, HistoryOp, ImportRequest, Refusal, View};
 pub use window::{open as open_window, run as run_window};
 
 /// What the host does after an event of the settings.
@@ -171,6 +173,10 @@ impl SettingsWindow {
         self.model
             .set_theme_choices(theme::available(Some(&self.dir), &config.theme.unlocked));
         self.lang = lang;
+        // The terminals reload the theme too: an imported one is sent again.
+        if self.model.draft().is_some() {
+            self.preview = LivePreview::default();
+        }
         self.window.request_redraw();
     }
 
@@ -179,6 +185,7 @@ impl SettingsWindow {
     pub fn send(&mut self, link: &mut dyn TerminalLink) {
         let colors = self.take_preview();
         let query = self.view.take_trigger_query();
+        self.outbound.hold_colors = self.model.draft().is_some();
         self.outbound.send(colors, query, link);
     }
 
@@ -190,8 +197,8 @@ impl SettingsWindow {
     }
 
     /// The colors the terminal shows after the last event of the settings, when they changed:
-    /// the active theme with the color being picked, then the active theme as loaded
-    /// once the picker closes. The egui layer takes them too, so both follow the picker.
+    /// the active theme with the color being picked, or the imported theme, then the
+    /// active theme as loaded once the picker closes and nothing is imported. The egui layer takes them too, so both follow the picker.
     fn take_preview(&mut self) -> Option<Palette> {
         let wanted = self.model.live_preview(self.view.picked());
         let palette = self
@@ -291,6 +298,9 @@ impl SettingsWindow {
         if !edits.is_empty() {
             self.write(&edits);
         }
+        // Leaving drops an imported theme not saved.
+        self.model.cancel_draft();
+        self.view.end_import();
         // egui may have asked for the input method of a text field.
         self.window.set_ime_allowed(false);
     }
@@ -309,10 +319,12 @@ impl SettingsWindow {
                 HistoryOp::EraseAll => self.history.erase_all(),
             }
         }
-        if !changes.is_empty() || !edits.theme_ops.is_empty() {
+        let mut theme_ops = edits.theme_ops.clone();
+        self.model.take_draft_colors(&mut theme_ops);
+        if !changes.is_empty() || !theme_ops.is_empty() {
             let edited = self.model.edited_theme().to_owned();
-            let picks = self.model.picks_theme(&changes, &edits.theme_ops);
-            let (next, result) = write_edits(&self.dir, &edited, &changes, &edits.theme_ops);
+            let picks = self.model.picks_theme(&changes, &theme_ops);
+            let (next, result) = write_edits(&self.dir, &edited, &changes, &theme_ops);
             let (config, errors) = config::reload_from(&self.dir, self.model.config());
             self.model.written(config, errors);
             let unlocked = &self.model.config().theme.unlocked;
@@ -344,10 +356,60 @@ impl SettingsWindow {
         if let Some(name) = &edits.edit_theme {
             self.model.edit_theme(name);
         }
+        if let Some(request) = &edits.theme_import {
+            self.theme_import(request);
+        }
         if edits.open_themes_dir {
             match themes_dir(&self.dir) {
                 Ok(dir) => opener::open(&dir),
                 Err(error) => log::warn!("cannot create {}: {error}", theme::THEMES_DIR),
+            }
+        }
+        self.window.request_redraw();
+    }
+
+    /// Does what the theme editor asks about a theme import.
+    fn theme_import(&mut self, request: &ImportRequest) {
+        match request {
+            ImportRequest::Choose => {
+                if let Err(error) = ask_theme_file(&self.window, self.lang, self.replies.clone()) {
+                    log::warn!("cannot open the file dialog: {error}");
+                    self.view.file_dialog_closed();
+                    self.view.import_failed(&ImportError::Read(error));
+                }
+            }
+            ImportRequest::Save { name, replace } => match self.model.save_draft(name, *replace) {
+                Ok(()) => self.view.end_import(),
+                Err(CreateError::Name(error)) => self.view.import_refused(Refusal::Name(error)),
+                Err(CreateError::Taken(taken)) => self.view.import_refused(Refusal::Taken(taken)),
+                Err(CreateError::Write(error)) => {
+                    log::warn!("{}", error.text(Lang::EnUs));
+                    self.model.write_failed(&error);
+                }
+            },
+            ImportRequest::Cancel => {
+                self.model.cancel_draft();
+                self.view.end_import();
+            }
+        }
+    }
+
+    /// Imports the theme file chosen in the dialog, if any, and shows it unsaved.
+    fn import_theme_file(&mut self, path: Option<PathBuf>) {
+        self.view.file_dialog_closed();
+        if let Some(path) = path {
+            // The open picker belongs to the theme shown until now.
+            if let Some(op) = self.view.finish_picking() {
+                let mut edits = Edits::default();
+                edits.push_theme_op(&self.model, op);
+                self.write(&edits);
+            }
+            match self.model.import_theme(&path) {
+                Ok(name) => self.view.start_import(name),
+                Err(error) => {
+                    log::warn!("cannot import {}: {error}", path.display());
+                    self.view.import_failed(&error);
+                }
             }
         }
         self.window.request_redraw();
@@ -563,9 +625,13 @@ impl SettingsWindow {
         }
     }
 
-    /// Shows what a thread of the assistant section replied.
-    pub fn assistant_reply(&mut self, reply: Reply) {
-        self.view.assistant_reply(reply);
+    /// Takes what a thread of the settings replied: the assistant section's, or the file
+    /// chosen for a theme import.
+    pub fn take_reply(&mut self, reply: Reply) {
+        match reply {
+            Reply::ThemeFile(path) => self.import_theme_file(path),
+            reply => self.view.assistant_reply(reply),
+        }
         self.window.request_redraw();
     }
 
@@ -677,6 +743,24 @@ impl SettingsWindow {
             self.write(&edits);
         }
     }
+}
+
+/// Opens the system file dialog over `parent` to choose a theme file, and sends its
+/// answer to `replies`. Must run on the main thread (macOS); the answer is waited for in
+/// a thread. No file filter: Ghostty themes have no extension.
+fn ask_theme_file(parent: &Window, lang: Lang, replies: Replies) -> std::io::Result<()> {
+    let title = i18n::text(lang, &Msg::Settings(SettingsMsg::ImportTheme));
+    let dialog = rfd::AsyncFileDialog::new()
+        .set_parent(parent)
+        .set_title(title.as_str())
+        .pick_file();
+    std::thread::Builder::new()
+        .name("theme-dialog".to_owned())
+        .spawn(move || {
+            let path = pollster::block_on(dialog).map(|file| file.path().to_owned());
+            replies(Reply::ThemeFile(path));
+        })
+        .map(drop)
 }
 
 /// Deletes the unknown keys of `removals` from their files, then reads the

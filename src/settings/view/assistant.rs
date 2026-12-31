@@ -168,6 +168,8 @@ impl View {
                     ui.test = Test::Done(result);
                 }
             }
+            // The theme editor's, taken by the settings window.
+            Reply::ThemeFile(_) => {}
         }
     }
 

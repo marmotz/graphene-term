@@ -7,6 +7,7 @@ use crate::theme;
 #[test]
 fn what_is_pending_is_sent_once() {
     let mut outbound = Outbound {
+        hold_colors: false,
         theme_picked: true,
         save_layout: Some("work".to_owned()),
         help: HelpRequest {
@@ -24,6 +25,7 @@ fn what_is_pending_is_sent_once() {
     let mut first = Requests::default();
     outbound.send(Some(palette.clone()), Some(query.clone()), &mut first);
     assert_eq!(first.colors, Some(palette));
+    assert!(!first.hold_colors);
     assert!(first.theme_picked);
     assert_eq!(first.save_layout.as_deref(), Some("work"));
     assert!(first.help.changelog);
