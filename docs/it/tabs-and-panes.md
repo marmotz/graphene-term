@@ -67,7 +67,7 @@ Dai un colore a una scheda per ritrovarla tra le altre: clic destro sulla scheda
 Il colore tinge lo sfondo della scheda, con più forza nella scheda mostrata, e lascia il
 titolo com'è: la tinta si attenua quando il titolo diventerebbe difficile da leggere. Il
 colore resta con la sua scheda quando viene spostata, anche in un'altra finestra, e viene
-ripristinato con la sessione. I [layout](profiles-and-layouts.md) non lo conservano.
+ripristinato con la sessione. Anche i [layout](profiles-and-layouts.md#file-dei-layout) lo conservano.
 
 La [tavolozza dei comandi](#tavolozza-dei-comandi) colora la scheda attiva, e a ognuna di
 queste azioni si può dare una [scorciatoia](keybindings.md): nessuna ne ha una predefinita.
@@ -84,7 +84,7 @@ l'icona `ssh` quando il riquadro ha i [blocchi dei comandi](command-blocks.md) s
 
 Per dare a una scheda un'icona propria, fai clic destro su di essa, poi **Icona**. Resta
 qualunque programma sia in esecuzione, segue la scheda in un'altra finestra ed è
-ripristinata con la sessione. I [layout](profiles-and-layouts.md) non la conservano.
+ripristinata con la sessione. Anche i [layout](profiles-and-layouts.md#file-dei-layout) la conservano.
 **Automatica** torna all'icona del programma. La
 [tavolozza dei comandi](#tavolozza-dei-comandi) fa lo stesso sulla scheda attiva, e a
 ognuna di queste azioni si può assegnare una [scorciatoia](keybindings.md): nessuna ne ha
@@ -127,8 +127,8 @@ l'ultimo gruppo con tutte le schede non si può comprimere.
 
 **Sciogli il gruppo** rimuove il gruppo e lascia le sue schede dove sono. Un gruppo scompare
 con la sua ultima scheda. I gruppi vengono ripristinati con la sessione, e una scheda spostata
-in un'altra finestra porta con sé il suo gruppo. I [layout](profiles-and-layouts.md) non li
-conservano, e neppure la sessione per le schede [tmux](tmux.md).
+in un'altra finestra porta con sé il suo gruppo. Anche i [layout](profiles-and-layouts.md#file-dei-layout) li conservano; la
+sessione non lo fa per le schede [tmux](tmux.md).
 
 La [tavolozza dei comandi](#tavolozza-dei-comandi) agisce sul gruppo della scheda attiva: nuovo
 gruppo, rinomina, colore, comprimi, sciogli e togli la scheda. A ciascuna di queste azioni si può

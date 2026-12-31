@@ -235,6 +235,26 @@ and a `second` side, each being a pane or a `split` of its own.
 | `profile` | [Profile](#profile-files) of the pane, else the default one. |
 | `command`, `cwd`, `[env]` | What the pane starts, replacing what its profile says. `command` is typed into your shell, which stays open once it ends. Without `cwd` here nor in the profile, the directory of the active pane; a directory that no longer exists gives its nearest parent. |
 | `focus` | The pane with the keyboard in its tab, else the first one. |
+| `color` | [Color](tabs-and-panes.md#tab-colors) of the tab: `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` or `#rrggbb`. Without it, that of the profile. |
+| `icon` | [Icon](tabs-and-panes.md#tab-icons) of the tab: `shell`, `editor`, `ssh`, `docker`, `kubernetes`, `git`, `python`, `rust`, `javascript`, `java`, `database`, `build`, `packages`, `files`, `pager`, `monitor`, `network`, `assistant` or `program`. Without it, the automatic icon. |
+| `group` | `name` of the `[[group]]` of the tab. The tabs of a group are brought next to each other. |
+| `name`, `color`, `collapsed` | Of a `[[group]]`: the [group](tabs-and-panes.md#tab-groups) name, unique in the file, its color (written as for a tab; one is picked without it) and whether it opens collapsed. The group of the tab shown opens expanded. |
+
+Tabs can also have a color, an icon and a group. A group is a `[[group]]` table, which
+its tabs name:
+
+```toml
+[[group]]
+name = "api"
+color = "green"
+collapsed = false
+
+[[tab]]
+group = "api"
+color = "#aa3355"
+icon = "docker"
+[tab.pane]
+```
 
 A mistake is described in the banner when the layout is opened, and the rest of the
 file applies.
@@ -299,8 +319,8 @@ the banner.
 
 ## Saving the window as a layout
 
-The window is saved as it is: tabs, splits and their sizes, titles, the active tab
-and panes, the directory and the profile of each pane. The programs running in the
+The window is saved as it is: tabs, splits and their sizes, titles, the colors and icons
+you gave, the groups, the active tab and panes, the directory and the profile of each pane. The programs running in the
 panes are not saved: a pane starts its shell again, or the command of its profile.
 A name already taken asks before the file is replaced.
 
@@ -314,6 +334,8 @@ without opening a file:
   Renaming a layout updates the default layout and the shortcuts opening it.
 - On the right, the tabs of the layout: add, rename, move and remove them, and choose the
   one shown when it opens.
+- Above the preview, the color, icon and group of the tab. Type a name to make a group,
+  then rename it, color it, make it open collapsed or ungroup its tabs.
 - Below, a scaled preview of the tab. Click a pane to edit its profile, command, directory,
   variables and whether it is the active one; split it to the right or down, or remove it;
   drag a border to resize.

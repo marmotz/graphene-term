@@ -68,7 +68,7 @@ den Tab, dann **Farbe**.
 Die Farbe tönt den Hintergrund des Tabs, beim angezeigten Tab stärker, und lässt den Titel
 unverändert: Die Tönung wird abgeschwächt, wenn der Titel sonst schwer lesbar würde. Die
 Farbe bleibt beim Tab, wenn er verschoben wird, auch in ein anderes Fenster, und wird mit
-der Sitzung wiederhergestellt. [Layouts](profiles-and-layouts.md) behalten sie nicht.
+der Sitzung wiederhergestellt. [Layouts](profiles-and-layouts.md#layoutdateien) behalten sie auch.
 
 Die [Befehlspalette](#befehlspalette) färbt den aktiven Tab, und jede dieser Aktionen kann
 ein [Tastenkürzel](keybindings.md) erhalten: Keine hat standardmäßig eines.
@@ -85,8 +85,7 @@ Bereich zu Bereich. Eine `ssh`-Sitzung an ihrer Eingabeaufforderung zeigt das
 
 Um einem Tab ein eigenes Symbol zu geben, klicken Sie ihn mit der rechten Maustaste an und
 wählen **Symbol**. Es bleibt, was auch immer im Tab läuft, wandert mit ihm in ein anderes
-Fenster und wird mit der Sitzung wiederhergestellt. [Layouts](profiles-and-layouts.md)
-behalten es nicht. **Automatisch** kehrt zum Symbol des Programms zurück. Die
+Fenster und wird mit der Sitzung wiederhergestellt. [Layouts](profiles-and-layouts.md#layoutdateien) behalten es auch. **Automatisch** kehrt zum Symbol des Programms zurück. Die
 [Befehlspalette](#befehlspalette) tut dasselbe für den aktiven Tab, und jede dieser
 Aktionen kann ein [Tastenkürzel](keybindings.md) erhalten: Keine hat eines vorab.
 
@@ -129,8 +128,8 @@ verbleibende Tab; die letzte Gruppe mit allen Tabs lässt sich nicht einklappen.
 **Gruppe auflösen** entfernt die Gruppe und lässt ihre Tabs, wo sie sind. Eine Gruppe
 verschwindet mit ihrem letzten Tab. Gruppen werden mit der Sitzung wiederhergestellt, und ein
 in ein anderes Fenster verschobener Tab nimmt seine Gruppe mit.
-[Layouts](profiles-and-layouts.md) behalten sie nicht, ebenso wenig die Sitzung bei
-[tmux](tmux.md)-Tabs.
+[Layouts](profiles-and-layouts.md#layoutdateien) behalten sie ebenfalls; die Sitzung
+bei [tmux](tmux.md)-Tabs nicht.
 
 Die [Befehlspalette](#befehlspalette) wirkt auf die Gruppe des aktiven Tabs: neue Gruppe,
 umbenennen, Farbe, einklappen, auflösen und den Tab entfernen. Jede dieser Aktionen kann ein

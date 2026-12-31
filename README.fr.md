@@ -113,7 +113,7 @@ panneaux.
 - **Changement de profil automatique** : un panneau change de couleurs, de police et de couleur d'onglet selon des règles sur
   l'utilisateur, l'hôte ssh, le répertoire ou la commande :
   [changement automatique](docs/fr/profiles-and-layouts.md#changement-automatique).
-- **Layouts** : onglets, splits et ce que lance chaque panneau, décrits dans un fichier ou capturés depuis la fenêtre :
+- **Layouts** : onglets avec leurs couleurs, icônes et groupes, splits et ce que lance chaque panneau, décrits dans un fichier ou capturés depuis la fenêtre :
   [layouts](docs/fr/profiles-and-layouts.md#fichiers-de-layout). Modifiez-les
   [dans les réglages](docs/fr/profiles-and-layouts.md#modifier-les-layouts-dans-les-réglages), sur un aperçu à l'échelle.
 - **Profils et layouts à portée de main** : un menu à côté du `+`, des entrées dans la palette et vos

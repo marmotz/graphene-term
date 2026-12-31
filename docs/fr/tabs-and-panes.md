@@ -68,7 +68,7 @@ l'onglet, puis **Couleur**.
 La couleur teinte le fond de l'onglet, plus fortement pour l'onglet affiché, et laisse le
 titre tel quel : la teinte est atténuée quand le titre deviendrait difficile à lire. La
 couleur suit son onglet quand on le déplace, vers une autre fenêtre aussi, et elle est
-restaurée avec la session. Les [layouts](profiles-and-layouts.md) ne la gardent pas.
+restaurée avec la session. Les [layouts](profiles-and-layouts.md#fichiers-de-layout) la gardent aussi.
 
 La [palette de commandes](#palette-de-commandes) colore l'onglet actif, et chacune de ces
 actions peut recevoir un [raccourci](keybindings.md) : aucune n'en a par défaut.
@@ -86,7 +86,7 @@ l'hôte.
 
 Pour donner à un onglet sa propre icône, clic droit dessus, puis **Icône**. Elle reste
 quel que soit le programme lancé, suit l'onglet dans une autre fenêtre et est restaurée
-avec la session. Les [layouts](profiles-and-layouts.md) ne la gardent pas.
+avec la session. Les [layouts](profiles-and-layouts.md#fichiers-de-layout) la gardent aussi.
 **Automatique** revient à l'icône du programme. La
 [palette de commandes](#palette-de-commandes) fait de même sur l'onglet actif, et chacune
 de ces actions peut recevoir un [raccourci](keybindings.md) : aucune n'en a par défaut.
@@ -130,8 +130,8 @@ dernier groupe réunissant tous les onglets ne peut pas être replié.
 
 **Dissoudre le groupe** le supprime et laisse ses onglets à leur place. Un groupe disparaît
 avec son dernier onglet. Les groupes sont restaurés avec la session, et un onglet déplacé
-vers une autre fenêtre emmène son groupe. Les [layouts](profiles-and-layouts.md) ne les
-conservent pas, ni la session pour les onglets [tmux](tmux.md).
+vers une autre fenêtre emmène son groupe. Les [layouts](profiles-and-layouts.md#fichiers-de-layout) les conservent
+aussi ; la session ne le fait pas pour les onglets [tmux](tmux.md).
 
 La [palette de commandes](#palette-de-commandes) agit sur le groupe de l'onglet actif :
 nouveau groupe, renommer, couleur, replier, dissoudre et en retirer l'onglet. Chacune de ces

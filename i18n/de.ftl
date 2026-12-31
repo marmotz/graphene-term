@@ -1207,6 +1207,9 @@ config-invalid-value = ungültiger Wert für `{ $path }`: { $reason ->
     [direction] "right" oder "down" erwartet
     [ratio] Zahl zwischen 0 und 1 erwartet
     [tab-tables] [[tab]]-Tabellen erwartet
+    [group-tables] [[group]]-Tabellen erwartet
+    [duplicate-group] eine andere Gruppe hat bereits diesen Namen
+    [unknown-group] keine [[group]] heißt „{ $name }“
     [invalid-feature] ungültige Funktion "{ $item }", erwartet "tag", "+tag", "-tag" oder "tag=N" mit einem Tag aus 4 ASCII-Zeichen
     [font-style] unbekannter Stil „{ $style }“, erwartet eine Stärke wie „Regular“ oder „Bold“, gefolgt oder nicht von „Italic“ oder „Oblique“
     [empty-screen] darf nicht leer sein, erwartet "active", "primary" oder einen Bildschirmnamen
@@ -1440,6 +1443,11 @@ layout-editor = { $label ->
     [pane-profile] Profil
     [default-pane-profile] Standardprofil
     [pane-active] Aktiver Bereich
+    [no-group] Keine Gruppe
+    [new-group-name] Name einer neuen Gruppe
+    [group-name] Gruppenname
+    [group-color] Gruppenfarbe
+    [group-collapsed] Beim Öffnen eingeklappt
    *[shell] Shell
 }
 confirm-delete-layout = Layout „{ $name }“ löschen?

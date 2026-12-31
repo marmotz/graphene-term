@@ -104,7 +104,7 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   [edited in the settings](docs/en/profiles-and-layouts.md#editing-in-the-settings).
 - **Automatic profile switching**: a pane changes colors, font and tab color by rules on the user, the ssh host, the
   directory or the running command: [automatic switching](docs/en/profiles-and-layouts.md#automatic-switching).
-- **Layouts**: tabs, splits and what each pane starts, described in a file or captured from the window:
+- **Layouts**: tabs with their colors, icons and groups, splits and what each pane starts, described in a file or captured from the window:
   [layouts](docs/en/profiles-and-layouts.md#layout-files). Edit them
   [in the settings](docs/en/profiles-and-layouts.md#editing-layouts-in-the-settings), on a scaled preview.
 - **Profiles and layouts one click away**: a menu next to `+`, command palette entries and your own

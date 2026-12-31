@@ -243,6 +243,26 @@ una `split`.
 | `profile` | [Perfil](#archivos-de-perfil) del panel; si no, el predeterminado. |
 | `command`, `cwd`, `[env]` | Lo que inicia el panel, en lugar de lo que dice su perfil. `command` se escribe en su shell, que sigue abierto cuando termina. Sin `cwd` aquí ni en el perfil, el directorio del panel activo; un directorio que ya no existe da su ancestro más cercano. |
 | `focus` | El panel con el teclado en su pestaña; si no, el primero. |
+| `color` | [Color](tabs-and-panes.md#colores-de-las-pestañas) de la pestaña: `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` o `#rrggbb`. Sin él, el del perfil. |
+| `icon` | [Icono](tabs-and-panes.md#iconos-de-las-pestañas) de la pestaña: `shell`, `editor`, `ssh`, `docker`, `kubernetes`, `git`, `python`, `rust`, `javascript`, `java`, `database`, `build`, `packages`, `files`, `pager`, `monitor`, `network`, `assistant` o `program`. Sin él, el icono automático. |
+| `group` | `name` del `[[group]]` de la pestaña. Las pestañas de un grupo se juntan. |
+| `name`, `color`, `collapsed` | De un `[[group]]`: el nombre del [grupo](tabs-and-panes.md#grupos-de-pestañas), único en el archivo, su color (escrito como el de una pestaña; sin él se elige uno) y si se abre contraído. El grupo de la pestaña mostrada se abre desplegado. |
+
+Las pestañas también pueden tener un color, un icono y un grupo. Un grupo es una tabla
+`[[group]]`, que sus pestañas nombran:
+
+```toml
+[[group]]
+name = "api"
+color = "green"
+collapsed = false
+
+[[tab]]
+group = "api"
+color = "#aa3355"
+icon = "docker"
+[tab.pane]
+```
 
 Un error se describe en el aviso al abrir la disposición, y el resto del archivo se
 aplica.
@@ -309,7 +329,7 @@ indica en el aviso superior.
 ## Guardar la ventana como disposición
 
 La ventana se guarda tal como está: pestañas, divisiones y sus tamaños, títulos,
-pestaña y paneles activos, directorio y perfil de cada panel. Los programas en
+colores e iconos que haya elegido, grupos, pestaña y paneles activos, directorio y perfil de cada panel. Los programas en
 ejecución no se guardan: un panel vuelve a iniciar su shell, o la orden de su perfil.
 Un nombre ya usado pide confirmación antes de reemplazar el archivo.
 
@@ -324,6 +344,9 @@ edita las disposiciones sin abrir ningún archivo:
   **Eliminar**. Renombrar una disposición actualiza la predeterminada y los atajos que la abren.
 - A la derecha, las pestañas de la disposición: añádalas, cámbieles el nombre, muévalas,
   quítelas y elija la que se muestra al abrirla.
+- Encima de la vista previa, el color, el icono y el grupo de la pestaña. Escriba un nombre
+  para crear un grupo y después cámbiele el nombre, coloréelo, haga que se abra contraído o
+  desagrupe sus pestañas.
 - Debajo, una vista previa a escala de la pestaña. Haga clic en un panel para editar su
   perfil, su comando, su carpeta, sus variables y si es el activo; divídalo a la derecha o
   abajo, o quítelo; arrastre un borde para cambiar su tamaño.

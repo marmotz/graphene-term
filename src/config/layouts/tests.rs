@@ -170,7 +170,7 @@ fn capture_keeps_the_trees_and_what_a_session_saves() {
             zoomed: true,
         },
     ];
-    let layout = LayoutFile::capture(&tabs, 1);
+    let layout = LayoutFile::capture(&tabs, &[], 1);
     let (again, errors) = read(&layout.to_toml(None));
     assert_eq!(errors, []);
     assert_eq!(again, layout);
@@ -201,4 +201,120 @@ fn save_creates_the_folder_and_load_reads_it_back() {
     save(&file(&dir, "dev").unwrap(), &layout, None).unwrap();
     assert_eq!(load(&dir, "dev", None), Some((layout, Vec::new())));
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+const GROUPED: &str = r##"
+[[group]]
+name = "api"
+color = "green"
+
+[[group]]
+name = "logs"
+collapsed = true
+
+[[tab]]
+group = "logs"
+[tab.pane]
+
+[[tab]]
+group = "api"
+color = "#aa3355"
+icon = "docker"
+[tab.pane]
+
+[[tab]]
+group = "api"
+[tab.pane]
+"##;
+
+#[test]
+fn colors_icons_and_groups_open_with_their_tabs() {
+    let (layout, errors) = read(GROUPED);
+    assert_eq!(errors, []);
+    let opened = layout.open();
+    let [logs, docker, last] = opened.tabs.as_slice() else {
+        panic!("three tabs");
+    };
+    let [api, collapsed] = opened.groups.as_slice() else {
+        panic!("two groups");
+    };
+    assert_eq!(api.name, "api");
+    assert_eq!(api.color, TabColor::Named(NamedTabColor::Green));
+    assert!(!api.collapsed);
+    // Without a color in the file, the named one of its rank.
+    assert_eq!(collapsed.color, TabColor::Named(NamedTabColor::Green));
+    assert!(collapsed.collapsed);
+    assert_eq!(logs.group, Some(collapsed.id));
+    assert_eq!((docker.group, last.group), (Some(api.id), Some(api.id)));
+    assert_eq!(docker.color, "#aa3355".parse().ok());
+    assert_eq!(docker.icon, Some(TabIcon::Docker));
+    assert_eq!((logs.color, logs.icon), (None, None));
+    // The first tab is hidden in its collapsed group: the next one is shown.
+    assert_eq!(opened.active_tab, 1);
+    let (again, errors) = read(&layout.to_toml(None));
+    assert_eq!(errors, []);
+    assert_eq!(again, layout);
+}
+
+#[test]
+fn wrong_groups_colors_and_icons_are_reported_and_the_rest_applies() {
+    let (layout, errors) = read(
+        "[[group]]\nname = \"api\"\ncolor = \"pink\"\n[[group]]\nname = \"api\"\n\
+         [[group]]\ncollapsed = true\n[[tab]]\ngroup = \"web\"\ncolor = 3\n\
+         icon = \"cow\"\ntitle = \"kept\"\n",
+    );
+    let keys: Vec<_> = errors.iter().filter_map(|e| e.key.as_deref()).collect();
+    assert_eq!(
+        keys,
+        [
+            "group.color",
+            "group.name",
+            "group.name",
+            "tab.group",
+            "tab.color",
+            "tab.icon"
+        ]
+    );
+    assert_eq!(layout.groups.len(), 1);
+    assert_eq!(layout.groups[0].color, None);
+    let tab = &layout.tabs[0];
+    assert_eq!(tab.title.as_deref(), Some("kept"));
+    assert_eq!((tab.color, tab.icon, &tab.group), (None, None, &None));
+    let (_, errors) = read("group = 1\n");
+    assert_eq!(errors.len(), 1);
+}
+
+#[test]
+fn capture_names_the_groups_of_the_tabs() {
+    let group = |id, name: &str| TabGroup {
+        id: Uuid::from_u128(id),
+        name: name.to_owned(),
+        color: TabColor::Named(NamedTabColor::Cyan),
+        collapsed: id == 2,
+    };
+    let tab = |group| TabSnapshot {
+        id: Uuid::now_v7(),
+        title: None,
+        color: "#102030".parse().ok(),
+        icon: Some(TabIcon::Git),
+        group: Some(Uuid::from_u128(group)),
+        tree: NodeSnapshot::Pane {
+            cwd: None,
+            font_offset: 0.0,
+            profile: None,
+            private: false,
+        },
+        active: 0,
+        zoomed: false,
+    };
+    let groups = [group(1, "api"), group(2, "logs")];
+    let layout = LayoutFile::capture(&[tab(2), tab(1), tab(1)], &groups, 1);
+    let names: Vec<_> = layout.groups.iter().map(|g| g.name.as_str()).collect();
+    assert_eq!(names, ["logs", "api"]);
+    assert!(layout.groups[0].collapsed);
+    assert_eq!(layout.tabs[1].group.as_deref(), Some("api"));
+    assert_eq!(layout.tabs[0].icon, Some(TabIcon::Git));
+    let (again, errors) = read(&layout.to_toml(None));
+    assert_eq!(errors, []);
+    assert_eq!(again, layout);
 }

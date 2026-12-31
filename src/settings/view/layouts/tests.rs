@@ -244,3 +244,66 @@ fn a_file_with_errors_is_shown_and_not_edited() {
     assert_eq!(window.click(LayoutMsg::AddTab), []);
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+fn action_text(msg: ActionMsg) -> String {
+    i18n::text(Lang::EnUs, &Msg::Action(msg)).into_string()
+}
+
+#[test]
+fn the_color_icon_and_group_of_a_tab_are_picked() {
+    let dir = directory("appearance", DEV);
+    let mut window = Window::open(&dir);
+    let open_list = |window: &mut Window, label: ActionMsg, shown: &str| {
+        let row = window.rect(&action_text(label)).center().y;
+        let at = window
+            .texts
+            .iter()
+            .find(|(text, rect)| text == shown && (rect.center().y - row).abs() < 8.0)
+            .map(|(_, rect)| rect.center())
+            .unwrap_or_else(|| panic!("no {shown:?} list"));
+        assert_eq!(window.click_at(at), []);
+        // The popup is measured first, then drawn.
+        window.frame(Vec::new());
+        window.frame(Vec::new());
+    };
+    let default = action_text(ActionMsg::TabColorName(TabColorChoice::Default));
+    open_list(&mut window, ActionMsg::TabColorMenu, &default);
+    let blue = TabColorChoice::Named(NamedTabColor::Blue);
+    let at = window
+        .rect(&action_text(ActionMsg::TabColorName(blue)))
+        .center();
+    let ops = window.click_at(at);
+    assert_eq!(
+        written(&ops).layout.tabs[0].color,
+        Some(TabColor::Named(NamedTabColor::Blue))
+    );
+    // The color list closes.
+    window.frame(Vec::new());
+    window.frame(Vec::new());
+    let automatic = action_text(ActionMsg::TabIconName(None));
+    open_list(&mut window, ActionMsg::TabIconMenu, &automatic);
+    let editor = action_text(ActionMsg::TabIconName(Some(TabIcon::Editor)));
+    let at = window.rect(&editor).center();
+    let ops = window.click_at(at);
+    assert_eq!(written(&ops).layout.tabs[0].icon, Some(TabIcon::Editor));
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_group_is_shown_with_its_settings_under_the_tab() {
+    let text = "[[group]]\nname = \"back\"\n[[tab]]\ngroup = \"back\"\ncolor = \"#112233\"\n\
+                [tab.pane]\n";
+    let dir = directory("groups", text);
+    let mut window = Window::open(&dir);
+    window.rect("1 [back]");
+    // A free color has its field.
+    window.rect("#112233");
+    assert!(window.label(LayoutMsg::GroupName).top() < window.label(LayoutMsg::Hint).top());
+    let ops = window.click(LayoutMsg::GroupCollapsed);
+    assert!(written(&ops).layout.groups[0].collapsed);
+    let at = window.rect(&action_text(ActionMsg::UngroupTabs)).center();
+    let ops = window.click_at(at);
+    assert_eq!(written(&ops).layout.groups, []);
+    assert_eq!(written(&ops).layout.tabs[0].group, None);
+    std::fs::remove_dir_all(&dir).unwrap();
+}

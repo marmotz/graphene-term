@@ -1523,6 +1523,9 @@ impl SettingsModel {
                 &[
                     Msg::Settings(SettingsMsg::LayoutEditor(LayoutMsg::TabTitle)),
                     Msg::Settings(SettingsMsg::LayoutEditor(LayoutMsg::TabShown)),
+                    Msg::Action(ActionMsg::TabColorMenu),
+                    Msg::Action(ActionMsg::TabIconMenu),
+                    Msg::Action(ActionMsg::TabGroupMenu),
                     Msg::Settings(SettingsMsg::LayoutEditor(LayoutMsg::Hint)),
                     Msg::Settings(SettingsMsg::LayoutEditor(LayoutMsg::PaneProfile)),
                     Msg::Settings(SettingsMsg::ProfileEditor(ProfileMsg::Command)),

@@ -249,6 +249,26 @@ wiederum eine `split`.
 | `profile` | [Profil](#profildateien) des Bereichs, sonst das Standardprofil. |
 | `command`, `cwd`, `[env]` | Was der Bereich startet, anstelle dessen, was sein Profil sagt. `command` wird in Ihrer Shell eingegeben, die nach ihrem Ende offen bleibt. Ohne `cwd` hier oder im Profil das Verzeichnis des aktiven Bereichs; ein nicht mehr vorhandenes Verzeichnis ergibt sein nächstes übergeordnetes. |
 | `focus` | Der Bereich mit der Tastatur in seinem Tab, sonst der erste. |
+| `color` | [Farbe](tabs-and-panes.md#tab-farben) des Tabs: `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` oder `#rrggbb`. Ohne sie die des Profils. |
+| `icon` | [Symbol](tabs-and-panes.md#tab-symbole) des Tabs: `shell`, `editor`, `ssh`, `docker`, `kubernetes`, `git`, `python`, `rust`, `javascript`, `java`, `database`, `build`, `packages`, `files`, `pager`, `monitor`, `network`, `assistant` oder `program`. Ohne ihn das automatische Symbol. |
+| `group` | `name` der `[[group]]` des Tabs. Die Tabs einer Gruppe werden nebeneinander gerückt. |
+| `name`, `color`, `collapsed` | Einer `[[group]]`: der Name der [Gruppe](tabs-and-panes.md#tab-gruppen), eindeutig in der Datei, ihre Farbe (wie beim Tab geschrieben; ohne sie wird eine gewählt) und ob sie eingeklappt geöffnet wird. Die Gruppe des angezeigten Tabs wird ausgeklappt geöffnet. |
+
+Tabs können auch eine Farbe, ein Symbol und eine Gruppe haben. Eine Gruppe ist eine
+`[[group]]`-Tabelle, die ihre Tabs nennen:
+
+```toml
+[[group]]
+name = "api"
+color = "green"
+collapsed = false
+
+[[tab]]
+group = "api"
+color = "#aa3355"
+icon = "docker"
+[tab.pane]
+```
 
 Ein Fehler wird beim Öffnen des Layouts im Banner beschrieben, der Rest der Datei
 gilt.
@@ -316,7 +336,7 @@ Drücken meldet es das im Hinweisbalken.
 ## Das Fenster als Layout speichern
 
 Das Fenster wird so gespeichert, wie es ist: Tabs, Teilungen und ihre Größen, Titel,
-aktiver Tab und aktive Bereiche, Verzeichnis und Profil jedes Bereichs. Die laufenden
+von Ihnen gewählte Farben und Symbole, Gruppen, aktiver Tab und aktive Bereiche, Verzeichnis und Profil jedes Bereichs. Die laufenden
 Programme werden nicht gespeichert: Ein Bereich startet wieder seine Shell oder den
 Befehl seines Profils. Bei einem vergebenen Namen wird vor dem Ersetzen der Datei
 nachgefragt.
@@ -332,6 +352,9 @@ bearbeitet Layouts, ohne eine Datei zu öffnen:
   Tastenkürzel, die es öffnen.
 - Rechts die Tabs des Layouts: hinzufügen, umbenennen, verschieben, entfernen und den beim
   Öffnen angezeigten wählen.
+- Über der Vorschau Farbe, Symbol und Gruppe des Tabs. Geben Sie einen Namen ein, um eine
+  Gruppe anzulegen, dann benennen Sie sie um, färben sie, lassen sie eingeklappt öffnen oder
+  lösen sie auf.
 - Darunter eine maßstäbliche Vorschau des Tabs. Klicken Sie auf einen Bereich, um sein
   Profil, seinen Befehl, sein Verzeichnis, seine Variablen und ob er aktiv ist zu ändern;
   teilen Sie ihn rechts oder unten oder entfernen Sie ihn; ziehen Sie einen Rand, um seine

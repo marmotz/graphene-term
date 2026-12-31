@@ -61,7 +61,7 @@ Give a tab a color to find it among the others: right click the tab, then **Colo
 The color tints the background of the tab, more strongly on the tab shown, and leaves the
 title as it is: the tint is weakened when the title would get hard to read on it. A color
 stays with its tab when the tab is moved, to another window too, and it is restored with
-the session. [Layouts](profiles-and-layouts.md) do not keep it.
+the session. [Layouts](profiles-and-layouts.md#layout-files) keep it too.
 
 The [command palette](#command-palette) colors the active tab, and each of these actions
 can be given a [shortcut](keybindings.md): none has one by default.
@@ -77,7 +77,7 @@ The icon follows the focus from pane to pane. An `ssh` session at its prompt sho
 
 To give a tab an icon of its own, right click it, then **Icon**. It stays whatever runs in
 the tab, moves with it to another window and is restored with the session.
-[Layouts](profiles-and-layouts.md) do not keep it. **Automatic** goes back to the icon of
+[Layouts](profiles-and-layouts.md#layout-files) keep it too. **Automatic** goes back to the icon of
 the program. The [command palette](#command-palette) does the same on the active tab, and
 each of these actions can be given a [shortcut](keybindings.md): none has one by default.
 
@@ -117,8 +117,8 @@ cannot be collapsed.
 
 **Ungroup the tabs** removes the group and leaves its tabs where they are. A group goes
 away with its last tab. Groups are restored with the session, and a tab moved to another
-window takes its group along. [Layouts](profiles-and-layouts.md) do not keep them, and
-neither does the session for [tmux](tmux.md) tabs.
+window takes its group along. [Layouts](profiles-and-layouts.md#layout-files) keep them too;
+the session does not for [tmux](tmux.md) tabs.
 
 The [command palette](#command-palette) acts on the group of the active tab: new group,
 rename, color, collapse, ungroup and remove the tab from it. Each of these actions can be

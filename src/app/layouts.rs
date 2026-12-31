@@ -70,9 +70,11 @@ impl Session {
         let fresh = replace_fresh.then(|| self.fresh_pane()).flatten();
         let (proxy, term_config, host) = (&self.proxy, &self.term_config, &self.host);
         let default = self.default_profile.as_deref();
-        let added = self
-            .workspace
-            .append(&opened.tabs, &[], opened.active_tab, |id, saved| {
+        let added = self.workspace.append(
+            &opened.tabs,
+            &opened.groups,
+            opened.active_tab,
+            |id, saved| {
                 let leaf = leaves.next().unwrap_or_default();
                 let spawn = leaf_spawn(
                     config_dir.as_deref(),
@@ -109,7 +111,8 @@ impl Session {
                         None
                     }
                 }
-            });
+            },
+        );
         // A file without any tab already says what is wrong with it, if anything does.
         if !added && errors.is_empty() {
             let detail = ConfigMsg::LayoutNotOpened(name.to_owned());
@@ -296,8 +299,8 @@ impl Session {
             self.show_config_error(layout_error(dir.join(layouts::LAYOUTS_DIR), detail));
             return;
         };
-        let (tabs, _, active_tab) = self.workspace.snapshot();
-        let layout = LayoutFile::capture(&tabs, active_tab);
+        let (tabs, groups, active_tab) = self.workspace.snapshot();
+        let layout = LayoutFile::capture(&tabs, &groups, active_tab);
         let home = std::env::var_os("HOME").map(PathBuf::from);
         if let Err(error) = layouts::save(&file, &layout, home.as_deref()) {
             self.show_config_error(ConfigError {

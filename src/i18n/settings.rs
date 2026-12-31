@@ -833,11 +833,16 @@ pub enum LayoutMsg {
     DefaultPaneProfile,
     PaneActive,
     Shell,
+    NoGroup,
+    NewGroupName,
+    GroupName,
+    GroupColor,
+    GroupCollapsed,
 }
 
 impl LayoutMsg {
     #[cfg(test)]
-    pub const ALL: [LayoutMsg; 20] = [
+    pub const ALL: [LayoutMsg; 25] = [
         LayoutMsg::New,
         LayoutMsg::SaveWindow,
         LayoutMsg::NoLayouts,
@@ -858,6 +863,11 @@ impl LayoutMsg {
         LayoutMsg::DefaultPaneProfile,
         LayoutMsg::PaneActive,
         LayoutMsg::Shell,
+        LayoutMsg::NoGroup,
+        LayoutMsg::NewGroupName,
+        LayoutMsg::GroupName,
+        LayoutMsg::GroupColor,
+        LayoutMsg::GroupCollapsed,
     ];
 
     fn key(self) -> &'static str {
@@ -882,6 +892,11 @@ impl LayoutMsg {
             Self::DefaultPaneProfile => "default-pane-profile",
             Self::PaneActive => "pane-active",
             Self::Shell => "shell",
+            Self::NoGroup => "no-group",
+            Self::NewGroupName => "new-group-name",
+            Self::GroupName => "group-name",
+            Self::GroupColor => "group-color",
+            Self::GroupCollapsed => "group-collapsed",
         }
     }
 }

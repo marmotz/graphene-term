@@ -1207,6 +1207,9 @@ config-invalid-value = valor no válido para `{ $path }`: { $reason ->
     [direction] se esperaba "right" o "down"
     [ratio] se esperaba un número entre 0 y 1
     [tab-tables] se esperaban tablas [[tab]]
+    [group-tables] se esperaban tablas [[group]]
+    [duplicate-group] otro grupo ya tiene este nombre
+    [unknown-group] ningún [[group]] se llama «{ $name }»
     [invalid-feature] función no válida "{ $item }", se espera "tag", "+tag", "-tag" o "tag=N" con un tag de 4 caracteres ASCII
     [font-style] estilo "{ $style }" desconocido, se espera un grosor como "Regular" o "Bold", seguido o no de "Italic" u "Oblique"
     [empty-screen] no debe estar vacío, se espera "active", "primary" o un nombre de pantalla
@@ -1437,6 +1440,11 @@ layout-editor = { $label ->
     [pane-profile] Perfil
     [default-pane-profile] Perfil predeterminado
     [pane-active] Panel activo
+    [no-group] Sin grupo
+    [new-group-name] Nombre de un grupo nuevo
+    [group-name] Nombre del grupo
+    [group-color] Color del grupo
+    [group-collapsed] Contraído al abrir
    *[shell] Shell
 }
 confirm-delete-layout = ¿Eliminar el diseño «{ $name }»?

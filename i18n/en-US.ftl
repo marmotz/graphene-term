@@ -1278,6 +1278,9 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [direction] expected "right" or "down"
     [ratio] expected a number between 0 and 1
     [tab-tables] expected [[tab]] tables
+    [group-tables] expected [[group]] tables
+    [duplicate-group] another group already has this name
+    [unknown-group] no [[group]] is named "{ $name }"
     [invalid-feature] invalid feature "{ $item }", expected "tag", "+tag", "-tag" or "tag=N" with a tag of 4 ASCII characters
     [font-style] unknown style "{ $style }", expected a weight such as "Regular" or "Bold", followed or not by "Italic" or "Oblique"
     [empty-screen] must not be empty, expected "active", "primary" or a screen name
@@ -1514,6 +1517,11 @@ layout-editor = { $label ->
     [pane-profile] Profile
     [default-pane-profile] Default profile
     [pane-active] Active pane
+    [no-group] No group
+    [new-group-name] Name of a new group
+    [group-name] Group name
+    [group-color] Group color
+    [group-collapsed] Collapsed when opened
    *[shell] Shell
 }
 confirm-delete-layout = Delete the layout "{ $name }"?

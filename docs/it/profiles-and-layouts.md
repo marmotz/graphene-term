@@ -249,6 +249,26 @@ una `split`.
 | `profile` | [Profilo](#file-dei-profili) del riquadro, altrimenti quello predefinito. |
 | `command`, `cwd`, `[env]` | Ciò che il riquadro avvia, al posto di quanto dice il suo profilo. `command` viene digitato nella shell, che resta aperta quando termina. Senza `cwd` né qui né nel profilo, la cartella del riquadro attivo; una cartella che non esiste più dà la più vicina cartella superiore. |
 | `focus` | Il riquadro con la tastiera nella sua scheda, altrimenti il primo. |
+| `color` | [Colore](tabs-and-panes.md#colori-delle-schede) della scheda: `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` o `#rrggbb`. Senza, quello del profilo. |
+| `icon` | [Icona](tabs-and-panes.md#icone-delle-schede) della scheda: `shell`, `editor`, `ssh`, `docker`, `kubernetes`, `git`, `python`, `rust`, `javascript`, `java`, `database`, `build`, `packages`, `files`, `pager`, `monitor`, `network`, `assistant` o `program`. Senza, l'icona automatica. |
+| `group` | `name` del `[[group]]` della scheda. Le schede di un gruppo vengono accostate. |
+| `name`, `color`, `collapsed` | Di un `[[group]]`: il nome del [gruppo](tabs-and-panes.md#gruppi-di-schede), unico nel file, il suo colore (scritto come per una scheda; senza, ne viene scelto uno) e se si apre compresso. Il gruppo della scheda mostrata si apre espanso. |
+
+Le schede possono avere anche un colore, un'icona e un gruppo. Un gruppo è una tabella
+`[[group]]`, che le sue schede nominano:
+
+```toml
+[[group]]
+name = "api"
+color = "green"
+collapsed = false
+
+[[tab]]
+group = "api"
+color = "#aa3355"
+icon = "docker"
+[tab.pane]
+```
 
 Un errore è descritto nel banner all'apertura del layout, e il resto del file si
 applica.
@@ -316,8 +336,8 @@ segnala nel banner.
 
 ## Salvare la finestra come layout
 
-La finestra è salvata così com'è: schede, divisioni e loro dimensioni, titoli, scheda
-e riquadri attivi, cartella e profilo di ogni riquadro. I programmi in esecuzione non
+La finestra è salvata così com'è: schede, divisioni e loro dimensioni, titoli, colori
+e icone che hai scelto, gruppi, scheda e riquadri attivi, cartella e profilo di ogni riquadro. I programmi in esecuzione non
 sono salvati: un riquadro riavvia la sua shell, o il comando del suo profilo. Un nome
 già usato chiede conferma prima di sostituire il file.
 
@@ -332,6 +352,8 @@ modifica i layout senza aprire un file:
   aprono.
 - A destra, le schede del layout: aggiungile, rinominale, spostale, rimuovile e scegli
   quella mostrata all'apertura.
+- Sopra l'anteprima, il colore, l'icona e il gruppo della scheda. Digita un nome per creare
+  un gruppo, poi rinominalo, coloralo, fallo aprire compresso o scioglilo.
 - Sotto, un'anteprima in scala della scheda. Fai clic su un riquadro per modificarne il
   profilo, il comando, la cartella, le variabili e se è quello attivo; dividilo a destra o
   in basso, o rimuovilo; trascina un bordo per ridimensionarlo.

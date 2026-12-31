@@ -125,9 +125,12 @@ fn reason_index(reason: &ValueError) -> usize {
         ValueError::NumberRange { .. } => 37,
         ValueError::FontStyle(_) => 38,
         ValueError::NotATabColor(_) => 39,
+        ValueError::GroupTables => 40,
+        ValueError::DuplicateGroup => 41,
+        ValueError::UnknownGroup(_) => 42,
     }
 }
-const REASON_COUNT: usize = 40;
+const REASON_COUNT: usize = 43;
 
 /// Every reason of a rejected value.
 pub(in crate::i18n) fn reasons() -> Vec<ValueError> {
@@ -137,6 +140,9 @@ pub(in crate::i18n) fn reasons() -> Vec<ValueError> {
         ValueError::Ratio,
         ValueError::FontStyle("Heavy".into()),
         ValueError::TabTables,
+        ValueError::GroupTables,
+        ValueError::DuplicateGroup,
+        ValueError::UnknownGroup("api".into()),
         ValueError::NotOneOf {
             value: "gemini".into(),
             expected: "\"openai\", \"codex\"".into(),

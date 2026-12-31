@@ -68,7 +68,7 @@ después **Color**.
 El color tiñe el fondo de la pestaña, con más fuerza en la pestaña mostrada, y deja el
 título como está: el tinte se atenúa cuando el título resultaría difícil de leer. El color
 se queda con su pestaña cuando se mueve, también a otra ventana, y se restaura con la
-sesión. Las [disposiciones](profiles-and-layouts.md) no lo conservan.
+sesión. Las [disposiciones](profiles-and-layouts.md#archivos-de-disposición) también lo conservan.
 
 La [paleta de comandos](#paleta-de-comandos) colorea la pestaña activa, y a cada una de
 estas acciones se le puede dar un [atajo](keybindings.md): ninguna lo tiene por defecto.
@@ -85,7 +85,7 @@ icono sigue al foco de un panel a otro. Una sesión `ssh` en su prompt muestra e
 
 Para dar a una pestaña su propio icono, haga clic derecho en ella y después en **Icono**.
 Se mantiene sea cual sea el programa, acompaña a la pestaña a otra ventana y se restaura
-con la sesión. Los [layouts](profiles-and-layouts.md) no lo conservan. **Automático**
+con la sesión. Las [disposiciones](profiles-and-layouts.md#archivos-de-disposición) también lo conservan. **Automático**
 vuelve al icono del programa. La [paleta de comandos](#paleta-de-comandos) hace lo mismo
 con la pestaña activa, y cada una de estas acciones puede recibir un
 [atajo](keybindings.md): ninguna lo tiene por defecto.
@@ -127,8 +127,8 @@ todas las pestañas no se puede contraer.
 
 **Desagrupar las pestañas** elimina el grupo y deja sus pestañas donde están. Un grupo
 desaparece con su última pestaña. Los grupos se restauran con la sesión, y una pestaña movida
-a otra ventana se lleva su grupo. Las [disposiciones](profiles-and-layouts.md) no los
-conservan, ni la sesión en las pestañas de [tmux](tmux.md).
+a otra ventana se lleva su grupo. Las [disposiciones](profiles-and-layouts.md#archivos-de-disposición) también los
+conservan; la sesión no lo hace en las pestañas de [tmux](tmux.md).
 
 La [paleta de comandos](#paleta-de-comandos) actúa sobre el grupo de la pestaña activa: grupo
 nuevo, renombrar, color, contraer, desagrupar y sacar la pestaña de él. Cada una de estas

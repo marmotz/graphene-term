@@ -1,0 +1,6 @@
+type = "feature"
+guide = "profiles-and-layouts.md#layout-files"
+
+en = """
+Layouts keep the colors, icons and groups of tabs: save the window as a layout, write them in the file with color, icon and [[group]], or edit them in the Layouts section of the settings.
+"""
