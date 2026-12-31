@@ -302,7 +302,14 @@ fn filter_label(timeline: &Timeline, id: BlockId, line: Line) -> Option<bool> {
         return None;
     }
     let open = timeline.filter_view(id).is_some();
-    (open || rows >= FILTER_LABEL_ROWS).then_some(open)
+    // A single line of JSON still has something a jq step can filter.
+    let json = matches!(
+        timeline
+            .structured(id)
+            .map(|structured| &structured.detection),
+        Some(Detection::Found(Format::Json | Format::JsonLines, ..))
+    );
+    (open || json || rows >= FILTER_LABEL_ROWS).then_some(open)
 }
 
 /// The badge of the view row showing `line` of the header of block `id`: its last one.

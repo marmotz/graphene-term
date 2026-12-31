@@ -4,6 +4,7 @@ use alacritty_terminal::vte::ansi::{Color, NamedColor};
 
 use super::*;
 use crate::input::line_edit::LineEdit;
+use crate::timeline::filter::JqStep;
 use crate::timeline::testing::Session;
 
 fn step(pattern: &str) -> TextStep {
@@ -138,4 +139,89 @@ fn wrapped_rows_are_one_line_with_its_colors() {
             .iter()
             .all(|cell| !cell.flags.contains(Flags::WRAPLINE))
     );
+}
+
+fn jq_step(program: &str) -> Step {
+    Step::Jq(JqStep {
+        program: LineEdit::new(program),
+    })
+}
+
+fn texts_of(result: &FilterResult) -> Vec<&str> {
+    result.lines.iter().map(|line| line.text.as_str()).collect()
+}
+
+#[test]
+fn a_jq_step_reads_what_the_steps_before_it_leave() {
+    let input = input(&["# log", "{\"name\":\"a\"}", "{\"name\":\"b\"}"]);
+    let steps = [
+        Step::Text(step("{")),
+        jq_step(".name"),
+        Step::Text(step("b")),
+    ];
+    let result = apply(&input, &steps);
+    assert_eq!(texts_of(&result), ["\"b\""]);
+    assert_eq!(result.total, 3);
+    assert_eq!(result.notes, [None, None, None]);
+}
+
+#[test]
+fn the_context_separators_are_not_given_to_jq() {
+    let input = input(&["1", "x", "x", "2"]);
+    let mut digits = step("[0-9]");
+    digits.regex = true;
+    digits.after = LineEdit::new("0");
+    digits.before = LineEdit::new("1");
+    let result = apply(&input, &[Step::Text(digits), jq_step(".")]);
+    // The separator is left out, the context line is not JSON.
+    assert_eq!(result.notes[1], Some(Note::NotJson));
+    assert_eq!(texts_of(&result), ["1", "--", "x", "2"]);
+}
+
+#[test]
+fn an_empty_or_an_invalid_program_is_skipped() {
+    let input = input(&["{\"a\":1}"]);
+    let result = apply(&input, &[jq_step("  ")]);
+    assert_eq!(texts_of(&result), ["{\"a\":1}"]);
+    let result = apply(&input, &[jq_step(".["), Step::Text(step("a"))]);
+    assert_eq!(texts_of(&result), ["{\"a\":1}"]);
+    assert_eq!(
+        result.errors,
+        [Some("expected closing bracket".to_owned()), None]
+    );
+}
+
+#[test]
+fn a_failure_is_noted_and_skipped_when_nothing_was_written() {
+    let input = input(&["[1]"]);
+    let result = apply(&input, &[jq_step(".a")]);
+    assert_eq!(texts_of(&result), ["[1]"]);
+    assert!(matches!(result.notes[0], Some(Note::Failed(_))));
+    let result = apply(&input, &[jq_step(".[0], .a")]);
+    assert_eq!(texts_of(&result), ["1"]);
+    assert!(matches!(result.notes[0], Some(Note::Failed(_))));
+    let result = apply(&input, &[jq_step("empty")]);
+    assert!(result.lines.is_empty() && result.notes == [None]);
+}
+
+#[test]
+fn an_unfinished_value_waits_only_while_the_command_runs() {
+    let input = input(&["[", "1,"]);
+    let steps = [jq_step("."), Step::Text(step("1"))];
+    let running = apply_running(&input, &steps);
+    assert!(running.waiting());
+    assert_eq!(running.notes, [Some(Note::Waiting), None]);
+    let finished = apply(&input, &steps);
+    assert_eq!(finished.notes[0], Some(Note::NotJson));
+    assert_eq!(texts_of(&finished), ["1,"]);
+}
+
+#[test]
+fn the_lines_jq_writes_keep_the_cells_of_wide_characters() {
+    let input = input(&["\"日e\u{301}\""]);
+    let result = apply(&input, &[jq_step(".")]);
+    let cells = &result.lines[0].cells;
+    assert!(cells[1].flags.contains(Flags::WIDE_CHAR));
+    assert!(cells[2].flags.contains(Flags::WIDE_CHAR_SPACER));
+    assert_eq!(result.lines[0].text, "\"日e\u{301}\"");
 }

@@ -334,8 +334,8 @@ output). An output over 1 MiB is converted in the background, then reaches the c
 
 ## Filtering an output
 
-Narrow down the output of a command without running it again with `| grep`: its command
-line shows a **Filter** label when the output has at least two rows. The filter
+Narrow down the output of a command without running it again with `| grep` or `| jq`: its
+command line shows a **Filter** label when the output has at least two rows, or is JSON. The filter
 replaces the output inside the block, with one row per step, then the lines that pass all
 of them, in their colors. The output itself is left as it was.
 
@@ -343,7 +343,8 @@ of them, in their colors. The output itself is left as it was.
 |---|---|
 | Open the filter | Click the **Filter** label, `Ctrl+Shift+L`, or **Filter the output** in the right-click menu |
 | Go back to the text | Click the **Text** label, `Ctrl+Shift+L`, or **Show the text** in the right-click menu |
-| Add a step | `Enter`, or click **+ text** |
+| Add a text step | `Enter`, or click **+ text** |
+| Add a jq step, on JSON or JSON Lines | Click **+ jq** |
 | Remove a step | Click its `×` |
 | Keep or leave out the matching lines | Click **keep** / **exclude** |
 | Read the pattern as a regex | Click `.*` |
@@ -373,16 +374,49 @@ running command when there is none. While a field of
 the filter has the keyboard, nothing you type goes to the shell. Selecting and searching
 work on the lines shown; copying the output of the block, exporting it and the assistant
 still use the whole output. The steps stay as long as the block does, closed filter
-included, and nothing of them is written to disk. A block shows its filter or its
+included, and nothing of them is written to disk. A block shows its filter or a
 [structured view](#structured-view), not both.
 
-**Copy as command** gives the command of the block piped through one `grep` per step, to run
-again or to put in a script: `make 2>&1 | grep -F -i error | grep -F -v -i warning`. A
-literal step is written `grep -F`, a regex `grep -E`. Several commands (`;`, `&&`, `||`,
+**Copy as command** gives the command of the block piped through one `grep` or `jq` per
+step, to run again or to put in a script:
+`make 2>&1 | grep -F -i error | grep -F -v -i warning`. A literal step is written
+`grep -F`, a regex `grep -E`, a jq step `jq '...'`. Several commands (`;`, `&&`, `||`,
 `&`, several lines) are grouped first, with `{ ...; }`, or `begin; ...; end` when the shell
 of the pane is fish. The entry is greyed out when the command is not known. Check a regex
 before you rely on it: the filter does not read exactly the syntax of `grep -E` (`\d`, for
 instance, is a digit in the filter but not for `grep -E`).
+
+### jq steps
+
+On an output found to be JSON or JSON Lines, **+ jq** adds a step running a
+[jq](https://jqlang.org/manual/) program, such as `.items[] | select(.size > 10) | .name`.
+jq itself does not need to be installed. The step reads what the steps before it leave, as
+a stream of JSON values, and writes indented JSON, without the colors of the output; the
+text steps after it filter that text. Programs run again as you type: an incomplete or
+invalid one is ignored, with the reason on its row, and so is one that fails without
+writing anything.
+
+While the result is JSON, the format label of the command line (`JSON`, `JSON lines`) opens
+it in the [structured view](#structured-view); several values show as a list. Click the
+label again, or press `Ctrl+Shift+J`, to come back to the filter.
+
+On a running command, a jq step waits while the JSON is incomplete: it keeps its last
+result and says so on its row. **+ jq** is only offered once the output is found to be
+JSON: for a single JSON document, when the command ends.
+
+The programs are run by [jaq](https://gedenkt.at/jaq/manual/), which differs from jq on
+some points:
+
+- a definition cannot call itself (`def f: ... f ...;`): the built-in `recurse`, `while`,
+  `until` and `repeat` work;
+- `input`, `inputs`, `import` and `include` are not available;
+- some filters and error messages differ, see the jaq manual.
+
+A step writes at most 10,000 values, 20,000 lines or 1 MiB, then says that its output was
+cut; an input nested more than 256 levels deep is refused. A program that loops without
+writing anything (`repeat(empty)`) or builds a huge value (`[range(1e12)]`) cannot be
+interrupted: the jq steps and the running commands of the window stop being filtered until
+it ends, and it may take a lot of memory. Close the window to stop it.
 
 ## Scrolling
 

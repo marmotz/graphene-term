@@ -343,8 +343,8 @@ puis placée dans le presse-papiers.
 
 ## Filtrer une sortie
 
-Affinez la sortie d'une commande sans la relancer avec `| grep` : sa ligne de
-commande porte une étiquette **Filtrer** quand la sortie compte au moins deux lignes. Le
+Affinez la sortie d'une commande sans la relancer avec `| grep` ou `| jq` : sa ligne de
+commande porte une étiquette **Filtrer** quand la sortie compte au moins deux lignes, ou est du JSON. Le
 filtre remplace la sortie dans le bloc, avec une ligne par étape, puis les lignes qui
 les passent toutes, avec leurs couleurs. La sortie elle-même reste telle quelle.
 
@@ -352,7 +352,8 @@ les passent toutes, avec leurs couleurs. La sortie elle-même reste telle quelle
 |---|---|
 | Ouvrir le filtre | Cliquez sur l'étiquette **Filtrer**, `Ctrl+Shift+L`, ou **Filtrer la sortie** dans le menu du clic droit |
 | Revenir au texte | Cliquez sur l'étiquette **Texte**, `Ctrl+Shift+L`, ou **Afficher le texte** dans le menu du clic droit |
-| Ajouter une étape | `Entrée`, ou cliquez sur **+ texte** |
+| Ajouter une étape texte | `Entrée`, ou cliquez sur **+ texte** |
+| Ajouter une étape jq, sur du JSON ou JSON Lines | Cliquez sur **+ jq** |
 | Retirer une étape | Cliquez sur son `×` |
 | Garder ou exclure les lignes trouvées | Cliquez sur **garder** / **exclure** |
 | Lire le motif comme une regex | Cliquez sur `.*` |
@@ -384,15 +385,49 @@ filtre a le clavier, rien de ce que vous tapez ne va au shell. La sélection et 
 recherche portent sur les lignes affichées ; la copie de la sortie du bloc, son export et
 l'assistant utilisent toujours la sortie entière. Les étapes durent autant que le bloc,
 filtre fermé compris, et rien n'en est écrit sur le disque. Un bloc affiche son filtre ou
-sa [vue structurée](#vue-structurée), pas les deux.
+une [vue structurée](#vue-structurée), pas les deux.
 
-**Copier en commande** donne la commande du bloc suivie d'un `grep` par étape, à relancer ou
+**Copier en commande** donne la commande du bloc suivie d'un `grep` ou d'un `jq` par étape, à relancer ou
 à mettre dans un script : `make 2>&1 | grep -F -i error | grep -F -v -i warning`. Une étape
-littérale s'écrit `grep -F`, une regex `grep -E`. Plusieurs commandes (`;`, `&&`, `||`,
+littérale s'écrit `grep -F`, une regex `grep -E`, une étape jq `jq '...'`. Plusieurs commandes (`;`, `&&`, `||`,
 `&`, plusieurs lignes) sont d'abord groupées, avec `{ ...; }`, ou `begin; ...; end` quand le
 shell du panneau est fish. L'entrée est grisée quand la commande n'est pas connue. Vérifiez
 une regex avant de vous y fier : le filtre ne lit pas exactement la syntaxe de `grep -E`
 (`\d`, par exemple, est un chiffre dans le filtre mais pas pour `grep -E`).
+
+### Les étapes jq
+
+Sur une sortie reconnue comme JSON ou JSON Lines, **+ jq** ajoute une étape qui exécute un
+programme [jq](https://jqlang.org/manual/), comme `.items[] | select(.size > 10) | .name`.
+jq lui-même n'a pas besoin d'être installé. L'étape lit ce que laissent les étapes
+précédentes, comme une suite de valeurs JSON, et écrit du JSON indenté, sans les couleurs
+de la sortie ; les étapes texte qui la suivent filtrent ce texte. Les programmes sont
+relancés à mesure que vous tapez : un programme incomplet ou invalide est ignoré, avec la
+raison sur sa ligne, tout comme un programme qui échoue sans rien écrire.
+
+Tant que le résultat est du JSON, l'étiquette de format de la ligne de commande (`JSON`,
+`JSON lines`) l'ouvre dans la [vue structurée](#vue-structurée) ; plusieurs valeurs
+s'affichent comme une liste. Cliquez de nouveau sur l'étiquette, ou appuyez sur
+`Ctrl+Shift+J`, pour revenir au filtre.
+
+Sur une commande en cours, une étape jq attend tant que le JSON est incomplet : elle garde
+son dernier résultat et l'indique sur sa ligne. **+ jq** n'est proposé qu'une fois la
+sortie reconnue comme JSON : pour un document JSON unique, quand la commande se termine.
+
+Les programmes sont exécutés par [jaq](https://gedenkt.at/jaq/manual/), qui diffère de jq
+sur quelques points :
+
+- une définition ne peut pas s'appeler elle-même (`def f: ... f ...;`) : les fonctions
+  intégrées `recurse`, `while`, `until` et `repeat` fonctionnent ;
+- `input`, `inputs`, `import` et `include` ne sont pas disponibles ;
+- certaines fonctions et certains messages d'erreur diffèrent, voir le manuel de jaq.
+
+Une étape écrit au plus 10 000 valeurs, 20 000 lignes ou 1 Mio, puis indique que sa sortie
+a été coupée ; une entrée imbriquée sur plus de 256 niveaux est refusée. Un programme qui
+boucle sans rien écrire (`repeat(empty)`) ou construit une valeur énorme (`[range(1e12)]`)
+ne peut pas être interrompu : les étapes jq et les commandes en cours de la fenêtre ne
+sont plus filtrées jusqu'à sa fin, et il peut prendre beaucoup de mémoire. Fermez la
+fenêtre pour l'arrêter.
 
 ## Défilement
 

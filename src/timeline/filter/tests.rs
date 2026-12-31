@@ -5,12 +5,18 @@ use alacritty_terminal::index::{Column, Line, Point, Side};
 use alacritty_terminal::selection::SelectionType;
 
 use super::*;
+use crate::i18n::Lang;
+use crate::renderer::frame;
 use crate::search::timeline_selection::{self, End, TimelineSelection};
 use crate::search::{Query, Searcher};
 use crate::terminal::PaneId;
 use crate::timeline::filter::command::Shell;
 use crate::timeline::live_scan::INTERVAL;
-use crate::timeline::structured::Detection;
+use crate::timeline::structured::copy::Extract;
+use crate::timeline::structured::copy::Scope;
+use crate::timeline::structured::export::Target;
+use crate::timeline::structured::tree::Node;
+use crate::timeline::structured::{Data, Detection, Format};
 use crate::timeline::testing::{Session, texts};
 use crate::timeline::view::{self, RowSource};
 
@@ -390,7 +396,11 @@ fn requests(session: &mut Session, now: Instant) -> Vec<Request> {
 fn answer(request: &Request) -> Answer {
     Answer {
         generation: request.generation,
-        result: apply::apply(&request.lines, &request.steps),
+        result: if request.running {
+            apply::apply_running(&request.lines, &request.steps)
+        } else {
+            apply::apply(&request.lines, &request.steps)
+        },
     }
 }
 
@@ -622,4 +632,243 @@ fn a_running_block_shows_its_filter_or_its_structured_view_and_reflows() {
     assert!(session.timeline.reflow(id, WIDTH - 10));
     let view = session.timeline.filter_view(id).expect("open");
     assert_eq!(view.grid.columns(), WIDTH - 10);
+}
+
+/// [`filtered`], telling whether there was a request.
+fn served(session: &mut Session, now: Instant) -> bool {
+    let requests = requests(session, now);
+    let any = !requests.is_empty();
+    for request in requests {
+        session
+            .timeline
+            .set_filtered(request.block, answer(&request), WIDTH);
+    }
+    any
+}
+
+/// The block with its format found, its filter open with one jq step running `program`.
+fn open_jq(output: &[&str], program: &str) -> (Session, BlockId) {
+    let (mut session, id) = session(output);
+    detect(&mut session, id);
+    assert!(session.timeline.toggle_filter(id, &session.term, WIDTH));
+    session
+        .timeline
+        .change_filter(id, WIDTH, |filter| {
+            filter.remove(0);
+            filter.add_jq();
+        })
+        .expect("open");
+    type_text(&mut session, id, program);
+    (session, id)
+}
+
+fn detect(session: &mut Session, id: BlockId) {
+    for (block, text) in session.timeline.queue_detection([id]) {
+        let detection = match crate::timeline::structured::detect::detect(&text) {
+            Some((format, data)) => Detection::Found(format, std::sync::Arc::new(data), text.len()),
+            None => Detection::None,
+        };
+        session.timeline.set_detection(block, detection);
+    }
+}
+
+fn offers_jq(session: &Session, id: BlockId) -> bool {
+    session
+        .timeline
+        .filter_view(id)
+        .expect("open")
+        .controls
+        .iter()
+        .flatten()
+        .any(|zone| zone.action == Action::AddJq)
+}
+
+#[test]
+fn jq_is_offered_once_the_output_is_found_to_be_json() {
+    let (mut session, id) = open(&["{\"a\":1}"]);
+    assert!(!offers_jq(&session, id));
+    detect(&mut session, id);
+    assert!(offers_jq(&session, id));
+    let (mut session, id) = open(&["plain", "text"]);
+    detect(&mut session, id);
+    assert!(!offers_jq(&session, id));
+}
+
+#[test]
+fn a_chain_with_a_jq_step_is_left_to_the_thread() {
+    let (mut session, id) = open_jq(&["{\"items\":[1,2]}"], ".items");
+    // The result held stays until the answer.
+    assert_eq!(result(&session, id), ["{\"items\":[1,2]}"]);
+    assert!(served(&mut session, Instant::now()));
+    assert_eq!(result(&session, id), ["[", "  1,", "  2", "]"]);
+    assert!(!served(&mut session, Instant::now() + INTERVAL));
+
+    // Without its jq step, the filter applies at once, and the answer of an earlier
+    // program is dropped.
+    type_text(&mut session, id, " | length");
+    let requests = requests(&mut session, Instant::now() + INTERVAL * 2);
+    session
+        .timeline
+        .change_filter(id, WIDTH, |filter| filter.remove(0))
+        .expect("open");
+    assert_eq!(result(&session, id), ["{\"items\":[1,2]}"]);
+    for request in requests {
+        assert!(!session.timeline.set_filtered(id, answer(&request), WIDTH));
+    }
+    assert_eq!(result(&session, id), ["{\"items\":[1,2]}"]);
+}
+
+#[test]
+fn opening_again_with_a_jq_step_does_not_run_it_on_the_ui_thread() {
+    let (mut session, id) = open_jq(&["{\"a\":1}"], ".a");
+    assert!(served(&mut session, Instant::now()));
+    assert!(session.timeline.toggle_filter(id, &session.term, WIDTH));
+    assert!(session.timeline.toggle_filter(id, &session.term, WIDTH));
+    assert_eq!(result(&session, id), ["{\"a\":1}"]);
+    assert!(served(&mut session, Instant::now()));
+    assert_eq!(result(&session, id), ["1"]);
+}
+
+#[test]
+fn tab_goes_from_a_jq_program_to_the_fields_of_the_other_steps() {
+    let (mut session, id) = open_jq(&["{\"a\":1}"], ".a");
+    let fields: Vec<Option<Field>> = (0..5)
+        .map(|_| {
+            session
+                .timeline
+                .change_filter(id, WIDTH, |filter| {
+                    if filter.steps.len() == 1 {
+                        filter.add_text();
+                    }
+                    filter.next_field(false);
+                    filter.focus.map(|focus| focus.field)
+                })
+                .flatten()
+        })
+        .collect();
+    assert_eq!(
+        fields,
+        [
+            Some(Field::Before),
+            Some(Field::After),
+            Some(Field::Program),
+            Some(Field::Pattern),
+            Some(Field::Before),
+        ]
+    );
+}
+
+#[test]
+fn the_json_label_shows_the_result_and_goes_back_to_the_filter() {
+    let (mut session, id) = open_jq(&["{\"items\":[{\"a\":1}],\"n\":2}"], ".items");
+    assert!(served(&mut session, Instant::now()));
+    let shown = result(&session, id);
+
+    assert!(session.timeline.toggle_structured(id, WIDTH));
+    let view = session.timeline.shown_view(id).expect("view");
+    assert_eq!(view.result_text(), Some(shown.join("\n").as_str()));
+    assert!(matches!(&**view.data(), Data::Tree(Node::Array(items)) if items.len() == 1));
+    assert!(session.timeline.filter_view(id).is_none());
+    // A reflow and a new detection leave the data of the result.
+    assert!(session.timeline.reflow(id, WIDTH - 10));
+    let data = std::sync::Arc::new(Data::Tree(Node::Null));
+    session
+        .timeline
+        .set_detection(id, Detection::Found(Format::Toml, data, 1));
+    let view = session.timeline.shown_view(id).expect("view");
+    assert!(matches!(&**view.data(), Data::Tree(Node::Array(_))));
+
+    assert!(session.timeline.toggle_structured(id, WIDTH));
+    assert!(
+        session
+            .timeline
+            .structured(id)
+            .expect("block")
+            .view
+            .is_none()
+    );
+    assert_eq!(result(&session, id), shown);
+}
+
+#[test]
+fn several_results_show_as_an_array_and_a_scalar_shows_the_output() {
+    let (mut session, id) = open_jq(&["{\"a\":[[1],[2]]}"], ".a[]");
+    assert!(served(&mut session, Instant::now()));
+    assert!(session.timeline.toggle_structured(id, WIDTH));
+    let view = session.timeline.shown_view(id).expect("view");
+    assert_eq!(view.format, Format::JsonLines);
+    // Opening the filter from there closes the view.
+    assert!(session.timeline.toggle_filter(id, &session.term, WIDTH));
+    assert!(session.timeline.shown_view(id).is_none());
+    assert!(session.timeline.filter_view(id).is_some());
+
+    let (mut session, id) = open_jq(&["{\"a\":1}"], ".a");
+    assert!(served(&mut session, Instant::now()));
+    assert!(session.timeline.toggle_structured(id, WIDTH));
+    let view = session.timeline.shown_view(id).expect("view");
+    assert_eq!(view.result_text(), None);
+}
+
+#[test]
+fn a_running_command_waits_for_the_end_of_its_json() {
+    let start = Instant::now();
+    let (mut session, id) = opened("{\"a\":1}\r\n");
+    session
+        .timeline
+        .change_filter(id, WIDTH, |filter| {
+            filter.remove(0);
+            filter.add_jq();
+        })
+        .expect("open");
+    type_text(&mut session, id, ".a");
+    assert!(served(&mut session, start));
+    assert_eq!(result(&session, id), ["1"]);
+
+    session.feed("{\"a\":\r\n");
+    assert!(served(&mut session, start + INTERVAL));
+    let view = session.timeline.filter_view(id).expect("open");
+    assert!(view.result.waiting());
+    assert_eq!(result(&session, id), ["1"]);
+
+    session.feed("2}\r\n");
+    assert!(served(&mut session, start + INTERVAL * 2));
+    assert_eq!(result(&session, id), ["1", "2"]);
+}
+
+#[test]
+fn a_single_line_of_json_takes_the_filter_label() {
+    let label = |output: &str| {
+        let (mut session, id) = session(&[output]);
+        detect(&mut session, id);
+        let view = view::rows(&session.timeline, &session.term, HEIGHT);
+        let row = view
+            .iter()
+            .position(|row| row.source == RowSource::Header(id))
+            .expect("header");
+        (0..WIDTH).any(|column| {
+            let found = frame::badge_under(
+                &session.term,
+                &session.timeline,
+                &view,
+                row,
+                column,
+                Lang::EnUs,
+            );
+            matches!(found, Some((_, frame::Label::Filter { .. })))
+        })
+    };
+    assert!(label("{\"a\":1}"));
+    assert!(!label("one line"));
+}
+
+#[test]
+fn a_view_of_a_result_copies_from_the_text_of_the_result() {
+    let (mut session, id) = open_jq(&["{\"a\":{\"b\":1}}"], ".a");
+    assert!(served(&mut session, Instant::now()));
+    assert!(session.timeline.toggle_structured(id, WIDTH));
+    let job = session
+        .timeline
+        .view_copy(id, Extract::Export(Target::Json, Scope::Shown))
+        .expect("view");
+    assert_eq!(job.text, "{\n  \"b\": 1\n}");
 }

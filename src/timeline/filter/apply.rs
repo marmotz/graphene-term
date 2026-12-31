@@ -1,5 +1,5 @@
-//! The text steps of a filter applied to the logical lines of an output, with the
-//! semantics of `grep`. Pure.
+//! The steps of a filter applied to the logical lines of an output: text steps with the
+//! semantics of `grep`, jq steps on the text the steps before them leave. Pure.
 
 use std::sync::Arc;
 
@@ -11,7 +11,9 @@ use alacritty_terminal::term::cell::{Cell, Flags};
 use alacritty_terminal::vte::ansi::{Color, NamedColor};
 use regex::{Regex, RegexBuilder};
 
+use crate::timeline::filter::jq::{self, Outcome};
 use crate::timeline::filter::{Mode, Step, TextStep};
+use crate::timeline::structured::render::char_width;
 
 /// Cells between two tab stops.
 const TAB_WIDTH: usize = 8;
@@ -36,6 +38,38 @@ impl LogicalLine {
             text,
             separator: false,
         }
+    }
+
+    /// A line of the text a jq step wrote, without the colors of the output.
+    fn written(text: &str) -> Self {
+        let mut cells: Vec<Cell> = Vec::new();
+        for c in text.chars() {
+            let c = if c.is_control() { ' ' } else { c };
+            match char_width(c) {
+                0 => {
+                    if let Some(cell) = cells.last_mut() {
+                        cell.push_zerowidth(c);
+                    }
+                }
+                width => {
+                    let mut cell = Cell {
+                        c,
+                        ..Cell::default()
+                    };
+                    if width == 2 {
+                        cell.flags.insert(Flags::WIDE_CHAR);
+                    }
+                    cells.push(cell);
+                    if width == 2 {
+                        cells.push(Cell {
+                            flags: Flags::WIDE_CHAR_SPACER,
+                            ..Cell::default()
+                        });
+                    }
+                }
+            }
+        }
+        Self::new(cells)
     }
 
     fn separator() -> Self {
@@ -115,44 +149,124 @@ fn joined(grid: &Grid<Cell>, first: Line, last: Line, partial: bool) -> Vec<Arc<
     lines
 }
 
+/// What happened to a jq step.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Note {
+    /// The command is still running and its JSON is incomplete.
+    Waiting,
+    /// The lines given to the step are no JSON: it is skipped.
+    NotJson,
+    /// The output was cut at a limit.
+    Truncated,
+    /// The program failed on a value; skipped when it wrote nothing.
+    Failed(String),
+}
+
 /// What the steps of a filter give.
-#[derive(Debug, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct FilterResult {
     pub lines: Vec<Arc<LogicalLine>>,
     /// Lines of the output the filter started from.
     pub total: usize,
-    /// Why each step is ignored, when its pattern is not valid.
+    /// Why each step is ignored, when its pattern or its program is not valid.
     pub errors: Vec<Option<String>>,
+    /// What happened to each step.
+    pub notes: Vec<Option<Note>>,
 }
 
 impl FilterResult {
+    /// The lines `input` with no step applied to them yet, `steps` in number.
+    pub fn unapplied(input: &[Arc<LogicalLine>], steps: usize) -> Self {
+        Self {
+            lines: input.to_vec(),
+            total: input.len(),
+            errors: vec![None; steps],
+            notes: vec![None; steps],
+        }
+    }
+
     /// Lines shown, the separators left out.
     pub fn shown(&self) -> usize {
         self.lines.iter().filter(|line| !line.separator).count()
     }
-}
 
-/// Applies `steps` one after the other to `input`. A step with an empty or an invalid
-/// pattern is skipped.
-pub fn apply(input: &[Arc<LogicalLine>], steps: &[Step]) -> FilterResult {
-    let mut lines = input.to_vec();
-    let mut errors = Vec::with_capacity(steps.len());
-    for step in steps {
-        let Step::Text(step) = step;
-        match matcher(step) {
-            Ok(Some(regex)) => {
-                lines = grep(&lines, &regex, step);
-                errors.push(None);
-            }
-            Ok(None) => errors.push(None),
-            Err(error) => errors.push(Some(error)),
+    /// Whether a jq step waits for the rest of its input: the lines are not the result.
+    pub fn waiting(&self) -> bool {
+        self.notes.contains(&Some(Note::Waiting))
+    }
+
+    /// Forgets the step `index`, removed before the next result.
+    pub fn remove_step(&mut self, index: usize) {
+        if index < self.errors.len() {
+            self.errors.remove(index);
+        }
+        if index < self.notes.len() {
+            self.notes.remove(index);
         }
     }
-    FilterResult {
-        lines,
-        total: input.len(),
-        errors,
+}
+
+/// Applies `steps` one after the other to `input`, the whole output of a command. A step
+/// with an empty or an invalid pattern or program is skipped.
+pub fn apply(input: &[Arc<LogicalLine>], steps: &[Step]) -> FilterResult {
+    evaluate(input, steps, false)
+}
+
+/// [`apply`] to the complete lines of a command still running: a jq step whose input
+/// ends in the middle of a value waits, and stops the steps there.
+pub fn apply_running(input: &[Arc<LogicalLine>], steps: &[Step]) -> FilterResult {
+    evaluate(input, steps, true)
+}
+
+fn evaluate(input: &[Arc<LogicalLine>], steps: &[Step], running: bool) -> FilterResult {
+    let mut result = FilterResult::unapplied(input, steps.len());
+    for (index, step) in steps.iter().enumerate() {
+        match step {
+            Step::Text(step) => match matcher(step) {
+                Ok(Some(regex)) => result.lines = grep(&result.lines, &regex, step),
+                Ok(None) => {}
+                Err(error) => result.errors[index] = Some(error),
+            },
+            Step::Jq(step) => {
+                let program = step.program.text();
+                if program.trim().is_empty() {
+                    continue;
+                }
+                let text: String = result
+                    .lines
+                    .iter()
+                    .filter(|line| !line.separator)
+                    .flat_map(|line| [line.text.as_str(), "\n"])
+                    .collect();
+                match jq::run(program, &text) {
+                    Outcome::Done {
+                        text,
+                        truncated,
+                        error,
+                    } => {
+                        if !text.is_empty() || error.is_none() {
+                            result.lines = text
+                                .lines()
+                                .map(|line| Arc::new(LogicalLine::written(line)))
+                                .collect();
+                        }
+                        result.notes[index] = error
+                            .map(Note::Failed)
+                            .or(truncated.then_some(Note::Truncated));
+                    }
+                    Outcome::Incomplete if running => {
+                        result.notes[index] = Some(Note::Waiting);
+                        break;
+                    }
+                    Outcome::Incomplete | Outcome::NotJson => {
+                        result.notes[index] = Some(Note::NotJson);
+                    }
+                    Outcome::Invalid(error) => result.errors[index] = Some(error),
+                }
+            }
+        }
     }
+    result
 }
 
 /// The regex of `step`, `None` for an empty pattern, or why it is not valid, on one

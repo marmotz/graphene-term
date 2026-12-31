@@ -68,6 +68,13 @@ filter-exclude = excluir
 filter-before = antes
 filter-after = después
 filter-add-text = + texto
+filter-waiting = esperando el final del JSON
+filter-not-json = la entrada no es JSON
+filter-truncated = salida cortada: demasiado grande
+filter-lines = { $shown ->
+    [one] { $shown } línea
+   *[other] { $shown } líneas
+}
 # $shown: the lines the filter leaves; $total: the lines of the output.
 filter-count = { $total ->
     [one] { $shown } / { $total } línea

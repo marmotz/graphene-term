@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#jq-steps"
+
+en = """
+Add jq steps to the output filter of a JSON or JSON Lines output, without installing jq: chain them with text steps, open a JSON result in the structured view, and copy the equivalent shell command.
+"""

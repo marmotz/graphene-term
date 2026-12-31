@@ -926,23 +926,39 @@ impl Timeline {
         let Some(slot) = self.view_slot(id) else {
             return false;
         };
-        if slot.structured.view.take().is_some() {
+        if let Some(view) = slot.structured.view.take() {
             *slot.scroll = 0;
+            if view.result_text().is_some() {
+                // The top of a finished output, the end of a running one.
+                if id != self.current.id
+                    && let Some(block) = self.block_mut(id)
+                {
+                    block.scroll = usize::MAX;
+                }
+                self.restore_filter(id, columns);
+            }
             return true;
         }
-        let Detection::Found(format, data, _) = &slot.structured.detection else {
+        // An open filter with a JSON result shows that result.
+        let view = if let Some((format, data, text)) = self.set_filter_aside(id) {
+            StructuredView::open(format, data, columns, &label).of_result(text)
+        } else {
+            let Some(Detection::Found(format, data, _)) =
+                self.structured(id).map(|structured| &structured.detection)
+            else {
+                return false;
+            };
+            let view = StructuredView::open(*format, Arc::clone(data), columns, &label);
+            self.close_filter(id);
+            view
+        };
+        let Some(slot) = self.view_slot(id) else {
             return false;
         };
-        slot.structured.view = Some(StructuredView::open(
-            *format,
-            Arc::clone(data),
-            columns,
-            &label,
-        ));
+        slot.structured.view = Some(view);
         *slot.folded = false;
         // Clamped to the top by the view.
         *slot.scroll = usize::MAX;
-        self.close_filter(id);
         true
     }
 
@@ -1036,7 +1052,15 @@ impl Timeline {
         }
         current.structured.detection = detection;
         current.live_scan.keep();
-        let Some(view) = current.structured.view.as_mut() else {
+        self.offer_jq(id);
+        let current = &mut self.current;
+        // The view of a filtered result does not follow the output.
+        let Some(view) = current
+            .structured
+            .view
+            .as_mut()
+            .filter(|view| view.result_text().is_none())
+        else {
             return false;
         };
         let before = view.grid.screen_lines();
@@ -1060,7 +1084,9 @@ impl Timeline {
     /// What copying `what` from the shown view of block `id` takes.
     pub fn view_copy(&self, id: BlockId, what: Extract) -> Option<Job> {
         let view = self.shown_view(id)?;
-        let text = if id == self.current.id {
+        let text = if let Some(text) = view.result_text() {
+            text.to_owned()
+        } else if id == self.current.id {
             self.current.live_scan.analyzed().clone()
         } else {
             block_actions::text(self, id, block_actions::Part::Output)?
@@ -1175,6 +1201,7 @@ impl Timeline {
             .structured
             .view
             .as_ref()
+            .filter(|view| view.result_text().is_none())
             .is_some_and(|view| match &detection {
                 Detection::Found(format, ..) => *format != view.format,
                 Detection::None => true,
@@ -1183,7 +1210,11 @@ impl Timeline {
         if other {
             block.structured.view = None;
         }
+        let detected = matches!(detection, Detection::Found(..) | Detection::None);
         block.structured.detection = detection;
+        if detected {
+            self.offer_jq(id);
+        }
         // A frozen view shows its own copy: its scroll stays.
         if other
             && !self.is_frozen_on(id)
@@ -1199,11 +1230,7 @@ impl Timeline {
         if let Some(block) = self.blocks.iter_mut().find(|block| block.id == id) {
             let mut stale = block.header.columns() != columns || block.output.columns() != columns;
             block.reflow(columns);
-            if let Detection::Found(_, data, _) = &block.structured.detection
-                && let Some(view) = block.structured.view.as_mut()
-            {
-                stale |= view.redraw(data, columns, &self.filter_label);
-            }
+            stale |= redraw_view(&mut block.structured, columns, &self.filter_label);
             stale |= block.filter.redraw(columns, self.filter_lang);
             return stale;
         }
@@ -1217,12 +1244,7 @@ impl Timeline {
             reflow(header, columns);
             stale = true;
         }
-        let structured = &mut self.current.structured;
-        if let Detection::Found(_, data, _) = &structured.detection
-            && let Some(view) = structured.view.as_mut()
-        {
-            stale |= view.redraw(data, columns, &self.filter_label);
-        }
+        stale |= redraw_view(&mut self.current.structured, columns, &self.filter_label);
         stale |= self.current.filter.redraw(columns, self.filter_lang);
         stale
     }
@@ -1644,6 +1666,22 @@ fn freeze(mut grid: Grid<Cell>) -> Term<VoidListener> {
     let mut term = empty_term_sized(columns, grid.screen_lines());
     *term.grid_mut() = grid;
     term
+}
+
+/// Draws the structured view of a block again for `columns`, from the data found in its
+/// output, or from its own for the view of a filtered result. Returns whether it did.
+fn redraw_view(structured: &mut Structured, columns: usize, filter_label: &str) -> bool {
+    let Some(view) = structured.view.as_mut() else {
+        return false;
+    };
+    let data = if view.result_text().is_some() {
+        Arc::clone(view.data())
+    } else if let Detection::Found(_, data, _) = &structured.detection {
+        Arc::clone(data)
+    } else {
+        return false;
+    };
+    view.redraw(&data, columns, filter_label)
 }
 
 /// Reflows a frozen terminal for `columns`, keeping all its rows.

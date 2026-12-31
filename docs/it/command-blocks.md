@@ -343,8 +343,8 @@ arriva negli appunti.
 
 ## Filtrare un output
 
-Restringete l'output di un comando senza rieseguirlo con `| grep`: la sua riga di
-comando mostra un'etichetta **Filtra** quando l'output ha almeno due righe. Il filtro
+Restringete l'output di un comando senza rieseguirlo con `| grep` o `| jq`: la sua riga di
+comando mostra un'etichetta **Filtra** quando l'output ha almeno due righe, o è JSON. Il filtro
 sostituisce l'output nel blocco, con una riga per passaggio e poi le righe che li superano
 tutti, con i loro colori. L'output in sé resta com'era.
 
@@ -352,7 +352,8 @@ tutti, con i loro colori. L'output in sé resta com'era.
 |---|---|
 | Aprire il filtro | Cliccate sull'etichetta **Filtra**, `Ctrl+Shift+L`, o **Filtra l'output** nel menu del clic destro |
 | Tornare al testo | Cliccate sull'etichetta **Testo**, `Ctrl+Shift+L`, o **Mostra il testo** nel menu del clic destro |
-| Aggiungere un passaggio | `Invio`, o cliccate su **+ testo** |
+| Aggiungere un passaggio di testo | `Invio`, o cliccate su **+ testo** |
+| Aggiungere un passaggio jq, su JSON o JSON Lines | Cliccate su **+ jq** |
 | Rimuovere un passaggio | Cliccate sul suo `×` |
 | Tenere o escludere le righe trovate | Cliccate su **tieni** / **escludi** |
 | Leggere il modello come regex | Cliccate su `.*` |
@@ -385,15 +386,49 @@ campo del filtro ha la tastiera, nulla di ciò che scrivete va alla shell. La se
 ricerca lavorano sulle righe mostrate; la copia dell'output del blocco, la sua
 esportazione e l'assistente usano sempre l'output intero. I passaggi durano quanto il
 blocco, anche a filtro chiuso, e nulla di essi viene scritto su disco. Un blocco mostra il
-suo filtro o la sua [vista strutturata](#vista-strutturata), non entrambi.
+suo filtro o una [vista strutturata](#vista-strutturata), non entrambi.
 
-**Copia come comando** fornisce il comando del blocco seguito da un `grep` per passaggio, da
+**Copia come comando** fornisce il comando del blocco seguito da un `grep` o un `jq` per passaggio, da
 rieseguire o da mettere in uno script: `make 2>&1 | grep -F -i error | grep -F -v -i warning`.
-Un passaggio letterale si scrive `grep -F`, una regex `grep -E`. Più comandi (`;`, `&&`,
+Un passaggio letterale si scrive `grep -F`, una regex `grep -E`, un passaggio jq `jq '...'`. Più comandi (`;`, `&&`,
 `||`, `&`, più righe) vengono prima raggruppati, con `{ ...; }`, o `begin; ...; end` quando
 la shell del pannello è fish. La voce è in grigio quando il comando non è noto. Controllate
 una regex prima di fidarvi: il filtro non legge esattamente la sintassi di `grep -E` (`\d`,
 per esempio, è una cifra nel filtro ma non per `grep -E`).
+
+### I passaggi jq
+
+Su un output riconosciuto come JSON o JSON Lines, **+ jq** aggiunge un passaggio che esegue
+un programma [jq](https://jqlang.org/manual/), come
+`.items[] | select(.size > 10) | .name`. Non serve avere jq installato. Il passaggio legge
+ciò che lasciano i passaggi precedenti, come una sequenza di valori JSON, e scrive JSON
+indentato, senza i colori dell'output; i passaggi di testo successivi filtrano quel testo.
+I programmi vengono rieseguiti mentre scrivete: uno incompleto o non valido viene ignorato,
+con il motivo sulla sua riga, come uno che fallisce senza scrivere nulla.
+
+Finché il risultato è JSON, l'etichetta di formato della riga di comando (`JSON`,
+`JSON lines`) lo apre nella [vista strutturata](#vista-strutturata); più valori compaiono
+come un elenco. Cliccate di nuovo sull'etichetta, o premete `Ctrl+Shift+J`, per tornare al
+filtro.
+
+Su un comando in esecuzione, un passaggio jq attende finché il JSON è incompleto: mantiene
+l'ultimo risultato e lo segnala sulla sua riga. **+ jq** è proposto solo quando l'output è
+riconosciuto come JSON: per un unico documento JSON, al termine del comando.
+
+I programmi sono eseguiti da [jaq](https://gedenkt.at/jaq/manual/), che differisce da jq in
+alcuni punti:
+
+- una definizione non può richiamare se stessa (`def f: ... f ...;`): le funzioni
+  predefinite `recurse`, `while`, `until` e `repeat` funzionano;
+- `input`, `inputs`, `import` e `include` non sono disponibili;
+- alcuni filtri e messaggi di errore differiscono, vedete il manuale di jaq.
+
+Un passaggio scrive al massimo 10 000 valori, 20 000 righe o 1 MiB, poi segnala che il suo
+output è stato troncato; un input annidato su più di 256 livelli viene rifiutato. Un
+programma che gira in ciclo senza scrivere nulla (`repeat(empty)`) o costruisce un valore
+enorme (`[range(1e12)]`) non può essere interrotto: i passaggi jq e i comandi in
+esecuzione della finestra non vengono più filtrati finché non termina, e può occupare molta
+memoria. Chiudete la finestra per fermarlo.
 
 ## Scorrimento
 

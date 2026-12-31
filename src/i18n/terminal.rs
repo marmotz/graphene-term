@@ -89,6 +89,10 @@ messages! {
         FilterAfter => "filter-after",
         /// Control adding a text step to a filter.
         FilterAddText => "filter-add-text",
+        FilterWaiting => "filter-waiting",
+        FilterNotJson => "filter-not-json",
+        FilterTruncated => "filter-truncated",
+        FilterLines { shown: usize } => "filter-lines",
         /// Lines a filter shows, among those of the output.
         FilterCount { shown: usize, total: usize } => "filter-count",
         BlockMenu => "block-menu",

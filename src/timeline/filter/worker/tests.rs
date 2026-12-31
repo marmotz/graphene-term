@@ -4,7 +4,8 @@ use alacritty_terminal::term::cell::Cell;
 
 use super::*;
 use crate::input::line_edit::LineEdit;
-use crate::timeline::filter::TextStep;
+use crate::timeline::filter::apply::Note;
+use crate::timeline::filter::{JqStep, TextStep};
 
 fn line(text: &str) -> Arc<LogicalLine> {
     let cells = text
@@ -31,6 +32,7 @@ fn each_request_is_answered_with_its_generation_and_its_result() {
             generation,
             lines: vec![line("abc"), line("xyz")],
             steps: vec![step.clone()],
+            running: false,
         };
         sender.send(request).expect("receiver alive");
     }
@@ -56,4 +58,33 @@ fn each_request_is_answered_with_its_generation_and_its_result() {
         .map(|line| line.text.as_str())
         .collect();
     assert_eq!(shown, ["abc"]);
+}
+
+#[test]
+fn a_jq_step_waits_only_while_the_command_runs() {
+    let (sender, receiver) = mpsc::channel();
+    let step = Step::Jq(JqStep {
+        program: LineEdit::new("."),
+    });
+    for running in [true, false] {
+        let request = Request {
+            pane: PaneId(1),
+            block: BlockId(2),
+            generation: 1,
+            lines: vec![line("[1,")],
+            steps: vec![step.clone()],
+            running,
+        };
+        sender.send(request).expect("receiver alive");
+    }
+    drop(sender);
+    let notes = RefCell::new(Vec::new());
+    run(&receiver, |_, _, answer| {
+        notes.borrow_mut().extend(answer.result.notes);
+        true
+    });
+    assert_eq!(
+        notes.into_inner(),
+        [Some(Note::Waiting), Some(Note::NotJson)]
+    );
 }

@@ -1,5 +1,6 @@
 use super::*;
 use crate::input::line_edit::LineEdit;
+use crate::timeline::filter::JqStep;
 
 fn step(pattern: &str) -> TextStep {
     TextStep {
@@ -162,4 +163,49 @@ fn one_command_is_not_grouped() {
             "{command:?}"
         );
     }
+}
+
+fn jq_step(program: &str) -> Step {
+    Step::Jq(JqStep {
+        program: LineEdit::new(program),
+    })
+}
+
+#[test]
+fn a_jq_step_is_a_jq_in_the_pipe() {
+    let steps = [
+        Step::Text(step("a")),
+        jq_step(".items[] | .name"),
+        jq_step("  "),
+    ];
+    assert_eq!(
+        equivalent("make", &steps, &[], Shell::Posix).as_deref(),
+        Some("make 2>&1 | grep -F -i a | jq '.items[] | .name'")
+    );
+}
+
+#[test]
+fn a_program_is_one_argument_of_the_shell_and_no_option() {
+    for (program, argument) in [
+        (r#".a["it's"]"#, r#".a["it's"]"#),
+        ("-.a", "(-.a)"),
+        (r#""$x \(.a)""#, r#""$x \(.a)""#),
+    ] {
+        let line = equivalent("make", &[jq_step(program)], &[], Shell::Posix).expect("command");
+        let words = shlex::split(&line).expect("words");
+        assert_eq!(words.last().map(String::as_str), Some(argument), "{line}");
+    }
+    assert_eq!(
+        equivalent("make", &[jq_step(r#".a | "it's""#)], &[], Shell::Fish).as_deref(),
+        Some(r#"make 2>&1 | jq '.a | "it\'s"'"#)
+    );
+}
+
+#[test]
+fn an_invalid_program_is_left_out() {
+    let errors = [Some("expected [".to_owned())];
+    assert_eq!(
+        equivalent("make", &[jq_step(".[")], &errors, Shell::Posix).as_deref(),
+        Some("make")
+    );
 }

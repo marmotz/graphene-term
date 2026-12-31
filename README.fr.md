@@ -51,8 +51,8 @@ panneaux.
   en arbre ou en tableau dans leur bloc, pendant même la commande pour les formats lus ligne à ligne, par une étiquette ou `Ctrl+Shift+J`, puis repliez, triez et filtrez, et copiez ou exportez par le menu du clic droit :
   [vue structurée](docs/fr/command-blocks.md#vue-structurée).
 - **Filtre de sortie** : affinez la sortie d'une commande sans la relancer, même pendant
-  qu'elle s'exécute, par des étapes texte ou regex enchaînées, qui gardent ou excluent des lignes avec leur contexte
-  (`Ctrl+Shift+L`), puis copiez le résultat ou la commande shell équivalente :
+  qu'elle s'exécute, par des étapes texte ou regex enchaînées, qui gardent ou excluent des lignes avec leur contexte,
+  et des étapes jq sur du JSON ou JSON Lines, sans installer `jq` (`Ctrl+Shift+L`), puis copiez le résultat ou la commande shell équivalente :
   [filtrer une sortie](docs/fr/command-blocks.md#filtrer-une-sortie).
 - **Export de blocs** : copiez les blocs sélectionnés en Markdown, en HTML en couleurs, en
   texte ANSI ou en image PNG, ou enregistrez-les dans un fichier, depuis une fenêtre avec

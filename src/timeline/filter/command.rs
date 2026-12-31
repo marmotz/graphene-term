@@ -1,10 +1,10 @@
 //! The shell command which gives what a filter shows: the command of the block, piped
-//! through one `grep` per step. Pure.
+//! through one `grep` or `jq` per step. Pure.
 //!
 //! The patterns are those of the `regex` crate, whose syntax `grep -E` does not fully
 //! share (`\d`, for one).
 
-use crate::timeline::filter::{Mode, Step, TextStep};
+use crate::timeline::filter::{JqStep, Mode, Step, TextStep};
 
 /// Largest number of context lines written: `grep` refuses the larger ones.
 const MAX_CONTEXT: usize = i32::MAX as usize;
@@ -28,7 +28,7 @@ impl Shell {
 }
 
 /// `command` followed by what `steps` do to its output, the steps the filter ignores
-/// left out: an empty pattern, or one of `errors`. `None` without a command.
+/// left out: an empty pattern or program, or one of `errors`. `None` without a command.
 pub fn equivalent(
     command: &str,
     steps: &[Step],
@@ -43,9 +43,9 @@ pub fn equivalent(
         .iter()
         .enumerate()
         .filter(|(index, _)| errors.get(*index).is_none_or(Option::is_none))
-        .filter_map(|(_, step)| {
-            let Step::Text(step) = step;
-            grep(step, shell)
+        .filter_map(|(_, step)| match step {
+            Step::Text(step) => grep(step, shell),
+            Step::Jq(step) => jq(step, shell),
         })
         .collect();
     if pipes.is_empty() {
@@ -56,6 +56,21 @@ pub fn equivalent(
         grouped(command, shell),
         pipes.join(" | ")
     ))
+}
+
+/// The `jq` of `step`, `None` for an empty program.
+fn jq(step: &JqStep, shell: Shell) -> Option<String> {
+    let program = step.program.text().trim();
+    if program.is_empty() {
+        return None;
+    }
+    // A program starting with a dash would be read as an option.
+    let program = if program.starts_with('-') {
+        format!("({program})")
+    } else {
+        program.to_owned()
+    };
+    Some(format!("jq {}", quoted(&program, shell)?))
 }
 
 /// The `grep` of `step`, `None` for an empty pattern.

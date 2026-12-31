@@ -13,12 +13,18 @@ use alacritty_terminal::vte::ansi::{Color, NamedColor};
 
 use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::input::line_edit::LineEdit;
-use crate::timeline::filter::apply::{FilterResult, LogicalLine};
+use crate::timeline::filter::apply::{FilterResult, LogicalLine, Note};
 use crate::timeline::filter::{Field, Focus, Mode, Step};
 use crate::timeline::structured::render::{char_width, text_width};
 
 /// Least cells of the field of a pattern.
 const PATTERN_WIDTH: usize = 20;
+/// Least cells of the field of a jq program.
+const PROGRAM_WIDTH: usize = 40;
+/// The name of a jq step.
+const JQ: &str = "jq";
+/// Adds a jq step: the same in every language.
+const ADD_JQ: &str = "+ jq";
 /// Least cells of the field of a number of context lines.
 const NUMBER_WIDTH: usize = 2;
 /// Spaces between two controls of a step.
@@ -39,6 +45,8 @@ pub enum Action {
     Remove(usize),
     /// Adds a text step.
     AddText,
+    /// Adds a jq step.
+    AddJq,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -261,16 +269,18 @@ fn steps_rows(
     canvas: &mut Canvas,
     steps: &[Step],
     focus: Option<Focus>,
-    errors: &[Option<String>],
+    result: &FilterResult,
     lang: Lang,
 ) {
     let plain = Style::new(NamedColor::Foreground);
     let dim = Style::new(NamedColor::BrightBlack);
     let keep = text(lang, TerminalMsg::FilterKeep);
     let exclude = text(lang, TerminalMsg::FilterExclude);
-    let mode_width = text_width(&keep).max(text_width(&exclude));
+    // The name of a jq step takes the same room, so that the fields line up.
+    let mode_width = text_width(&keep)
+        .max(text_width(&exclude))
+        .max(text_width(JQ));
     for (index, step) in steps.iter().enumerate() {
-        let Step::Text(step) = step;
         let focused = |wanted: Field| {
             focus
                 == Some(Focus {
@@ -280,51 +290,87 @@ fn steps_rows(
         };
         let at = |field| Focus { step: index, field };
         canvas.row();
-        let (label, color) = match step.mode {
-            Mode::Keep => (&keep, NamedColor::Green),
-            Mode::Exclude => (&exclude, NamedColor::Red),
-        };
-        canvas.text(
-            &padded(label, mode_width),
-            Style::new(color).with(Flags::BOLD),
-            Some(Action::Mode(index)),
-        );
-        canvas.text(GAP, plain, None);
-        field(
-            canvas,
-            &step.pattern,
-            PATTERN_WIDTH,
-            focused(Field::Pattern),
-            at(Field::Pattern),
-        );
-        canvas.text(GAP, plain, None);
-        switch(canvas, ".*", step.regex, Action::Regex(index));
-        canvas.text(GAP, plain, None);
-        switch(canvas, "Aa", step.case, Action::Case(index));
-        for (which, value, label) in [
-            (Field::Before, &step.before, TerminalMsg::FilterBefore),
-            (Field::After, &step.after, TerminalMsg::FilterAfter),
-        ] {
-            canvas.text(GAP, plain, None);
-            canvas.text(
-                &format!("{} ", text(lang, label)),
-                dim,
-                Some(Action::Field(at(which))),
-            );
-            field(canvas, value, NUMBER_WIDTH, focused(which), at(which));
+        match step {
+            Step::Text(step) => {
+                let (label, color) = match step.mode {
+                    Mode::Keep => (&keep, NamedColor::Green),
+                    Mode::Exclude => (&exclude, NamedColor::Red),
+                };
+                canvas.text(
+                    &padded(label, mode_width),
+                    Style::new(color).with(Flags::BOLD),
+                    Some(Action::Mode(index)),
+                );
+                canvas.text(GAP, plain, None);
+                field(
+                    canvas,
+                    &step.pattern,
+                    PATTERN_WIDTH,
+                    focused(Field::Pattern),
+                    at(Field::Pattern),
+                );
+                canvas.text(GAP, plain, None);
+                switch(canvas, ".*", step.regex, Action::Regex(index));
+                canvas.text(GAP, plain, None);
+                switch(canvas, "Aa", step.case, Action::Case(index));
+                for (which, value, label) in [
+                    (Field::Before, &step.before, TerminalMsg::FilterBefore),
+                    (Field::After, &step.after, TerminalMsg::FilterAfter),
+                ] {
+                    canvas.text(GAP, plain, None);
+                    canvas.text(
+                        &format!("{} ", text(lang, label)),
+                        dim,
+                        Some(Action::Field(at(which))),
+                    );
+                    field(canvas, value, NUMBER_WIDTH, focused(which), at(which));
+                }
+            }
+            Step::Jq(step) => {
+                canvas.text(
+                    &padded(JQ, mode_width),
+                    Style::new(NamedColor::Magenta).with(Flags::BOLD),
+                    None,
+                );
+                canvas.text(GAP, plain, None);
+                field(
+                    canvas,
+                    &step.program,
+                    PROGRAM_WIDTH,
+                    focused(Field::Program),
+                    at(Field::Program),
+                );
+            }
         }
         canvas.text(GAP, plain, None);
         canvas.text("×", dim, Some(Action::Remove(index)));
-        if let Some(Some(error)) = errors.get(index) {
+        if let Some(Some(error)) = result.errors.get(index) {
             canvas.text(GAP, plain, None);
             canvas.text(error, Style::new(NamedColor::Red), None);
+        }
+        if let Some(Some(note)) = result.notes.get(index) {
+            let (message, color) = match note {
+                Note::Waiting => (text(lang, TerminalMsg::FilterWaiting), NamedColor::Yellow),
+                Note::NotJson => (text(lang, TerminalMsg::FilterNotJson), NamedColor::Red),
+                Note::Truncated => (text(lang, TerminalMsg::FilterTruncated), NamedColor::Yellow),
+                Note::Failed(error) => (error.clone(), NamedColor::Red),
+            };
+            canvas.text(GAP, plain, None);
+            canvas.text(&message, Style::new(color), None);
         }
     }
 }
 
 /// The row adding a step, with the count of lines, closed by a rule which sets the
-/// controls apart from the result.
-fn footer_row(canvas: &mut Canvas, result: &FilterResult, lang: Lang) {
+/// controls apart from the result. After a jq step, the lines are not those of the
+/// output: their count stands alone.
+fn footer_row(
+    canvas: &mut Canvas,
+    steps: &[Step],
+    result: &FilterResult,
+    offers_jq: bool,
+    lang: Lang,
+) {
     let dim = Style::new(NamedColor::BrightBlack);
     canvas.row();
     canvas.text(
@@ -332,9 +378,19 @@ fn footer_row(canvas: &mut Canvas, result: &FilterResult, lang: Lang) {
         Style::new(NamedColor::Blue),
         Some(Action::AddText),
     );
-    let count = TerminalMsg::FilterCount {
-        shown: result.shown(),
-        total: result.total,
+    if offers_jq {
+        canvas.text(GAP, dim, None);
+        canvas.text(ADD_JQ, Style::new(NamedColor::Blue), Some(Action::AddJq));
+    }
+    let count = if steps.iter().any(|step| matches!(step, Step::Jq(_))) {
+        TerminalMsg::FilterLines {
+            shown: result.shown(),
+        }
+    } else {
+        TerminalMsg::FilterCount {
+            shown: result.shown(),
+            total: result.total,
+        }
     };
     canvas.text(GAP, dim, None);
     canvas.text(&text(lang, count), dim, None);
@@ -364,18 +420,19 @@ impl Dimensions for Size {
 }
 
 /// Draws `result` under the controls of `steps`, `columns` wide, the field of `focus`
-/// showing its caret.
+/// showing its caret, with `+ jq` when `offers_jq`.
 pub fn draw(
     steps: &[Step],
     focus: Option<Focus>,
     result: &FilterResult,
+    offers_jq: bool,
     columns: usize,
     lang: Lang,
 ) -> Drawing {
     let columns = columns.max(2);
     let mut canvas = Canvas::new(columns);
-    steps_rows(&mut canvas, steps, focus, &result.errors, lang);
-    footer_row(&mut canvas, result, lang);
+    steps_rows(&mut canvas, steps, focus, result, lang);
+    footer_row(&mut canvas, steps, result, offers_jq, lang);
     let controls = canvas.rows.len();
     for line in &result.lines {
         canvas.line(line);

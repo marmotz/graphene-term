@@ -12,6 +12,9 @@ use crate::timeline::BlockId;
 use crate::timeline::filter::Step;
 use crate::timeline::filter::apply::{self, FilterResult, LogicalLine};
 
+/// The stack of the thread.
+const STACK_SIZE: usize = 32 << 20;
+
 /// The lines of an output to filter.
 pub struct Request {
     pub pane: PaneId,
@@ -20,6 +23,8 @@ pub struct Request {
     pub generation: u64,
     pub lines: Vec<Arc<LogicalLine>>,
     pub steps: Vec<Step>,
+    /// The command is still running: its output may end in the middle of a value.
+    pub running: bool,
 }
 
 /// What the steps of a [`Request`] give.
@@ -34,7 +39,11 @@ fn run(receiver: &Receiver<Request>, send: impl Fn(PaneId, BlockId, Answer) -> b
     for request in receiver {
         let answer = Answer {
             generation: request.generation,
-            result: apply::apply(&request.lines, &request.steps),
+            result: if request.running {
+                apply::apply_running(&request.lines, &request.steps)
+            } else {
+                apply::apply(&request.lines, &request.steps)
+            },
         };
         if !send(request.pane, request.block, answer) {
             return;
@@ -54,6 +63,8 @@ impl FilterWorker {
         let (sender, receiver) = mpsc::channel();
         let spawned = std::thread::Builder::new()
             .name("filter".to_owned())
+            // `jaq` reads, compares and drops nested values by recursion.
+            .stack_size(STACK_SIZE)
             .spawn(move || {
                 run(&receiver, |pane, block, answer| {
                     proxy

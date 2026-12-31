@@ -52,8 +52,9 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   table inside their block, even while the command runs for line by line formats, with a label or `Ctrl+Shift+J`, then fold, sort and filter it, and copy or export from the right-click menu:
   [structured view](docs/en/command-blocks.md#structured-view).
 - **Output filter**: narrow down the output of a command without running it again, even while
-  it runs, with chained text or regex steps, keeping or excluding lines with their context
-  (`Ctrl+Shift+L`), then copy the result or the equivalent shell command:
+  it runs, with chained text or regex steps, keeping or excluding lines with their context,
+  and jq steps on JSON and JSON Lines, without installing `jq` (`Ctrl+Shift+L`), then copy
+  the result or the equivalent shell command:
   [filtering an output](docs/en/command-blocks.md#filtering-an-output).
 - **History search** with `Ctrl+Shift+F`: every match highlighted, case, regex and
   whole-word toggles, command / output and exit status filters:

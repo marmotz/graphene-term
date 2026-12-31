@@ -107,6 +107,9 @@ Crates `jaq-core` 3.1, `jaq-std` 3.0, `jaq-json` 2.0 (MIT, MSRV 1.70).
 - Limiter le nombre de valeurs et la taille produites (`range(1e12)`, `repeat`).
 - Limite connue : une récursion qui ne produit rien ne peut pas être interrompue ; elle
   bloque le thread `filter` de la fenêtre.
+- Un débordement de pile arrêterait tout le terminal : les définitions qui s'appellent
+  elles-mêmes sont refusées, l'imbrication de l'entrée est limitée à 256 niveaux et le thread
+  `filter` a une pile de 32 Mio.
 
 ## Commande équivalente
 

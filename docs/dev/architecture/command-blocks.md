@@ -207,11 +207,18 @@ Part of the [architecture](../architecture.md).
   place `frame::badge_column` gives.
 - An open filter (`Block::filter.view`, or `Current::filter`, moved into the block by
   `Timeline::finish`) replaces the output too (`RowSource::Filtered`): its rows of
-  controls are the tools of the card, which stay while its result scrolls. The steps of a
-  finished block apply at once. Those of the running command apply on the `filter` thread
-  ([threads](threads.md#threads)), to the complete logical lines above the cursor: the
-  result held stays until the answer, a block at its bottom follows and a scrolled one
-  keeps its rows. Nothing is filtered or shown while the alternate screen is active.
+  controls are the tools of the card, which stay while its result scrolls. The text steps
+  of a finished block apply at once. Those of the running command, and every chain with a
+  jq step, apply on the `filter` thread ([threads](threads.md#threads)); a running command
+  gives its complete logical lines above the cursor. The result held stays until the
+  answer, a block at its bottom follows and a scrolled one keeps its rows; a jq step
+  whose input is incomplete (`Note::Waiting`) keeps the last lines. Nothing is filtered or
+  shown while the alternate screen is active.
+- `+ jq` is drawn when the detected format of the block is JSON or JSON Lines
+  (`Timeline::offer_jq`). When a jq step gave a JSON result, `Timeline::toggle_structured`
+  opens the structured view on it instead of on the output: the filter view is set aside
+  (`Filter::set_aside`) and restored when the view closes, and the view keeps its own data
+  on reflow and detection (`StructuredView::result_text`).
 - A click on a zone of a view (`StructuredView::rows`) folds a node, sorts a column or
   gives its filter the keyboard (`Pane::structured_focused`); keys then edit
   `ViewState::filter` instead of reaching the shell, as for the search bar.
