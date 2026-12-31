@@ -3375,6 +3375,13 @@ fn a_long_current_folder_leaves_the_button_in_the_window() {
     let (texts, width) = snippets_texts(&mut view, &model, Lang::Fr);
     let add = rect_of(&texts, &fr(Msg::Settings(SettingsMsg::SnippetsAddFolder)));
     assert!(add.right() <= width, "{add:?}");
+    // The selector drops the start of the path, not the name of the folder.
+    let selected = texts
+        .iter()
+        .map(|(text, _)| text)
+        .find(|text| text.contains('\u{2026}'))
+        .expect("a cut path");
+    assert!(selected.ends_with("/a-very-long-folder-name"), "{selected}");
 }
 
 #[test]

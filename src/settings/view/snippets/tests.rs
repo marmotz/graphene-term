@@ -196,3 +196,13 @@ fn a_command_is_previewed_by_its_first_line() {
     assert_eq!(preview(&long).chars().count(), COMMAND_PREVIEW + 1);
     assert!(preview(&long).ends_with('…'));
 }
+
+#[test]
+fn a_path_is_cut_at_its_start() {
+    let within = |max: usize| move |text: &str| text.chars().count() <= max;
+    assert_eq!(cut_start("~/a/bb/ccc", within(20)), "~/a/bb/ccc");
+    assert_eq!(cut_start("~/a/bb/ccc", within(8)), "\u{2026}/bb/ccc");
+    assert_eq!(cut_start("~/a/bb/ccc", within(6)), "\u{2026}/ccc");
+    assert_eq!(cut_start("~/a/bb/ccc", within(3)), "\u{2026}cc");
+    assert_eq!(cut_start("~/a/bb/ccc", within(0)), "\u{2026}");
+}

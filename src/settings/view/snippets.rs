@@ -9,7 +9,8 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use egui::{
-    Align, Button, CollapsingHeader, ComboBox, Frame, Grid, Layout, Margin, TextEdit, TextStyle, Ui,
+    Align, Button, CollapsingHeader, Color32, ComboBox, Frame, Grid, Layout, Margin, TextEdit,
+    TextStyle, Ui,
 };
 
 use super::marks::Marks;
@@ -499,13 +500,13 @@ impl SnippetsUi {
         ui.horizontal(|ui| {
             if let Some(current) = labels.get(index) {
                 let mut picked = index;
-                // A long path is cut rather than pushing the button away.
+                // A long name is cut rather than pushing the button away.
                 ui.scope(|ui| {
                     ui.set_max_width(SELECTOR_WIDTH);
                     ComboBox::from_id_salt("snippet_root")
                         .width(FIELD_WIDTH)
                         .truncate()
-                        .selected_text(root_text(lang, current, home))
+                        .selected_text(selected_root_text(ui, lang, current, home))
                         .show_ui(ui, |ui| {
                             for (at, root_label) in labels.iter().enumerate() {
                                 let text = root_text(lang, root_label, home);
@@ -1088,6 +1089,49 @@ fn root_text(lang: Lang, label: &RootLabel, home: Option<&Path>) -> UiText {
         )),
         None => text,
     }
+}
+
+/// The text of the closed selector: the path of the current folder is cut at its start,
+/// so the name of the folder stays readable.
+fn selected_root_text(ui: &Ui, lang: Lang, label: &RootLabel, home: Option<&Path>) -> UiText {
+    let Some(path) = label.path.as_deref().filter(|_| label.current) else {
+        return root_text(lang, label, home);
+    };
+    let spacing = ui.spacing();
+    let room =
+        SELECTOR_WIDTH - 2.0 * spacing.button_padding.x - spacing.icon_width - spacing.icon_spacing;
+    let font = TextStyle::Button.resolve(ui.style());
+    let entry = |path: String| {
+        i18n::text(
+            lang,
+            &Msg::Settings(SettingsMsg::SnippetsCurrentRoot { path }),
+        )
+    };
+    let path = cut_start(&shown_path(path, home), |candidate| {
+        let text = entry(candidate.to_owned()).into_string();
+        let galley = ui
+            .painter()
+            .layout_no_wrap(text, font.clone(), Color32::PLACEHOLDER);
+        galley.size().x <= room
+    });
+    entry(path)
+}
+
+/// `path` as it is when it `fits`, otherwise its longest end which does, after an
+/// ellipsis: whole folders first, then the characters of the last one.
+fn cut_start(path: &str, fits: impl Fn(&str) -> bool) -> String {
+    if fits(path) {
+        return path.to_owned();
+    }
+    let folders = path.match_indices(std::path::MAIN_SEPARATOR);
+    let characters = path.char_indices();
+    folders
+        .map(|(at, _)| at)
+        .chain(characters.map(|(at, _)| at))
+        .filter(|at| *at > 0)
+        .map(|at| format!("\u{2026}{}", &path[at..]))
+        .find(|candidate| fits(candidate))
+        .unwrap_or_else(|| "\u{2026}".to_owned())
 }
 
 /// A category in a list: its path from the root, or "no category" for the root.
