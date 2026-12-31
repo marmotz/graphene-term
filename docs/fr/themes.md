@@ -13,6 +13,7 @@ Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous m
 - [Suivre le mode clair/sombre du système](#suivre-le-mode-clairsombre-du-système)
 - [Contraste minimal](#contraste-minimal)
 - [Thèmes personnalisés](#thèmes-personnalisés)
+- [Importer un thème](#importer-un-thème)
 - [Éditeur de thème](#éditeur-de-thème)
 - [Format d'un fichier de thème](#format-dun-fichier-de-thème)
 - [Fond translucide](#fond-translucide)
@@ -140,6 +141,34 @@ la fenêtre des paramètres.
 
 Pour créer ou modifier un thème sans éditer son fichier à la main, utilisez
 l'[éditeur de thème](#éditeur-de-thème).
+
+## Importer un thème
+
+Graphene lit les fichiers de thème d'iTerm2, Kitty, Alacritty et Ghostty, et enregistre
+leurs couleurs comme [un de vos thèmes](#thèmes-personnalisés) :
+
+```sh
+graphene --import-theme ~/Downloads/Dracula.itermcolors
+graphene --import-theme colors.toml --name my-theme
+```
+
+- Un fichier `.itermcolors` est lu comme un thème iTerm2, un fichier `.toml` comme un
+  thème Alacritty, tout autre fichier comme un thème Kitty ou Ghostty, selon ses lignes.
+- Le thème porte le nom du fichier, sans extension ni point initial ; `--name` lui donne
+  un autre nom.
+- Il n'est pas activé : [choisissez-le](#choisir-un-thème) comme n'importe quel thème.
+- Seules les couleurs sont lues, ni les polices ni les raccourcis. Les couleurs absentes
+  du fichier, et celles de l'interface de Graphene, sont déduites des autres ;
+  modifiez-les dans l'[éditeur de thème](#éditeur-de-thème).
+- Seules les couleurs hexadécimales sont lues. Les autres (noms de couleurs, OKLCH) sont
+  signalées et remplacées par des couleurs déduites, et les fichiers inclus (`include` de
+  Kitty, `import` d'Alacritty) ne sont pas lus.
+- Un de vos thèmes de même nom n'est écrasé qu'avec `--replace`. Le nom d'un thème
+  intégré est refusé : utilisez `--name`.
+- Le fichier doit définir une couleur de fond ou de texte, et ne pas dépasser 1 Mio.
+
+La commande affiche le fichier écrit. Quand rien n'est importé, elle en affiche la raison
+et se termine avec le code 1.
 
 ## Éditeur de thème
 

@@ -1,0 +1,6 @@
+type = "feature"
+guide = "themes.md#importing-a-theme"
+
+en = """
+Import the colors of an iTerm2, Kitty, Alacritty or Ghostty theme file as a theme of yours with `graphene --import-theme <file>`.
+"""

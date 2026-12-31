@@ -66,10 +66,6 @@ pub fn conflict(config_dir: &Path, name: &str) -> Option<Conflict> {
 /// Writes `palette` as the complete user theme `name`, and returns its file. A user
 /// theme of this name is only overwritten with `replace`; the name of a built-in theme
 /// is always refused, unless a user file has it already.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the command line and the theme editor")
-)]
 pub fn create(
     config_dir: &Path,
     name: &str,

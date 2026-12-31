@@ -13,6 +13,7 @@ The application shortcuts on this page are those of Linux. On macOS they use `Cm
 - [Following the system light/dark mode](#following-the-system-lightdark-mode)
 - [Minimum contrast](#minimum-contrast)
 - [Custom themes](#custom-themes)
+- [Importing a theme](#importing-a-theme)
 - [Theme editor](#theme-editor)
 - [Theme file format](#theme-file-format)
 - [Translucent background](#translucent-background)
@@ -134,6 +135,34 @@ The file name, without `.toml`, is the theme name: `themes/my-theme.toml` is use
 
 To create or change a theme without editing its file by hand, use the
 [theme editor](#theme-editor).
+
+## Importing a theme
+
+Graphene reads the theme files of iTerm2, Kitty, Alacritty and Ghostty, and saves their
+colors as a [theme of yours](#custom-themes):
+
+```sh
+graphene --import-theme ~/Downloads/Dracula.itermcolors
+graphene --import-theme colors.toml --name my-theme
+```
+
+- An `.itermcolors` file is read as iTerm2, a `.toml` file as Alacritty, any other one as
+  Kitty or Ghostty, according to its lines.
+- The theme is named after the file, without its extension nor leading dots; `--name`
+  gives it another name.
+- It is not selected: [choose it](#choosing-a-theme) as any other theme.
+- Only colors are read, not fonts nor shortcuts. The colors the file leaves out, and
+  those of Graphene's interface, are derived from the others; change them in the
+  [theme editor](#theme-editor).
+- Only hexadecimal colors are read. The others (color names, OKLCH) are reported and
+  replaced by derived ones, and included files (`include` of Kitty, `import` of
+  Alacritty) are not read.
+- A theme of yours with the same name is only overwritten with `--replace`. The name of a
+  built-in theme is refused: use `--name`.
+- The file must set a background or a text color, and be 1 MiB at most.
+
+The command prints the file it wrote. When nothing is imported, it prints why and exits
+with code 1.
 
 ## Theme editor
 

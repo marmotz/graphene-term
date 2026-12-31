@@ -42,7 +42,7 @@ in [Configurazione](configuration.md#generale).
 | Pagina                                   | Contenuto                                                                  |
 |------------------------------------------|----------------------------------------------------------------------------|
 | [Configurazione](configuration.md)       | Il file di configurazione, la finestra delle impostazioni, ogni impostazione |
-| [Temi](themes.md)                        | Temi integrati, temi propri, editor dei temi, seguire la modalità chiara/scura del sistema |
+| [Temi](themes.md)                        | Temi integrati, temi propri, importazione da altri terminali, editor dei temi, seguire la modalità chiara/scura del sistema |
 | [Effetti visivi](effects.md)             | Cursore animato, schermo CRT, movimento ridotto |
 | [Scorciatoie da tastiera](keybindings.md) | Tutte le scorciatoie predefinite e come cambiarle                         |
 

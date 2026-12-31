@@ -15,6 +15,7 @@ Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. U
 - [Dem hellen/dunklen Modus des Systems folgen](#dem-hellendunklen-modus-des-systems-folgen)
 - [Mindestkontrast](#mindestkontrast)
 - [Eigene Designs](#eigene-designs)
+- [Ein Design importieren](#ein-design-importieren)
 - [Design-Editor](#design-editor)
 - [Format der Design-Dateien](#format-der-design-dateien)
 - [Durchscheinender Hintergrund](#durchscheinender-hintergrund)
@@ -140,6 +141,35 @@ Der Dateiname ohne `.toml` ist der Name des Designs: `themes/my-theme.toml` wird
 
 Um ein Design zu erstellen oder zu ändern, ohne seine Datei von Hand zu bearbeiten,
 verwenden Sie den [Design-Editor](#design-editor).
+
+## Ein Design importieren
+
+Graphene liest die Design-Dateien von iTerm2, Kitty, Alacritty und Ghostty und speichert
+ihre Farben als [eigenes Design](#eigene-designs):
+
+```sh
+graphene --import-theme ~/Downloads/Dracula.itermcolors
+graphene --import-theme colors.toml --name my-theme
+```
+
+- Eine `.itermcolors`-Datei wird als iTerm2-Design gelesen, eine `.toml`-Datei als
+  Alacritty-Design, jede andere je nach ihren Zeilen als Kitty- oder Ghostty-Design.
+- Das Design heißt wie die Datei, ohne Endung und führende Punkte; `--name` gibt ihm
+  einen anderen Namen.
+- Es wird nicht ausgewählt: [Wählen Sie es](#ein-design-wählen) wie jedes andere Design.
+- Nur die Farben werden gelesen, weder Schriften noch Tastenkürzel. Farben, die in der
+  Datei fehlen, und die der Oberfläche von Graphene werden aus den anderen abgeleitet;
+  ändern Sie sie im [Design-Editor](#design-editor).
+- Nur hexadezimale Farben werden gelesen. Andere (Farbnamen, OKLCH) werden gemeldet und
+  durch abgeleitete ersetzt, und eingebundene Dateien (`include` von Kitty, `import` von
+  Alacritty) werden nicht gelesen.
+- Ein eigenes Design mit demselben Namen wird nur mit `--replace` überschrieben. Der Name
+  eines integrierten Designs wird abgelehnt: Verwenden Sie `--name`.
+- Die Datei muss eine Hintergrund- oder Textfarbe festlegen und darf höchstens 1 MiB groß
+  sein.
+
+Der Befehl zeigt die geschriebene Datei an. Wird nichts importiert, nennt er den Grund und
+endet mit dem Code 1.
 
 ## Design-Editor
 

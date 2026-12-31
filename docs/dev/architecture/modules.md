@@ -33,7 +33,8 @@ The text of these pages shortens paths to the last modules, as the code does aft
 
 ```
 src/
-  main.rs          binary entry point: --help, --version, --prune-config, --quick-toggle,
+  main.rs          binary entry point: --help, --version, --prune-config,
+                   --import-theme <file> [--name <name>] [--replace], --quick-toggle,
                    --quick-quit, --quick [--hidden] [--restore-session <file>], --restart (controller
                    without a window, alone), ctl <action> (first argument),
                    -e <program>, internal --mux [--resume <fd>], --attach <window> (also with
@@ -642,7 +643,8 @@ src/
     edit.rs          user theme files written by the theme editor of the settings, and
                      created from an imported palette (conflicts with a taken name)
     import/          theme files of other terminals (pure but for the file read)
-      mod.rs         import(path): format detection, size limit, colors as written, warnings
+      mod.rs         import(path): format detection, size limit, colors as written, warnings;
+                     install(): `--import-theme`, saves the result as a user theme
       iterm.rs       .itermcolors property list
       kitty.rs       `key value` lines
       alacritty.rs   [colors] tables of a TOML file

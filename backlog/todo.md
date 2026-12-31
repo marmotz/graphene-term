@@ -126,12 +126,12 @@ _terminé — voir [technical.md](features/tab-appearance/technical.md)_ — 6/6
 
 ## Importer des thèmes d'autres terminaux ·  [overview](features/theme-import/overview.md)
 
-_tâches créées, voir [technical.md](features/theme-import/technical.md)_ — 1/4 tasks done
+_tâches créées, voir [technical.md](features/theme-import/technical.md)_ — 2/4 tasks done
 
 | Done | Issue                                                       | Title                                                        | Blocked by |
 |------|-------------------------------------------------------------|--------------------------------------------------------------|------------|
 | [x]  | [#680](https://github.com/marmotz/graphene-term/issues/680) | feat: read iTerm2, Kitty, Alacritty and Ghostty theme files  | —          |
-| [ ]  | [#681](https://github.com/marmotz/graphene-term/issues/681) | feat: import a theme from the command line                   | #680       |
+| [x]  | [#681](https://github.com/marmotz/graphene-term/issues/681) | feat: import a theme from the command line                   | #680       |
 | [ ]  | [#682](https://github.com/marmotz/graphene-term/issues/682) | feat: import a theme in the theme editor with a live preview | #680       |
 | [ ]  | [#683](https://github.com/marmotz/graphene-term/issues/683) | feat: add ten popular built-in themes                        | #680       |
 

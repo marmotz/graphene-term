@@ -195,6 +195,7 @@ geschlossen sind. Schalten Sie die Tipps mit `help.tips = false` aus (siehe
 | `graphene -E <programm> [args...]` | Wie `-e`, aber das Fenster bleibt nach dem Ende von `<programm>` offen, bis eine Taste gedrückt wird |
 | `graphene --columns <n> --lines <n>` | Öffnet das Fenster in der Größe für ein Raster aus `<n>` Spalten und `<n>` Zeilen |
 | `graphene --layout <name>`         | Öffnet ein Fenster mit dem Layout `<name>` (siehe [Öffnen beim Start](profiles-and-layouts.md#öffnen-beim-start)) |
+| `graphene --import-theme <datei> [--name <name>] [--replace]` | Speichert die Farben einer Design-Datei eines anderen Terminals als eigenes Design, ohne ein Fenster zu öffnen (siehe [Ein Design importieren](themes.md#ein-design-importieren)) |
 | `graphene --no-restore`            | Öffnet ein neues Fenster, ohne die gespeicherte Sitzung wiederherzustellen, und hält es aus der Sitzung heraus (siehe `window.startup` unter [Konfiguration](configuration.md#window)) |
 | `graphene --restore-session <datei>` | Öffnet das in `<datei>` gespeicherte Fenster. Graphene ruft es selbst auf, um jedes Fenster einer wiederhergestellten Sitzung erneut zu öffnen oder nach einer Aktualisierung neu zu starten; Sie brauchen es nicht von Hand |
 | `graphene --quick-toggle`          | Blendet das Quick terminal ein oder aus und startet es bei Bedarf (siehe [Quick terminal](quick-terminal.md#anzeigen-und-ausblenden)) |

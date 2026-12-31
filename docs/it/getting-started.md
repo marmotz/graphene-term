@@ -190,6 +190,7 @@ e appare quando viene chiusa. Disattiva i suggerimenti con `help.tips = false` (
 | `graphene -E <programma> [args...]` | Come `-e`, ma la finestra resta aperta quando `<programma>` termina, finché non si preme un tasto |
 | `graphene --columns <n> --lines <n>` | Apre la finestra delle dimensioni giuste per mostrare una griglia di `<n>` colonne e `<n>` righe |
 | `graphene --layout <nome>`         | Apre una finestra con il layout `<nome>` (vedi [Apertura all'avvio](profiles-and-layouts.md#apertura-allavvio)) |
+| `graphene --import-theme <file> [--name <nome>] [--replace]` | Salva i colori di un file di tema di un altro terminale come un tema proprio, senza aprire finestre (vedi [Importare un tema](themes.md#importare-un-tema)) |
 | `graphene --no-restore`            | Apre una nuova finestra senza ripristinare la sessione salvata, e la tiene fuori dalla sessione (vedi `window.startup` in [Configurazione](configuration.md#window)) |
 | `graphene --restore-session <file>` | Apre la finestra salvata in `<file>`. Graphene la usa da solo per riaprire ogni finestra di una sessione ripristinata, o per riavviarsi dopo un aggiornamento; non serve usarla a mano |
 | `graphene --quick-toggle`          | Mostra o nasconde il quick terminal, avviandolo se serve (vedi [Quick terminal](quick-terminal.md#mostrarlo-e-nasconderlo)) |

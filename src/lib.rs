@@ -215,6 +215,34 @@ pub fn prune_config(yes: bool) -> anyhow::Result<()> {
     config::edit::prune_config(yes)
 }
 
+/// A theme written by [`import_theme`].
+pub struct ImportedTheme {
+    pub name: String,
+    pub file: std::path::PathBuf,
+    /// What the source file holds that was left out.
+    pub warnings: Vec<String>,
+}
+
+/// `graphene --import-theme`: saves the colors of the theme file `source` of another
+/// terminal as a user theme, named `name` or after the file, without activating it. A
+/// user theme of this name is only overwritten with `replace`. The error is the message
+/// to print.
+pub fn import_theme(
+    source: &std::path::Path,
+    name: Option<&str>,
+    replace: bool,
+) -> Result<ImportedTheme, String> {
+    let dir = config::config_dir().ok_or_else(|| {
+        "no configuration folder: neither XDG_CONFIG_HOME nor HOME is set".to_owned()
+    })?;
+    let theme = theme::import::install(&dir, source, name, replace)?;
+    Ok(ImportedTheme {
+        name: theme.name,
+        file: theme.file,
+        warnings: theme.warnings.iter().map(ToString::to_string).collect(),
+    })
+}
+
 /// Starts the startup clock used by the `graphene::perf` logs. Call it first in `main`.
 pub fn start_perf_clock() {
     perf::start();

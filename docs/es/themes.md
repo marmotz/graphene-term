@@ -15,6 +15,7 @@ Los atajos de la aplicación que cita esta página son los de Linux. En macOS us
 - [Seguir el modo claro/oscuro del sistema](#seguir-el-modo-clarooscuro-del-sistema)
 - [Contraste mínimo](#contraste-mínimo)
 - [Temas personalizados](#temas-personalizados)
+- [Importar un tema](#importar-un-tema)
 - [Editor de temas](#editor-de-temas)
 - [Formato de los archivos de tema](#formato-de-los-archivos-de-tema)
 - [Fondo translúcido](#fondo-translúcido)
@@ -137,6 +138,34 @@ con `name = "my-theme"`, y aparece en el menú de temas y en la ventana de ajust
 
 Para crear o cambiar un tema sin editar su archivo a mano, use el
 [editor de temas](#editor-de-temas).
+
+## Importar un tema
+
+Graphene lee los archivos de tema de iTerm2, Kitty, Alacritty y Ghostty, y guarda sus
+colores como [un tema propio](#temas-personalizados):
+
+```sh
+graphene --import-theme ~/Downloads/Dracula.itermcolors
+graphene --import-theme colors.toml --name my-theme
+```
+
+- Un archivo `.itermcolors` se lee como tema de iTerm2, un archivo `.toml` como tema de
+  Alacritty, y cualquier otro como tema de Kitty o de Ghostty, según sus líneas.
+- El tema toma el nombre del archivo, sin extensión ni puntos iniciales; `--name` le da
+  otro nombre.
+- No queda seleccionado: [elíjalo](#elegir-un-tema) como cualquier otro tema.
+- Solo se leen los colores, ni las fuentes ni los atajos. Los colores que faltan en el
+  archivo, y los de la interfaz de Graphene, se deducen de los demás; cámbielos en el
+  [editor de temas](#editor-de-temas).
+- Solo se leen los colores hexadecimales. Los demás (nombres de colores, OKLCH) se
+  señalan y se sustituyen por colores deducidos, y los archivos incluidos (`include` de
+  Kitty, `import` de Alacritty) no se leen.
+- Un tema propio con el mismo nombre solo se sobrescribe con `--replace`. El nombre de un
+  tema integrado se rechaza: use `--name`.
+- El archivo debe definir un color de fondo o de texto, y no superar 1 MiB.
+
+El comando muestra el archivo escrito. Cuando no se importa nada, muestra el motivo y
+termina con el código 1.
 
 ## Editor de temas
 

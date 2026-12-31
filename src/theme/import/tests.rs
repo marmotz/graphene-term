@@ -124,3 +124,72 @@ fn special_values_are_absent_and_unsupported_ones_are_reported() {
         }]
     );
 }
+
+/// The Kitty theme `Night Owl.conf` of the folder of `test`, and a configuration folder
+/// next to it.
+fn install_fixture(test: &str) -> (PathBuf, PathBuf) {
+    let source = temp_file(
+        test,
+        "Night Owl.conf",
+        "foreground #ffffff\nbackground #000000\ncursor red\n",
+    );
+    let config = source.with_file_name("config");
+    let _ = fs::remove_dir_all(&config);
+    (source, config)
+}
+
+#[test]
+fn install_saves_a_user_theme_named_after_the_file() {
+    let (source, config) = install_fixture("saves");
+    let installed = install(&config, &source, None, false).unwrap();
+    assert_eq!(installed.name, "Night Owl");
+    assert_eq!(installed.file, config.join("themes/Night Owl.toml"));
+    assert_eq!(installed.warnings.len(), 1);
+    let text = fs::read_to_string(installed.file).unwrap();
+    assert!(text.contains("foreground = \"#ffffff\""), "{text}");
+    assert!(
+        !config.join("config.toml").exists(),
+        "the theme is not selected"
+    );
+    remove(&source);
+}
+
+#[test]
+fn install_refuses_a_taken_name_without_replace() {
+    let (source, config) = install_fixture("taken");
+    let file = install(&config, &source, Some("mine"), false).unwrap().file;
+    fs::write(&file, "# kept\n").unwrap();
+    let error = install(&config, &source, Some("mine"), false).unwrap_err();
+    assert!(
+        error.contains("`mine`") && error.contains("--replace"),
+        "{error}"
+    );
+    assert_eq!(fs::read_to_string(&file).unwrap(), "# kept\n");
+
+    install(&config, &source, Some("mine"), true).unwrap();
+    assert_ne!(fs::read_to_string(&file).unwrap(), "# kept\n");
+    remove(&source);
+}
+
+#[test]
+fn install_refuses_a_built_in_or_invalid_name_even_with_replace() {
+    let (source, config) = install_fixture("built-in");
+    for name in ["graphene-day", "a/b", ""] {
+        let error = install(&config, &source, Some(name), true).unwrap_err();
+        assert!(
+            error.ends_with("use --name to pick another name"),
+            "{error}"
+        );
+    }
+    assert!(!config.join("themes").exists());
+    remove(&source);
+}
+
+#[test]
+fn install_reports_the_file_it_cannot_import() {
+    let (source, config) = install_fixture("unreadable");
+    let missing = source.with_file_name("missing.conf");
+    let error = install(&config, &missing, None, false).unwrap_err();
+    assert!(error.starts_with("cannot import ") && error.contains("missing.conf"));
+    remove(&source);
+}

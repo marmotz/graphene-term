@@ -191,6 +191,7 @@ cerrarla. Desactive los consejos con `help.tips = false` (consulte
 | `graphene -E <programa> [args...]` | Como `-e`, pero la ventana sigue abierta cuando `<programa>` termina, hasta que se pulse una tecla |
 | `graphene --columns <n> --lines <n>` | Abre la ventana con el tamaño justo para mostrar una cuadrícula de `<n>` columnas y `<n>` líneas |
 | `graphene --layout <nombre>`       | Abre una ventana con la disposición `<nombre>` (consulte [Apertura al iniciar](profiles-and-layouts.md#apertura-al-iniciar)) |
+| `graphene --import-theme <archivo> [--name <nombre>] [--replace]` | Guarda los colores de un archivo de tema de otro terminal como un tema propio, sin abrir ninguna ventana (consulte [Importar un tema](themes.md#importar-un-tema)) |
 | `graphene --no-restore`            | Abre una ventana nueva sin restaurar la sesión guardada, y la deja fuera de la sesión (consulte `window.startup` en [Configuración](configuration.md#window)) |
 | `graphene --restore-session <archivo>` | Abre la ventana guardada en `<archivo>`. Graphene la usa él mismo para reabrir cada ventana de una sesión restaurada, o para reiniciarse tras una actualización; no necesita usarla a mano |
 | `graphene --quick-toggle`          | Muestra u oculta el quick terminal, iniciándolo si hace falta (consulte [Quick terminal](quick-terminal.md#mostrarlo-y-ocultarlo)) |

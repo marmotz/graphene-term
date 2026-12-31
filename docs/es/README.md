@@ -42,7 +42,7 @@ son las de la interfaz en español: consulte el ajuste `language` en
 | Página                                   | Contenido                                                                  |
 |------------------------------------------|----------------------------------------------------------------------------|
 | [Configuración](configuration.md)        | El archivo de configuración, la ventana de ajustes, cada ajuste            |
-| [Temas](themes.md)                       | Temas integrados, sus propios temas, editor de temas, seguir el modo claro/oscuro del sistema |
+| [Temas](themes.md)                       | Temas integrados, sus propios temas, importación desde otros terminales, editor de temas, seguir el modo claro/oscuro del sistema |
 | [Efectos visuales](effects.md)           | Cursor animado, pantalla CRT, movimiento reducido |
 | [Atajos de teclado](keybindings.md)      | Todos los atajos por defecto y cómo cambiarlos                             |
 

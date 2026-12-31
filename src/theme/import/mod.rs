@@ -2,7 +2,8 @@
 //! [`Palette`]. Only the colors are read; those a file leaves out, and the interface
 //! colors of Graphene, are derived from the others ([`derive`]).
 //!
-//! [`crate::theme::edit::create`] writes the result as a user theme.
+//! [`crate::theme::edit::create`] writes the result as a user theme; [`install`] does both
+//! for the command line.
 
 mod alacritty;
 mod derive;
@@ -12,10 +13,11 @@ mod kitty;
 
 use std::fs::File;
 use std::io::{self, Read};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use alacritty_terminal::vte::ansi::Rgb;
 
+use crate::theme::edit::{self, Conflict, CreateError};
 use crate::theme::palette::Palette;
 
 /// Largest theme file read: real ones hold a few kilobytes.
@@ -88,10 +90,6 @@ impl std::error::Error for ImportError {
 
 /// Reads the theme file `path`. An `.itermcolors` file is read as iTerm2, a `.toml`
 /// one as Alacritty; any other one as Kitty or Ghostty, according to its lines.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the command line and the theme editor")
-)]
 pub fn import(path: &Path) -> Result<Imported, ImportError> {
     let bytes = read(path)?;
     let extension = path
@@ -122,6 +120,45 @@ pub fn import(path: &Path) -> Result<Imported, ImportError> {
         name,
         palette,
         warnings: source.warnings,
+    })
+}
+
+/// A user theme written by [`install`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Installed {
+    pub name: String,
+    pub file: PathBuf,
+    pub warnings: Vec<Warning>,
+}
+
+/// `--import-theme`: imports `source` as the user theme `name`, else named after the
+/// file, without activating it. The error is the message to print, with the option
+/// which would let the import go through.
+pub fn install(
+    config_dir: &Path,
+    source: &Path,
+    name: Option<&str>,
+    replace: bool,
+) -> Result<Installed, String> {
+    let imported =
+        import(source).map_err(|error| format!("cannot import {}: {error}", source.display()))?;
+    let name = name.map_or(imported.name, str::to_owned);
+    let file = edit::create(config_dir, &name, &imported.palette, replace).map_err(|error| {
+        let hint = match &error {
+            CreateError::Taken(Conflict::User) => {
+                "; use --replace to overwrite it, or --name to pick another name"
+            }
+            CreateError::Taken(Conflict::BuiltIn) | CreateError::Name(_) => {
+                "; use --name to pick another name"
+            }
+            CreateError::Write(_) => "",
+        };
+        format!("cannot save the theme `{name}`: {error}{hint}")
+    })?;
+    Ok(Installed {
+        name,
+        file,
+        warnings: imported.warnings,
     })
 }
 
