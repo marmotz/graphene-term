@@ -268,6 +268,7 @@ broadcast o lo rimuove, senza dargli il focus. Il primo `Ctrl`+clic aggiunge anc
 riquadro attivo, così il broadcast inizia tra i due riquadri; su un link, `Ctrl`+clic
 apre comunque il link. `Ctrl`+trascinamento (`Option` su macOS) fa comunque una selezione rettangolare,
 tranne dove l'applicazione cattura il mouse.
+In una scheda con un solo riquadro non c'è a chi trasmettere: `Ctrl`+clic agisce come altrove.
 
 La barra del titolo di un riquadro del gruppo è disegnata nel colore del tema
 `ui.pane_broadcast` e inizia con `»` e il numero di riquadri del gruppo.

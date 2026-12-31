@@ -269,6 +269,7 @@ retire, sans lui donner le focus. Le premier `Ctrl`+clic ajoute aussi le panneau
 la diffusion démarre entre les deux panneaux ; sur un lien, `Ctrl`+clic ouvre toujours le lien.
 `Ctrl`+glisser (`Option` sous macOS) fait toujours une sélection rectangulaire, sauf là où l'application
 capture la souris.
+Dans un onglet à un seul panneau, il n'y a personne à qui diffuser : `Ctrl`+clic agit comme ailleurs.
 
 La barre de titre d'un panneau de la diffusion prend la couleur de thème `ui.pane_broadcast`
 et commence par `»` suivi du nombre de panneaux.

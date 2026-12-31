@@ -311,6 +311,9 @@ impl Session {
     /// pane or reporting it to the application. `false` when the press goes on as usual.
     pub(super) fn broadcast_press(&mut self, target: PaneId) -> bool {
         let (position, modifiers) = (self.mouse_position, self.modifiers);
+        if !self.workspace.takes_broadcast_click(target) {
+            return false;
+        }
         let Some(pane) = self.workspace.pane(target) else {
             return false;
         };

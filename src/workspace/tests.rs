@@ -1197,6 +1197,21 @@ fn ctrl_click_toggles_a_pane_and_brings_the_active_one_only_when_adding_another(
 }
 
 #[test]
+fn ctrl_click_on_the_only_pane_of_a_tab_does_not_broadcast() {
+    let mut ws = workspace(&[1]);
+    let only = ws.active_pane_id().unwrap();
+    assert!(!ws.takes_broadcast_click(only));
+    assert!(!ws.toggle_broadcast_click(only));
+    assert!(!ws.is_broadcast(only));
+
+    // A pane left alone in the set can still be taken out.
+    ws.toggle_broadcast(only);
+    assert!(ws.takes_broadcast_click(only));
+    assert!(ws.toggle_broadcast_click(only));
+    assert!(!ws.is_broadcast(only));
+}
+
+#[test]
 fn a_new_tab_and_a_split_start_without_broadcast() {
     let mut ws = workspace(&[2]);
     assert_eq!(ws.broadcast_count(0), 0);

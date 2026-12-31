@@ -251,6 +251,7 @@ Broadcast continues while a pane is zoomed.
 without focusing it. The first `Ctrl`+click also adds the active pane, so the broadcast
 starts between the two panes; on a link, `Ctrl`+click still opens the link. `Ctrl`+drag (`Option` on macOS) still
 makes a rectangular selection, except where the application captures the mouse.
+In a tab with a single pane, there is nothing to broadcast to: `Ctrl`+click acts as anywhere else.
 
 The title bar of a pane in the set is drawn in the theme color `ui.pane_broadcast` and
 starts with `»` and the number of panes in the set.

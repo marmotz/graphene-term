@@ -1,0 +1,5 @@
+type = "fix"
+
+en = """
+Ctrl+click (Cmd+click on macOS) in the only pane of a tab no longer adds that pane to a broadcast.
+"""
