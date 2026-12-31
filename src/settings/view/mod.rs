@@ -16,6 +16,7 @@ mod shortcuts;
 mod snippets;
 mod ssh;
 mod theme_editor;
+mod theme_import;
 mod trigger_editor;
 mod triggers;
 
@@ -34,6 +35,7 @@ use egui::{
 };
 
 pub use history::HistoryOp;
+pub use theme_import::{ImportRequest, Refusal};
 
 use super::assistant::AssistantOp;
 use super::model::{
@@ -185,6 +187,8 @@ pub struct View {
     /// What is selected and pending in the profiles section.
     profiles: profiles::ProfilesUi,
     layouts: layouts::LayoutsUi,
+    /// The theme import of the theme editor.
+    import: theme_import::ImportUi,
     /// What is pending in the triggers section.
     triggers: triggers::TriggersUi,
     /// Whether the fields are drawn without their links to the help panel, which the
@@ -225,6 +229,8 @@ pub struct Edits {
     pub edit_theme: Option<String>,
     /// Whether to open the user themes folder.
     pub open_themes_dir: bool,
+    /// What the theme editor asks about a theme import.
+    pub theme_import: Option<ImportRequest>,
     /// The field whose help to show in the help panel.
     pub help: Option<Field>,
     /// Whether to open the version log in the help panel.
@@ -248,6 +254,7 @@ impl Edits {
             && self.save_layout.is_none()
             && self.edit_theme.is_none()
             && !self.open_themes_dir
+            && self.theme_import.is_none()
     }
 
     /// Checks `op` on the edited theme and adds it.
@@ -388,6 +395,7 @@ impl View {
     /// returns `false` when there is nothing to dismiss, so the settings close.
     pub fn escape(&mut self) -> bool {
         std::mem::take(&mut self.confirm_erase)
+            || self.import.escape()
             || self.conflict.take().is_some()
             || self.modes_ui.escape()
             || self.snippets.escape()

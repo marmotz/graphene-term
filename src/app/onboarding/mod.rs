@@ -226,7 +226,7 @@ impl Session {
     /// when they hold its identifier.
     pub(super) fn settings_reply(&mut self, reply: &Reply) {
         if let Some(settings) = self.onboarding_settings_mut() {
-            settings.assistant_reply(reply.clone());
+            settings.take_reply(reply.clone());
         }
     }
 

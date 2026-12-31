@@ -1,0 +1,72 @@
+# Everforest Dark
+#
+# Colors from Everforest by sainnhe (dark, medium background),
+# https://github.com/sainnhe/everforest
+#
+# Copyright (c) 2019 sainnhe
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+[colors]
+foreground = "#d3c6aa"
+background = "#2d353b"
+cursor = "#d3c6aa"
+cursor_text = "#2d353b"
+selection_background = "#543a48"
+selection_foreground = ""
+
+[colors.normal]
+black = "#475258"
+red = "#e67e80"
+green = "#a7c080"
+yellow = "#dbbc7f"
+blue = "#7fbbb3"
+magenta = "#d699b6"
+cyan = "#83c092"
+white = "#d3c6aa"
+
+[colors.bright]
+black = "#475258"
+red = "#e67e80"
+green = "#a7c080"
+yellow = "#dbbc7f"
+blue = "#7fbbb3"
+magenta = "#d699b6"
+cyan = "#83c092"
+white = "#d3c6aa"
+
+[ui]
+tab_bar_background = "#242a2f"
+tab_active_background = "#414648"
+tab_active_text = "#d3c6aa"
+tab_inactive_text = "#999383"
+pane_border = "#575957"
+pane_broadcast = "#83c092"
+palette_background = "#3a4144"
+palette_text = "#d3c6aa"
+palette_match = "#dbbc7f"
+palette_selection_background = "#4b4f4f"
+banner_background = "#e67e80"
+banner_text = "#000000"
+search_match_background = "#5a584d"
+search_current_background = "#736b56"
+hint_label_foreground = "#101010"
+hint_label_background = "#ffc82e"
+hint_target_background = "#534f39"
+hint_checked_background = "#543a48"

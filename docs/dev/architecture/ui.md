@@ -160,7 +160,7 @@ Part of the [architecture](../architecture.md).
 - `settings::open_window` writes the request to `settings.sock`; with no process listening,
   it starts `graphene --settings <json>` as other windows are started (`spawn_window`).
 - What goes back to the terminal goes through one interface, `settings::TerminalLink`
-  (`settings/link/`): the colors of a picker still open, a theme picked, the layout to save,
+  (`settings/link/`): the colors of a picker still open or of an imported theme not saved, a theme picked, the layout to save,
   the help to show and the trigger preview. The settings process sends them over the link
   below; the first steps window, which lives in the terminal, collects them in
   `settings::Requests`, which `Session::apply_settings_requests` carries out.
@@ -180,6 +180,9 @@ Part of the [architecture](../architecture.md).
   whether it is visible (a hidden quick terminal is not, a minimized window is) and when it
   last had the focus; the settings send the color being picked and the picked theme to all.
   A terminal shows its theme again when the settings leave while their colors are shown.
+  A theme imported in the theme editor is only held by `SettingsModel` until saved
+  (`settings/model/draft.rs`): the settings run no file through the watcher, and send its
+  colors as `held`, which a terminal shows again after each reload until it gets others.
   The rest goes to the terminal which had the focus last: the layout to save
   (`Session::save_layout`, its replacement confirmed in the terminal, answered with
   `LayoutsSaved`), the help to show (names checked by the terminal, the guide sections

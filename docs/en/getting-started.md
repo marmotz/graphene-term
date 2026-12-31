@@ -171,6 +171,7 @@ or the welcome page is open, and shows once it is closed. Turn the tips off with
 | `graphene -E <program> [args...]`  | Like `-e`, but the window stays open once `<program>` ends, until a key is pressed |
 | `graphene --columns <n> --lines <n>` | Opens the window sized to show a grid of `<n>` columns and `<n>` lines |
 | `graphene --layout <name>`         | Opens a window with the layout `<name>` (see [Opening at launch](profiles-and-layouts.md#opening-at-launch)) |
+| `graphene --import-theme <file> [--name <name>] [--replace]` | Saves the colors of a theme file of another terminal as a theme of yours, without opening a window (see [Importing a theme](themes.md#importing-a-theme)) |
 | `graphene --no-restore`            | Opens a new window without restoring the saved session, and keeps it out of the session (see `window.startup` in [Configuration](configuration.md#window)) |
 | `graphene --restore-session <file>` | Opens the window saved in `<file>`. Graphene runs it itself to reopen each window of a restored session, or to restart after an update; you do not need it by hand |
 | `graphene --quick-toggle`          | Shows or hides the quick terminal, starting it if needed (see [Quick terminal](quick-terminal.md#show-and-hide-it)) |

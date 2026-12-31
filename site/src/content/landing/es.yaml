@@ -12,6 +12,11 @@ learnMore: Más información
 showcase: 'Funciones'
 enlarge: 'Ampliar la captura'
 close: 'Cerrar'
+themes:
+  title: "Veinte temas listos para usar"
+  text: "Desde los propios de Graphene hasta Dracula, Nord o Tokyo Night. Elija uno en los ajustes, adapte una copia en el editor de temas o importe su tema de iTerm2, Kitty, Alacritty o Ghostty."
+  alt: "La misma ventana de terminal en cada uno de los veinte temas integrados, con el nombre de cada tema."
+  page: themes.md
 features:
   - id: structured-view
     title: Lea las salidas como árboles y tablas
@@ -29,7 +34,7 @@ features:
     page: tabs-and-panes.md#paleta-de-comandos
   - id: themes
     title: A su gusto, sin editar ningún archivo
-    text: Una ventana de ajustes propia que colocar junto al terminal, con búsqueda, diez temas incluidos, un editor de temas y temas que siguen el modo claro u oscuro del sistema, y su petición de más contraste.
+    text: Una ventana de ajustes propia que colocar junto al terminal, con búsqueda, veinte temas incluidos, un editor de temas y temas que siguen el modo claro u oscuro del sistema, y su petición de más contraste. Los temas de iTerm2, Kitty, Alacritty y Ghostty se pueden importar, con vista previa en directo.
     screenshot:
       scene: settings
       alt: La ventana de ajustes en la sección de temas, con el editor de temas.

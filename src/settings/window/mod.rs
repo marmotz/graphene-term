@@ -491,7 +491,7 @@ impl ApplicationHandler<Event> for Host {
             Event::History(event) => self.history_event(event),
             Event::Reply(reply) => {
                 if let Some(shown) = self.shown.as_mut() {
-                    shown.settings.assistant_reply(reply);
+                    shown.settings.take_reply(reply);
                 }
             }
             Event::Terminal(event) => {
@@ -570,7 +570,8 @@ fn forward(terminals: &mut Terminals, requests: Requests) {
     }
     if let Some(palette) = requests.colors {
         let palette = Box::new(palette);
-        terminals.broadcast(&ToTerminal::Colors { palette });
+        let held = requests.hold_colors;
+        terminals.broadcast(&ToTerminal::Colors { palette, held });
     }
     if requests.theme_picked {
         terminals.broadcast(&ToTerminal::ThemePicked);

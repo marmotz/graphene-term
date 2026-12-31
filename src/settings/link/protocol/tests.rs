@@ -55,6 +55,7 @@ fn the_requests_to_a_terminal_come_back_as_sent_on_one_line() {
     let messages = [
         ToTerminal::Colors {
             palette: Box::new(palette),
+            held: true,
         },
         ToTerminal::PreviewTriggers {
             query: TriggerQuery {

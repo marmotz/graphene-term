@@ -640,6 +640,26 @@ theme-editor-intro = Ändern Sie die Farben Ihrer eigenen Designs. Integrierte D
 theme-colors-hint = Klicken Sie auf ein Farbfeld, um eine Farbe zu wählen, oder geben Sie ihren #rrggbb-Code ein oder fügen Sie ihn ein. Jede Änderung wird sofort in der Design-Datei gespeichert.
 invalid-hex-color = Geben Sie eine Farbe im Format #rrggbb ein
 open-themes-folder = Design-Ordner öffnen
+import-theme = Design importieren…
+theme-import = Design-Import
+theme-import-intro = Verwenden Sie eine Design-Datei von iTerm2, Kitty, Alacritty oder Ghostty. Ihre Farben erscheinen unten im Design-Editor, und bis zum Speichern wird nichts geschrieben.
+theme-import-preview = Noch nicht gespeichert: Das Terminal zeigt die Farben dieses importierten Designs, bis Sie speichern oder abbrechen.
+theme-import-name = Name des Designs
+theme-import-save = Speichern
+theme-import-colors-hint = Klicken Sie auf ein Farbfeld, um eine Farbe zu wählen, oder geben Sie ihren #rrggbb-Code ein oder fügen Sie ihn ein. Bis zum Speichern wird nichts geschrieben.
+theme-import-taken = Sie haben bereits ein Design namens { $name }. Ersetzen Sie es oder geben Sie einen anderen Namen ein.
+theme-import-built-in = { $name } ist ein integriertes Design: Geben Sie einen anderen Namen ein.
+theme-import-replace = Ersetzen
+theme-import-read-error = Die Datei kann nicht gelesen werden: { $error }
+theme-import-too-large = Diese Datei ist größer als 1 MiB: Sie ist kein Design.
+theme-import-syntax-error = Diese Datei ist kein gültiges Design: { $error }
+theme-import-no-colors = Diese Datei hat weder eine Hintergrund- noch eine Textfarbe: Graphene kann sie nicht als Design importieren.
+theme-import-unsupported-color = { $key }: Die Farbe { $value } wird nicht unterstützt und wurde ausgelassen.
+theme-import-include = Die eingebundene Datei { $file } wird nicht gelesen.
+theme-import-more-warnings = { $count ->
+    [one] { $count } weiterer Eintrag wurde ausgelassen.
+   *[other] { $count } weitere Einträge wurden ausgelassen.
+}
 edited-theme = Zu bearbeitendes Design
 duplicate = Duplizieren
 rename = Umbenennen

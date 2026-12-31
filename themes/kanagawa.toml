@@ -1,0 +1,71 @@
+# Kanagawa
+#
+# Colors from Kanagawa (wave) by rebelot, https://github.com/rebelot/kanagawa.nvim
+#
+# Copyright (c) 2021 Tommaso Laurenzi
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+[colors]
+foreground = "#dcd7ba"
+background = "#1f1f28"
+cursor = "#c8c093"
+cursor_text = "#1f1f28"
+selection_background = "#2d4f67"
+selection_foreground = "#c8c093"
+
+[colors.normal]
+black = "#16161d"
+red = "#c34043"
+green = "#76946a"
+yellow = "#c0a36e"
+blue = "#7e9cd8"
+magenta = "#957fb8"
+cyan = "#6a9589"
+white = "#c8c093"
+
+[colors.bright]
+black = "#727169"
+red = "#e82424"
+green = "#98bb6c"
+yellow = "#e6c384"
+blue = "#7fb4ca"
+magenta = "#938aa9"
+cyan = "#7aa89f"
+white = "#dcd7ba"
+
+[ui]
+tab_bar_background = "#191920"
+tab_active_background = "#36353a"
+tab_active_text = "#dcd7ba"
+tab_inactive_text = "#9a9787"
+pane_border = "#4e4d4d"
+pane_broadcast = "#7aa89f"
+palette_background = "#2e2e34"
+palette_text = "#dcd7ba"
+palette_match = "#e6c384"
+palette_selection_background = "#414042"
+banner_background = "#c34043"
+banner_text = "#ffffff"
+search_match_background = "#4f473d"
+search_current_background = "#78684f"
+hint_label_foreground = "#101010"
+hint_label_background = "#ffc82e"
+hint_target_background = "#473d29"
+hint_checked_background = "#2d4f67"

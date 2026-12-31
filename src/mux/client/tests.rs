@@ -420,11 +420,12 @@ fn a_server_is_only_waited_for_when_it_could_be_started() {
         program: PathBuf::from(program),
         env: Vec::new(),
     };
-    // It cannot start: unreachable at once.
-    let started = Instant::now();
+    // It cannot start: unreachable without waiting. The error of the launch tells it,
+    // as waiting would end on that of the socket, a plain file which refuses it. The
+    // time taken tells nothing: a launch alone may exceed `CONNECT_WAIT` under load.
+    std::fs::write(socket_path(&dir), "").unwrap();
     let error = connect(&dir, &launcher("/nonexistent/graphene")).unwrap_err();
     assert_eq!(error.kind(), io::ErrorKind::NotFound);
-    assert!(started.elapsed() < CONNECT_WAIT);
     // Starts, ignores `--mux` and exits: nothing ever listens. Found in `PATH`, as it
     // is `/bin/true` on Linux and `/usr/bin/true` on macOS.
     let started = Instant::now();

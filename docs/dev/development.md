@@ -422,12 +422,13 @@ alignment), wide characters, box drawing, colors, cursor in vim.
 
 `scripts/screenshots.mjs` captures the images of the site and of the README from the real
 window, into `site/src/assets/screenshots/<language>/<scene>-<dark|light>.png`. They are
-committed. It needs Linux with an X11 session, `xdotool`, ImageMagick `import`, `tmux` and `bwrap`.
+committed. It needs Linux with an X11 session, `xdotool`, ImageMagick `import` and `montage`, `tmux` and `bwrap`.
 
 ```bash
 node scripts/screenshots.mjs                    # English only, what a release does
 node scripts/screenshots.mjs --languages en,fr  # English and French
 node scripts/screenshots.mjs --out /tmp/shots   # writes elsewhere
+node scripts/screenshots.mjs --themes-only      # themes.png alone
 ```
 
 | Choice    | Values                                                          |
@@ -435,6 +436,10 @@ node scripts/screenshots.mjs --out /tmp/shots   # writes elsewhere
 | Languages | `en` by default; `--languages` must hold `en`                   |
 | Themes    | `dark` (`graphene-night`), `light` (`graphene-day`)             |
 | Scenes    | `overview` (the README), then one per feature of the showcase   |
+
+`site/src/assets/screenshots/themes.png`, shown by the themes block of the landing page,
+is one English capture of each built-in theme of `src/theme/mod.rs` with its name: one
+instance whose theme is changed in its configuration, without typing with the keyboard.
 
 The language folders of the output are replaced as a whole: a language left out of
 `--languages` loses its folder, and the site shows the English image instead. The README

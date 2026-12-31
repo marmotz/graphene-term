@@ -666,3 +666,44 @@ fn the_high_contrast_names_are_built_in_themes() {
         assert!(BUILT_IN.iter().any(|(built_in, _)| *built_in == name));
     }
 }
+
+#[test]
+fn the_popular_themes_keep_their_upstream_colors() {
+    for (name, background, foreground, red) in [
+        ("dracula", 0x282a36, 0xf8f8f2, 0xff5555),
+        ("nord", 0x2e3440, 0xd8dee9, 0xbf616a),
+        ("tokyo-night", 0x1a1b26, 0xa9b1d6, 0xf7768e),
+        ("one-dark", 0x282c34, 0xabb2bf, 0xe06c75),
+        ("rose-pine", 0x191724, 0xe0def4, 0xeb6f92),
+        ("rose-pine-dawn", 0xfaf4ed, 0x575279, 0xb4637a),
+        ("everforest-dark", 0x2d353b, 0xd3c6aa, 0xe67e80),
+        ("kanagawa", 0x1f1f28, 0xdcd7ba, 0xc34043),
+        ("ayu-dark", 0x0d1017, 0xbebcb5, 0xf06b73),
+        ("nightfox", 0x192330, 0xcdcecf, 0xc94f6d),
+    ] {
+        assert!(
+            BUILT_IN.iter().any(|(built_in, _)| *built_in == name),
+            "{name}"
+        );
+        let (palette, errors) = load(name, None);
+        assert_eq!(errors, Vec::new(), "{name}");
+        assert_eq!(palette.background, rgb(background), "{name}");
+        assert_eq!(palette.foreground, rgb(foreground), "{name}");
+        assert_eq!(palette.indexed[1], rgb(red), "{name}");
+    }
+}
+
+#[test]
+fn the_default_configuration_lists_every_built_in_theme() {
+    let list = crate::config::DEFAULT_CONFIG
+        .lines()
+        .find(|line| line.contains("Built-ins:"))
+        .expect("the theme comment of config.default.toml");
+    let names: Vec<&str> = list
+        .split_once("Built-ins: ")
+        .and_then(|(_, rest)| rest.split_once(';'))
+        .map(|(names, _)| names.split(", ").collect())
+        .expect("a list ended by `;`");
+    let built_in: Vec<&str> = BUILT_IN.iter().map(|(name, _)| *name).collect();
+    assert_eq!(names, built_in);
+}

@@ -15,6 +15,7 @@ Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. U
 - [Dem hellen/dunklen Modus des Systems folgen](#dem-hellendunklen-modus-des-systems-folgen)
 - [Mindestkontrast](#mindestkontrast)
 - [Eigene Designs](#eigene-designs)
+- [Ein Design importieren](#ein-design-importieren)
 - [Design-Editor](#design-editor)
 - [Format der Design-Dateien](#format-der-design-dateien)
 - [Durchscheinender Hintergrund](#durchscheinender-hintergrund)
@@ -55,6 +56,16 @@ ein eigenes Design geben.
 | `gruvbox-light`           | hell                   |
 | `catppuccin-mocha`        | dunkel                 |
 | `catppuccin-latte`        | hell                   |
+| `dracula`                 | dunkel                 |
+| `nord`                    | dunkel                 |
+| `tokyo-night`             | dunkel                 |
+| `one-dark`                | dunkel                 |
+| `rose-pine`               | dunkel                 |
+| `rose-pine-dawn`          | hell                   |
+| `everforest-dark`         | dunkel                 |
+| `kanagawa`                | dunkel                 |
+| `ayu-dark`                | dunkel                 |
+| `nightfox`                | dunkel                 |
 
 In den beiden Designs mit hohem Kontrast erreichen der Text und die ANSI-Farben
 mindestens 7:1 auf dem Hintergrund, außer Schwarz im dunklen und Weiß im hellen, die
@@ -141,6 +152,52 @@ Der Dateiname ohne `.toml` ist der Name des Designs: `themes/my-theme.toml` wird
 Um ein Design zu erstellen oder zu ändern, ohne seine Datei von Hand zu bearbeiten,
 verwenden Sie den [Design-Editor](#design-editor).
 
+## Ein Design importieren
+
+Graphene liest die Design-Dateien von iTerm2, Kitty, Alacritty und Ghostty und speichert
+ihre Farben als [eigenes Design](#eigene-designs), im
+[Design-Editor](#design-editor) oder über die Befehlszeile.
+
+Im Abschnitt **Design-Import** über dem Design-Editor öffnet **Design importieren…** einen Dateidialog. Das importierte Design
+erscheint im Editor und die Terminals übernehmen seine Farben, aber noch wird nichts
+geschrieben:
+
+- Ändern Sie beliebige Farben und den **Namen des Designs** (zunächst der der Datei).
+- **Speichern** schreibt das Design und fügt es der Liste hinzu, ohne es auszuwählen: Die
+  Terminals kehren zum verwendeten Design zurück. **Abbrechen** oder das Schließen des
+  Einstellungsfensters verwirft es.
+- Trägt eines Ihrer Designs diesen Namen, überschreibt **Ersetzen** es, oder geben Sie
+  einen anderen Namen ein. Der Name eines integrierten Designs kann nicht verwendet
+  werden.
+- Was der Import ausgelassen hat, wird unter dem Namen aufgeführt.
+
+Über die Befehlszeile:
+
+```sh
+graphene --import-theme ~/Downloads/Dracula.itermcolors
+graphene --import-theme colors.toml --name my-theme
+```
+
+- Eine `.itermcolors`-Datei wird als iTerm2-Design gelesen, eine `.toml`-Datei als
+  Alacritty-Design, jede andere je nach ihren Zeilen als Kitty- oder Ghostty-Design.
+- Das Design heißt wie die Datei, ohne Endung und führende Punkte; `--name` gibt ihm
+  in der Befehlszeile einen anderen Namen.
+- Es wird nicht ausgewählt: [Wählen Sie es](#ein-design-wählen) wie jedes andere Design.
+- Nur die Farben werden gelesen, weder Schriften noch Tastenkürzel. Farben, die in der
+  Datei fehlen, und die der Oberfläche von Graphene werden aus den anderen abgeleitet;
+  ändern Sie sie im [Design-Editor](#design-editor).
+- Nur hexadezimale Farben werden gelesen. Andere (Farbnamen, OKLCH) werden gemeldet und
+  durch abgeleitete ersetzt, und eingebundene Dateien (`include` von Kitty, `import` von
+  Alacritty) werden nicht gelesen.
+- In der Befehlszeile wird ein eigenes Design mit demselben Namen nur mit `--replace`
+  überschrieben. Der Name eines integrierten Designs wird abgelehnt: Verwenden Sie
+  `--name`.
+- Die Datei muss eine Hintergrund- oder Textfarbe festlegen und darf höchstens 1 MiB groß
+  sein.
+
+Der Befehl zeigt die geschriebene Datei an. Wird nichts importiert, nennt er den Grund und
+endet mit dem Code 1.
+
 ## Design-Editor
 
 Der **Design-Editor** sitzt am Ende des Abschnitts **Design** des Einstellungsfensters
@@ -169,6 +226,8 @@ wechseln.
   `light` und `dark`, die es nannten, fallen auf `graphene-night` zurück.
 - Ein Name darf nicht leer sein, kein `/` oder `\` enthalten, nicht mit einem Punkt
   beginnen und nicht der Name eines bestehenden Designs sein (integriert oder eigen).
+- **Design importieren…** liest ein Design eines anderen Terminals: siehe
+  [Ein Design importieren](#ein-design-importieren).
 - **Design-Ordner öffnen** öffnet den Ordner `themes/` Ihrer Konfiguration im
   Dateimanager und legt ihn an, wenn er fehlt.
 

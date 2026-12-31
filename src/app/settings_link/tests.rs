@@ -8,7 +8,29 @@ use crate::settings::HelpMessage;
 fn colors() -> LinkIncoming {
     LinkIncoming::Message(ToTerminal::Colors {
         palette: Box::new(Palette::blank()),
+        held: false,
     })
+}
+
+#[test]
+fn held_colors_stay_until_others_are_sent_or_the_settings_leave() {
+    let mut link = SettingsLink::default();
+    let held = || {
+        sent(ToTerminal::Colors {
+            palette: Box::new(Palette::blank()),
+            held: true,
+        })
+    };
+    assert_eq!(link.held_colors(), None);
+
+    link.take(held());
+    assert_eq!(link.held_colors(), Some(&Palette::blank()));
+    link.take(colors());
+    assert_eq!(link.held_colors(), None);
+
+    link.take(held());
+    assert_eq!(link.take(LinkIncoming::Closed), left(true, false));
+    assert_eq!(link.held_colors(), None);
 }
 
 #[test]

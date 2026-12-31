@@ -1,0 +1,6 @@
+type = "feature"
+guide = "themes.md#importing-a-theme"
+
+en = """
+Import a theme of iTerm2, Kitty, Alacritty or Ghostty from the theme editor: the terminals show its colors while you adjust them, and nothing is written until you save it
+"""

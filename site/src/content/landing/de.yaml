@@ -12,6 +12,11 @@ learnMore: Mehr erfahren
 showcase: 'Funktionen'
 enlarge: 'Screenshot vergrößern'
 close: 'Schließen'
+themes:
+  title: "Zwanzig Designs, sofort einsatzbereit"
+  text: "Von den eigenen Designs von Graphene bis Dracula, Nord oder Tokyo Night. Wählen Sie eines in den Einstellungen, passen Sie eine Kopie im Design-Editor an oder importieren Sie Ihr Design aus iTerm2, Kitty, Alacritty oder Ghostty."
+  alt: "Dasselbe Terminalfenster in jedem der zwanzig integrierten Designs, mit dem Namen jedes Designs."
+  page: themes.md
 features:
   - id: structured-view
     title: Ausgaben als Bäume und Tabellen lesen
@@ -29,7 +34,7 @@ features:
     page: tabs-and-panes.md#befehlspalette
   - id: themes
     title: Nach Ihrem Geschmack, ohne eine Datei zu bearbeiten
-    text: Ein eigenes Einstellungsfenster neben dem Terminal, mit Suchfeld, zehn mitgelieferte Designs, ein Design-Editor und Designs, die dem hellen oder dunklen Modus des Systems folgen, und seinem Wunsch nach mehr Kontrast.
+    text: Ein eigenes Einstellungsfenster neben dem Terminal, mit Suchfeld, zwanzig mitgelieferte Designs, ein Design-Editor und Designs, die dem hellen oder dunklen Modus des Systems folgen, und seinem Wunsch nach mehr Kontrast. Designs von iTerm2, Kitty, Alacritty und Ghostty lassen sich mit Live-Vorschau importieren.
     screenshot:
       scene: settings
       alt: Das Einstellungsfenster im Abschnitt der Designs, mit dem Design-Editor.

@@ -351,7 +351,7 @@ pub enum KeyDone {
     Removed,
 }
 
-/// What a thread of the section hands back to the UI thread.
+/// What a thread of the settings hands back to the UI thread.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Reply {
     Key {
@@ -366,6 +366,8 @@ pub enum Reply {
         id: u64,
         result: Result<Vec<String>, Failure>,
     },
+    /// The theme file chosen in the dialog of the theme editor, if any.
+    ThemeFile(Option<std::path::PathBuf>),
 }
 
 /// Where the threads send their replies.

@@ -1,0 +1,73 @@
+# Ayu Dark
+#
+# Colors from Ayu, https://github.com/ayu-theme/ayu-colors and
+# https://github.com/ayu-theme/vscode-ayu
+#
+# Copyright (c) Konstantin Pschera <me@kons.ch> (kons.ch)
+# Copyright (c) 2016 Ike Kurghinyan
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+[colors]
+foreground = "#bebcb5"
+background = "#0d1017"
+cursor = "#e6b450"
+cursor_text = "#0d1017"
+selection_background = "#172e51"
+selection_foreground = ""
+
+[colors.normal]
+black = "#1b1f29"
+red = "#f06b73"
+green = "#70bf56"
+yellow = "#fdb04c"
+blue = "#4fbfff"
+magenta = "#d0a1ff"
+cyan = "#93e2c8"
+white = "#c7c7c7"
+
+[colors.bright]
+black = "#686868"
+red = "#f07178"
+green = "#aad94c"
+yellow = "#ffb454"
+blue = "#59c2ff"
+magenta = "#d2a6ff"
+cyan = "#95e6cb"
+white = "#ffffff"
+
+[ui]
+tab_bar_background = "#0a0d12"
+tab_active_background = "#22252a"
+tab_active_text = "#bebcb5"
+tab_inactive_text = "#80807e"
+pane_border = "#393b3f"
+pane_broadcast = "#95e6cb"
+palette_background = "#1b1e24"
+palette_text = "#bebcb5"
+palette_match = "#ffb454"
+palette_selection_background = "#2d2f33"
+banner_background = "#f06b73"
+banner_text = "#000000"
+search_match_background = "#554027"
+search_current_background = "#805d30"
+hint_label_foreground = "#101010"
+hint_label_background = "#ffc82e"
+hint_target_background = "#39311b"
+hint_checked_background = "#172e51"

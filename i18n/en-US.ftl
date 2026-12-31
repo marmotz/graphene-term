@@ -665,6 +665,26 @@ theme-editor-intro = Change the colors of your own themes. Built-in themes canno
 theme-colors-hint = Click a swatch to pick a color, or type or paste its #rrggbb code. Each change is saved to the theme file right away.
 invalid-hex-color = Enter a color as #rrggbb
 open-themes-folder = Open the themes folder
+import-theme = Import a theme…
+theme-import = Theme import
+theme-import-intro = Use a theme file of iTerm2, Kitty, Alacritty or Ghostty. Its colors are shown in the theme editor below, and nothing is written until you save.
+theme-import-preview = Not saved yet: the terminal shows the colors of this imported theme until you save or cancel.
+theme-import-name = Theme name
+theme-import-save = Save
+theme-import-colors-hint = Click a swatch to pick a color, or type or paste its #rrggbb code. Nothing is written until you save.
+theme-import-taken = You already have a theme named { $name }. Replace it, or type another name.
+theme-import-built-in = { $name } is a built-in theme: type another name.
+theme-import-replace = Replace
+theme-import-read-error = Cannot read the file: { $error }
+theme-import-too-large = This file is larger than 1 MiB: it is not a theme.
+theme-import-syntax-error = This file is not a valid theme: { $error }
+theme-import-no-colors = This file has no background or text color: it is not a theme Graphene can import.
+theme-import-unsupported-color = { $key }: the color { $value } is not supported and was left out.
+theme-import-include = The included file { $file } is not read.
+theme-import-more-warnings = { $count ->
+    [one] { $count } more item was left out.
+   *[other] { $count } more items were left out.
+}
 edited-theme = Theme to edit
 duplicate = Duplicate
 rename = Rename

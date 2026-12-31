@@ -187,6 +187,7 @@ ce qui masque aussi les [explications des commandes en échec](command-blocks.md
 | `graphene -E <programme> [args...]` | Comme `-e`, mais la fenêtre reste ouverte après la fin de `<programme>`, jusqu'à l'appui sur une touche |
 | `graphene --columns <n> --lines <n>` | Ouvre la fenêtre à la taille d'une grille de `<n>` colonnes et `<n>` lignes |
 | `graphene --layout <nom>`          | Ouvre une fenêtre avec le layout `<nom>` (voir [Ouverture au lancement](profiles-and-layouts.md#ouverture-au-lancement)) |
+| `graphene --import-theme <fichier> [--name <nom>] [--replace]` | Enregistre les couleurs d'un fichier de thème d'un autre terminal comme un de vos thèmes, sans ouvrir de fenêtre (voir [Importer un thème](themes.md#importer-un-thème)) |
 | `graphene --no-restore`            | Ouvre une fenêtre neuve sans restaurer la session sauvegardée, et la garde hors de la session (voir `window.startup` dans [Configuration](configuration.md#window)) |
 | `graphene --restore-session <fichier>` | Ouvre la fenêtre sauvegardée dans `<fichier>`. Graphene le lance lui-même pour rouvrir chaque fenêtre d'une session restaurée, ou pour redémarrer après une mise à jour ; inutile de l'utiliser à la main |
 | `graphene --quick-toggle`          | Affiche ou masque le quick terminal, en le démarrant si besoin (voir [Quick terminal](quick-terminal.md#lafficher-et-le-masquer)) |

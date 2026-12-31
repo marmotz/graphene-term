@@ -50,13 +50,23 @@ const SCENES = [
   "assistant",
 ];
 
+/** The image of every built-in theme, in English only, at the root of the output. */
+const THEMES_IMAGE = "themes.png";
+const THEMES_LAYOUT = "themes";
+/** Small enough for the image of all of them to stay readable. */
+const THEMES_WINDOW = { width: 720, height: 300 };
+const THEMES_COLUMNS = 4;
+
 const USAGE = `usage: node scripts/screenshots.mjs [--out <dir>] [--languages <list>]
+                                  [--themes-only]
 
 Writes <dir>/<language>/<scene>-<dark|light>.png (default <dir>:
-site/src/assets/screenshots), for the scenes ${SCENES.join(", ")}.
+site/src/assets/screenshots), for the scenes ${SCENES.join(", ")},
+and <dir>/themes.png, one capture of each built-in theme. --themes-only writes that image
+alone and leaves the others.
 <list> is comma separated, among ${Object.keys(LANGUAGES).join(",")} (en by default); it must
 hold en, shown for the languages without images. The language folders of <dir> are replaced.
-Needs an X11 session, xdotool, ImageMagick (import), tmux and bwrap. Do not touch the keyboard nor
+Needs an X11 session, xdotool, ImageMagick (import, montage), tmux and bwrap. Do not touch the keyboard nor
 the mouse while it runs.`;
 
 const REPOSITORY = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -211,6 +221,21 @@ exit 1
 `,
 };
 
+/** Shows the colors of the theme in the window of the themes image. */
+const COLORS = `#!/bin/sh
+printf 'normal \\033[1mbold\\033[0m \\033[2mdim\\033[0m \\033[7mreverse\\033[0m\\n'
+for i in 0 1 2 3 4 5 6 7; do printf '\\033[3%smcolor%s\\033[0m ' $i $i; done
+printf '\\n'
+for i in 0 1 2 3 4 5 6 7; do printf '\\033[9%smbright%s\\033[0m ' $i $i; done
+printf '\\n'
+`;
+
+const THEMES_LAYOUT_TOML = `[[tab]]
+title = "${PROJECT}"
+[tab.pane]
+cwd = "~/${PROJECT}"
+`;
+
 const LAYOUT_TOML = `[[tab]]
 title = "${PROJECT}"
 active = true
@@ -232,12 +257,12 @@ title = "server"
 cwd = "~/${PROJECT}"
 `;
 
-function configToml(language, theme) {
+function configToml(language, theme, size = WINDOW) {
   return `language = "${language}"
 
 [window]
-width = ${WINDOW.width}
-height = ${WINDOW.height}
+width = ${size.width}
+height = ${size.height}
 on_close = "ask"
 
 [theme]
@@ -274,7 +299,7 @@ function checkRequirements() {
   if (!process.env.DISPLAY) {
     throw new Error("DISPLAY is not set: run this from an X11 session");
   }
-  for (const program of ["xdotool", "import", "tmux", "bwrap"]) {
+  for (const program of ["xdotool", "import", "montage", "tmux", "bwrap"]) {
     if (!onPath(program)) {
       throw new Error(`${program} not found: install xdotool, ImageMagick, tmux and bubblewrap`);
     }
@@ -490,32 +515,59 @@ async function destroySandbox(sandbox) {
   rmSync(sandbox.root, { recursive: true, force: true, maxRetries: 5 });
 }
 
+/** The visible windows of a sandbox. By process id: a search by class would also find
+ * the windows of the user. The windows belong to children of `bwrap`, hence every process
+ * of the sandbox. */
+async function visibleWindows(sandbox) {
+  const windows = [];
+  for (const pid of processesOf(sandbox)) {
+    try {
+      const found = await run("xdotool", ["search", "--onlyvisible", "--pid", String(pid)]);
+      windows.push(...found.split("\n").filter((id) => id.trim() !== ""));
+    } catch {
+      // No window for this one.
+    }
+  }
+  return windows;
+}
+
+/** The first window of the instance `child`, once shown. */
+async function firstWindow(sandbox, child) {
+  const id = await waitFor("the window", async () => {
+    if (child.exitCode !== null) {
+      throw new Error(`graphene ended with the exit code ${child.exitCode}`);
+    }
+    return (await visibleWindows(sandbox))[0];
+  });
+  child.windowId = id;
+  return id;
+}
+
+async function activateWindow(id) {
+  await run("xdotool", ["windowactivate", "--sync", id]);
+  await run("xdotool", ["windowraise", id]);
+  await sleep(SETTLE_MS);
+  const active = (await run("xdotool", ["getactivewindow"])).trim();
+  if (active !== id) {
+    throw new Error("the Graphene window lost the focus: do not use the desktop meanwhile");
+  }
+}
+
+async function captureWindow(id, file) {
+  // Raised right before: `import` would capture what covers the window.
+  await activateWindow(id);
+  await run("import", ["-window", id, "-strip", `png:${file}`]);
+  if (!existsSync(file) || statSync(file).size === 0) {
+    throw new Error("import wrote no image");
+  }
+}
+
 /** Plays the scenario in the window of `child`, capturing each scene into the file
  * `target` gives for it. */
 async function play(binary, sandbox, child, target, model) {
   const asked = model.requests();
   const ctl = (...args) => run(binary, ["ctl", ...args], sandbox.env);
-  // By process id: a search by class would also find the windows of the user. The
-  // windows belong to children of `bwrap`, hence every process of the sandbox.
-  const visibleWindows = async () => {
-    const windows = [];
-    for (const pid of processesOf(sandbox)) {
-      try {
-        const found = await run("xdotool", ["search", "--onlyvisible", "--pid", String(pid)]);
-        windows.push(...found.split("\n").filter((id) => id.trim() !== ""));
-      } catch {
-        // No window for this one.
-      }
-    }
-    return windows;
-  };
-  const windowId = await waitFor("the window", async () => {
-    if (child.exitCode !== null) {
-      throw new Error(`graphene ended with the exit code ${child.exitCode}`);
-    }
-    return (await visibleWindows())[0];
-  });
-  child.windowId = windowId;
+  const windowId = await firstWindow(sandbox, child);
   const [main, side] = await waitFor("the panes of the layout", async () => {
     const { windows } = JSON.parse(await ctl("list", "--json"));
     const panes = windows[0]?.tabs[0]?.panes;
@@ -534,30 +586,14 @@ async function play(binary, sandbox, child, target, model) {
       return block.command === command ? true : undefined;
     });
   };
-  const activate = async (id = windowId) => {
-    await run("xdotool", ["windowactivate", "--sync", id]);
-    await run("xdotool", ["windowraise", id]);
-    await sleep(SETTLE_MS);
-    const active = (await run("xdotool", ["getactivewindow"])).trim();
-    if (active !== id) {
-      throw new Error("the Graphene window lost the focus: do not use the desktop meanwhile");
-    }
-  };
+  const activate = (id = windowId) => activateWindow(id);
 
   // A shortcut of the window, not of the program: only the keyboard reaches it.
   const press = async (keys, id) => {
     await activate(id);
     await run("xdotool", ["key", "--clearmodifiers", keys]);
   };
-  const capture = async (scene, id = windowId) => {
-    // Raised right before: `import` would capture what covers the window.
-    await activate(id);
-    const file = target(scene);
-    await run("import", ["-window", id, "-strip", `png:${file}`]);
-    if (!existsSync(file) || statSync(file).size === 0) {
-      throw new Error("import wrote no image");
-    }
-  };
+  const capture = (scene, id = windowId) => captureWindow(id, target(scene));
 
   await type(main, SCENARIO.fold);
   await press("ctrl+shift+z");
@@ -581,12 +617,12 @@ async function play(binary, sandbox, child, target, model) {
   // translated text has to be found.
   await press("ctrl+comma");
   const settingsId = await waitFor("the settings window", async () =>
-    (await visibleWindows()).find((id) => id !== windowId),
+    (await visibleWindows(sandbox)).find((id) => id !== windowId),
   );
   await capture("settings", settingsId);
   await press("ctrl+alt+w", settingsId);
   await waitFor("the settings window to close", async () =>
-    (await visibleWindows()).includes(settingsId) ? undefined : true,
+    (await visibleWindows(sandbox)).includes(settingsId) ? undefined : true,
   );
 
   const tabs = async () => JSON.parse(await ctl("list", "--json")).windows[0]?.tabs ?? [];
@@ -719,6 +755,75 @@ async function play(binary, sandbox, child, target, model) {
   await capture("assistant");
 }
 
+/** The names of the built-in themes, in the order of the application, which leaves the
+ * hidden ones out. */
+function builtInThemes() {
+  const source = readFileSync(join(REPOSITORY, "src", "theme", "mod.rs"), "utf8");
+  const list = source.match(/const BUILT_IN[^=]*=\s*&\[([\s\S]*?)\n\];/)?.[1] ?? "";
+  const names = [...list.matchAll(/themes\/([a-z0-9-]+)\.toml/g)].map((match) => match[1]);
+  if (names.length === 0) {
+    throw new Error("no built-in theme found in src/theme/mod.rs");
+  }
+  return names;
+}
+
+/** Captures one window in every theme of `names`, changing the theme of the running
+ * instance, and assembles them with their names into `file`. */
+async function captureThemes(binary, sandbox, child, names, file) {
+  const windowId = await firstWindow(sandbox, child);
+  const ctl = (...args) => run(binary, ["ctl", ...args], sandbox.env);
+  const pane = await waitFor("the pane", async () =>
+    JSON.parse(await ctl("list", "--json")).windows[0]?.tabs[0]?.panes[0]?.id,
+  );
+  await waitFor("the shell prompt", async () =>
+    (await ctl("get-text", "--pane", pane)).includes(PROMPT) ? true : undefined,
+  );
+  await ctl("send-text", "--pane", pane, "./colors.sh\n");
+  await waitFor("the end of the colors", async () => {
+    const block = JSON.parse(await ctl("get-text", "--pane", pane, "--block", "1", "--json"));
+    return block.command === "./colors.sh" ? true : undefined;
+  });
+  const config = join(sandbox.env.XDG_CONFIG_HOME, "graphene", "config.toml");
+  const tiles = [];
+  // Out of the way, or the block under the pointer would show its buttons.
+  const { width, height } = THEMES_WINDOW;
+  await run("xdotool", ["mousemove", "--window", windowId, `${width - 4}`, `${height - 4}`]);
+  for (const name of names) {
+    // The window applies the change by itself.
+    writeFileSync(config, configToml("en-US", name, THEMES_WINDOW));
+    const tile = join(sandbox.root, `${name}.png`);
+    await captureWindow(windowId, tile);
+    tiles.push("-label", name, tile);
+  }
+  const layout = ["-pointsize", "24", "-tile", `${THEMES_COLUMNS}x`, "-geometry", "+8+8"];
+  await run("montage", [...layout, ...tiles, "-depth", "8", "-strip", `png:${file}`]);
+}
+
+/** Starts an instance for the themes image and writes it to `file`. */
+async function themesImage(binary, file, started) {
+  const names = builtInThemes();
+  const sandbox = createSandbox("en-US", names[0], "dark");
+  started(sandbox);
+  try {
+    const config = join(sandbox.env.XDG_CONFIG_HOME, "graphene");
+    writeFileSync(join(config, "config.toml"), configToml("en-US", names[0], THEMES_WINDOW));
+    writeFileSync(join(config, "layouts", `${THEMES_LAYOUT}.toml`), THEMES_LAYOUT_TOML);
+    const script = join(sandbox.env.HOME, PROJECT, "colors.sh");
+    writeFileSync(script, COLORS);
+    chmodSync(script, 0o755);
+    const child = spawn("bwrap", disguised(sandbox, [binary, "--layout", THEMES_LAYOUT]), {
+      cwd: sandbox.env.HOME,
+      env: sandbox.env,
+      stdio: ["ignore", "ignore", "inherit"],
+    });
+    const failed = new Promise((_, reject) => child.on("error", reject));
+    const captured = captureThemes(binary, sandbox, child, names, file);
+    await Promise.race([captured, failed]).catch((error) => showFailure(child.windowId, error));
+  } finally {
+    await destroySandbox(sandbox);
+  }
+}
+
 /** A local model on the loopback address, answering `answer` to every request. */
 function serveModel(answer) {
   const server = createServer((request, response) => {
@@ -755,7 +860,10 @@ function parseLanguages(list) {
 /** Replaces the language folders of `out` with those of `staging`, so no image of a
  * previous capture stays. Other files of `out` are left alone. */
 function install(staging, out, languages) {
-  for (const language of Object.keys(LANGUAGES)) {
+  cpSync(join(staging, THEMES_IMAGE), join(out, THEMES_IMAGE));
+  console.log(`wrote ${join(out, THEMES_IMAGE)}`);
+  // Without a language (--themes-only), the captured scenes stay.
+  for (const language of languages.length === 0 ? [] : Object.keys(LANGUAGES)) {
     rmSync(join(out, language), { recursive: true, force: true });
   }
   for (const language of languages) {
@@ -783,6 +891,7 @@ async function main() {
     options: {
       out: { type: "string" },
       languages: { type: "string" },
+      "themes-only": { type: "boolean" },
       help: { type: "boolean", short: "h" },
     },
   });
@@ -791,7 +900,7 @@ async function main() {
     return;
   }
   const out = values.out ? resolve(values.out) : OUTPUT;
-  const languages = parseLanguages(values.languages);
+  const languages = values["themes-only"] ? [] : parseLanguages(values.languages);
   checkRequirements();
   const binary = build();
 
@@ -840,9 +949,12 @@ async function main() {
         }
       }
     }
+    await themesImage(binary, join(staging, THEMES_IMAGE), (started) => {
+      sandbox = started;
+    });
     mkdirSync(out, { recursive: true });
     install(staging, out, languages);
-    const images = languages.length * Object.keys(THEMES).length * SCENES.length;
+    const images = languages.length * Object.keys(THEMES).length * SCENES.length + 1;
     const seconds = Math.round((Date.now() - started) / 1000);
     console.log(`captured ${images} images in ${seconds} s`);
   } finally {

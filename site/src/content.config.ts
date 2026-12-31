@@ -64,6 +64,7 @@ const landing = defineCollection({
     showcase: text,
     enlarge: text,
     close: text,
+    themes: z.strictObject({ title: text, text, alt: text, page }),
     features: z
       .array(
         z.strictObject({

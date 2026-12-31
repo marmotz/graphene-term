@@ -14,6 +14,11 @@ learnMore: Learn more
 showcase: 'Features'
 enlarge: 'Enlarge the screenshot'
 close: 'Close'
+themes:
+  title: "Twenty themes, ready to use"
+  text: "From Graphene's own to Dracula, Nord or Tokyo Night. Pick one in the settings, adjust a copy in the theme editor, or import your theme from iTerm2, Kitty, Alacritty or Ghostty."
+  alt: "The same terminal window in each of the twenty built-in themes, with the name of each theme."
+  page: themes.md
 features:
   - id: structured-view
     title: Read outputs as trees and tables
@@ -31,7 +36,7 @@ features:
     page: tabs-and-panes.md#command-palette
   - id: themes
     title: Make it yours, without editing a file
-    text: A settings window of its own to place beside your terminal, with a search field, ten built-in themes, a theme editor and themes that follow the light or dark mode of your system, and its request for more contrast.
+    text: A settings window of its own to place beside your terminal, with a search field, twenty built-in themes, a theme editor and themes that follow the light or dark mode of your system, and its request for more contrast. Themes of iTerm2, Kitty, Alacritty and Ghostty can be imported, with a live preview.
     screenshot:
       scene: settings
       alt: The settings window on the theme section, with the theme editor.

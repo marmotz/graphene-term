@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use graphene::{
     ControlLaunch, CtlInvocation, GridSize, LaunchOptions, NewWindow, Program, RestartOutcome,
@@ -40,6 +40,11 @@ fn dispatch(command: Command) -> anyhow::Result<()> {
                 .init();
             graphene::prune_config(yes)
         }
+        Command::ImportTheme {
+            file,
+            name,
+            replace,
+        } => import_theme_file(&file, name.as_deref(), replace),
         Command::QuickToggle => client_result(graphene::quick_toggle()),
         Command::QuickQuit => client_result(graphene::quick_quit()),
         Command::Restart => match restart_next(graphene::restart()) {
@@ -126,6 +131,25 @@ fn restart_next(result: Result<RestartOutcome, String>) -> Result<Option<Command
     }
 }
 
+/// `--import-theme`: prints the theme file written and what the source holds that was
+/// left out, or exits with `1`.
+fn import_theme_file(file: &Path, name: Option<&str>, replace: bool) -> anyhow::Result<()> {
+    match graphene::import_theme(file, name, replace) {
+        Ok(theme) => {
+            for warning in theme.warnings {
+                cli_output::eprintln(format_args!("graphene: warning: {warning}"));
+            }
+            cli_output::println(format_args!(
+                "Theme `{}` saved to {}",
+                theme.name,
+                theme.file.display()
+            ));
+            Ok(())
+        }
+        Err(message) => client_result(Err(message)),
+    }
+}
+
 /// Prints the error of a command sent to the quick terminal, and exits with `1`.
 fn client_result(result: Result<(), String>) -> anyhow::Result<()> {
     if let Err(message) = result {
@@ -144,6 +168,13 @@ enum Command {
     Ctl(CtlInvocation),
     PruneConfig {
         yes: bool,
+    },
+    /// Saves a theme file of another terminal as a user theme (`--import-theme <file>
+    /// [--name <name>] [--replace]`), without opening a window.
+    ImportTheme {
+        file: PathBuf,
+        name: Option<String>,
+        replace: bool,
     },
     /// Restarts the multiplexing server on the installed binary (`--restart`), every
     /// window following it; an ordinary launch when no server runs.
@@ -224,6 +255,11 @@ Options:
                             programs and windows (cannot be combined with options)
   --quick                   Run the quick terminal
   --hidden                  With --quick, start with the window hidden
+  --import-theme <file>     Save the colors of an iTerm2, Kitty, Alacritty or Ghostty
+                            theme file as a theme of yours, without selecting it
+  --name <name>             With --import-theme, name the theme <name> instead of the
+                            file name
+  --replace                 With --import-theme, overwrite your theme of this name
   --prune-config            Remove unknown settings from the configuration file
   --yes                     With --prune-config, apply without asking
   --version                 Print the version and exit
@@ -240,7 +276,7 @@ Running a program:
 ";
 
 /// Options without a value.
-const FLAGS: [&str; 9] = [
+const FLAGS: [&str; 10] = [
     "--version",
     "--prune-config",
     "--yes",
@@ -250,13 +286,21 @@ const FLAGS: [&str; 9] = [
     "--quick",
     "--hidden",
     "--no-restore",
+    "--replace",
 ];
 
 /// Internal options without a value, left out of the help.
 const HIDDEN: [&str; 3] = ["--mux", "--show", "--new-window"];
 
 /// Options followed by a value, checked by `count` and `value`.
-const VALUED: [&str; 4] = ["--columns", "--lines", "--restore-session", "--layout"];
+const VALUED: [&str; 6] = [
+    "--columns",
+    "--lines",
+    "--restore-session",
+    "--layout",
+    "--import-theme",
+    "--name",
+];
 
 /// Internal options followed by a value, left out of the help.
 const HIDDEN_VALUED: [&str; 6] = [
@@ -326,6 +370,9 @@ fn command(args: &[String]) -> Result<Command, String> {
             Err("--restart cannot be combined with other options".to_owned())
         };
     }
+    if let Some(command) = import_theme(options, program.is_some())? {
+        return Ok(command);
+    }
     let layout = layout(options)?;
     if layout.is_some()
         && (program.is_some()
@@ -385,14 +432,49 @@ fn layout(options: &[String]) -> Result<Option<String>, String> {
     }
 }
 
+/// `--import-theme` with its `--name` and `--replace`, which go with no other option
+/// (`--version` aside, which wins as everywhere).
+fn import_theme(options: &[String], program: bool) -> Result<Option<Command>, String> {
+    let replace = options.iter().any(|arg| arg == "--replace");
+    let name = value(options, "--name")?;
+    let Some(file) = value(options, "--import-theme")? else {
+        return if replace || name.is_some() {
+            Err("--name and --replace require --import-theme".to_owned())
+        } else {
+            Ok(None)
+        };
+    };
+    let mut walk = options.iter();
+    while let Some(arg) = walk.next() {
+        match arg.as_str() {
+            "--import-theme" | "--name" => {
+                walk.next();
+            }
+            "--replace" => {}
+            "--version" => return Ok(Some(Command::Version)),
+            _ => {
+                return Err("--import-theme only goes with --name and --replace".to_owned());
+            }
+        }
+    }
+    if program {
+        return Err("--import-theme only goes with --name and --replace".to_owned());
+    }
+    Ok(Some(Command::ImportTheme {
+        file: PathBuf::from(file),
+        name: name.map(str::to_owned),
+        replace,
+    }))
+}
+
 /// Value of the option `name`, given as the next argument.
-fn value<'a>(options: &'a [String], name: &str) -> Result<Option<&'a str>, &'static str> {
+fn value<'a>(options: &'a [String], name: &str) -> Result<Option<&'a str>, String> {
     let Some(index) = options.iter().position(|arg| arg == name) else {
         return Ok(None);
     };
     match options.get(index + 1) {
         Some(value) if !value.starts_with('-') => Ok(Some(value)),
-        _ => Err("--restore-session requires a file"),
+        _ => Err(format!("{name} requires a value")),
     }
 }
 

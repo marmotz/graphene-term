@@ -140,7 +140,7 @@ impl View {
         edits.edit_theme = Some(name);
     }
 
-    /// The theme editor, below the theme fields: what it is for, a box with the theme
+    /// The theme import section, then the theme editor, below the theme fields: what it is for, a box with the theme
     /// selector (independent of the active theme) and its actions, then the colors of
     /// every group in one grid, so their swatches line up. A built-in theme can only be
     /// duplicated.
@@ -154,6 +154,8 @@ impl View {
     ) {
         let label = |msg: Msg| i18n::text(lang, &msg);
         let editable = !model.edited_is_built_in();
+        let imported = model.draft().is_some();
+        self.theme_import_section(ui, lang, model, edits);
         ui.add_space(24.0 - GROUP_GAP);
         self.marks.heading(
             ui,
@@ -174,38 +176,19 @@ impl View {
                     self.marks
                         .text(label(Msg::Settings(SettingsMsg::EditedTheme))),
                 );
-                if let Some(name) = theme_selector(ui, model) {
-                    self.switch_theme(model, name, edits);
-                }
+                ui.add_enabled_ui(!imported, |ui| {
+                    if let Some(name) = theme_selector(ui, model) {
+                        self.switch_theme(model, name, edits);
+                    }
+                });
             });
+            if imported {
+                self.draft_rows(ui, lang, model, edits);
+                return;
+            }
             ui.add_space(6.0);
-            ui.horizontal(|ui| {
-                let mut duplicate = Button::new(label(Msg::Settings(SettingsMsg::Duplicate)));
-                if !editable {
-                    // The only action of a built-in theme: shown as the one to take.
-                    duplicate = duplicate.fill(ui.visuals().selection.bg_fill);
-                }
-                if ui.add(duplicate).clicked() {
-                    self.start_naming(model, NameAction::Duplicate);
-                }
-                if ui
-                    .add_enabled(
-                        editable,
-                        Button::new(label(Msg::Settings(SettingsMsg::Rename))),
-                    )
-                    .clicked()
-                {
-                    self.start_naming(model, NameAction::Rename);
-                }
-                if ui
-                    .add_enabled(
-                        editable,
-                        Button::new(label(Msg::Settings(SettingsMsg::Delete))),
-                    )
-                    .clicked()
-                {
-                    self.request_delete(model);
-                }
+            ui.horizontal_wrapped(|ui| {
+                self.theme_actions(ui, lang, model);
                 ui.separator();
                 if ui
                     .show_button(label(Msg::Settings(SettingsMsg::OpenThemesFolder)))
@@ -243,9 +226,12 @@ impl View {
                 warn_label(ui, label(Msg::Settings(SettingsMsg::BuiltInTheme)));
             }
         });
-        let hint = self
-            .marks
-            .text(label(Msg::Settings(SettingsMsg::ThemeColorsHint)));
+        let hint = if imported {
+            SettingsMsg::ThemeImportColorsHint
+        } else {
+            SettingsMsg::ThemeColorsHint
+        };
+        let hint = self.marks.text(label(Msg::Settings(hint)));
         self.marks.label(ui, hint.weak());
         ui.add_space(4.0);
         let group_size = ui
@@ -284,6 +270,32 @@ impl View {
                     }
                 });
         });
+    }
+
+    /// The buttons copying, renaming and deleting the edited theme.
+    fn theme_actions(&mut self, ui: &mut Ui, lang: Lang, model: &SettingsModel) {
+        let label = |msg: SettingsMsg| i18n::text(lang, &Msg::Settings(msg));
+        let editable = !model.edited_is_built_in();
+        let mut duplicate = Button::new(label(SettingsMsg::Duplicate));
+        if !editable {
+            // The only action of a built-in theme: shown as the one to take.
+            duplicate = duplicate.fill(ui.visuals().selection.bg_fill);
+        }
+        if ui.add(duplicate).clicked() {
+            self.start_naming(model, NameAction::Duplicate);
+        }
+        if ui
+            .add_enabled(editable, Button::new(label(SettingsMsg::Rename)))
+            .clicked()
+        {
+            self.start_naming(model, NameAction::Rename);
+        }
+        if ui
+            .add_enabled(editable, Button::new(label(SettingsMsg::Delete)))
+            .clicked()
+        {
+            self.request_delete(model);
+        }
     }
 
     /// The name field of a copy or a rename, with its error; `Enter` confirms.

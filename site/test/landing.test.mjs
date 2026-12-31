@@ -49,6 +49,15 @@ test('the English captures of every scene exist', () => {
   }
 });
 
+test('the themes block has its image and the same page in every language', () => {
+  assert.ok(existsSync(join(site, 'src/assets/screenshots/themes.png')));
+  for (const lang of LANGS) {
+    assert.deepEqual(Object.keys(content[lang].themes), Object.keys(content.en.themes), lang);
+    assert.equal(content[lang].themes.page, content.en.themes.page, lang);
+    assert.ok(existsSync(join(site, '../docs', lang, content[lang].themes.page)), lang);
+  }
+});
+
 test('every feature of the showcase has a capture', () => {
   for (const feature of content.en.features) {
     assert.ok(SCENES.includes(feature.screenshot?.scene), feature.id);

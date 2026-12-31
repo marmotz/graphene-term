@@ -29,6 +29,8 @@ pub(super) struct SettingsLink {
     focused_at: u64,
     /// Whether the window shows colors the settings sent.
     previewing: bool,
+    /// The colors to show again after a reload: those of a theme being imported.
+    held: Option<Box<Palette>>,
     /// Whether the settings window has the focus, this window being the last focused.
     settings_focused: bool,
     /// What to ask the settings window once the activation token asked for comes.
@@ -39,7 +41,7 @@ pub(super) struct SettingsLink {
 #[derive(Debug, PartialEq)]
 enum LinkAction {
     Nothing,
-    /// Shows these colors until the next reload.
+    /// Shows these colors until the next reload, or over it when they are held.
     Show(Box<Palette>),
     /// Takes a picked theme.
     PickTheme,
@@ -67,8 +69,9 @@ impl SettingsLink {
 
     fn take(&mut self, incoming: LinkIncoming) -> LinkAction {
         match incoming {
-            LinkIncoming::Message(ToTerminal::Colors { palette }) => {
+            LinkIncoming::Message(ToTerminal::Colors { palette, held }) => {
                 self.previewing = true;
+                self.held = held.then(|| palette.clone());
                 LinkAction::Show(palette)
             }
             LinkIncoming::Message(ToTerminal::ThemePicked) => LinkAction::PickTheme,
@@ -83,10 +86,13 @@ impl SettingsLink {
             }
             // The state holds more once the settings are there to read it.
             LinkIncoming::Connected => LinkAction::Nothing,
-            LinkIncoming::Closed => LinkAction::Left {
-                restore: std::mem::take(&mut self.previewing),
-                unfocused: std::mem::take(&mut self.settings_focused),
-            },
+            LinkIncoming::Closed => {
+                self.held = None;
+                LinkAction::Left {
+                    restore: std::mem::take(&mut self.previewing),
+                    unfocused: std::mem::take(&mut self.settings_focused),
+                }
+            }
         }
     }
 
@@ -100,6 +106,11 @@ impl SettingsLink {
         let mut request = self.opening.take()?;
         request.token = Some(token);
         Some(request)
+    }
+
+    /// The colors a reload must not replace.
+    pub(super) fn held_colors(&self) -> Option<&Palette> {
+        self.held.as_deref()
     }
 
     pub(super) fn settings_focused(&self) -> bool {

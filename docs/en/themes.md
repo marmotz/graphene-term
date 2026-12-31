@@ -13,6 +13,7 @@ The application shortcuts on this page are those of Linux. On macOS they use `Cm
 - [Following the system light/dark mode](#following-the-system-lightdark-mode)
 - [Minimum contrast](#minimum-contrast)
 - [Custom themes](#custom-themes)
+- [Importing a theme](#importing-a-theme)
 - [Theme editor](#theme-editor)
 - [Theme file format](#theme-file-format)
 - [Translucent background](#translucent-background)
@@ -52,6 +53,16 @@ their own.
 | `gruvbox-light`           | light                |
 | `catppuccin-mocha`        | dark                 |
 | `catppuccin-latte`        | light                |
+| `dracula`                 | dark                 |
+| `nord`                    | dark                 |
+| `tokyo-night`             | dark                 |
+| `one-dark`                | dark                 |
+| `rose-pine`               | dark                 |
+| `rose-pine-dawn`          | light                |
+| `everforest-dark`         | dark                 |
+| `kanagawa`                | dark                 |
+| `ayu-dark`                | dark                 |
+| `nightfox`                | dark                 |
 
 In the two high contrast themes, the text and the ANSI colors reach at least 7:1 on the
 background, except black in the dark one and white in the light one, which programs
@@ -135,6 +146,47 @@ The file name, without `.toml`, is the theme name: `themes/my-theme.toml` is use
 To create or change a theme without editing its file by hand, use the
 [theme editor](#theme-editor).
 
+## Importing a theme
+
+Graphene reads the theme files of iTerm2, Kitty, Alacritty and Ghostty, and saves their
+colors as a [theme of yours](#custom-themes), from the [theme editor](#theme-editor) or
+from the command line.
+
+In the **Theme import** section, above the theme editor, **Import a theme…** opens a file dialog. The imported theme is shown
+in the editor and the terminals take its colors, but nothing is written yet:
+
+- Change any color, and the **Theme name** (first that of the file).
+- **Save** writes the theme and adds it to the list, without selecting it: the terminals
+  go back to the theme in use. **Cancel**, or closing the settings window, drops it.
+- When a theme of yours has this name, **Replace** overwrites it, or type another name.
+  The name of a built-in theme cannot be used.
+- What the import left out is listed under the name.
+
+On the command line:
+
+```sh
+graphene --import-theme ~/Downloads/Dracula.itermcolors
+graphene --import-theme colors.toml --name my-theme
+```
+
+- An `.itermcolors` file is read as iTerm2, a `.toml` file as Alacritty, any other one as
+  Kitty or Ghostty, according to its lines.
+- The theme is named after the file, without its extension nor leading dots; `--name`
+  gives it another name on the command line.
+- It is not selected: [choose it](#choosing-a-theme) as any other theme.
+- Only colors are read, not fonts nor shortcuts. The colors the file leaves out, and
+  those of Graphene's interface, are derived from the others; change them in the
+  [theme editor](#theme-editor).
+- Only hexadecimal colors are read. The others (color names, OKLCH) are reported and
+  replaced by derived ones, and included files (`include` of Kitty, `import` of
+  Alacritty) are not read.
+- On the command line, a theme of yours with the same name is only overwritten with
+  `--replace`. The name of a built-in theme is refused: use `--name`.
+- The file must set a background or a text color, and be 1 MiB at most.
+
+The command prints the file it wrote. When nothing is imported, it prints why and exits
+with code 1.
+
 ## Theme editor
 
 The **Theme editor** sits at the bottom of the **Theme** section of the settings window
@@ -160,6 +212,8 @@ but any theme can be edited without switching to it.
   `dark` that named it go back to `graphene-night`.
 - A name must not be empty, contain `/` or `\`, start with a dot, or be the name of an
   existing theme (built-in or yours).
+- **Import a theme…** reads a theme of another terminal: see
+  [importing a theme](#importing-a-theme).
 - **Open the themes folder** opens the `themes/` folder of your configuration in the
   file manager, creating it when missing.
 

@@ -34,7 +34,7 @@ nom du fichier sans extension, sans point initial. Fichier limité à 1 Mio.
 | Kitty | contenu `clé valeur` | `foreground`, `background`, `cursor`, `cursor_text_color`, `selection_*`, `color0..15` |
 | Ghostty | contenu `clé = valeur` | `palette = N=couleur`, `foreground`, `background`, `cursor-color`, `cursor-text`, `selection-*` |
 
-- Couleurs acceptées : hexadécimal (`#rrggbb`, `rrggbb`, `#rgb`). Les noms X11 et autres
+- Couleurs acceptées : hexadécimal (`#rrggbb`, `rrggbb`, `0xrrggbb`, `#rgb`). Les noms X11 et autres
   syntaxes (OKLCH) donnent un avertissement et la couleur est traitée comme absente.
   Écarté : embarquer la table X11, rare dans les fichiers de thème.
 - Valeurs spéciales (`none`, `CellForeground`, `cell-foreground`…) : absentes. Pour
@@ -101,8 +101,10 @@ avec un commentaire d'origine, écriture atomique.
 
 - Bouton « Importer » à côté d'« Ouvrir le dossier des thèmes ». Sélecteur `rfd` non
   bloquant, sur le modèle de `ask_path`
-  ([src/app/export/mod.rs](../../../src/app/export/mod.rs)), avec un
-  `UserEvent::ThemeImportPath`.
+  ([src/app/export/mod.rs](../../../src/app/export/mod.rs)) ; les réglages ont leur propre
+  processus, la réponse passe par `Reply::ThemeFile`.
+- Les couleurs du brouillon sont envoyées aux terminaux avec `held` : ils les reprennent
+  après chaque rechargement.
 - `SettingsModel` garde un brouillon `{ name, palette, warnings }`, en mémoire seulement.
   `edited_theme` et `edited_palette` le renvoient ; les changements de couleur le modifient
   sans écrire.
@@ -126,8 +128,8 @@ Kanagawa, Ayu Dark, Nightfox.
 - Un fichier par thème dans `themes/`, produit avec l'import puis ajusté à la main, avec
   la notice de licence en tête (le mot `Copyright` la conserve à la duplication), et une
   entrée dans `BUILT_IN`.
-- Les licences **ne sont pas encore vérifiées**. Un thème sans licence compatible est
-  retiré et signalé.
+- Licences vérifiées dans les dépôts amont : les dix thèmes sont sous licence MIT, aucun
+  n'est retiré. Chaque fichier nomme sa source en tête.
 - Un fichier utilisateur du même nom continue de masquer le thème intégré.
 
 ## Documentation et traductions

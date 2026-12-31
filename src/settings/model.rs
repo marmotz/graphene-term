@@ -2,7 +2,10 @@
 //! configuration, errors routed by key, the locked state of an unreadable file, and the
 //! changes an edit makes to `config.toml`. Pure; drawn by `view`.
 
+mod draft;
 mod modes;
+
+use draft::ThemeDraft;
 
 use crate::i18n::ActionMsg;
 use std::collections::BTreeMap;
@@ -511,6 +514,8 @@ fn theme_editor_texts() -> Vec<Msg> {
         std::iter::once(Msg::Settings(SettingsMsg::ThemeColorGroup(group))).chain(names)
     });
     [
+        Msg::Settings(SettingsMsg::ThemeImport),
+        Msg::Settings(SettingsMsg::ThemeImportIntro),
         Msg::Settings(SettingsMsg::ThemeEditor),
         Msg::Settings(SettingsMsg::ThemeEditorIntro),
         Msg::Settings(SettingsMsg::EditedTheme),
@@ -879,6 +884,9 @@ pub struct SettingsModel {
     edited_palette: Palette,
     /// Whether `edited_theme` has no user file, and so cannot be changed.
     edited_is_built_in: bool,
+    /// The imported theme shown in the theme editor instead of `edited_theme`, until it
+    /// is saved or dropped.
+    draft: Option<ThemeDraft>,
     /// Whether the quick terminal cannot run: a Wayland session without XWayland.
     quick_unsupported: bool,
     /// Language the number fields are written and typed in.
@@ -922,6 +930,7 @@ impl SettingsModel {
             edited_theme,
             edited_palette: theme::default_palette().clone(),
             edited_is_built_in: true,
+            draft: None,
             quick_unsupported: false,
             lang: Lang::default(),
             snippet_env: snippets::Env::default(),
@@ -1123,30 +1132,38 @@ impl SettingsModel {
 
     /// The colors to show in the terminal window while `picked` is chosen for its key:
     /// the edited palette with that color, only when the edited theme is the active one.
+    /// An imported theme not saved yet is shown whatever the active theme.
     pub fn live_preview(&self, picked: Option<(ColorKey, Rgb)>) -> Option<Palette> {
-        let (key, color) = picked?;
-        if self.edited_theme != self.active_theme() {
+        let shown =
+            self.draft.is_some() || (picked.is_some() && self.edited_theme == self.active_theme());
+        if !shown {
             return None;
         }
-        let mut palette = self.edited_palette.clone();
-        key.set(&mut palette, Some(color));
+        let mut palette = self.edited_palette().clone();
+        if let Some((key, color)) = picked {
+            key.set(&mut palette, Some(color));
+        }
         Some(palette)
     }
 
     /// The theme shown in the theme editor.
     pub fn edited_theme(&self) -> &str {
-        &self.edited_theme
+        self.draft
+            .as_ref()
+            .map_or(&self.edited_theme, |draft| &draft.name)
     }
 
     /// The colors of the edited theme.
     pub fn edited_palette(&self) -> &Palette {
-        &self.edited_palette
+        self.draft
+            .as_ref()
+            .map_or(&self.edited_palette, |draft| &draft.palette)
     }
 
     /// Whether the edited theme is built in (no user file): it cannot be changed, only
     /// duplicated.
     pub fn edited_is_built_in(&self) -> bool {
-        self.edited_is_built_in
+        self.draft.is_none() && self.edited_is_built_in
     }
 
     /// Shows `name` in the theme editor, independently of the active theme.

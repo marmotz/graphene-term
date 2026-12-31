@@ -33,7 +33,8 @@ The text of these pages shortens paths to the last modules, as the code does aft
 
 ```
 src/
-  main.rs          binary entry point: --help, --version, --prune-config, --quick-toggle,
+  main.rs          binary entry point: --help, --version, --prune-config,
+                   --import-theme <file> [--name <name>] [--replace], --quick-toggle,
                    --quick-quit, --quick [--hidden] [--restore-session <file>], --restart (controller
                    without a window, alone), ctl <action> (first argument),
                    -e <program>, internal --mux [--resume <fd>], --attach <window> (also with
@@ -514,6 +515,7 @@ src/
     testing.rs       those fields without a window, for the tests of the views showing them
     model.rs         SettingsModel: field values from Config, errors by key, locked state, edits ->
                      changes to write (pure)
+    model/draft.rs   the imported theme not saved yet, previewed and adjusted in memory
     search.rs        what the search field finds: Query, the sections holding a match and what
                      matches in each (pure)
     assistant.rs     assistant section: the provider being edited and its problems (pure), the
@@ -554,6 +556,8 @@ src/
                        deletions and the snippet form
       text.rs          egui text methods taking only UiText (Texts)
       theme_editor.rs  theme section: color pickers, user themes
+      theme_import.rs  theme import of the theme editor: file button, name, warnings,
+                       replacement of a user theme
       trigger_editor.rs  trigger editor of the triggers section: fields, actions, preview
   state/
     mod.rs           declarations only
@@ -639,7 +643,16 @@ src/
     appearance.rs    appearance thread: system light/dark from the XDG desktop portal (zbus)
     contrast.rs      WCAG luminance and contrast ratio, and the correction of a faint text,
                      shared by the pane bars and `theme.minimum_contrast` (pure)
-    edit.rs          user theme files written by the theme editor of the settings
+    edit.rs          user theme files written by the theme editor of the settings, and
+                     created from an imported palette (conflicts with a taken name)
+    import/          theme files of other terminals (pure but for the file read)
+      mod.rs         import(path): format detection, size limit, colors as written, warnings;
+                     install(): `--import-theme`, saves the result as a user theme
+      iterm.rs       .itermcolors property list
+      kitty.rs       `key value` lines
+      alacritty.rs   [colors] tables of a TOML file
+      ghostty.rs     `key = value` lines
+      derive.rs      missing terminal colors and interface colors
     palette.rs       Palette (terminal, selection and UI colors), 256-color table, color resolution
     tab_color.rs     color of a tab (named from the theme's ANSI colors or `#rrggbb`) and the
                      readable tint of its background (pure)

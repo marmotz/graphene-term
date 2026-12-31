@@ -12,6 +12,11 @@ learnMore: En savoir plus
 showcase: 'Fonctionnalités'
 enlarge: 'Agrandir la capture'
 close: 'Fermer'
+themes:
+  title: "Vingt thèmes prêts à l'emploi"
+  text: "De ceux de Graphene à Dracula, Nord ou Tokyo Night. Choisissez-en un dans les paramètres, ajustez une copie dans l'éditeur de thème, ou importez votre thème d'iTerm2, Kitty, Alacritty ou Ghostty."
+  alt: "La même fenêtre de terminal dans chacun des vingt thèmes intégrés, avec le nom de chaque thème."
+  page: themes.md
 features:
   - id: structured-view
     title: Lisez les sorties en arbres et en tableaux
@@ -29,7 +34,7 @@ features:
     page: tabs-and-panes.md#palette-de-commandes
   - id: themes
     title: À votre goût, sans éditer de fichier
-    text: Une fenêtre de réglages indépendante, à placer à côté du terminal, avec recherche, dix thèmes intégrés, un éditeur de thèmes et des thèmes qui suivent le mode clair ou sombre du système, et sa demande de contraste plus élevé.
+    text: Une fenêtre de réglages indépendante, à placer à côté du terminal, avec recherche, vingt thèmes intégrés, un éditeur de thèmes et des thèmes qui suivent le mode clair ou sombre du système, et sa demande de contraste plus élevé. Les thèmes d'iTerm2, Kitty, Alacritty et Ghostty s'importent, avec aperçu en direct.
     screenshot:
       scene: settings
       alt: La fenêtre de réglages sur la section des thèmes, avec l'éditeur de thèmes.

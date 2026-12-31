@@ -35,7 +35,7 @@ is called `graphene`.
 | Page                                | What it covers                                                         |
 |-------------------------------------|------------------------------------------------------------------------|
 | [Configuration](configuration.md)   | The configuration file, the settings window, every setting          |
-| [Themes](themes.md)                 | Built-in themes, your own theme files, theme editor, following the system light/dark |
+| [Themes](themes.md)                 | Built-in themes, your own theme files, import from other terminals, theme editor, following the system light/dark |
 | [Visual effects](effects.md)        | Animated cursor, CRT screen, reduced motion                                     |
 | [Keyboard shortcuts](keybindings.md) | Every default shortcut and how to change them                          |
 

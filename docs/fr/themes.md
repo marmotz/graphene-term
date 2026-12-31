@@ -13,6 +13,7 @@ Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous m
 - [Suivre le mode clair/sombre du système](#suivre-le-mode-clairsombre-du-système)
 - [Contraste minimal](#contraste-minimal)
 - [Thèmes personnalisés](#thèmes-personnalisés)
+- [Importer un thème](#importer-un-thème)
 - [Éditeur de thème](#éditeur-de-thème)
 - [Format d'un fichier de thème](#format-dun-fichier-de-thème)
 - [Fond translucide](#fond-translucide)
@@ -53,6 +54,16 @@ panneaux un thème à eux.
 | `gruvbox-light`           | clair                  |
 | `catppuccin-mocha`        | sombre                 |
 | `catppuccin-latte`        | clair                  |
+| `dracula`                 | sombre                 |
+| `nord`                    | sombre                 |
+| `tokyo-night`             | sombre                 |
+| `one-dark`                | sombre                 |
+| `rose-pine`               | sombre                 |
+| `rose-pine-dawn`          | clair                  |
+| `everforest-dark`         | sombre                 |
+| `kanagawa`                | sombre                 |
+| `ayu-dark`                | sombre                 |
+| `nightfox`                | sombre                 |
 
 Dans les deux thèmes à fort contraste, le texte et les couleurs ANSI atteignent au
 moins 7:1 sur le fond, sauf le noir dans le sombre et le blanc dans le clair, que les
@@ -141,6 +152,49 @@ la fenêtre des paramètres.
 Pour créer ou modifier un thème sans éditer son fichier à la main, utilisez
 l'[éditeur de thème](#éditeur-de-thème).
 
+## Importer un thème
+
+Graphene lit les fichiers de thème d'iTerm2, Kitty, Alacritty et Ghostty, et enregistre
+leurs couleurs comme [un de vos thèmes](#thèmes-personnalisés), depuis
+l'[éditeur de thème](#éditeur-de-thème) ou en ligne de commande.
+
+Dans la section **Import de thème**, au-dessus de l'éditeur de thème, **Importer un thème…** ouvre un sélecteur de fichier. Le thème
+importé s'affiche dans l'éditeur et les terminaux prennent ses couleurs, mais rien n'est
+encore écrit :
+
+- Modifiez les couleurs voulues, et le **Nom du thème** (d'abord celui du fichier).
+- **Enregistrer** écrit le thème et l'ajoute à la liste, sans l'activer : les terminaux
+  reprennent le thème en cours. **Annuler**, ou fermer la fenêtre des réglages,
+  l'abandonne.
+- Quand un de vos thèmes porte ce nom, **Remplacer** l'écrase, ou saisissez un autre nom.
+  Le nom d'un thème intégré ne peut pas être utilisé.
+- Ce que l'import a laissé de côté est listé sous le nom.
+
+En ligne de commande :
+
+```sh
+graphene --import-theme ~/Downloads/Dracula.itermcolors
+graphene --import-theme colors.toml --name my-theme
+```
+
+- Un fichier `.itermcolors` est lu comme un thème iTerm2, un fichier `.toml` comme un
+  thème Alacritty, tout autre fichier comme un thème Kitty ou Ghostty, selon ses lignes.
+- Le thème porte le nom du fichier, sans extension ni point initial ; `--name` lui donne
+  un autre nom en ligne de commande.
+- Il n'est pas activé : [choisissez-le](#choisir-un-thème) comme n'importe quel thème.
+- Seules les couleurs sont lues, ni les polices ni les raccourcis. Les couleurs absentes
+  du fichier, et celles de l'interface de Graphene, sont déduites des autres ;
+  modifiez-les dans l'[éditeur de thème](#éditeur-de-thème).
+- Seules les couleurs hexadécimales sont lues. Les autres (noms de couleurs, OKLCH) sont
+  signalées et remplacées par des couleurs déduites, et les fichiers inclus (`include` de
+  Kitty, `import` d'Alacritty) ne sont pas lus.
+- En ligne de commande, un de vos thèmes de même nom n'est écrasé qu'avec `--replace`.
+  Le nom d'un thème intégré est refusé : utilisez `--name`.
+- Le fichier doit définir une couleur de fond ou de texte, et ne pas dépasser 1 Mio.
+
+La commande affiche le fichier écrit. Quand rien n'est importé, elle en affiche la raison
+et se termine avec le code 1.
+
 ## Éditeur de thème
 
 L'**Éditeur de thème** se trouve en bas de la section **Thème** de la fenêtre des
@@ -168,6 +222,8 @@ le thème en cours, mais n'importe quel thème peut être modifié sans l'active
   et `dark` qui le nommaient reviennent à `graphene-night`.
 - Un nom ne peut pas être vide, contenir `/` ou `\`, commencer par un point, ni être
   celui d'un thème existant (intégré ou personnel).
+- **Importer un thème…** lit un thème d'un autre terminal : voir
+  [importer un thème](#importer-un-thème).
 - **Ouvrir le dossier des thèmes** ouvre le dossier `themes/` de votre configuration
   dans le gestionnaire de fichiers, en le créant s'il n'existe pas.
 

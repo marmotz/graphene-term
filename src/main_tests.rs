@@ -583,7 +583,7 @@ fn grid_options_after_execute_belong_to_the_program() {
 fn restart_is_a_command_of_its_own_listed_in_the_help() {
     assert_eq!(command(&args(&["--restart"])), Ok(Command::Restart));
     assert!(FLAGS.contains(&"--restart"));
-    assert_eq!(FLAGS.len(), 9);
+    assert_eq!(FLAGS.len(), 10);
     assert!(HELP.contains("--restart"));
 }
 
@@ -725,4 +725,63 @@ fn settings_takes_an_optional_request() {
     );
     assert!(command(&args(&["--settings", "{}", "{}"])).is_err());
     assert!(command(&args(&["--quick", "--settings"])).is_err());
+}
+
+#[test]
+fn import_theme_takes_a_file_a_name_and_a_replacement() {
+    assert_eq!(
+        command(&args(&["--import-theme", "dark.conf"])),
+        Ok(Command::ImportTheme {
+            file: PathBuf::from("dark.conf"),
+            name: None,
+            replace: false,
+        })
+    );
+    assert_eq!(
+        command(&args(&[
+            "--replace",
+            "--name",
+            "My theme",
+            "--import-theme",
+            "dark.conf",
+        ])),
+        Ok(Command::ImportTheme {
+            file: PathBuf::from("dark.conf"),
+            name: Some("My theme".to_owned()),
+            replace: true,
+        })
+    );
+}
+
+#[test]
+fn import_theme_names_the_option_missing_its_value() {
+    for list in [&["--import-theme"][..], &["--import-theme", "--replace"]] {
+        assert_eq!(
+            command(&args(list)),
+            Err("--import-theme requires a value".to_owned()),
+            "{list:?}"
+        );
+    }
+    assert_eq!(
+        command(&args(&["--import-theme", "dark.conf", "--name"])),
+        Err("--name requires a value".to_owned())
+    );
+}
+
+#[test]
+fn import_theme_options_go_with_nothing_else() {
+    for list in [
+        &["--import-theme", "a.toml", "--no-restore"][..],
+        &["--import-theme", "a.toml", "--columns", "80"],
+        &["--import-theme", "a.toml", "-e", "true"],
+        &["--import-theme", "a.toml", "--restart"],
+        &["--name", "a"],
+        &["--replace"],
+    ] {
+        assert!(command(&args(list)).is_err(), "{list:?}");
+    }
+    assert_eq!(
+        command(&args(&["--import-theme", "a.toml", "--version"])),
+        Ok(Command::Version)
+    );
 }

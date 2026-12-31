@@ -61,7 +61,10 @@ fn a_connection_gets_the_state_and_hands_its_messages() {
         incoming.recv_timeout(WAIT).unwrap(),
         Incoming::Message(ToTerminal::ThemePicked)
     );
+    // Shut down and closed, as when the settings end: macOS has missed a shutdown alone.
     stream.shutdown(std::net::Shutdown::Both).unwrap();
+    drop(reader);
+    drop(stream);
     assert_eq!(incoming.recv_timeout(WAIT).unwrap(), Incoming::Closed);
     std::fs::remove_dir_all(runtime).unwrap();
 }

@@ -82,8 +82,16 @@ function capture(out, version, languages) {
 }
 
 /** Replaces the language folders of the site with the captured ones: a language that was
- * not captured loses its folder. */
+ * not captured loses its folder. The image of the themes is replaced too. */
 function installImages(staging) {
+  try {
+    cpSync(join(staging, "themes.png"), join(IMAGES, "themes.png"));
+  } catch (error) {
+    // Not captured.
+    if (error.code !== "ENOENT") {
+      throw error;
+    }
+  }
   for (const language of LANGUAGES) {
     const target = join(IMAGES, language);
     rmSync(target, { recursive: true, force: true });
