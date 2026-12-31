@@ -266,7 +266,7 @@ L'assistant peut être interrogé sur un bloc : voir [Depuis un bloc](assistant.
 `Ctrl+Shift+Alt+S`, ou **Exporter le bloc…** dans le menu du clic droit (**Exporter les N blocs…** quand plusieurs sont sélectionnés), ouvre une
 fenêtre qui copie ou enregistre les blocs sélectionnés, ou le dernier terminé, dans
 l'ordre du terminal. Chaque bloc contient sa commande après un `$` (jamais l'invite), toute sa
-sortie, son statut et sa durée. Une commande en cours ne s'exporte pas.
+sortie et son statut. Une commande en cours ne s'exporte pas.
 
 | Format                                 | Ce qui part dans le presse-papiers                  |
 |----------------------------------------|-----------------------------------------------------|

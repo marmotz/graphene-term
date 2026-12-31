@@ -16,7 +16,6 @@ use alacritty_terminal::term::cell::{Cell, Flags};
 use alacritty_terminal::vte::ansi::{Color, NamedColor};
 
 use crate::i18n::{self, Lang, Msg, TerminalMsg};
-use crate::platform::notifications::format_duration;
 use crate::renderer::graphics::placeholder::PLACEHOLDER;
 use crate::state::history::Finished;
 use crate::timeline::{Block, BlockId, Status, Timeline};
@@ -83,7 +82,6 @@ pub struct ExportBlock {
     /// Command line sent by the shell, without the prompt: `None` when it sent none.
     pub command: Option<String>,
     pub status: Status,
-    pub duration: Option<Duration>,
     /// Output lines, those cut by the width joined again.
     pub lines: Vec<Vec<Span>>,
 }
@@ -133,38 +131,21 @@ impl Document {
 
 impl ExportBlock {
     fn capture(block: &Block) -> Self {
-        Self::new(
-            block.id,
-            &block.command,
-            block.status,
-            block.duration,
-            lines(&block.output),
-        )
+        Self::new(block.id, &block.command, block.status, lines(&block.output))
     }
 
     /// A block of the history, `lines` being its stored output replayed. Its identifier
     /// is that of no block of a timeline.
-    pub fn recorded(
-        command: &str,
-        exit_code: Option<i32>,
-        duration: Option<Duration>,
-        lines: Vec<Vec<Span>>,
-    ) -> Self {
+    pub fn recorded(command: &str, exit_code: Option<i32>, lines: Vec<Vec<Span>>) -> Self {
         let status = match exit_code {
             Some(0) => Status::Success,
             Some(code) => Status::Failure(code),
             None => Status::Unknown,
         };
-        Self::new(BlockId(0), command, status, duration, lines)
+        Self::new(BlockId(0), command, status, lines)
     }
 
-    fn new(
-        id: BlockId,
-        command: &str,
-        status: Status,
-        duration: Option<Duration>,
-        lines: Vec<Vec<Span>>,
-    ) -> Self {
+    fn new(id: BlockId, command: &str, status: Status, lines: Vec<Vec<Span>>) -> Self {
         // Control characters typed in a command must not reach a terminal or a page.
         let command: String = command
             .chars()
@@ -174,7 +155,6 @@ impl ExportBlock {
             id,
             command: Some(command).filter(|command| !command.is_empty()),
             status,
-            duration,
             lines,
         }
     }
@@ -193,28 +173,14 @@ impl ExportBlock {
         self.prompted_command().into_iter().chain(output).collect()
     }
 
-    /// Status then duration, an unknown one left out: `None` when both are.
+    /// The status of the command, `None` when it is unknown.
     pub(crate) fn status_line(&self, lang: Lang) -> Option<String> {
         let status = match self.status {
-            Status::Success => Some(i18n::text(
-                lang,
-                &Msg::Terminal(TerminalMsg::ExportSucceeded),
-            )),
-            Status::Failure(code) => Some(i18n::text(
-                lang,
-                &Msg::Terminal(TerminalMsg::ExportFailed { code }),
-            )),
-            _ => None,
+            Status::Success => TerminalMsg::ExportSucceeded,
+            Status::Failure(code) => TerminalMsg::ExportFailed { code },
+            _ => return None,
         };
-        let duration = self
-            .duration
-            .map(|duration| format_duration(duration, lang));
-        let parts: Vec<String> = [status, duration]
-            .into_iter()
-            .flatten()
-            .map(String::from)
-            .collect();
-        (!parts.is_empty()).then(|| parts.join(" · "))
+        Some(i18n::text(lang, &Msg::Terminal(status)).into_string())
     }
 }
 

@@ -1,6 +1,6 @@
 # Export sans la durée des commandes
 
-**Statut** : conçue, voir [technical.md](technical.md)
+**Statut** : terminée, voir [technical.md](technical.md)
 
 ## Contexte
 

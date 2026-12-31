@@ -271,8 +271,8 @@ Zu einem Block kann der Assistent befragt werden: siehe [Von einem Block aus](as
 `Ctrl+Shift+Alt+S` oder **Block exportieren…** im Kontextmenü (**N Blöcke exportieren…** bei mehreren ausgewählten) öffnet ein Fenster, das die
 ausgewählten Blöcke oder den letzten beendeten in der Reihenfolge des Terminals kopiert
 oder speichert.
-Jeder Block enthält seinen Befehl nach einem `$` (nie den Prompt), seine ganze Ausgabe,
-seinen Status und seine Laufzeit. Ein noch laufender Befehl wird nicht exportiert.
+Jeder Block enthält seinen Befehl nach einem `$` (nie den Prompt), seine ganze Ausgabe
+und seinen Status. Ein noch laufender Befehl wird nicht exportiert.
 
 | Format                                 | Was in die Zwischenablage geht                      |
 |----------------------------------------|-----------------------------------------------------|

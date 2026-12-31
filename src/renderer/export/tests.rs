@@ -52,7 +52,6 @@ fn two_blocks() -> Session {
         .collect::<Vec<_>>()
     {
         if let Some(block) = session.timeline.block_mut(id) {
-            block.duration = None;
             block.folded = true;
             block.host = Some("me@host".into());
         }
@@ -94,11 +93,6 @@ fn the_frame_holds_command_output_and_status_of_each_block() {
 fn the_blocks_are_reflowed_and_long_commands_wrap() {
     let mut session = Session::new(100);
     session.command("print abcdefghij", &["0123456789AB"], 0);
-    session
-        .timeline
-        .block_mut(crate::timeline::BlockId(0))
-        .unwrap()
-        .duration = None;
     let frame = capture(&mut session, 10);
     assert_eq!(
         texts(&frame),
@@ -188,7 +182,6 @@ fn a_block_of_the_history_is_drawn_from_its_replayed_output() {
         blocks: vec![ExportBlock::recorded(
             "make",
             Some(0),
-            None,
             crate::state::history::replay::lines(output),
         )],
     };

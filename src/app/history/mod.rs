@@ -399,7 +399,6 @@ impl HistoryWindow {
         let block = ExportBlock::recorded(
             &record.command,
             record.exit_code,
-            record.duration,
             shown.preview.output.clone(),
         );
         Some((block, &record.output))

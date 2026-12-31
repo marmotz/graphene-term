@@ -1,4 +1,4 @@
-//! Markdown: a `console` code block per command, followed by its status and duration.
+//! Markdown: a `console` code block per command, followed by its status.
 
 use crate::i18n::Lang;
 use crate::timeline::export::{Document, ExportBlock};

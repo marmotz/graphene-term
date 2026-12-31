@@ -688,7 +688,7 @@ src/
     pane_text.rs     text of a pane read by a program: screen, history, one block, plain or with
                      its SGR sequences (pure)
     export/          exported blocks (pure)
-      mod.rs         Document::capture: command, status, duration and styled lines of the
+      mod.rs         Document::capture: command, status and styled lines of the
                      finished blocks; unstyled text
       markdown.rs    Markdown, a `console` code block per command
       html.rs        HTML with inline styles, colors of the active theme

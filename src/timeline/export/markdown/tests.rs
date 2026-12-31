@@ -7,10 +7,7 @@ fn each_command_has_its_code_block_and_status() {
     let mut session = Session::new(1000);
     session.command("one", &["1"], 0);
     session.command("two", &[], 1);
-    let mut document = document(&session);
-    for block in &mut document.blocks {
-        block.duration = None;
-    }
+    let document = document(&session);
     assert_eq!(
         render(&document, Lang::EnUs),
         "```console\n$ one\n1\n```\n\nSucceeded\n\n```console\n$ two\n```\n\nFailed (code 1)\n"

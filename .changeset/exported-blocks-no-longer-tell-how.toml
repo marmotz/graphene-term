@@ -1,0 +1,5 @@
+type = "change"
+
+en = """
+Exported blocks no longer tell how long each command ran; they keep its status.
+"""

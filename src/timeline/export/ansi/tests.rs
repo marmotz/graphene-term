@@ -10,8 +10,7 @@ fn colors_and_attributes_become_sgr_sequences() {
         &["\x1b[1;31ma\x1b[0m \x1b[92;44mb\x1b[0m \x1b[38;5;200mc\x1b[0m \x1b[48;2;1;2;3md\x1b[0m"],
         0,
     );
-    let mut document = document(&session);
-    document.blocks[0].duration = None;
+    let document = document(&session);
     assert_eq!(
         render(&document, Lang::EnUs),
         "$ x\n\x1b[1;31ma\x1b[0m \x1b[92;44mb\x1b[0m \x1b[38;5;200mc\x1b[0m \x1b[48;2;1;2;3md\x1b[0m\nSucceeded\n"
