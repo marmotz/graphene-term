@@ -184,12 +184,15 @@ omiten. Los botones solo se pueden pulsar en el prompt.
 
 ## Seleccionar un bloque
 
-| Hacer esto                                 | Con                                                   |
-|--------------------------------------------|-------------------------------------------------------|
-| Seleccionar un bloque                      | Clic en su barra de estado                            |
-| Seleccionar un rango de bloques            | `Shift` + clic en una barra de estado                 |
-| Añadir o quitar un bloque                  | `Ctrl` + clic (`Cmd` en macOS) en una barra de estado |
-| Seleccionar el bloque anterior / siguiente | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`           |
+| Hacer esto                                 | Con                                                               |
+|--------------------------------------------|-------------------------------------------------------------------|
+| Seleccionar un bloque                      | Clic en su encabezado o barra de estado                           |
+| Seleccionar un rango de bloques            | `Shift` + clic en un encabezado o barra de estado                 |
+| Añadir o quitar un bloque                  | `Ctrl` + clic (`Cmd` en macOS) en un encabezado o barra de estado |
+| Seleccionar el bloque anterior / siguiente | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`                       |
+
+La línea de encabezado se puede pulsar fuera de sus botones e iconos. Arrastrar desde ella
+selecciona su texto, también con `Shift`, que amplía la selección de texto.
 
 El bloque actual, el último del panel (el comando en ejecución o el prompt que espera
 una entrada), también se puede seleccionar: `Ctrl+Shift+PageDown` va a él desde el

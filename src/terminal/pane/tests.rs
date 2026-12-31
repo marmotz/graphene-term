@@ -421,3 +421,29 @@ fn the_last_directory_read_stands_for_a_shell_that_ended() {
     let other = Some(PathBuf::from("/tmp"));
     assert_eq!(remember_dir(&last, other.clone()), other);
 }
+
+#[test]
+fn a_click_on_a_block_selects_extends_and_toggles() {
+    let mut session = finished_block();
+    session.command("echo two", &["two"], 0);
+    session.command("echo three", &["three"], 0);
+    let command = if Platform::current() == Platform::Mac {
+        ModifiersState::SUPER
+    } else {
+        ModifiersState::CONTROL
+    };
+    let press = |selection: &BlockSelection, id, modifiers| {
+        press_blocks(&session.timeline, selection, BlockId(id), modifiers).expect("block")
+    };
+    let none = BlockSelection::default();
+    let (alone, text) = press(&none, 0, ModifiersState::empty());
+    assert_eq!(alone, BlockSelection::single(BlockId(0)));
+    assert!(text.expect("text").contains("echo hello"));
+    let (range, _) = press(&alone, 2, ModifiersState::SHIFT);
+    assert_eq!(range.len(), 3);
+    let (toggled, _) = press(&range, 1, command);
+    assert!(!toggled.contains(BlockId(1)) && toggled.len() == 2);
+    let (again, _) = press(&range, 1, ModifiersState::empty());
+    assert_eq!(again, BlockSelection::single(BlockId(1)));
+    assert!(press_blocks(&session.timeline, &none, BlockId(99), command).is_none());
+}

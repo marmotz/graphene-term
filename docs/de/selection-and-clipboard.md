@@ -29,7 +29,7 @@ Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. U
   [Konfiguration](configuration.md#selection) fest. Standardmäßig ist eine URL oder ein
   `host:port` ein Wort.
 - Um einen ganzen [Befehlsblock](command-blocks.md#einen-block-auswählen) auszuwählen,
-  klicken Sie auf seinen Statusbalken; `Shift` oder `Ctrl` + Klick (`Cmd` unter macOS) wählt mehrere aus.
+  klicken Sie auf seine Kopfzeile oder seinen Statusbalken; `Shift` oder `Ctrl` + Klick (`Cmd` unter macOS) wählt mehrere aus.
 - Die Auswahl bleibt, solange das Programm denselben Text neu zeichnet; sie wird
   aufgehoben, wenn Sie tippen, wenn Sie einfügen oder wenn sich der ausgewählte Text
   ändert.
@@ -238,5 +238,5 @@ Bildschirm gehen Klicks, Ziehen und das Mausrad an das Programm, nicht an Graphe
   Programm.
 - In einem Vollbildprogramm, das die Maus nicht verwendet (`less`, `man`...), scrollt
   das Mausrad das Programm, indem es ihm Pfeiltasten sendet.
-- Klicks auf die Titelleiste eines Bereichs, auf den Statusbalken oder das Winkelsymbol
+- Klicks auf die Titelleiste eines Bereichs, auf die Kopfzeile, den Statusbalken oder das Winkelsymbol
   eines Blocks und auf frühere Befehlsblöcke gehören immer Graphene.

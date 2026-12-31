@@ -187,12 +187,16 @@ Kopien, Exporte und `graphene ctl` lassen ihn weg. Die Schaltflächen lassen sic
 
 ## Einen Block auswählen
 
-| Aktion                                    | Mit                                                       |
-|-------------------------------------------|-----------------------------------------------------------|
-| Einen Block auswählen                     | Klick auf seinen Statusbalken                             |
-| Eine Reihe von Blöcken auswählen          | `Shift` + Klick auf einen Statusbalken                    |
-| Einen Block hinzufügen oder entfernen     | `Ctrl` + Klick (`Cmd` unter macOS) auf einen Statusbalken |
-| Den vorherigen / nächsten Block auswählen | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`               |
+| Aktion                                    | Mit                                                                           |
+|-------------------------------------------|-------------------------------------------------------------------------------|
+| Einen Block auswählen                     | Klick auf seine Kopfzeile oder seinen Statusbalken                            |
+| Eine Reihe von Blöcken auswählen          | `Shift` + Klick auf eine Kopfzeile oder einen Statusbalken                    |
+| Einen Block hinzufügen oder entfernen     | `Ctrl` + Klick (`Cmd` unter macOS) auf eine Kopfzeile oder einen Statusbalken |
+| Den vorherigen / nächsten Block auswählen | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`                                   |
+
+Die Kopfzeile ist außerhalb ihrer Schaltflächen und Symbole anklickbar. Wird von ihr aus
+gezogen, wird stattdessen ihr Text ausgewählt, auch mit `Shift`, das die Textauswahl
+erweitert.
 
 Der aktuelle Block, der letzte des Bereichs (der laufende Befehl oder der Prompt, der auf
 eine Eingabe wartet), kann ebenfalls ausgewählt werden: `Ctrl+Shift+PageDown` springt

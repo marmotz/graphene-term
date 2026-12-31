@@ -29,7 +29,7 @@ Los atajos de la aplicación que cita esta página son los de Linux. En macOS us
   [configuración](configuration.md#selection). Por defecto una URL o un `host:port` es
   una sola palabra.
 - Para seleccionar un [bloque de comando](command-blocks.md#seleccionar-un-bloque)
-  entero, haga clic en su barra de estado; `Shift` o `Ctrl` + clic (`Cmd` en macOS) selecciona varios.
+  entero, haga clic en su encabezado o barra de estado; `Shift` o `Ctrl` + clic (`Cmd` en macOS) selecciona varios.
 - La selección se mantiene mientras el programa vuelve a dibujar el mismo texto; se
   borra cuando escribe, cuando pega, o cuando cambia el texto seleccionado.
 
@@ -229,5 +229,5 @@ pantalla, los clics, los arrastres y la rueda van al programa, no a Graphene.
 - `Ctrl` + rueda (`Cmd` en macOS) siempre cambia el tamaño de fuente del panel, nunca va al programa.
 - En un programa a pantalla completa que no usa el ratón (`less`, `man`...), la rueda
   desplaza el programa enviándole teclas de flecha.
-- Los clics en la barra de título de un panel, en la barra de estado o el chevron de un
+- Los clics en la barra de título de un panel, en el encabezado, la barra de estado o el chevron de un
   bloque, y en los bloques de comando anteriores son siempre de Graphene.

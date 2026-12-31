@@ -185,12 +185,16 @@ et `graphene ctl` l'ignorent. Les boutons ne sont actifs qu'à l'invite.
 
 ## Sélectionner un bloc
 
-| Pour                                     | Utilisez                                              |
-|------------------------------------------|-------------------------------------------------------|
-| Sélectionner un bloc                     | Cliquez sur sa barre d'état                           |
-| Sélectionner une suite de blocs          | `Maj` + clic sur une barre d’état                     |
-| Ajouter ou retirer un bloc               | `Ctrl` + clic (`Cmd` sous macOS) sur une barre d’état |
-| Sélectionner le bloc précédent / suivant | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`           |
+| Pour                                     | Utilisez                                                            |
+|------------------------------------------|---------------------------------------------------------------------|
+| Sélectionner un bloc                     | Cliquez sur son en-tête ou sa barre d’état                          |
+| Sélectionner une suite de blocs          | `Maj` + clic sur un en-tête ou une barre d’état                     |
+| Ajouter ou retirer un bloc               | `Ctrl` + clic (`Cmd` sous macOS) sur un en-tête ou une barre d’état |
+| Sélectionner le bloc précédent / suivant | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`                         |
+
+La ligne d’en-tête est cliquable en dehors de ses boutons et icônes. Faire glisser depuis
+cette ligne sélectionne son texte à la place, y compris avec `Maj`, qui étend la sélection
+de texte.
 
 Le bloc en cours, le dernier du pane (la commande qui tourne ou l'invite en attente de
 saisie), se sélectionne aussi : `Ctrl+Shift+PageDown` y mène depuis le dernier bloc

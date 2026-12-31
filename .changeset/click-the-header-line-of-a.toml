@@ -1,0 +1,6 @@
+type = "change"
+guide = "command-blocks.md#selecting-a-block"
+
+en = """
+Click the header line of a block to select it, with Shift to select a range and Ctrl (Cmd on macOS) to add or remove it. Dragging from the header line still selects its text.
+"""

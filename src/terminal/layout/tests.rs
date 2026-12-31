@@ -494,3 +494,27 @@ fn only_a_header_bar_has_buttons() {
     let hit = bar_hit(80, ALL_BUTTONS);
     assert!(!matches!(hit, Hit::Button { .. }), "{hit:?} at {x}");
 }
+
+#[test]
+fn only_a_cell_of_a_header_line_names_its_block() {
+    let id = BlockId(3);
+    let cell = |source| Hit::Cell {
+        column: 0,
+        row: 0,
+        side: Side::Left,
+        source,
+        line: Line(0),
+        block: Some(id),
+    };
+    assert_eq!(cell(RowSource::Bar(id)).header_block(), Some(id));
+    assert_eq!(cell(RowSource::Header(id)).header_block(), None);
+    assert_eq!(cell(RowSource::Live).header_block(), None);
+    let button = Hit::Button {
+        row: 0,
+        block: id,
+        button: BarButton::Menu,
+    };
+    for hit in [button, Hit::Margin { row: 0 }, Hit::Chevron { row: 0 }] {
+        assert_eq!(hit.header_block(), None, "{hit:?}");
+    }
+}

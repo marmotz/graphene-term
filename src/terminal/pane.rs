@@ -1492,29 +1492,29 @@ impl Pane {
     }
 
     /// Left press in the margin on view row `row`: on a block row, finished or current,
-    /// selects its block, extends the selection (`Shift`) or adds and removes it
-    /// (`Ctrl`, `Cmd` on macOS). Ignored elsewhere.
+    /// presses its block (see [`Self::block_press`]). Ignored elsewhere.
     pub fn margin_press(&mut self, row: usize, modifiers: ModifiersState) {
-        let mut blocks = self.block_selection.clone();
-        let pressed = {
+        let block = {
             let term = self.terminal.term.lock();
             let mut timeline = lock(&self.terminal.timeline);
             let rows = shown_rows(&self.anchor, &term, &mut timeline);
-            let row = row.min(rows.len().saturating_sub(1));
-            rows.get(row)
+            rows.get(row.min(rows.len().saturating_sub(1)))
                 .and_then(|row| row.block)
-                .filter(|id| timeline.contains(*id))
-                .map(|id| {
-                    blocks.press(
-                        &timeline,
-                        id,
-                        modifiers.shift_key(),
-                        Platform::current().mouse_command(modifiers),
-                    );
-                    block_actions::blocks_text(&timeline, &blocks.present(&timeline))
-                })
         };
-        if let Some(text) = pressed {
+        if let Some(id) = block {
+            self.block_press(id, modifiers);
+        }
+    }
+
+    /// A click on the status bar or the header line of block `id`: selects it, extends
+    /// the selection (`Shift`) or adds and removes it (`Ctrl`, `Cmd` on macOS). Ignored
+    /// when the block left the timeline.
+    pub fn block_press(&mut self, id: BlockId, modifiers: ModifiersState) {
+        let pressed = {
+            let timeline = lock(&self.terminal.timeline);
+            press_blocks(&timeline, &self.block_selection, id, modifiers)
+        };
+        if let Some((blocks, text)) = pressed {
             self.select_blocks(blocks, text);
         }
     }
@@ -2289,6 +2289,28 @@ fn block_for_hit(hit: &Hit, rows: &[ViewRow], timeline: &Timeline) -> Option<Blo
     let id = card_for_hit(hit, rows)?;
     let running = id == timeline.current().id && timeline.current().phase == Phase::Running;
     (running || timeline.block(id).is_some()).then_some(id)
+}
+
+/// The selection once block `id` is clicked with `modifiers`, and its text. `None` when
+/// the block is not in the timeline.
+fn press_blocks(
+    timeline: &Timeline,
+    selection: &BlockSelection,
+    id: BlockId,
+    modifiers: ModifiersState,
+) -> Option<(BlockSelection, Option<String>)> {
+    if !timeline.contains(id) {
+        return None;
+    }
+    let mut blocks = selection.clone();
+    blocks.press(
+        timeline,
+        id,
+        modifiers.shift_key(),
+        Platform::current().mouse_command(modifiers),
+    );
+    let text = block_actions::blocks_text(timeline, &blocks.present(timeline));
+    Some((blocks, text))
 }
 
 fn block_text_of(timeline: &Timeline, id: BlockId, part: Part) -> Option<String> {

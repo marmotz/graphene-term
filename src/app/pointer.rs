@@ -226,6 +226,16 @@ impl Session {
                 }
                 Hit::Bookmark { .. } | Hit::Chevron { .. } | Hit::Cell { .. } | Hit::Blank => {}
             }
+            // The release tells a click, which selects the block, from a drag.
+            if let Some(block) = hit.header_block() {
+                self.drag = Some(Drag::HeaderClick {
+                    pane: target,
+                    block,
+                    press: position,
+                    modifiers,
+                });
+                return;
+            }
         }
         let mode = pane.mode();
         // Only the live rows are the application's: elsewhere the mouse is Graphene's.
@@ -318,7 +328,10 @@ impl Session {
             return false;
         };
         let (hit, _) = pane.pointer_hit(position);
-        // The margin, the chevrons and the gaps keep their own press.
+        // The margin, the header lines, the chevrons and the gaps keep their own press.
+        if hit.header_block().is_some() {
+            return false;
+        }
         let (on_link, plain) = match hit {
             Hit::Cell {
                 source,
@@ -358,9 +371,7 @@ impl Session {
         else {
             return;
         };
-        let scale = self.window.scale_factor() as f32;
-        let past =
-            pane_bar::drag_started((press.x as f32, press.y as f32), self.mouse_pixel(), scale);
+        let past = self.dragged_past(press);
         if selection::broadcast_move(past, captured) != selection::BroadcastMove::Select {
             return;
         }
@@ -369,8 +380,24 @@ impl Session {
         if self.workspace.active_pane_id() != Some(pane) {
             self.focus_pane(pane);
         }
-        let (modifiers, lang) = (self.modifiers, self.lang);
-        // The move that follows extends the selection to the pointer.
+        self.start_selection_drag(pane, press, self.modifiers);
+    }
+
+    /// Whether the pointer left the place of `press` far enough for a drag.
+    fn dragged_past(&self, press: PhysicalPosition<f64>) -> bool {
+        let scale = self.window.scale_factor() as f32;
+        pane_bar::drag_started((press.x as f32, press.y as f32), self.mouse_pixel(), scale)
+    }
+
+    /// Starts the text selection of a press held back at `press` in `pane`: the move
+    /// that follows extends it to the pointer.
+    fn start_selection_drag(
+        &mut self,
+        pane: PaneId,
+        press: PhysicalPosition<f64>,
+        modifiers: ModifiersState,
+    ) {
+        let lang = self.lang;
         if let Some(target) = self.workspace.pane_mut(pane)
             && target.left_press(press, modifiers, lang)
         {
@@ -381,11 +408,42 @@ impl Session {
         }
     }
 
+    /// The pointer moved with a click on a header line pending.
+    pub(super) fn header_click_moved(&mut self) {
+        let Some(Drag::HeaderClick {
+            pane,
+            press,
+            modifiers,
+            ..
+        }) = self.drag
+        else {
+            return;
+        };
+        if self.dragged_past(press) {
+            self.drag = None;
+            self.start_selection_drag(pane, press, modifiers);
+        }
+    }
+
+    /// The release of a click on the header line of `block`: selects it unless the
+    /// pointer left the place of the press.
+    fn header_click_released(
+        &mut self,
+        pane: PaneId,
+        block: BlockId,
+        press: PhysicalPosition<f64>,
+        modifiers: ModifiersState,
+    ) {
+        if !self.dragged_past(press)
+            && let Some(pane) = self.workspace.pane_mut(pane)
+        {
+            pane.block_press(block, modifiers);
+        }
+    }
+
     /// The release of a broadcast click: toggles the pane unless the pointer left it.
     pub(super) fn broadcast_click_released(&mut self, pane: PaneId, press: PhysicalPosition<f64>) {
-        let scale = self.window.scale_factor() as f32;
-        let past =
-            pane_bar::drag_started((press.x as f32, press.y as f32), self.mouse_pixel(), scale);
+        let past = self.dragged_past(press);
         if selection::broadcast_release_toggles(past) && self.workspace.toggle_broadcast_click(pane)
         {
             self.window.request_redraw();
@@ -520,6 +578,18 @@ impl Session {
         {
             self.drag = None;
             self.broadcast_click_released(pane, press);
+            return;
+        }
+        if button == mouse::Button::Left
+            && let Some(Drag::HeaderClick {
+                pane,
+                block,
+                press,
+                modifiers,
+            }) = self.drag
+        {
+            self.drag = None;
+            self.header_click_released(pane, block, press, modifiers);
             return;
         }
         if button == mouse::Button::Left && matches!(self.drag, Some(Drag::Pane { .. })) {
@@ -667,6 +737,12 @@ impl Session {
         if matches!(self.drag, Some(Drag::Group { .. })) {
             self.group_drag_moved();
             return;
+        }
+        if matches!(self.drag, Some(Drag::HeaderClick { .. })) {
+            self.header_click_moved();
+            if !matches!(self.drag, Some(Drag::Selection { .. })) {
+                return;
+            }
         }
         if matches!(self.drag, Some(Drag::BroadcastClick { .. })) {
             self.broadcast_click_moved();

@@ -181,12 +181,15 @@ only be pressed at the prompt.
 
 ## Selecting a block
 
-| Do this                          | With                                         |
-|----------------------------------|----------------------------------------------|
-| Select a block                   | Click its status bar                         |
-| Select a range of blocks         | `Shift` + click a status bar                 |
-| Add or remove a block            | `Ctrl` + click (`Cmd` on macOS) a status bar |
-| Select the previous / next block | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`  |
+| Do this                          | With                                                        |
+|----------------------------------|-------------------------------------------------------------|
+| Select a block                   | Click its header line or status bar                         |
+| Select a range of blocks         | `Shift` + click a header line or status bar                 |
+| Add or remove a block            | `Ctrl` + click (`Cmd` on macOS) a header line or status bar |
+| Select the previous / next block | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`                 |
+
+The header line is clickable outside its buttons and icons. Dragging from it selects its
+text instead, and so does a drag with `Shift`, which extends the text selection.
 
 The current block, the last one of the pane (the running command or the prompt waiting
 for input), can be selected too: `Ctrl+Shift+PageDown` moves to it from the last

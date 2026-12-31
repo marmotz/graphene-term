@@ -517,7 +517,11 @@ impl Session {
 
     /// Drops what the window still does with panes that are gone.
     pub(super) fn forget_closed_panes(&mut self) {
-        if let Some(Drag::Selection { pane, .. } | Drag::BroadcastClick { pane, .. }) = self.drag
+        if let Some(
+            Drag::Selection { pane, .. }
+            | Drag::HeaderClick { pane, .. }
+            | Drag::BroadcastClick { pane, .. },
+        ) = self.drag
             && self.workspace.pane(pane).is_none()
         {
             self.drag = None;

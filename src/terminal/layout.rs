@@ -166,6 +166,19 @@ pub enum Hit {
     },
 }
 
+impl Hit {
+    /// Block of the header line under a hit, its buttons, chevron and bookmark aside.
+    pub fn header_block(&self) -> Option<BlockId> {
+        match *self {
+            Self::Cell {
+                source: RowSource::Bar(block),
+                ..
+            } => Some(block),
+            _ => None,
+        }
+    }
+}
+
 /// Where a pixel row falls in the view.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum RowAt {

@@ -29,7 +29,7 @@ Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. S
   [configurazione](configuration.md#selection). Per impostazione predefinita un URL o
   un `host:port` è una sola parola.
 - Per selezionare un [blocco di comando](command-blocks.md#selezionare-un-blocco)
-  intero, fai clic sulla sua barra di stato; `Shift` o `Ctrl` + clic (`Cmd` su macOS) ne seleziona più di uno.
+  intero, fai clic sulla sua intestazione o barra di stato; `Shift` o `Ctrl` + clic (`Cmd` su macOS) ne seleziona più di uno.
 - La selezione resta mentre il programma ridisegna lo stesso testo; viene annullata
   quando digiti, quando incolli, o quando il testo selezionato cambia.
 
@@ -232,5 +232,5 @@ schermo, i clic, i trascinamenti e la rotella vanno al programma, non a Graphene
   al programma.
 - In un programma a schermo intero che non usa il mouse (`less`, `man`...), la rotella
   fa scorrere il programma inviandogli tasti freccia.
-- I clic sulla barra del titolo di un riquadro, sulla barra di stato o sulla freccia di
+- I clic sulla barra del titolo di un riquadro, sull'intestazione, sulla barra di stato o sulla freccia di
   un blocco, e sui blocchi di comando precedenti sono sempre di Graphene.

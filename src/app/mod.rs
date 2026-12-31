@@ -170,6 +170,18 @@ enum Drag {
         /// Where the pane would land if released now.
         target: Option<DropTarget>,
     },
+    /// A left press on the header line of a block, outside its buttons: a click selects
+    /// the block; a drag past
+    /// [`pane_bar::PANE_DRAG_THRESHOLD`](crate::renderer::chrome::pane_bar::PANE_DRAG_THRESHOLD)
+    /// becomes a text selection.
+    HeaderClick {
+        pane: PaneId,
+        block: BlockId,
+        /// Where the header line was pressed.
+        press: PhysicalPosition<f64>,
+        /// Held at the press.
+        modifiers: ModifiersState,
+    },
     /// A left press with `Ctrl` in the content of a pane, never reported to the
     /// application: a click toggles the pane in the broadcast set; a drag past
     /// [`pane_bar::PANE_DRAG_THRESHOLD`](crate::renderer::chrome::pane_bar::PANE_DRAG_THRESHOLD) outside

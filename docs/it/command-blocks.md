@@ -185,12 +185,15 @@ escludono. I pulsanti si possono premere solo nel prompt.
 
 ## Selezionare un blocco
 
-| Per fare questo                               | Con                                                  |
-|-----------------------------------------------|------------------------------------------------------|
-| Selezionare un blocco                         | Clic sulla sua barra di stato                        |
-| Selezionare un intervallo di blocchi          | `Shift` + clic su una barra di stato                 |
-| Aggiungere o togliere un blocco               | `Ctrl` + clic (`Cmd` su macOS) su una barra di stato |
-| Selezionare il blocco precedente / successivo | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`          |
+| Per fare questo                               | Con                                                                |
+|-----------------------------------------------|--------------------------------------------------------------------|
+| Selezionare un blocco                         | Clic sulla sua intestazione o barra di stato                       |
+| Selezionare un intervallo di blocchi          | `Shift` + clic su un’intestazione o barra di stato                 |
+| Aggiungere o togliere un blocco               | `Ctrl` + clic (`Cmd` su macOS) su un’intestazione o barra di stato |
+| Selezionare il blocco precedente / successivo | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`                        |
+
+La riga di intestazione è cliccabile fuori dai suoi pulsanti e icone. Trascinando da essa
+se ne seleziona il testo, anche con `Shift`, che estende la selezione del testo.
 
 Anche il blocco corrente, l'ultimo del riquadro (il comando in esecuzione o il prompt
 in attesa di input), può essere selezionato: `Ctrl+Shift+PageDown` ci arriva
