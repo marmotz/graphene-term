@@ -148,17 +148,3 @@ _tâches créées, voir [technical.md](features/session-recording/technical.md)_
 | [ ]  | [#804](https://github.com/marmotz/graphene-term/issues/804) | Record the whole window                                      | #803             |
 | [ ]  | [#805](https://github.com/marmotz/graphene-term/issues/805) | Mask secrets drawn by the interface while recording a window | #804, #658       |
 | [ ]  | [#806](https://github.com/marmotz/graphene-term/issues/806) | Show the interface in the GIF of a window recording          | #802, #804, #805 |
-
-## Bugs
-
-### La sélection de plusieurs blocs est introuvable ·  [overview](bugs/block-selection-discoverability/overview.md)
-
-_terminé — voir [technical.md](bugs/block-selection-discoverability/technical.md)_ — 5/5 tasks done
-
-| Done | Issue                                                       | Title                                                                | Blocked by |
-|------|-------------------------------------------------------------|----------------------------------------------------------------------|------------|
-| [x]  | [#810](https://github.com/marmotz/graphene-term/issues/810) | fix: select blocks by clicking their header                          | —          |
-| [x]  | [#811](https://github.com/marmotz/graphene-term/issues/811) | fix: highlight the block status bar on hover                         | —          |
-| [x]  | [#812](https://github.com/marmotz/graphene-term/issues/812) | fix: block selection entries in the context menu and command palette | —          |
-| [x]  | [#813](https://github.com/marmotz/graphene-term/issues/813) | fix: checkboxes to select blocks                                     | #810       |
-| [x]  | [#814](https://github.com/marmotz/graphene-term/issues/814) | fix: show a bar with actions while blocks are selected               | —          |
