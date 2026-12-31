@@ -256,8 +256,8 @@ pub struct BlockState {
     pub command_copyable: bool,
     pub output_copyable: bool,
     pub folded: bool,
-    /// A finished command to export.
-    pub exportable: bool,
+    /// Finished commands to export among the targets.
+    pub exportable: usize,
     /// The clicked block is finished; the running command only has the bookmark entry.
     pub finished: bool,
     /// A target can be marked or is.
@@ -529,6 +529,15 @@ pub fn block_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: La
     items
 }
 
+/// The entry exporting `count` blocks, which names how many when there are several.
+pub fn export_label(count: usize) -> Msg {
+    Msg::Action(if count > 1 {
+        ActionMsg::ExportBlocks { count }
+    } else {
+        ActionMsg::ExportBlock
+    })
+}
+
 /// The entries about the clicked block, each section closed by a separator.
 #[expect(clippy::too_many_lines, reason = "one block per menu entry")]
 fn block_entries(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lang) -> Vec<Item> {
@@ -554,9 +563,9 @@ fn block_entries(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
                     lang,
                 ),
                 entry(
-                    Msg::Action(ActionMsg::ExportBlock),
+                    export_label(block.exportable),
                     keybindings.label(Action::ExportBlock),
-                    block.exportable,
+                    block.exportable > 0,
                     Command::BlockExport(block.target),
                     lang,
                 ),

@@ -105,7 +105,7 @@ fn the_menu_of_an_open_filter_copies_its_result_or_its_command() {
         command_copyable: true,
         output_copyable: true,
         folded: false,
-        exportable: true,
+        exportable: 1,
         finished: true,
         bookmarkable: true,
         bookmarked: false,
@@ -160,7 +160,7 @@ fn the_block_menu_marks_and_the_running_command_has_nothing_else() {
         command_copyable: true,
         output_copyable: false,
         folded: false,
-        exportable: false,
+        exportable: 0,
         finished: false,
         bookmarkable: true,
         bookmarked: false,
@@ -206,7 +206,7 @@ fn the_menu_of_the_header_bar_button_only_acts_on_its_block() {
         command_copyable: true,
         output_copyable: true,
         folded: false,
-        exportable: true,
+        exportable: 1,
         finished: true,
         bookmarkable: true,
         bookmarked: false,
@@ -372,7 +372,7 @@ fn the_block_menu_switches_the_structured_view_of_a_detected_output() {
         command_copyable: true,
         output_copyable: true,
         folded: false,
-        exportable: true,
+        exportable: 1,
         finished: true,
         bookmarkable: true,
         bookmarked: false,
@@ -437,7 +437,7 @@ fn pane_menu_has_context_sensitive_block_zoom_and_close_entries() {
         command_copyable: false,
         output_copyable: true,
         folded: true,
-        exportable: true,
+        exportable: 1,
         finished: true,
         bookmarkable: true,
         bookmarked: false,
@@ -1477,7 +1477,7 @@ fn the_block_menu_opens_and_closes_the_filter_of_an_output() {
         command_copyable: true,
         output_copyable: true,
         folded: false,
-        exportable: true,
+        exportable: 1,
         finished: true,
         bookmarkable: true,
         bookmarked: false,
@@ -1532,7 +1532,7 @@ fn the_block_menus_select_and_deselect_blocks() {
         command_copyable: true,
         output_copyable: true,
         folded: false,
-        exportable: true,
+        exportable: 1,
         finished: true,
         bookmarkable: true,
         bookmarked: false,
@@ -1588,4 +1588,12 @@ fn the_block_menus_select_and_deselect_blocks() {
     let items = pane_menu(&ctx, &keys, Lang::EnUs);
     assert_eq!(command_of(&items, "Deselect all"), (clear, true));
     assert!(!has(&items, "Select up to here"));
+}
+
+#[test]
+fn the_export_entry_names_how_many_blocks_when_there_are_several() {
+    let label = |count| i18n::text(Lang::EnUs, &export_label(count)).into_string();
+    assert_eq!(label(0), "Export block…");
+    assert_eq!(label(1), "Export block…");
+    assert_eq!(label(2), "Export 2 blocks…");
 }

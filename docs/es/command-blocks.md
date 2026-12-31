@@ -264,7 +264,7 @@ Se puede preguntar al asistente por un bloque: vea [Desde un bloque](assistant.m
 
 ## Exportar bloques
 
-`Ctrl+Shift+Alt+S`, o **Exportar bloque…** en el menú del clic derecho, abre una ventana
+`Ctrl+Shift+Alt+S`, o **Exportar bloque…** en el menú del clic derecho (**Exportar N bloques…** con varios seleccionados), abre una ventana
 que copia o guarda los bloques seleccionados, o el último terminado, en el orden del
 terminal.
 Cada bloque contiene su comando tras un `$` (nunca el prompt), toda su salida, su estado

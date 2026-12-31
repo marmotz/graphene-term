@@ -263,7 +263,7 @@ L'assistant peut être interrogé sur un bloc : voir [Depuis un bloc](assistant.
 
 ## Exporter des blocs
 
-`Ctrl+Shift+Alt+S`, ou **Exporter le bloc…** dans le menu du clic droit, ouvre une
+`Ctrl+Shift+Alt+S`, ou **Exporter le bloc…** dans le menu du clic droit (**Exporter les N blocs…** quand plusieurs sont sélectionnés), ouvre une
 fenêtre qui copie ou enregistre les blocs sélectionnés, ou le dernier terminé, dans
 l'ordre du terminal. Chaque bloc contient sa commande après un `$` (jamais l'invite), toute sa
 sortie, son statut et sa durée. Une commande en cours ne s'exporte pas.

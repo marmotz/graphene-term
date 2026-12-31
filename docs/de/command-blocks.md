@@ -268,7 +268,7 @@ Zu einem Block kann der Assistent befragt werden: siehe [Von einem Block aus](as
 
 ## Blöcke exportieren
 
-`Ctrl+Shift+Alt+S` oder **Block exportieren…** im Kontextmenü öffnet ein Fenster, das die
+`Ctrl+Shift+Alt+S` oder **Block exportieren…** im Kontextmenü (**N Blöcke exportieren…** bei mehreren ausgewählten) öffnet ein Fenster, das die
 ausgewählten Blöcke oder den letzten beendeten in der Reihenfolge des Terminals kopiert
 oder speichert.
 Jeder Block enthält seinen Befehl nach einem `$` (nie den Prompt), seine ganze Ausgabe,

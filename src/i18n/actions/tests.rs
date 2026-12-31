@@ -162,6 +162,7 @@ pub(in crate::i18n) fn all_messages() -> Vec<ActionMsg> {
         ActionMsg::SecretAuthor,
         ActionMsg::SecretGraphene,
         ActionMsg::Reopen,
+        ActionMsg::ExportBlocks { count: 2 },
         ActionMsg::GoToTab { tab: 3 },
         ActionMsg::ShowAsFormat {
             format: "JSON".into(),

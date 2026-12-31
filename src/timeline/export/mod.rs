@@ -58,6 +58,13 @@ fn finished(block: &Block) -> bool {
     )
 }
 
+/// How many of the blocks `ids` can be exported.
+pub fn exportable_count(timeline: &Timeline, ids: &[BlockId]) -> usize {
+    ids.iter()
+        .filter(|id| timeline.block(**id).is_some_and(finished))
+        .count()
+}
+
 /// Consecutive cells of a line drawn alike.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Span {

@@ -786,6 +786,25 @@ fn font_size_actions_follow_the_limits_and_the_resized_panes() {
 }
 
 #[test]
+fn the_export_entry_counts_the_selected_blocks() {
+    let with = |export| Context {
+        pane: Some(PaneContext {
+            export,
+            ..PaneContext::default()
+        }),
+        ..context()
+    };
+    let label = |export| {
+        i18n::text(
+            Lang::EnUs,
+            &action_label(Action::ExportBlock, &with(export)),
+        )
+    };
+    assert_eq!(label(1).into_string(), "Export block…");
+    assert_eq!(label(3).into_string(), "Export 3 blocks…");
+}
+
+#[test]
 fn pane_and_clipboard_actions_follow_the_context() {
     let ws = single_pane();
     let everything = PaneContext {
@@ -794,7 +813,7 @@ fn pane_and_clipboard_actions_follow_the_context() {
         copy: true,
         copy_command: true,
         copy_output: true,
-        export: true,
+        export: 1,
         previous_block: true,
         next_block: true,
         select_all_blocks: true,

@@ -2466,7 +2466,7 @@ fn block_menu_state(
         command_copyable: copyable(Part::Command),
         output_copyable: copyable(Part::Output),
         folded: ids.iter().all(|id| timeline.is_folded(*id)),
-        exportable: export::exportable(timeline, &ids),
+        exportable: export::exportable_count(timeline, &ids),
         finished,
         clicked: id,
         extendable: selection.has_anchor(timeline),

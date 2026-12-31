@@ -1235,6 +1235,8 @@ export-failed = Failed (code { $code })
 ## Export window
 
 export-block = Export block…
+# $count: selected blocks exported, two or more.
+export-blocks = Export { $count } blocks…
 # $count: blocks exported.
 export-title = { $count ->
     [one] Export one block

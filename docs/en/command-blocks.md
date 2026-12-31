@@ -258,7 +258,7 @@ The assistant can be asked about a block: see [From a block](assistant.md#from-a
 
 ## Exporting blocks
 
-`Ctrl+Shift+Alt+S`, or **Export block…** in the right-click menu, opens a window that
+`Ctrl+Shift+Alt+S`, or **Export block…** in the right-click menu (**Export N blocks…** with several selected), opens a window that
 copies or saves the selected blocks, or the last finished one, in the order of the terminal.
 Each block holds its command after a `$` (never the prompt), its whole output, its status and
 how long it ran. A command still running is not exported.
