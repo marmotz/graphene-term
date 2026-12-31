@@ -97,6 +97,9 @@ messages! {
         ToggleFilter => "toggle-filter",
         /// Menu entry opening the filter of an output.
         FilterOutput => "filter-output",
+        /// Entries of the menu of an open filter.
+        CopyResult => "copy-result",
+        CopyAsCommand => "copy-as-command",
         /// Entries of the menu of a structured view.
         CopyValue => "copy-value",
         CopyRow => "copy-row",

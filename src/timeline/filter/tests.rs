@@ -303,3 +303,58 @@ fn a_click_on_a_switch_or_a_removal_keeps_the_keyboard_in_the_filter() {
     assert_eq!(focus(&mut session, Action::Remove(3)), Some(0));
     assert_eq!(focus(&mut session, Action::AddText), None);
 }
+
+#[test]
+fn an_open_filter_copies_the_lines_shown() {
+    let (mut session, id) = open(&["one", "two", "three"]);
+    assert_eq!(
+        session
+            .timeline
+            .filter_copy(id, FilterCopy::Result, Shell::Posix)
+            .as_deref(),
+        Some("one\ntwo\nthree")
+    );
+    type_text(&mut session, id, "t");
+    assert_eq!(
+        session
+            .timeline
+            .filter_copy(id, FilterCopy::Result, Shell::Posix)
+            .as_deref(),
+        Some("two\nthree")
+    );
+    type_text(&mut session, id, "zzz");
+    assert_eq!(
+        session
+            .timeline
+            .filter_copy(id, FilterCopy::Result, Shell::Posix),
+        None
+    );
+}
+
+#[test]
+fn an_open_filter_copies_the_equivalent_command() {
+    let (mut session, id) = open(&["one", "two"]);
+    type_text(&mut session, id, "o w");
+    let copy =
+        |session: &Session, shell| session.timeline.filter_copy(id, FilterCopy::Command, shell);
+    assert_eq!(
+        copy(&session, Shell::Posix).as_deref(),
+        Some("run 2>&1 | grep -F -i 'o w'")
+    );
+    assert_eq!(
+        copy(&session, Shell::Fish).as_deref(),
+        Some("run 2>&1 | grep -F -i 'o w'")
+    );
+}
+
+#[test]
+fn a_closed_filter_copies_nothing() {
+    let (session, id) = session(&["one", "two"]);
+    for what in [FilterCopy::Result, FilterCopy::Command] {
+        assert_eq!(
+            session.timeline.filter_copy(id, what, Shell::Posix),
+            None,
+            "{what:?}"
+        );
+    }
+}

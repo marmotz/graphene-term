@@ -2,6 +2,7 @@
 //! place of it under one row per step. The output itself is left untouched.
 
 pub mod apply;
+pub mod command;
 pub mod render;
 
 use std::sync::Arc;
@@ -13,6 +14,7 @@ use alacritty_terminal::term::Term;
 use crate::i18n::Lang;
 use crate::input::line_edit::LineEdit;
 use crate::timeline::filter::apply::{FilterResult, LogicalLine};
+use crate::timeline::filter::command::Shell;
 use crate::timeline::filter::render::{Action, Drawing, Zone};
 use crate::timeline::structured::render::filter_offset;
 use crate::timeline::{BlockId, BlockKind, Timeline};
@@ -89,6 +91,15 @@ const FIELDS: [Field; 3] = [Field::Pattern, Field::Before, Field::After];
 pub struct Focus {
     pub step: usize,
     pub field: Field,
+}
+
+/// What is copied from an open filter.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FilterCopy {
+    /// The lines shown, as text.
+    Result,
+    /// The command of the block, followed by what the steps do to its output.
+    Command,
 }
 
 /// The filter of a block. The steps stay when it is closed, as long as the block.
@@ -388,6 +399,28 @@ impl Timeline {
     pub(super) fn close_filter(&mut self, id: BlockId) {
         if let Some(block) = self.block_mut(id) {
             block.filter.close();
+        }
+    }
+
+    /// The text `what` of the open filter of block `id` copies, the command written for
+    /// `shell`; POSIX for a remote block, whose shell is not known. `None` when there is
+    /// nothing to copy: no line shown, or no command known.
+    pub fn filter_copy(&self, id: BlockId, what: FilterCopy, shell: Shell) -> Option<String> {
+        let block = self.block(id)?;
+        let result = &block.filter.view.as_ref()?.result;
+        match what {
+            FilterCopy::Result => (!result.lines.is_empty()).then(|| {
+                let lines: Vec<&str> = result.lines.iter().map(|line| line.text.as_str()).collect();
+                lines.join("\n")
+            }),
+            FilterCopy::Command => {
+                let shell = if block.host.is_some() {
+                    Shell::Posix
+                } else {
+                    shell
+                };
+                command::equivalent(&block.command, &block.filter.steps, &result.errors, shell)
+            }
         }
     }
 

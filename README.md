@@ -53,7 +53,8 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   [structured view](docs/en/command-blocks.md#structured-view).
 - **Output filter**: narrow down the output of a finished command without running it again,
   with chained text or regex steps, keeping or excluding lines with their context
-  (`Ctrl+Shift+L`): [filtering an output](docs/en/command-blocks.md#filtering-an-output).
+  (`Ctrl+Shift+L`), then copy the result or the equivalent shell command:
+  [filtering an output](docs/en/command-blocks.md#filtering-an-output).
 - **History search** with `Ctrl+Shift+F`: every match highlighted, case, regex and
   whole-word toggles, command / output and exit status filters:
   [history search](docs/en/command-blocks.md#searching-the-history).

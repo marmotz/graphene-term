@@ -351,6 +351,8 @@ of them, in their colors. The output itself is left as it was.
 | Show lines around each match | Click **before** or **after**, then type a number |
 | Go to the next or previous field | `Tab`, `Shift+Tab` |
 | Give the keyboard back to the shell | `Escape`, or click elsewhere |
+| Copy the lines shown | **Copy result** in the right-click menu of the block |
+| Copy the matching shell command | **Copy as command** in the right-click menu of the block |
 
 Each step filters what the step before it leaves, like a chain of `grep`. A step matches
 text as typed, without regard to case, unless `.*` or `Aa` is on; a switch that is on is
@@ -365,6 +367,14 @@ work on the lines shown; copying the output of the block, exporting it and the a
 still use the whole output. The steps stay as long as the block does, closed filter
 included, and nothing of them is written to disk. A block shows its filter or its
 [structured view](#structured-view), not both.
+
+**Copy as command** gives the command of the block piped through one `grep` per step, to run
+again or to put in a script: `make 2>&1 | grep -F -i error | grep -F -v -i warning`. A
+literal step is written `grep -F`, a regex `grep -E`. Several commands (`;`, `&&`, `||`,
+`&`, several lines) are grouped first, with `{ ...; }`, or `begin; ...; end` when the shell
+of the pane is fish. The entry is greyed out when the command is not known. Check a regex
+before you rely on it: the filter does not read exactly the syntax of `grep -E` (`\d`, for
+instance, is a digit in the filter but not for `grep -E`).
 
 ## Scrolling
 

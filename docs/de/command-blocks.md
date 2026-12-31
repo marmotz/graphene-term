@@ -366,6 +366,8 @@ unverändert.
 | Zeilen um jeden Treffer anzeigen | Klick auf **davor** oder **danach**, dann eine Zahl eingeben |
 | Zum nächsten oder vorherigen Feld | `Tab`, `Shift+Tab` |
 | Die Tastatur an die Shell zurückgeben | `Escape` oder Klick an eine andere Stelle |
+| Die angezeigten Zeilen kopieren | **Ergebnis kopieren** im Rechtsklick-Menü des Blocks |
+| Den entsprechenden Shell-Befehl kopieren | **Als Befehl kopieren** im Rechtsklick-Menü des Blocks |
 
 Jeder Schritt filtert, was der vorherige übrig lässt, wie eine Kette von `grep`. Ein
 Schritt sucht den Text wie eingegeben, ohne Groß- und Kleinschreibung zu beachten, außer
@@ -383,6 +385,16 @@ Assistent verwenden weiterhin die ganze Ausgabe. Die Schritte bleiben so lange w
 Block, auch bei geschlossenem Filter, und nichts davon wird auf die Festplatte
 geschrieben. Ein Block zeigt seinen Filter oder seine
 [strukturierte Ansicht](#strukturierte-ansicht), nicht beides.
+
+**Als Befehl kopieren** liefert den Befehl des Blocks, gefolgt von einem `grep` je Schritt,
+um ihn erneut auszuführen oder in ein Skript zu setzen:
+`make 2>&1 | grep -F -i error | grep -F -v -i warning`. Ein wörtlicher Schritt wird als
+`grep -F` geschrieben, eine Regex als `grep -E`. Mehrere Befehle (`;`, `&&`, `||`, `&`,
+mehrere Zeilen) werden zuerst gruppiert, mit `{ ...; }` oder `begin; ...; end`, wenn die
+Shell des Bereichs fish ist. Der Eintrag ist ausgegraut, wenn der Befehl nicht bekannt ist.
+Prüfen Sie eine Regex, bevor Sie sich darauf verlassen: Der Filter liest nicht genau die
+Syntax von `grep -E` (`\d` zum Beispiel ist im Filter eine Ziffer, für `grep -E` aber
+nicht).
 
 ## Blättern
 

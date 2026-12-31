@@ -359,6 +359,8 @@ que superan todos, con sus colores. La salida en sí queda como estaba.
 | Mostrar líneas alrededor de cada resultado | Haga clic en **antes** o **después** y escriba un número |
 | Ir al campo siguiente o anterior | `Tab`, `Shift+Tab` |
 | Devolver el teclado al shell | `Escape`, o haga clic en otro sitio |
+| Copiar las líneas mostradas | **Copiar el resultado** en el menú del clic derecho del bloque |
+| Copiar el comando de shell equivalente | **Copiar como comando** en el menú del clic derecho del bloque |
 
 Cada paso filtra lo que deja el anterior, como una cadena de `grep`. Un paso busca el texto
 tal cual, sin distinguir mayúsculas, salvo que `.*` o `Aa` estén activados; un interruptor
@@ -374,6 +376,14 @@ búsqueda trabajan sobre las líneas mostradas; copiar la salida del bloque, exp
 asistente siguen usando la salida completa. Los pasos duran tanto como el bloque, incluso
 con el filtro cerrado, y nada de ellos se escribe en el disco. Un bloque muestra su filtro
 o su [vista estructurada](#vista-estructurada), no ambos.
+
+**Copiar como comando** da el comando del bloque seguido de un `grep` por paso, para volver a
+ejecutarlo o ponerlo en un script: `make 2>&1 | grep -F -i error | grep -F -v -i warning`.
+Un paso literal se escribe `grep -F`, una regex `grep -E`. Varios comandos (`;`, `&&`,
+`||`, `&`, varias líneas) se agrupan antes, con `{ ...; }`, o `begin; ...; end` cuando el
+shell del panel es fish. La entrada aparece atenuada cuando no se conoce el comando.
+Compruebe una regex antes de fiarse: el filtro no lee exactamente la sintaxis de `grep -E`
+(`\d`, por ejemplo, es un dígito en el filtro pero no para `grep -E`).
 
 ## Desplazamiento
 

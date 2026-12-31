@@ -34,7 +34,7 @@ use crate::input::platform::Platform;
 use crate::platform::clipboard::{self, Content};
 use crate::platform::notifications::limit::Outbox;
 use crate::renderer::chrome::command_palette::PaneContext;
-use crate::renderer::chrome::context_menu::{BlockState, BlockTarget};
+use crate::renderer::chrome::context_menu::{BlockState, BlockTarget, FilterMenu};
 use crate::renderer::frame;
 use crate::renderer::graphics;
 use crate::search::pane_search::SearchState;
@@ -55,8 +55,9 @@ use crate::timeline::block_selection::BlockSelection;
 use crate::timeline::bookmarks::BookmarkedBlock;
 use crate::timeline::explanation::ButtonKind;
 use crate::timeline::export;
-use crate::timeline::filter::Filter;
+use crate::timeline::filter::command::Shell;
 use crate::timeline::filter::render::Action as FilterAction;
+use crate::timeline::filter::{Filter, FilterCopy};
 use crate::timeline::fold_animation::FoldAnimations;
 use crate::timeline::stopwatch::Stopwatch;
 use crate::timeline::structured::Detection;
@@ -1287,6 +1288,12 @@ impl Pane {
         (shown == id).then_some(job)
     }
 
+    /// The text `what` of the open filter of block `id` copies.
+    pub fn filter_copy(&self, id: BlockId, what: FilterCopy) -> Option<String> {
+        let shell = Shell::of(self.terminal.shell_name().as_deref());
+        lock(&self.terminal.timeline).filter_copy(id, what, shell)
+    }
+
     /// Stores what the `structured` thread found in the finished block `id`.
     pub fn set_detection(&mut self, id: BlockId, detection: Detection) {
         let replaced = {
@@ -2296,9 +2303,7 @@ fn block_menu_state(
             Detection::Found(format, ..) => Some((*format, structured.view.is_some())),
             _ => None,
         });
-    let filter = timeline
-        .filterable(id)
-        .then(|| timeline.filter_view(id).is_some());
+    let filter = timeline.filterable(id).then(|| filter_menu(timeline, id));
     Some(BlockState {
         structured,
         filter,
@@ -2318,6 +2323,19 @@ fn block_menu_state(
                 .iter()
                 .all(|id| !timeline.is_bookmarkable(*id) || timeline.bookmark(*id).is_some()),
     })
+}
+
+/// The entries of the menu about the filter of block `id`.
+fn filter_menu(timeline: &Timeline, id: BlockId) -> FilterMenu {
+    if timeline.shown_filter(id).is_none() {
+        // A folded block shows no filter: the menu opens it again.
+        return FilterMenu::Closed;
+    }
+    let copyable = |what| timeline.filter_copy(id, what, Shell::Posix).is_some();
+    FilterMenu::Open {
+        result: copyable(FilterCopy::Result),
+        command: copyable(FilterCopy::Command),
+    }
 }
 
 fn toggle_fold_of(timeline: &mut Timeline, id: BlockId) -> bool {

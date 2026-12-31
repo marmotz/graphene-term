@@ -15,6 +15,7 @@ use crate::renderer::frame;
 use crate::terminal::layout::Rect;
 use crate::timeline::BlockId;
 use crate::timeline::block_actions::Part;
+use crate::timeline::filter::FilterCopy;
 use crate::timeline::structured::Format;
 use crate::timeline::structured::copy::{Extract, Scope, Spot, ViewMenu};
 use crate::timeline::structured::export::Target;
@@ -50,6 +51,8 @@ pub enum Command {
     BlockStructured(BlockId),
     /// Opens or closes the filter of the output of this block.
     BlockFilter(BlockId),
+    /// Copies from the open filter of this block.
+    FilterCopy(BlockId, FilterCopy),
     /// Copies from the structured view of the block.
     ViewCopy(BlockId, Extract),
     /// Opens the export window.
@@ -130,9 +133,21 @@ pub struct BlockState {
     /// The format found in the output of the clicked block, and whether its structured
     /// view is open.
     pub structured: Option<(Format, bool)>,
-    /// Whether the output of the clicked block can be filtered, and then whether its
-    /// filter is open.
-    pub filter: Option<bool>,
+    /// The filter of the clicked block, `None` when its output cannot be filtered.
+    pub filter: Option<FilterMenu>,
+}
+
+/// What the menu offers about the filter of a block.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FilterMenu {
+    Closed,
+    /// The filter shows in place of the output.
+    Open {
+        /// It shows at least one line, to copy.
+        result: bool,
+        /// The command of the block is known, to write its equivalent.
+        command: bool,
+    },
 }
 
 /// What the assistant can be asked from a pane menu.
@@ -425,12 +440,25 @@ fn block_entries(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
                 lang,
             ));
         }
-        if let Some(open) = block.filter {
+        if let Some(filter) = block.filter {
+            if let FilterMenu::Open { result, command } = filter {
+                let copy = |label, enabled, what| {
+                    entry(
+                        Msg::Action(label),
+                        None,
+                        enabled,
+                        Command::FilterCopy(block.clicked, what),
+                        lang,
+                    )
+                };
+                items.push(copy(ActionMsg::CopyResult, result, FilterCopy::Result));
+                items.push(copy(ActionMsg::CopyAsCommand, command, FilterCopy::Command));
+            }
             items.push(entry(
-                Msg::Action(if open {
-                    ActionMsg::ShowAsText
-                } else {
+                Msg::Action(if filter == FilterMenu::Closed {
                     ActionMsg::FilterOutput
+                } else {
+                    ActionMsg::ShowAsText
                 }),
                 keybindings.label(Action::ToggleFilter),
                 true,

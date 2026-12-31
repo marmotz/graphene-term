@@ -678,6 +678,11 @@ src/
     ssh.rs           remote sessions: levels pushed by the ssh signals, events for the UI thread (pure)
     stopwatch.rs     live duration of the running command: the second shown and when the next
                      one is due (pure, time passed in)
+    filter/          filter of the output of a finished command (pure)
+      mod.rs         text steps, field with the keyboard, result shown, what is copied from it
+      apply.rs       the steps applied to the logical lines of an output, like `grep`
+      command.rs     the equivalent shell command, quoted and grouped for POSIX shells or fish
+      render.rs      controls and result drawn into a grid, with the clickable zones
     structured/      structured output of a command (pure, apart from its detection thread)
       mod.rs         formats, parsed data, size above which the view warns
       live.rs        pace of the analysis of a running command
@@ -741,5 +746,5 @@ Pure modules (`config/ai`, `config/mod`, `config/reader`, `config/values`, `i18n
 `timeline/block_actions`, `timeline/fold_animation`, `timeline/mod`, `timeline/pane_text`,
 `timeline/private`,
 `timeline/signals`,
-`timeline/view`, `timeline/export`, `timeline/structured`, `update`, `workspace`) hold the logic and are unit tested. GPU, window
+`timeline/view`, `timeline/export`, `timeline/filter`, `timeline/structured`, `update`, `workspace`) hold the logic and are unit tested. GPU, window
 and HTTP code (`update::fetch_latest`) stay thin.

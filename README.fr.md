@@ -52,7 +52,8 @@ panneaux.
   [vue structurée](docs/fr/command-blocks.md#vue-structurée).
 - **Filtre de sortie** : affinez la sortie d'une commande terminée sans la relancer, par des
   étapes texte ou regex enchaînées, qui gardent ou excluent des lignes avec leur contexte
-  (`Ctrl+Shift+L`) : [filtrer une sortie](docs/fr/command-blocks.md#filtrer-une-sortie).
+  (`Ctrl+Shift+L`), puis copiez le résultat ou la commande shell équivalente :
+  [filtrer une sortie](docs/fr/command-blocks.md#filtrer-une-sortie).
 - **Export de blocs** : copiez les blocs sélectionnés en Markdown, en HTML en couleurs, en
   texte ANSI ou en image PNG, ou enregistrez-les dans un fichier, depuis une fenêtre avec
   aperçu (`Ctrl+Shift+Alt+S`) :

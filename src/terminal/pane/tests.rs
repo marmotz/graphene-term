@@ -234,6 +234,25 @@ fn the_menu_of_the_running_command_only_marks_it() {
 }
 
 #[test]
+fn the_menu_offers_the_copies_of_a_shown_filter() {
+    let mut session = TimelineSession::new(100);
+    session.command("echo lines", &["one", "two"], 0);
+    let selection = BlockSelection::default();
+    let state = |timeline: &Timeline| {
+        block_menu_state(timeline, &selection, BlockId(0)).and_then(|state| state.filter)
+    };
+    assert_eq!(state(&session.timeline), Some(FilterMenu::Closed));
+    assert!(session.timeline.toggle_filter(BlockId(0), 40));
+    let open = FilterMenu::Open {
+        result: true,
+        command: true,
+    };
+    assert_eq!(state(&session.timeline), Some(open));
+    session.timeline.toggle_fold(BlockId(0));
+    assert_eq!(state(&session.timeline), Some(FilterMenu::Closed));
+}
+
+#[test]
 fn the_menu_names_the_clicked_block_of_a_selection() {
     let mut session = finished_block();
     session.command("echo two", &["two"], 0);

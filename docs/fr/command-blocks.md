@@ -360,6 +360,8 @@ les passent toutes, avec leurs couleurs. La sortie elle-même reste telle quelle
 | Afficher des lignes autour de chaque résultat | Cliquez sur **avant** ou **après**, puis saisissez un nombre |
 | Aller au champ suivant ou précédent | `Tab`, `Shift+Tab` |
 | Rendre le clavier au shell | `Échap`, ou cliquez ailleurs |
+| Copier les lignes affichées | **Copier le résultat** dans le menu du clic droit du bloc |
+| Copier la commande shell équivalente | **Copier en commande** dans le menu du clic droit du bloc |
 
 Chaque étape filtre ce que laisse la précédente, comme une chaîne de `grep`. Une étape
 cherche le texte tel quel, sans tenir compte de la casse, sauf si `.*` ou `Aa` est activé ;
@@ -375,6 +377,14 @@ recherche portent sur les lignes affichées ; la copie de la sortie du bloc, son
 l'assistant utilisent toujours la sortie entière. Les étapes durent autant que le bloc,
 filtre fermé compris, et rien n'en est écrit sur le disque. Un bloc affiche son filtre ou
 sa [vue structurée](#vue-structurée), pas les deux.
+
+**Copier en commande** donne la commande du bloc suivie d'un `grep` par étape, à relancer ou
+à mettre dans un script : `make 2>&1 | grep -F -i error | grep -F -v -i warning`. Une étape
+littérale s'écrit `grep -F`, une regex `grep -E`. Plusieurs commandes (`;`, `&&`, `||`,
+`&`, plusieurs lignes) sont d'abord groupées, avec `{ ...; }`, ou `begin; ...; end` quand le
+shell du panneau est fish. L'entrée est grisée quand la commande n'est pas connue. Vérifiez
+une regex avant de vous y fier : le filtre ne lit pas exactement la syntaxe de `grep -E`
+(`\d`, par exemple, est un chiffre dans le filtre mais pas pour `grep -E`).
 
 ## Défilement
 
