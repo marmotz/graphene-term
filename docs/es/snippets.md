@@ -37,6 +37,10 @@ paleta completa (`Ctrl+Shift+P`), en su grupo **Snippets**.
 Los snippets ofrecidos son los del directorio actual del panel activo. Se vuelven a leer
 cada vez que se abre la paleta.
 
+La paleta y los ajustes muestran los snippets por nombre, sin distinguir mayúsculas; los
+números cuentan como números, así que `2` va antes que `10`. Empiece un nombre con un
+número para elegir el orden.
+
 ### Caracteres ocultos
 
 Un comando con controles bidireccionales, que reordenan el texto mostrado, o caracteres

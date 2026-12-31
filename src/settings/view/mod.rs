@@ -372,6 +372,17 @@ impl View {
         self.capturing.is_some()
     }
 
+    /// Whether an input of the snippets section waits for the user.
+    pub fn snippets_pending(&self) -> bool {
+        self.snippets.pending()
+    }
+
+    /// Whether the directories of the panes are to be taken: in the snippets section,
+    /// unless an input is pending, which stays in the folder it was started in.
+    pub fn follows_pane_dirs(&self) -> bool {
+        self.section == SettingsSection::Snippets && !self.snippets_pending()
+    }
+
     /// Takes an `Escape` press egui leaves alone: dismisses a pending shortcut conflict,
     /// theme name or theme deletion, or else empties the search, and returns `true`; or
     /// returns `false` when there is nothing to dismiss, so the settings close.

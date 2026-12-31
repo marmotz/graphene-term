@@ -22,13 +22,25 @@ Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous m
 Sous l'interrupteur, un sélecteur choisit l'emplacement dont vous voyez les snippets, dans
 l'ordre où Graphene les lit :
 
-1. **Mes snippets**, le dossier global (`snippets/` dans le [dossier de configuration](configuration.md#emplacement-des-fichiers)) ;
-2. **Projet** suivi du nom de son dossier, pour chaque projet trouvé depuis le dossier
+1. **Snippets globaux**, le dossier global (`snippets/` dans le [dossier de configuration](configuration.md#emplacement-des-fichiers)) ;
+2. **Dossier courant :** suivi du chemin du dossier courant du panneau actif ;
+3. **Projet** suivi du nom de son dossier, pour chaque projet trouvé depuis le dossier
    courant de chaque panneau de la fenêtre ;
-3. les dossiers que vous avez ajoutés, nommés d'après leur dossier.
+4. les dossiers que vous avez ajoutés, nommés d'après leur dossier.
 
 Deux emplacements de même nom montrent leur chemin à côté. Le chemin de l'emplacement
 choisi s'affiche sous le sélecteur, avec **Retirer** quand vous l'avez ajouté.
+
+**Snippets globaux** est l'emplacement montré à l'ouverture de la section. Choisissez **Dossier
+courant** pour garder des snippets avec le dossier dans lequel vous travaillez :
+`.graphene/snippets/` n'a pas besoin d'exister, il est créé au premier snippet ou à la
+première catégorie. L'entrée suit le panneau actif tant que les réglages sont ouverts :
+changer de dossier ou de panneau change les snippets que vous voyez. Tant que vous saisissez
+un snippet ou un nom, déplacez une catégorie ou confirmez une suppression, la section reste
+sur le dossier de départ. Un dossier à l'intérieur d'un projet est proposé aussi, à côté du
+projet lui-même. L'entrée n'est pas là quand le dossier courant est déjà un emplacement à lui
+seul (le dossier global, ou un dossier de snippets que vous avez ajouté), ni quand le
+panneau actif n'a pas de dossier local.
 
 Viennent ensuite un champ de recherche et les boutons **Nouvelle catégorie** et **Nouveau
 snippet**, puis l'arbre : chaque catégorie est un en-tête qui liste ses snippets (le nom,
@@ -52,10 +64,6 @@ est écrit dans `snippets.folders`.
 
 Le bouton **Retirer** d'un emplacement ajouté l'enlève de la liste et laisse ses fichiers
 tranquilles.
-
-**Créer .graphene/snippets dans le dossier courant** s'affiche au même endroit quand le
-dossier courant du panneau actif n'a pas encore de dossier de projet. Il crée le dossier,
-prêt pour les snippets que vous gardez avec ce projet.
 
 ## Catégories et snippets
 

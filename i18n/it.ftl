@@ -180,12 +180,14 @@ snippet-popup-keys = Tab: valore successivo · Maiusc+Tab: precedente · Invio: 
 snippet-global = globale
 add = Aggiungi
 remove = Rimuovi
-snippets-global-root = I miei snippet
+snippets-global-root = Snippet globali
 snippets-project-root = Progetto { $name }
+# $path: the current folder of the active pane.
+snippets-current-root = Cartella corrente: { $path }
+snippets-current-pending = .graphene/snippets viene creata con il primo snippet
 snippets-add-folder = Aggiungi una posizione
 snippets-add-folder-hint = Una cartella di snippet, o un progetto con una cartella .graphene/snippets. ~ indica la cartella personale.
 snippets-folder-missing = Questa cartella non esiste
-snippets-create-project-dir = Crea .graphene/snippets nella cartella corrente
 snippets-new-category = Nuova categoria
 snippets-subcategory = Sottocategoria
 snippets-no-category = Senza categoria

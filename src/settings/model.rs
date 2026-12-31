@@ -1044,11 +1044,6 @@ impl SettingsModel {
         &self.snippet_roots
     }
 
-    /// The folder where `.graphene/snippets/` can be created, if any.
-    pub fn creatable_project(&self) -> Option<PathBuf> {
-        snippets::creatable_project(&self.snippet_env, &self.snippet_roots)
-    }
-
     /// The directories the snippet roots are found from.
     pub fn snippet_env(&self) -> &snippets::Env {
         &self.snippet_env

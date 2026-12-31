@@ -35,6 +35,9 @@ listed in the full palette (`Ctrl+Shift+P`), in their **Snippets** group.
 The snippets offered are the ones of the current directory of the active pane. They are
 read again each time the palette opens.
 
+Snippets are listed by name, ignoring case, in the palette and in the settings; numbers
+count as numbers, so `2` comes before `10`. Start a name with a number to choose the order.
+
 ### Hidden characters
 
 A command holding bidirectional controls, which reorder the text shown, or invisible

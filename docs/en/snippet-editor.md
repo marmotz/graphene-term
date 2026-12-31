@@ -22,13 +22,24 @@ The application shortcuts on this page are those of Linux. On macOS they use `Cm
 Under the switch, a selector chooses the location whose snippets you see, in the order
 Graphene reads them:
 
-1. **My snippets**, the global folder (`snippets/` in the [configuration directory](configuration.md#file-locations));
-2. **Project** followed by its folder name, for each project found from the current
+1. **Global snippets**, the global folder (`snippets/` in the [configuration directory](configuration.md#file-locations));
+2. **Current folder:** followed by the path of the current directory of the active pane;
+3. **Project** followed by its folder name, for each project found from the current
    directory of every pane of the window;
-3. the folders you added, named after their folder.
+4. the folders you added, named after their folder.
 
 Two locations with the same name show their path next to it. The path of the chosen
 location is shown under the selector, with **Remove** when you added it.
+
+**Global snippets** is the location shown when the section opens. Choose **Current folder**
+to keep snippets with the directory you are working in: `.graphene/snippets/` does not
+have to exist, it is created with the first snippet or category. The entry follows the
+active pane while the settings are open, so changing directory or pane changes the
+snippets you see. While you type a snippet or a name, move a category or confirm a
+deletion, the section stays on the folder you started in. A folder inside a project is
+offered too, beside the project itself. The entry is not there when the current directory
+is already a location of its own (the global folder, or a folder of snippets you added),
+or when the active pane has no local directory.
 
 Under it come a search field and the buttons **New category** and **New snippet**, then
 the tree: each category is a header that lists its snippets (the name, the first line of
@@ -51,10 +62,6 @@ project, any other one as a folder of snippets. It is written to `snippets.folde
 
 The **Remove** button of an added location takes it out of the list and leaves its files
 alone.
-
-**Create .graphene/snippets in the current folder** shows in the same place when the
-current directory of the active pane has no project folder yet. It creates the folder,
-ready for the snippets you keep with that project.
 
 ## Categories and snippets
 

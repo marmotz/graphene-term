@@ -1,4 +1,4 @@
-<!-- backlog-sync 2026-12-30T16:08Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
+<!-- backlog-sync 2026-12-31T08:35Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
 
 # Backlog
 
@@ -167,3 +167,14 @@ _tâches créées — voir [technical.md](features/redacted-export/technical.md)
 | [ ]  | [#660](https://github.com/marmotz/graphene-term/issues/660) | feat: hide secrets in block exports                           | #658, #659 |
 | [ ]  | [#661](https://github.com/marmotz/graphene-term/issues/661) | feat: hide the user, host and home directory in block exports | #660       |
 | [ ]  | [#662](https://github.com/marmotz/graphene-term/issues/662) | feat: restore or add redactions in the export preview         | #660       |
+
+## Bugs
+
+### Amélioration des snippets : création dans le répertoire courant ·  [overview](bugs/snippets-current-directory/overview.md)
+
+_terminé — voir [technical.md](bugs/snippets-current-directory/technical.md)_ — 2/2 tasks done
+
+| Done | Issue | Title | Blocked by |
+|------|-------|-------|------------|
+| [x]  | [#794](https://github.com/marmotz/graphene-term/issues/794) | fix(settings): offer the current directory as a snippet location | — |
+| [x]  | [#795](https://github.com/marmotz/graphene-term/issues/795) | fix(settings): rename "My snippets" to "Global snippets" | — |

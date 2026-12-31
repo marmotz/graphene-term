@@ -9,7 +9,8 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use egui::{
-    Align, Button, CollapsingHeader, ComboBox, Frame, Grid, Layout, Margin, TextEdit, TextStyle, Ui,
+    Align, Button, CollapsingHeader, Color32, ComboBox, Frame, Grid, Layout, Margin, TextEdit,
+    TextStyle, Ui,
 };
 
 use super::marks::Marks;
@@ -26,6 +27,7 @@ use crate::settings::snippets::{
     Category, Draft, FolderError, NameProblem, ParamDraft, Root, RootKind, RootLabel, SnippetOp,
     categories, check_name, destinations, filter, folders_holding, root_labels,
 };
+use crate::snippets::compare_names;
 use crate::snippets::tree::{Notice, Tree};
 
 /// Width of the multi-line command field, in points.
@@ -35,6 +37,8 @@ const COMMAND_ROWS: usize = 4;
 /// Width of the label column of the snippet form, in points. Both grids of the form use it
 /// so that their fields line up.
 const FORM_LABEL_WIDTH: f32 = 150.0;
+/// Widest the selector of the location grows, in points; a longer name is cut.
+const SELECTOR_WIDTH: f32 = FIELD_WIDTH * 1.5;
 /// Longest first line of a command shown under the name of a snippet, in characters.
 const COMMAND_PREVIEW: usize = 80;
 
@@ -80,6 +84,9 @@ pub struct SnippetsUi {
     pub(super) adding: bool,
     /// The `dir` of the location shown; the first one when it is gone.
     pub(super) selected: Option<PathBuf>,
+    /// Whether the location picked is the current directory: the one shown then follows
+    /// the active pane, whatever `selected` says.
+    pub(super) follow_current: bool,
     /// What is typed in the search field.
     pub(super) search: String,
     naming: Option<Naming>,
@@ -101,6 +108,7 @@ pub struct SnippetsUi {
 #[derive(Debug, Clone)]
 struct BeforeSearch {
     selected: Option<PathBuf>,
+    follow_current: bool,
     search: String,
     closed: BTreeSet<PathBuf>,
 }
@@ -122,9 +130,11 @@ impl SnippetsUi {
         self.give_back();
         let closed = std::mem::take(&mut self.closed);
         let selected = self.selected.take();
+        let follow_current = self.follow_current;
         *self = Self {
             closed,
             selected,
+            follow_current,
             ..Self::default()
         };
     }
@@ -155,6 +165,7 @@ impl SnippetsUi {
         };
         self.before_search = Some(BeforeSearch {
             selected: self.selected.replace(dir),
+            follow_current: std::mem::take(&mut self.follow_current),
             search: std::mem::take(&mut self.search),
             closed: self.closed.clone(),
         });
@@ -165,6 +176,7 @@ impl SnippetsUi {
     fn give_back(&mut self) {
         if let Some(before) = self.before_search.take() {
             self.selected = before.selected;
+            self.follow_current = before.follow_current;
             self.search = before.search;
             self.closed = before.closed;
         }
@@ -172,10 +184,14 @@ impl SnippetsUi {
 
     /// The place in `roots` of the location shown.
     fn shown_index(&self, roots: &[Root]) -> usize {
-        self.selected
-            .as_ref()
-            .and_then(|dir| roots.iter().position(|root| &root.dir == dir))
-            .unwrap_or(0)
+        let found = if self.follow_current {
+            roots.iter().position(|root| root.current)
+        } else {
+            self.selected
+                .as_ref()
+                .and_then(|dir| roots.iter().position(|root| &root.dir == dir))
+        };
+        found.unwrap_or(0)
     }
 
     /// Closes the folder `key` when open, opens it otherwise; a search of the settings
@@ -485,22 +501,29 @@ impl SnippetsUi {
         ui.horizontal(|ui| {
             if let Some(current) = labels.get(index) {
                 let mut picked = index;
-                ComboBox::from_id_salt("snippet_root")
-                    .width(FIELD_WIDTH)
-                    .selected_text(root_text(lang, current, home))
-                    .show_ui(ui, |ui| {
-                        for (at, root_label) in labels.iter().enumerate() {
-                            let text = root_text(lang, root_label, home);
-                            if ui.show_selectable(at == index, text).clicked() {
-                                picked = at;
+                // A long name is cut rather than pushing the button away.
+                ui.scope(|ui| {
+                    ui.set_max_width(SELECTOR_WIDTH);
+                    ComboBox::from_id_salt("snippet_root")
+                        .width(FIELD_WIDTH)
+                        .truncate()
+                        .selected_text(selected_root_text(ui, lang, current, home))
+                        .show_ui(ui, |ui| {
+                            for (at, root_label) in labels.iter().enumerate() {
+                                let text = root_text(lang, root_label, home);
+                                if ui.show_selectable(at == index, text).clicked() {
+                                    picked = at;
+                                }
                             }
-                        }
-                    });
+                        });
+                });
                 if picked != index {
                     self.escape();
                     self.selected = Some(roots[picked].dir.clone());
+                    self.follow_current = roots[picked].current;
                     if let Some(before) = &mut self.before_search {
                         before.selected.clone_from(&self.selected);
+                        before.follow_current = self.follow_current;
                     }
                 }
             }
@@ -514,20 +537,6 @@ impl SnippetsUi {
         if self.adding {
             ui.add_space(6.0);
             self.add_folder_row(ui, lang, model, edits);
-            if let Some(dir) = model.creatable_project() {
-                ui.add_space(6.0);
-                ui.horizontal(|ui| {
-                    if ui
-                        .show_button(label(Msg::Settings(SettingsMsg::SnippetsCreateProjectDir)))
-                        .clicked()
-                    {
-                        edits
-                            .snippet_ops
-                            .push(SnippetOp::CreateProjectDir(dir.clone()));
-                    }
-                    ui.show_label(UiText::user(shown_path(&dir, home)).weak().small());
-                });
-            }
         }
         let Some(root) = roots.get(index) else {
             return;
@@ -541,6 +550,13 @@ impl SnippetsUi {
                 edits.changes.push(model.remove_snippet_folder(entry));
             }
         });
+        if root.current && !root.dir.is_dir() {
+            ui.show_label(
+                label(Msg::Settings(SettingsMsg::SnippetsCurrentPending))
+                    .weak()
+                    .small(),
+            );
+        }
         ui.add_space(12.0);
         if !root.dir.is_dir() && root.kind == RootKind::Folder {
             warn_label(ui, label(Msg::Settings(SettingsMsg::SnippetsFolderMissing)));
@@ -738,46 +754,50 @@ impl SnippetsUi {
     /// the buttons; the one being edited shows its form instead.
     fn snippet_rows(&mut self, ui: &mut Ui, cx: &Ctx, tree: &Tree, edits: &mut Edits) {
         let label = |msg: Msg| i18n::text(cx.lang, &msg);
-        for file in &tree.files {
-            for snippet in &file.snippets {
-                let editing = self.draft.as_ref().is_some_and(|draft| {
-                    draft.source.as_ref() == Some(&file.path)
-                        && draft.current.as_deref() == Some(&snippet.name)
-                });
-                if editing {
-                    self.form(ui, cx, edits);
-                    continue;
-                }
-                ui.push_id((&file.path, &snippet.name), |ui| {
-                    ui.separator();
-                    ui.horizontal(|ui| {
-                        ui.vertical(|ui| {
-                            let name = cx.marks.text(UiText::user(&snippet.name));
-                            cx.marks.label(ui, name);
-                            let line = preview(&snippet.command);
-                            if !line.is_empty() {
-                                ui.show_label(UiText::user(line).weak().small());
-                            }
-                        });
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if small_button(ui, label(Msg::Settings(SettingsMsg::Delete))) {
-                                self.start_deleting(Confirm::Snippet {
-                                    file: file.path.clone(),
-                                    name: snippet.name.clone(),
-                                });
-                            }
-                            if small_button(ui, label(Msg::Settings(SettingsMsg::Edit))) {
-                                self.start_editing(&file.path, &tree.path, snippet);
-                            }
-                        });
-                    });
-                    let wanted = Confirm::Snippet {
-                        file: file.path.clone(),
-                        name: snippet.name.clone(),
-                    };
-                    self.confirm_row(ui, cx.lang, |c| *c == wanted, &snippet.name, edits);
-                });
+        let mut rows: Vec<_> = tree
+            .files
+            .iter()
+            .flat_map(|file| file.snippets.iter().map(move |snippet| (file, snippet)))
+            .collect();
+        rows.sort_by(|(_, a), (_, b)| compare_names(&a.name, &b.name));
+        for (file, snippet) in rows {
+            let editing = self.draft.as_ref().is_some_and(|draft| {
+                draft.source.as_ref() == Some(&file.path)
+                    && draft.current.as_deref() == Some(&snippet.name)
+            });
+            if editing {
+                self.form(ui, cx, edits);
+                continue;
             }
+            ui.push_id((&file.path, &snippet.name), |ui| {
+                ui.separator();
+                ui.horizontal(|ui| {
+                    ui.vertical(|ui| {
+                        let name = cx.marks.text(UiText::user(&snippet.name));
+                        cx.marks.label(ui, name);
+                        let line = preview(&snippet.command);
+                        if !line.is_empty() {
+                            ui.show_label(UiText::user(line).weak().small());
+                        }
+                    });
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if small_button(ui, label(Msg::Settings(SettingsMsg::Delete))) {
+                            self.start_deleting(Confirm::Snippet {
+                                file: file.path.clone(),
+                                name: snippet.name.clone(),
+                            });
+                        }
+                        if small_button(ui, label(Msg::Settings(SettingsMsg::Edit))) {
+                            self.start_editing(&file.path, &tree.path, snippet);
+                        }
+                    });
+                });
+                let wanted = Confirm::Snippet {
+                    file: file.path.clone(),
+                    name: snippet.name.clone(),
+                };
+                self.confirm_row(ui, cx.lang, |c| *c == wanted, &snippet.name, edits);
+            });
         }
     }
 
@@ -1045,6 +1065,16 @@ fn name_msg(problem: NameProblem) -> Msg {
 
 /// The name of a location in the selector; the path tells two of the same name apart.
 fn root_text(lang: Lang, label: &RootLabel, home: Option<&Path>) -> UiText {
+    if label.current
+        && let Some(path) = &label.path
+    {
+        return i18n::text(
+            lang,
+            &Msg::Settings(SettingsMsg::SnippetsCurrentRoot {
+                path: shown_path(path, home),
+            }),
+        );
+    }
     let text = match label.kind {
         RootKind::Global => i18n::text(lang, &Msg::Settings(SettingsMsg::SnippetsGlobalRoot)),
         RootKind::Project => i18n::text(
@@ -1064,6 +1094,49 @@ fn root_text(lang: Lang, label: &RootLabel, home: Option<&Path>) -> UiText {
         )),
         None => text,
     }
+}
+
+/// The text of the closed selector: the path of the current folder is cut at its start,
+/// so the name of the folder stays readable.
+fn selected_root_text(ui: &Ui, lang: Lang, label: &RootLabel, home: Option<&Path>) -> UiText {
+    let Some(path) = label.path.as_deref().filter(|_| label.current) else {
+        return root_text(lang, label, home);
+    };
+    let spacing = ui.spacing();
+    let room =
+        SELECTOR_WIDTH - 2.0 * spacing.button_padding.x - spacing.icon_width - spacing.icon_spacing;
+    let font = TextStyle::Button.resolve(ui.style());
+    let entry = |path: String| {
+        i18n::text(
+            lang,
+            &Msg::Settings(SettingsMsg::SnippetsCurrentRoot { path }),
+        )
+    };
+    let path = cut_start(&shown_path(path, home), |candidate| {
+        let text = entry(candidate.to_owned()).into_string();
+        let galley = ui
+            .painter()
+            .layout_no_wrap(text, font.clone(), Color32::PLACEHOLDER);
+        galley.size().x <= room
+    });
+    entry(path)
+}
+
+/// `path` as it is when it `fits`, otherwise its longest end which does, after an
+/// ellipsis: whole folders first, then the characters of the last one.
+fn cut_start(path: &str, fits: impl Fn(&str) -> bool) -> String {
+    if fits(path) {
+        return path.to_owned();
+    }
+    let folders = path.match_indices(std::path::MAIN_SEPARATOR);
+    let characters = path.char_indices();
+    folders
+        .map(|(at, _)| at)
+        .chain(characters.map(|(at, _)| at))
+        .filter(|at| *at > 0)
+        .map(|at| format!("\u{2026}{}", &path[at..]))
+        .find(|candidate| fits(candidate))
+        .unwrap_or_else(|| "\u{2026}".to_owned())
 }
 
 /// A category in a list: its path from the root, or "no category" for the root.

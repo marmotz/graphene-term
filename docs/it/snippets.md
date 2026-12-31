@@ -37,6 +37,10 @@ tavolozza completa (`Ctrl+Shift+P`), nel loro gruppo **Snippet**.
 Gli snippet proposti sono quelli della cartella corrente del pannello attivo. Vengono
 riletti a ogni apertura della tavolozza.
 
+La palette e le impostazioni elencano gli snippet per nome, senza distinguere maiuscole e
+minuscole; i numeri contano come numeri, quindi `2` viene prima di `10`. Inizia un nome con
+un numero per scegliere l'ordine.
+
 ### Caratteri nascosti
 
 Un comando con controlli bidirezionali, che riordinano il testo mostrato, o caratteri

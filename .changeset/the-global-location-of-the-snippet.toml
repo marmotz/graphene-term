@@ -1,0 +1,6 @@
+type = "fix"
+guide = "snippet-editor.md#the-location"
+
+en = """
+The global location of the snippet settings is now named "Global snippets" instead of "My snippets".
+"""

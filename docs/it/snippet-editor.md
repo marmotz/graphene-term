@@ -24,13 +24,25 @@ Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. S
 Sotto l'interruttore, un selettore sceglie la posizione di cui vedi gli snippet, nell'ordine
 in cui Graphene li legge:
 
-1. **I miei snippet**, la cartella globale (`snippets/` nella [cartella di configurazione](configuration.md#posizione-dei-file));
-2. **Progetto** seguito dal nome della sua cartella, per ogni progetto trovato a partire
+1. **Snippet globali**, la cartella globale (`snippets/` nella [cartella di configurazione](configuration.md#posizione-dei-file));
+2. **Cartella corrente:** seguita dal percorso della cartella corrente del pannello attivo;
+3. **Progetto** seguito dal nome della sua cartella, per ogni progetto trovato a partire
    dalla cartella corrente di ogni pannello della finestra;
-3. le cartelle che hai aggiunto, con il nome della loro cartella.
+4. le cartelle che hai aggiunto, con il nome della loro cartella.
 
 Due posizioni con lo stesso nome mostrano accanto il loro percorso. Il percorso della
 posizione scelta compare sotto il selettore, con **Rimuovi** quando l'hai aggiunta.
+
+**Snippet globali** è la posizione mostrata all'apertura della sezione. Scegli **Cartella
+corrente** per conservare gli snippet insieme alla cartella in cui stai lavorando:
+`.graphene/snippets/` non deve esistere, viene creata con il primo snippet o la prima
+categoria. La voce segue il pannello attivo finché le impostazioni sono aperte: cambiando
+cartella o pannello cambiano gli snippet che vedi. Mentre scrivi uno snippet o un nome,
+sposti una categoria o confermi un'eliminazione, la sezione resta sulla cartella da cui sei
+partito. Viene proposta anche una cartella all'interno di un progetto, accanto al progetto
+stesso. La voce non c'è quando la cartella corrente è già di per sé una posizione (la
+cartella globale, o una cartella di snippet che hai aggiunto), né quando il pannello attivo
+non ha una cartella locale.
 
 Sotto ci sono un campo di ricerca e i pulsanti **Nuova categoria** e **Nuovo snippet**, poi
 l'albero: ogni categoria è un'intestazione che elenca i suoi snippet (il nome, la prima
@@ -54,10 +66,6 @@ snippet. Viene scritta in `snippets.folders`.
 
 Il pulsante **Rimuovi** di una posizione aggiunta la toglie dall'elenco e lascia i suoi
 file intatti.
-
-**Crea .graphene/snippets nella cartella corrente** compare nello stesso punto quando la
-cartella corrente del pannello attivo non ha ancora una cartella di progetto. Crea la
-cartella, pronta per gli snippet che tieni con quel progetto.
 
 ## Categorie e snippet
 

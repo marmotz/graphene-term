@@ -118,6 +118,7 @@ fn a_move_starts_at_the_first_destination_and_not_where_there_is_none() {
         base: dir.clone(),
         dir: dir.clone(),
         configured: None,
+        current: false,
         tree: tree::scan(&dir, &Origin::Global),
     };
     let mut ui = SnippetsUi::default();
@@ -160,15 +161,30 @@ fn a_location_is_named_by_its_kind_and_its_path_tells_two_of_a_name_apart() {
     let label = |kind, path: Option<&str>| RootLabel {
         kind,
         name: "work".into(),
+        current: false,
         path: path.map(PathBuf::from),
     };
     let text = |label: &RootLabel| root_text(Lang::EnUs, label, home).into_string();
-    assert_eq!(text(&label(RootKind::Global, None)), "My snippets");
+    assert_eq!(text(&label(RootKind::Global, None)), "Global snippets");
     assert_eq!(text(&label(RootKind::Project, None)), "Project work");
     assert_eq!(text(&label(RootKind::Folder, None)), "work");
     assert_eq!(
         text(&label(RootKind::Folder, Some("/home/me/a/work"))),
         "work (~/a/work)"
+    );
+}
+
+#[test]
+fn the_current_folder_is_named_by_its_path() {
+    let label = RootLabel {
+        kind: RootKind::Project,
+        name: "work".into(),
+        current: true,
+        path: Some(PathBuf::from("/home/me/work")),
+    };
+    assert_eq!(
+        root_text(Lang::EnUs, &label, Some(Path::new("/home/me"))).into_string(),
+        "Current folder: ~/work"
     );
 }
 
@@ -179,4 +195,14 @@ fn a_command_is_previewed_by_its_first_line() {
     let long = "x".repeat(COMMAND_PREVIEW + 5);
     assert_eq!(preview(&long).chars().count(), COMMAND_PREVIEW + 1);
     assert!(preview(&long).ends_with('…'));
+}
+
+#[test]
+fn a_path_is_cut_at_its_start() {
+    let within = |max: usize| move |text: &str| text.chars().count() <= max;
+    assert_eq!(cut_start("~/a/bb/ccc", within(20)), "~/a/bb/ccc");
+    assert_eq!(cut_start("~/a/bb/ccc", within(8)), "\u{2026}/bb/ccc");
+    assert_eq!(cut_start("~/a/bb/ccc", within(6)), "\u{2026}/ccc");
+    assert_eq!(cut_start("~/a/bb/ccc", within(3)), "\u{2026}cc");
+    assert_eq!(cut_start("~/a/bb/ccc", within(0)), "\u{2026}");
 }

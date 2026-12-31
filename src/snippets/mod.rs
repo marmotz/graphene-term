@@ -16,6 +16,43 @@ pub mod fill;
 pub mod template;
 pub mod tree;
 
+/// The order snippets are listed in: by name, ignoring case, a run of digits counting as
+/// a number, so `2` comes before `10`.
+pub fn compare_names(a: &str, b: &str) -> Ordering {
+    let (mut left, mut right) = (a, b);
+    while let (Some(x), Some(y)) = (left.chars().next(), right.chars().next()) {
+        let order = if x.is_ascii_digit() && y.is_ascii_digit() {
+            let (first, rest) = split_digits(left);
+            let (second, other) = split_digits(right);
+            (left, right) = (rest, other);
+            let first = first.trim_start_matches('0');
+            let second = second.trim_start_matches('0');
+            first
+                .len()
+                .cmp(&second.len())
+                .then_with(|| first.cmp(second))
+        } else {
+            left = &left[x.len_utf8()..];
+            right = &right[y.len_utf8()..];
+            x.to_lowercase().cmp(y.to_lowercase())
+        };
+        if order != Ordering::Equal {
+            return order;
+        }
+    }
+    // What is left decides, then the case and the leading zeros, to stay stable.
+    left.len().cmp(&right.len()).then_with(|| a.cmp(b))
+}
+
+/// The digits `text` starts with, and what follows them.
+fn split_digits(text: &str) -> (&str, &str) {
+    let end = text
+        .find(|c: char| !c.is_ascii_digit())
+        .unwrap_or(text.len());
+    text.split_at(end)
+}
+
+use std::cmp::Ordering;
 use std::path::PathBuf;
 
 use toml::value::Datetime;

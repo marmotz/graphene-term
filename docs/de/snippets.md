@@ -38,6 +38,10 @@ vollständigen Palette (`Ctrl+Shift+P`), in ihrer Gruppe **Snippets**.
 Angeboten werden die Snippets des aktuellen Verzeichnisses des aktiven Bereichs. Sie
 werden bei jedem Öffnen der Palette neu gelesen.
 
+Befehlspalette und Einstellungen listen die Snippets nach Namen auf, ohne Groß- und
+Kleinschreibung zu beachten; Zahlen zählen als Zahlen, `2` steht also vor `10`. Beginnen Sie
+einen Namen mit einer Zahl, um die Reihenfolge festzulegen.
+
 ### Versteckte Zeichen
 
 Ein Befehl mit bidirektionalen Steuerzeichen, die den angezeigten Text umordnen, oder
