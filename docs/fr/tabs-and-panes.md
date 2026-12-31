@@ -108,9 +108,9 @@ droit sur un onglet, puis **Groupe**, **Nouveau groupe d'onglets**, et saisissez
 même menu ajoute l'onglet à un groupe existant, ou le sort du sien avec **Retirer du
 groupe**.
 
-Les onglets d'un groupe suivent son étiquette et portent sa couleur sur leur bord extérieur
-(le bord haut dans une barre en haut ou en bas de la fenêtre). Chaque onglet garde sa propre
-couleur et sa propre icône.
+Les onglets d'un groupe suivent son étiquette et portent sa couleur sur leur bord bas dans une
+barre en haut ou en bas de la fenêtre, sur leur bord extérieur dans une barre latérale. Chaque
+onglet garde sa propre couleur et sa propre icône.
 
 | Pour                           | Faites                                                |
 |--------------------------------|-------------------------------------------------------|

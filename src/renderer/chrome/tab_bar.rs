@@ -411,22 +411,29 @@ impl TabBarLayout {
     }
 
     /// Shows on each tab, in the order of the workspace, its progress from `progress` (`None`: no bar), on
-    /// its bottom edge, along a horizontal bar as along a side one.
+    /// its bottom edge, along a horizontal bar as along a side one. Along a horizontal one,
+    /// it is above the mark of a group.
     pub fn set_progress(&mut self, progress: &[Option<ProgressView>], colors: ProgressColors) {
         let thickness = progress::bar_thickness(self.metrics.scale);
-        for tab in &mut self.tabs {
+        let areas: Vec<_> = self
+            .tabs
+            .iter()
+            .map(|tab| self.progress_area(tab.rect, tab.line.is_some()))
+            .collect();
+        for (tab, area) in self.tabs.iter_mut().zip(areas) {
             let view = progress.get(tab.index).copied().flatten();
             tab.progress =
-                view.map(|view| ProgressBar::along_bottom(tab.rect, thickness, view, colors));
+                view.map(|view| ProgressBar::along_bottom(area, thickness, view, colors));
         }
     }
 
     /// `tab` laid out again starting at `start` along the bar, with its progress.
     fn moved(&self, start: f32, tab: TabSlot) -> TabSlot {
         let slot = self.slot(start, tab.title, tab.active, tab.badge);
+        let area = self.progress_area(slot.rect, tab.line.is_some());
         let progress = tab
             .progress
-            .map(|bar| ProgressBar::along_bottom(slot.rect, bar.rect.height, bar.view, bar.colors));
+            .map(|bar| ProgressBar::along_bottom(area, bar.rect.height, bar.view, bar.colors));
         let mut slot = TabSlot {
             progress,
             color: tab.color,

@@ -68,15 +68,48 @@ fn a_label_stands_before_the_tabs_of_its_group() {
 }
 
 #[test]
-fn the_tabs_of_a_group_have_its_mark_on_their_top_edge() {
+fn the_tabs_of_a_group_have_its_mark_on_their_bottom_edge() {
     let bar = bar(2, vec![group(1, 1..2, false)]);
     let tab = bar.tab(1).unwrap();
     let (line, color) = tab.line.unwrap();
 
     assert_eq!(color, RED);
-    assert_eq!((line.y, line.height), (tab.rect.y, 3.0));
+    assert_eq!(
+        (line.y + line.height, line.height),
+        (tab.rect.y + tab.rect.height, 3.0)
+    );
     assert_eq!(bar.tab(0).unwrap().line, None);
     assert_eq!(tab.group, Some(Uuid::from_u128(1)));
+}
+
+#[test]
+fn the_progress_of_a_grouped_tab_stays_above_its_mark_even_while_dragged() {
+    let mut bar = bar(2, vec![group(1, 1..2, false)]);
+    let view = ProgressView {
+        state: ProgressState::Normal,
+        value: 50,
+        offset: 0.0,
+    };
+    let colors = ProgressColors::resolve(
+        &crate::theme::palette::Palette::default(),
+        &alacritty_terminal::term::color::Colors::default(),
+    );
+    bar.set_progress(&[Some(view), Some(view)], colors);
+    let bottom = |tab: &TabSlot| {
+        let progress = tab.progress.unwrap().rect;
+        progress.y + progress.height
+    };
+
+    let grouped = bar.tab(1).unwrap();
+    assert_eq!(bottom(grouped), grouped.line.unwrap().0.y);
+    let alone = bar.tab(0).unwrap();
+    assert_eq!(bottom(alone), alone.rect.y + alone.rect.height);
+
+    // Past the label of the group, the first tab joins it and takes its mark.
+    let start = bar.groups[0].rect.x + bar.groups[0].rect.width - bar.tab_width;
+    bar.dragged(0, start);
+    let dragged = bar.tabs.last().unwrap();
+    assert_eq!(bottom(dragged), dragged.line.unwrap().0.y);
 }
 
 #[test]
@@ -119,10 +152,7 @@ fn a_collapsed_group_hides_its_tabs_behind_a_count() {
         Some("4")
     );
     let progress = label.progress.unwrap();
-    assert_eq!(
-        progress.rect.y + progress.rect.height,
-        label.rect.y + label.rect.height
-    );
+    assert_eq!(progress.rect.y + progress.rect.height, label.line.y);
     assert_eq!(at(&bar, 3), label.rect.x + label.rect.width);
 }
 

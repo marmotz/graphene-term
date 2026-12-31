@@ -105,9 +105,9 @@ Reúna en un grupo las pestañas que van juntas, con un nombre y un color: clic 
 pestaña, luego **Grupo**, **Nuevo grupo de pestañas**, y escriba el nombre. El mismo menú
 añade la pestaña a un grupo existente, o la saca del suyo con **Quitar del grupo**.
 
-Las pestañas de un grupo siguen a su etiqueta y llevan su color en el borde exterior (el
-borde superior en una barra arriba o abajo de la ventana). Cada pestaña conserva su propio
-color y su propio icono.
+Las pestañas de un grupo siguen a su etiqueta y llevan su color en el borde inferior en una
+barra arriba o abajo de la ventana, y en el borde exterior en una barra lateral. Cada pestaña
+conserva su propio color y su propio icono.
 
 | Para                           | Haga                                                  |
 |--------------------------------|-------------------------------------------------------|

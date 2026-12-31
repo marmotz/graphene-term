@@ -96,8 +96,9 @@ Put tabs that belong together in a group, with a name and a color: right click a
 then **Group**, **New tab group**, and type the name. The same menu adds the tab to a
 group there is already, or takes it out of its own with **Remove from the group**.
 
-The tabs of a group follow its label and have its color along their outer edge (the top
-edge in a bar at the top or bottom of the window). Each tab keeps its own color and icon.
+The tabs of a group follow its label and have its color along their bottom edge in a bar at
+the top or bottom of the window, along their outer edge in a side bar. Each tab keeps its own color
+and icon.
 
 | Do this                        | With                                                  |
 |--------------------------------|-------------------------------------------------------|

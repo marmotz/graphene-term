@@ -264,7 +264,9 @@ impl TabBarLayout {
         let progress = group
             .error
             .filter(|_| group.collapsed)
-            .map(|(view, colors)| ProgressBar::along_bottom(rect, thickness, view, colors));
+            .map(|(view, colors)| {
+                ProgressBar::along_bottom(self.progress_area(rect, true), thickness, view, colors)
+            });
         let line = self.line_along(rect);
         let group = &mut self.groups[place];
         group.rect = rect;
@@ -277,12 +279,14 @@ impl TabBarLayout {
         group.line = line;
     }
 
-    /// The mark of a group along the edge of `rect`: the outer one of the window, but
-    /// never the bottom one, which shows the progress.
+    /// The mark of a group along the edge of `rect`: the bottom one along a horizontal
+    /// bar, where the title bar of the desktop cannot hide it, else the outer one of the
+    /// window.
     pub(super) fn line_along(&self, rect: Rect) -> Rect {
-        let thickness = (LINE_THICKNESS * self.metrics.scale).round();
+        let thickness = self.line_thickness();
         match self.position {
             TabBarPosition::Top | TabBarPosition::Bottom => Rect {
+                y: rect.y + rect.height - thickness,
                 height: thickness,
                 ..rect
             },
@@ -295,6 +299,23 @@ impl TabBarLayout {
                 width: thickness,
                 ..rect
             },
+        }
+    }
+
+    fn line_thickness(&self) -> f32 {
+        (LINE_THICKNESS * self.metrics.scale).round()
+    }
+
+    /// The part of `rect` whose bottom edge shows a progress: the mark of a group along
+    /// that edge, if `marked`, stays under it.
+    pub(super) fn progress_area(&self, rect: Rect, marked: bool) -> Rect {
+        if marked && !self.vertical() {
+            Rect {
+                height: rect.height - self.line_thickness(),
+                ..rect
+            }
+        } else {
+            rect
         }
     }
 
@@ -410,6 +431,11 @@ impl TabBarLayout {
         };
         let mut moved = self.moved(start, moving);
         moved.line = color.map(|color| (self.line_along(moved.rect), color));
+        // The mark it takes or loses moves its progress.
+        let area = self.progress_area(moved.rect, moved.line.is_some());
+        moved.progress = moved
+            .progress
+            .map(|bar| ProgressBar::along_bottom(area, bar.rect.height, bar.view, bar.colors));
         self.tabs.push(moved);
         self.lifted = true;
         drop

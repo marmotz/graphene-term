@@ -105,9 +105,9 @@ auf einen Tab, dann **Gruppe**, **Neue Tab-Gruppe**, und den Namen eingeben. Das
 fügt den Tab einer vorhandenen Gruppe hinzu oder nimmt ihn mit **Aus der Gruppe entfernen**
 aus seiner.
 
-Die Tabs einer Gruppe folgen ihrem Etikett und tragen ihre Farbe an der äußeren Kante (bei
-einer Leiste oben oder unten im Fenster an der oberen Kante). Jeder Tab behält seine eigene
-Farbe und sein eigenes Symbol.
+Die Tabs einer Gruppe folgen ihrem Etikett und tragen ihre Farbe bei einer Leiste oben oder
+unten im Fenster an der unteren Kante, bei einer seitlichen Leiste an der äußeren Kante. Jeder Tab
+behält seine eigene Farbe und sein eigenes Symbol.
 
 | Ziel                           | So geht es                                            |
 |--------------------------------|-------------------------------------------------------|

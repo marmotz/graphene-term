@@ -105,9 +105,9 @@ Riunite in un gruppo le schede che vanno insieme, con un nome e un colore: clic 
 scheda, poi **Gruppo**, **Nuovo gruppo di schede**, e scrivete il nome. Lo stesso menu aggiunge
 la scheda a un gruppo esistente, o la toglie dal suo con **Rimuovi dal gruppo**.
 
-Le schede di un gruppo seguono la sua etichetta e ne portano il colore sul bordo esterno (il
-bordo superiore in una barra in alto o in basso nella finestra). Ogni scheda mantiene il
-proprio colore e la propria icona.
+Le schede di un gruppo seguono la sua etichetta e ne portano il colore sul bordo inferiore in
+una barra in alto o in basso nella finestra, sul bordo esterno in una barra laterale. Ogni scheda
+mantiene il proprio colore e la propria icona.
 
 | Per                            | Fate così                                             |
 |--------------------------------|-------------------------------------------------------|
