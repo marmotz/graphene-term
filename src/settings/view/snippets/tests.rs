@@ -165,7 +165,7 @@ fn a_location_is_named_by_its_kind_and_its_path_tells_two_of_a_name_apart() {
         path: path.map(PathBuf::from),
     };
     let text = |label: &RootLabel| root_text(Lang::EnUs, label, home).into_string();
-    assert_eq!(text(&label(RootKind::Global, None)), "My snippets");
+    assert_eq!(text(&label(RootKind::Global, None)), "Global snippets");
     assert_eq!(text(&label(RootKind::Project, None)), "Project work");
     assert_eq!(text(&label(RootKind::Folder, None)), "work");
     assert_eq!(

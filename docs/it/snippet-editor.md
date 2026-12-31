@@ -24,7 +24,7 @@ Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. S
 Sotto l'interruttore, un selettore sceglie la posizione di cui vedi gli snippet, nell'ordine
 in cui Graphene li legge:
 
-1. **I miei snippet**, la cartella globale (`snippets/` nella [cartella di configurazione](configuration.md#posizione-dei-file));
+1. **Snippet globali**, la cartella globale (`snippets/` nella [cartella di configurazione](configuration.md#posizione-dei-file));
 2. **Cartella corrente:** seguita dal percorso della cartella corrente del pannello attivo;
 3. **Progetto** seguito dal nome della sua cartella, per ogni progetto trovato a partire
    dalla cartella corrente di ogni pannello della finestra;
@@ -33,7 +33,7 @@ in cui Graphene li legge:
 Due posizioni con lo stesso nome mostrano accanto il loro percorso. Il percorso della
 posizione scelta compare sotto il selettore, con **Rimuovi** quando l'hai aggiunta.
 
-**I miei snippet** è la posizione mostrata all'apertura della sezione. Scegli **Cartella
+**Snippet globali** è la posizione mostrata all'apertura della sezione. Scegli **Cartella
 corrente** per conservare gli snippet insieme alla cartella in cui stai lavorando:
 `.graphene/snippets/` non deve esistere, viene creata con il primo snippet o la prima
 categoria. La voce segue il pannello attivo finché le impostazioni sono aperte: cambiando

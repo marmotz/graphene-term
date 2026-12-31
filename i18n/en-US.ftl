@@ -184,7 +184,7 @@ snippet-global = global
 # Settings window, snippets section.
 add = Add
 remove = Remove
-snippets-global-root = My snippets
+snippets-global-root = Global snippets
 # $name: the folder of the project.
 snippets-project-root = Project { $name }
 # $path: the current folder of the active pane.

@@ -24,7 +24,7 @@ Los atajos de la aplicación que cita esta página son los de Linux. En macOS us
 Bajo el interruptor, un selector elige la ubicación cuyos snippets ve, en el orden en que
 Graphene los lee:
 
-1. **Mis snippets**, la carpeta global (`snippets/` en el [directorio de configuración](configuration.md#ubicación-de-los-archivos));
+1. **Snippets globales**, la carpeta global (`snippets/` en el [directorio de configuración](configuration.md#ubicación-de-los-archivos));
 2. **Carpeta actual:** seguido de la ruta del directorio actual del panel activo;
 3. **Proyecto** seguido del nombre de su carpeta, para cada proyecto encontrado desde el
    directorio actual de cada panel de la ventana;
@@ -33,7 +33,7 @@ Graphene los lee:
 Dos ubicaciones con el mismo nombre muestran su ruta al lado. La ruta de la ubicación
 elegida se muestra bajo el selector, con **Quitar** cuando la ha añadido.
 
-**Mis snippets** es la ubicación que se muestra al abrir la sección. Elija **Carpeta actual**
+**Snippets globales** es la ubicación que se muestra al abrir la sección. Elija **Carpeta actual**
 para guardar snippets con el directorio en el que trabaja: `.graphene/snippets/` no tiene que
 existir, se crea con el primer snippet o la primera categoría. La entrada sigue al panel
 activo mientras los ajustes están abiertos: cambiar de directorio o de panel cambia los

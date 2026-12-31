@@ -22,7 +22,7 @@ The application shortcuts on this page are those of Linux. On macOS they use `Cm
 Under the switch, a selector chooses the location whose snippets you see, in the order
 Graphene reads them:
 
-1. **My snippets**, the global folder (`snippets/` in the [configuration directory](configuration.md#file-locations));
+1. **Global snippets**, the global folder (`snippets/` in the [configuration directory](configuration.md#file-locations));
 2. **Current folder:** followed by the path of the current directory of the active pane;
 3. **Project** followed by its folder name, for each project found from the current
    directory of every pane of the window;
@@ -31,7 +31,7 @@ Graphene reads them:
 Two locations with the same name show their path next to it. The path of the chosen
 location is shown under the selector, with **Remove** when you added it.
 
-**My snippets** is the location shown when the section opens. Choose **Current folder**
+**Global snippets** is the location shown when the section opens. Choose **Current folder**
 to keep snippets with the directory you are working in: `.graphene/snippets/` does not
 have to exist, it is created with the first snippet or category. The entry follows the
 active pane while the settings are open, so changing directory or pane changes the

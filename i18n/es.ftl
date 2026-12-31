@@ -180,7 +180,7 @@ snippet-popup-keys = Tab: siguiente valor · Mayús+Tab: anterior · Intro: inse
 snippet-global = global
 add = Añadir
 remove = Quitar
-snippets-global-root = Mis snippets
+snippets-global-root = Snippets globales
 snippets-project-root = Proyecto { $name }
 # $path: the current folder of the active pane.
 snippets-current-root = Carpeta actual: { $path }

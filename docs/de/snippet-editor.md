@@ -25,7 +25,7 @@ Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. U
 Unter dem Schalter wählt eine Auswahl den Speicherort, dessen Snippets Sie sehen, in der
 Reihenfolge, in der Graphene sie liest:
 
-1. **Meine Snippets**, der globale Ordner (`snippets/` im [Konfigurationsordner](configuration.md#speicherorte-der-dateien));
+1. **Globale Snippets**, der globale Ordner (`snippets/` im [Konfigurationsordner](configuration.md#speicherorte-der-dateien));
 2. **Aktueller Ordner:** gefolgt vom Pfad des aktuellen Ordners des aktiven Panes;
 3. **Projekt** gefolgt vom Namen seines Ordners, für jedes Projekt, das vom aktuellen
    Ordner jedes Panes des Fensters aus gefunden wird;
@@ -34,7 +34,7 @@ Reihenfolge, in der Graphene sie liest:
 Zwei Speicherorte mit demselben Namen zeigen daneben ihren Pfad. Der Pfad des gewählten
 Speicherorts steht unter der Auswahl, mit **Entfernen**, wenn Sie ihn hinzugefügt haben.
 
-**Meine Snippets** ist der Speicherort, der beim Öffnen des Abschnitts angezeigt wird. Wählen
+**Globale Snippets** ist der Speicherort, der beim Öffnen des Abschnitts angezeigt wird. Wählen
 Sie **Aktueller Ordner**, um Snippets bei dem Ordner aufzubewahren, in dem Sie arbeiten:
 `.graphene/snippets/` muss nicht existieren, es wird mit dem ersten Snippet oder der ersten
 Kategorie erstellt. Der Eintrag folgt dem aktiven Pane, solange die Einstellungen offen sind:

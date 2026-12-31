@@ -22,7 +22,7 @@ Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous m
 Sous l'interrupteur, un sélecteur choisit l'emplacement dont vous voyez les snippets, dans
 l'ordre où Graphene les lit :
 
-1. **Mes snippets**, le dossier global (`snippets/` dans le [dossier de configuration](configuration.md#emplacement-des-fichiers)) ;
+1. **Snippets globaux**, le dossier global (`snippets/` dans le [dossier de configuration](configuration.md#emplacement-des-fichiers)) ;
 2. **Dossier courant :** suivi du chemin du dossier courant du panneau actif ;
 3. **Projet** suivi du nom de son dossier, pour chaque projet trouvé depuis le dossier
    courant de chaque panneau de la fenêtre ;
@@ -31,7 +31,7 @@ l'ordre où Graphene les lit :
 Deux emplacements de même nom montrent leur chemin à côté. Le chemin de l'emplacement
 choisi s'affiche sous le sélecteur, avec **Retirer** quand vous l'avez ajouté.
 
-**Mes snippets** est l'emplacement montré à l'ouverture de la section. Choisissez **Dossier
+**Snippets globaux** est l'emplacement montré à l'ouverture de la section. Choisissez **Dossier
 courant** pour garder des snippets avec le dossier dans lequel vous travaillez :
 `.graphene/snippets/` n'a pas besoin d'exister, il est créé au premier snippet ou à la
 première catégorie. L'entrée suit le panneau actif tant que les réglages sont ouverts :
