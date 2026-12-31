@@ -142,7 +142,7 @@ pulsanti, ciascuno con il suo suggerimento:
 | **Copia l'output del blocco**     | Copia l'output di questo blocco; assente mentre il comando è in esecuzione, e per un comando senza output |
 | **Menu del blocco** (`⋯`)         | Apre sotto il pulsante solo le azioni di questo blocco; il clic destro propone anche quelle del pannello |
 
-Alla loro sinistra, una casella [seleziona il blocco](#selezionare-un-blocco).
+Alla loro destra, una casella [seleziona il blocco](#selezionare-un-blocco).
 
 I pulsanti di copia prendono solo questo blocco, qualunque sia la selezione.
 
@@ -206,8 +206,8 @@ escludono. I pulsanti si possono premere solo nel prompt.
 La riga di intestazione è cliccabile fuori dalla sua casella, dai pulsanti e dalle icone. Trascinando da essa
 se ne seleziona il testo, anche con `Shift`, che estende la selezione del testo.
 
-Sulla riga di intestazione del blocco sotto il puntatore compare una casella, a sinistra
-dei suoi pulsanti. Appena un blocco è selezionato, tutti i blocchi mostrano la loro casella,
+Sulla riga di intestazione del blocco sotto il puntatore compare una casella, alla sua
+estremità destra, subito prima della freccia di piegatura. Appena un blocco è selezionato, tutti i blocchi mostrano la loro casella,
 spuntata su quelli selezionati. Un clic aggiunge il blocco alla selezione o lo toglie, e
 `Shift` + clic seleziona tutti i blocchi dall'ultimo cliccato fino a questo. Senza riga di
 intestazione, le caselle compaiono solo mentre dei blocchi sono selezionati, alla fine

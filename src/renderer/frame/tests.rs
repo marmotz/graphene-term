@@ -1710,6 +1710,7 @@ fn a_header_bar_offers_the_buttons_its_block_can_use() {
         copy_command: true,
         copy_output: true,
         menu: true,
+        before_checkbox: true,
     };
     assert_eq!(bar_buttons(&session.timeline, id, 30), all);
     // No room beside the exit code.
@@ -1743,6 +1744,7 @@ fn a_header_bar_offers_the_buttons_its_block_can_use() {
         bar_buttons(&session.timeline, id, 30),
         BarButtons {
             menu: true,
+            before_checkbox: true,
             ..BarButtons::default()
         }
     );
@@ -2045,7 +2047,7 @@ fn a_running_command_takes_the_filter_label_from_two_complete_lines() {
 }
 
 #[test]
-fn the_checkbox_sits_left_of_the_buttons_when_it_fits() {
+fn the_checkbox_takes_the_right_end_when_it_fits_beside_the_buttons() {
     let bar = HeaderBar {
         exit_code: Some(127),
         interrupted: false,
@@ -2053,10 +2055,10 @@ fn the_checkbox_sits_left_of_the_buttons_when_it_fits() {
         start: None,
         buttons: 3,
     };
-    // Three buttons take the last nine columns.
-    assert_eq!(bar.checkbox_column(30), Some(30 - 12));
+    // It takes the last three columns, the buttons standing left of it.
+    assert_eq!(bar.checkbox_column(30), Some(27));
     // "✗ 127", the checkbox, the buttons and the gap: 18 columns.
-    assert_eq!(bar.checkbox_column(18), Some(6));
+    assert_eq!(bar.checkbox_column(18), Some(15));
     assert_eq!(bar.checkbox_column(17), None);
     assert_eq!(bar.button_columns(17), 10);
     // Alone, it keeps its own gap.

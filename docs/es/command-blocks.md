@@ -142,7 +142,7 @@ línea, cada uno con su descripción emergente:
 | **Copiar la salida del bloque**   | Copia la salida de este bloque; no aparece mientras el comando se ejecuta, ni con un comando sin salida |
 | **Menú del bloque** (`⋯`)         | Abre bajo el botón solo las acciones de este bloque; el clic derecho ofrece además las del panel |
 
-A su izquierda, una casilla [selecciona el bloque](#seleccionar-un-bloque).
+A su derecha, una casilla [selecciona el bloque](#seleccionar-un-bloque).
 
 Los botones de copia toman solo este bloque, sea cual sea la selección.
 
@@ -205,8 +205,8 @@ omiten. Los botones solo se pueden pulsar en el prompt.
 La línea de encabezado se puede pulsar fuera de su casilla, sus botones e iconos. Arrastrar desde ella
 selecciona su texto, también con `Shift`, que amplía la selección de texto.
 
-En la línea de encabezado del bloque bajo el puntero aparece una casilla, a la izquierda de
-sus botones. En cuanto hay un bloque seleccionado, todos los bloques muestran su casilla,
+En la línea de encabezado del bloque bajo el puntero aparece una casilla, en su extremo
+derecho, justo antes del chevrón de plegado. En cuanto hay un bloque seleccionado, todos los bloques muestran su casilla,
 marcada en los seleccionados. Un clic en ella añade el bloque a la selección o lo quita, y
 `Shift` + clic selecciona todos los bloques desde el último en el que se hizo clic hasta
 este. Sin línea de encabezado, las casillas solo aparecen mientras hay bloques

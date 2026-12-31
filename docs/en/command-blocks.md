@@ -138,7 +138,7 @@ named by a tooltip:
 | **Copy block output**     | Copies the output of this block; not shown while the command runs, nor for a command without output |
 | **Block menu** (`⋯`)      | Opens the actions of this block alone under the button; a right click also offers those of the pane |
 
-Left of them, a checkbox [selects the block](#selecting-a-block).
+Right of them, a checkbox [selects the block](#selecting-a-block).
 
 The copy buttons take this block alone, whatever is selected.
 
@@ -202,7 +202,7 @@ only be pressed at the prompt.
 The header line is clickable outside its checkbox, buttons and icons. Dragging from it selects its
 text instead, and so does a drag with `Shift`, which extends the text selection.
 
-A checkbox shows on the header line of the block under the pointer, left of its buttons.
+A checkbox shows on the header line of the block under the pointer, at its right end, just before the fold chevron.
 As soon as a block is selected, every block shows its checkbox, checked on the selected
 ones. Clicking it adds the block to the selection or removes it, and `Shift` + click selects
 every block from the last one clicked to this one. Without a header line, the checkboxes

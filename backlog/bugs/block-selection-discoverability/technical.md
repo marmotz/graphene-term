@@ -31,7 +31,7 @@ Décisions produit : [overview.md](overview.md).
 ### Case à cocher
 
 - Nouveau `Hit::Checkbox { row, block }` dans `src/terminal/layout.rs`.
-- Avec en-tête : 3 colonnes réservées en permanence à gauche des boutons (comme
+- Avec en-tête : 3 colonnes réservées en permanence à droite des boutons, avant le chevron (comme
   `HeaderBar::button_columns`, `src/renderer/frame.rs`), pour que rien ne bouge au survol.
   Elles sont abandonnées si elles ne tiennent pas à côté du code de sortie.
 - Sans en-tête : dessinée seulement quand une sélection existe, à la fin de la première

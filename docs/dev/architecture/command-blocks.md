@@ -200,7 +200,7 @@ Part of the [architecture](../architecture.md).
   `RectInstance` icons (`Shape::CopyCommand`, `Shape::CopyOutput`, three dots), named by
   the tooltip of `app/hover.rs`.
 - The checkbox selecting a block (`frame::Checkbox`, on `frame::Card::checkbox`) takes
-  `BUTTON_COLUMNS` left of the buttons. Its columns are kept on every bar
+  the last `BUTTON_COLUMNS` of the bar, the buttons left of it. Its columns are kept on every bar
   (`HeaderBar::checkbox_column`), and left out when they do not fit beside the exit code.
   Without a bar, it covers the end of the first row, only while blocks are selected.
   `frame::offer_checkboxes` shows it on the hovered card, or on every card while blocks

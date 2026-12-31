@@ -528,17 +528,28 @@ impl HeaderBar {
         }
     }
 
-    /// Column of the checkbox, left of the buttons, on a row of `columns` cells: kept
-    /// whether shown or not, `None` when it does not fit beside the exit code.
+    /// Column of the checkbox, at the right end of a row of `columns` cells, right of
+    /// the buttons: kept whether shown or not, `None` when it does not fit beside the
+    /// exit code and the buttons.
     pub fn checkbox_column(self, columns: usize) -> Option<usize> {
         let buttons = self.button_columns(columns);
-        // The gap before the buttons also sets the checkbox apart; alone, it has its own.
+        // The gap before the buttons also sets them apart; alone, the checkbox has its own.
         let right = if buttons == 0 {
             BUTTON_COLUMNS + 1
         } else {
             buttons + BUTTON_COLUMNS
         };
-        (self.reserved() + right <= columns).then(|| columns + 1 - right)
+        (self.reserved() + right <= columns).then(|| columns - BUTTON_COLUMNS)
+    }
+
+    /// Columns the checkbox, the buttons and the gap before them take at the right end.
+    fn control_columns(self, columns: usize) -> usize {
+        let buttons = self.button_columns(columns);
+        match self.checkbox_column(columns) {
+            Some(_) if buttons == 0 => BUTTON_COLUMNS + 1,
+            Some(_) => buttons + BUTTON_COLUMNS,
+            None => buttons,
+        }
     }
 }
 
@@ -557,11 +568,7 @@ pub struct Checkbox {
 /// a label or a host stays left of.
 fn right_columns(bar: Option<HeaderBar>, checkbox: Option<usize>, columns: usize) -> usize {
     match (bar, checkbox) {
-        // With a header bar, the checkbox is left of the buttons.
-        (Some(bar), _) => bar.checkbox_column(columns).map_or_else(
-            || bar.button_columns(columns),
-            |column| columns + 1 - column,
-        ),
+        (Some(bar), _) => bar.control_columns(columns),
         (None, Some(column)) => columns + 1 - column,
         (None, None) => 0,
     }
@@ -1541,7 +1548,8 @@ pub fn offer_bookmark(cards: &mut [Card], timeline: &Timeline, view: &[ViewRow],
 /// turned on, with no output to copy while the command runs, or from a command which
 /// wrote nothing.
 pub fn bar_buttons(timeline: &Timeline, id: BlockId, columns: usize) -> BarButtons {
-    if header_bar(timeline, id).button_columns(columns) == 0 {
+    let bar = header_bar(timeline, id);
+    if bar.button_columns(columns) == 0 {
         return BarButtons::default();
     }
     let shown = timeline.bar();
@@ -1552,6 +1560,7 @@ pub fn bar_buttons(timeline: &Timeline, id: BlockId, columns: usize) -> BarButto
                 .block(id)
                 .is_some_and(|block| !block.output_is_empty()),
         menu: shown.menu_button,
+        before_checkbox: bar.checkbox_column(columns).is_some(),
     }
 }
 

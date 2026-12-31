@@ -747,11 +747,13 @@ impl Pane {
         let mut timeline = lock(&self.terminal.timeline);
         let rows = shown_rows(&self.anchor, &term, &mut timeline);
         let shown = rows.get(row)?;
-        let index = frame::bar_buttons(&timeline, shown.block?, term.columns())
+        let buttons = frame::bar_buttons(&timeline, shown.block?, term.columns());
+        let index = buttons
             .right_to_left()
             .position(|offered| offered == button)?;
         Some((
-            self.layout.bar_button_left(index),
+            self.layout
+                .bar_button_left(index + usize::from(buttons.before_checkbox)),
             self.layout.row_top(shown.top) + self.layout.cell.height,
         ))
     }

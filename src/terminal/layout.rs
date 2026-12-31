@@ -116,6 +116,8 @@ pub struct BarButtons {
     pub copy_command: bool,
     pub copy_output: bool,
     pub menu: bool,
+    /// A checkbox keeps the right end of the bar: the buttons stand left of it.
+    pub before_checkbox: bool,
 }
 
 impl BarButtons {
@@ -328,14 +330,12 @@ impl GridLayout {
         else {
             return hit;
         };
-        let button = buttons(block)
-            .right_to_left()
-            .enumerate()
-            .find(|&(index, _)| {
-                let left = self.bar_button_left(index);
-                let width = BUTTON_COLUMNS as f32 * self.cell.width;
-                (left..left + width).contains(&x)
-            });
+        let buttons = buttons(block);
+        let button = buttons.right_to_left().enumerate().find(|&(index, _)| {
+            let left = self.bar_button_left(index + usize::from(buttons.before_checkbox));
+            let width = BUTTON_COLUMNS as f32 * self.cell.width;
+            (left..left + width).contains(&x)
+        });
         match button {
             Some((_, button)) => Hit::Button { row, block, button },
             None => hit,

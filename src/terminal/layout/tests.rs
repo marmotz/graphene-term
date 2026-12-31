@@ -443,6 +443,7 @@ const ALL_BUTTONS: BarButtons = BarButtons {
     copy_command: true,
     copy_output: true,
     menu: true,
+    before_checkbox: false,
 };
 
 /// The hit of the middle of grid column `column` on the first row of a card, a header
@@ -473,6 +474,13 @@ fn the_buttons_of_a_header_bar_take_three_columns_each_from_the_right() {
     assert_eq!(button(71, ALL_BUTTONS), Some(BarButton::CopyCommand));
     assert_eq!(button(70, ALL_BUTTONS), None);
     // Without output to copy, the command button moves up to the menu.
+    // Left of a checkbox, the buttons move by its three columns.
+    let left_of_checkbox = BarButtons {
+        before_checkbox: true,
+        ..ALL_BUTTONS
+    };
+    assert_eq!(button(79, left_of_checkbox), None);
+    assert_eq!(button(76, left_of_checkbox), Some(BarButton::Menu));
     let running = BarButtons {
         copy_output: false,
         ..ALL_BUTTONS

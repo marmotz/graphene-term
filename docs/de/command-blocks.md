@@ -143,7 +143,7 @@ Schaltflächen, jede mit einem Tooltip:
 | **Ausgabe des Blocks kopieren**     | Kopiert die Ausgabe dieses Blocks; fehlt, solange der Befehl läuft, und bei einem Befehl ohne Ausgabe |
 | **Blockmenü** (`⋯`)                 | Öffnet unter der Schaltfläche nur die Aktionen dieses Blocks; der Rechtsklick bietet auch die des Bereichs |
 
-Links davon [wählt ein Kästchen den Block aus](#einen-block-auswählen).
+Rechts davon [wählt ein Kästchen den Block aus](#einen-block-auswählen).
 
 Die Kopier-Schaltflächen nehmen nur diesen Block, was auch immer ausgewählt ist.
 
@@ -209,8 +209,8 @@ Die Kopfzeile ist außerhalb ihres Kästchens, ihrer Schaltflächen und Symbole 
 gezogen, wird stattdessen ihr Text ausgewählt, auch mit `Shift`, das die Textauswahl
 erweitert.
 
-Auf der Kopfzeile des Blocks unter dem Zeiger erscheint links von seinen Schaltflächen ein
-Kästchen. Sobald ein Block ausgewählt ist, zeigen alle Blöcke ihr Kästchen, angehakt bei den
+Auf der Kopfzeile des Blocks unter dem Zeiger erscheint an ihrem rechten Ende, direkt vor
+dem Faltpfeil, ein Kästchen. Sobald ein Block ausgewählt ist, zeigen alle Blöcke ihr Kästchen, angehakt bei den
 ausgewählten. Ein Klick darauf fügt den Block der Auswahl hinzu oder entfernt ihn, und
 `Shift` + Klick wählt alle Blöcke vom zuletzt angeklickten bis zu diesem aus. Ohne
 Kopfzeile erscheinen die Kästchen nur, solange Blöcke ausgewählt sind, am Ende der ersten

@@ -142,7 +142,7 @@ ligne, chacun nommé par une infobulle :
 | **Copier la sortie du bloc**        | Copie la sortie de ce bloc ; absent pendant l'exécution, et pour une commande sans sortie |
 | **Menu du bloc** (`⋯`)              | Ouvre sous le bouton les seules actions de ce bloc ; le clic droit propose aussi celles du panneau |
 
-À leur gauche, une case à cocher [sélectionne le bloc](#sélectionner-un-bloc).
+À leur droite, une case à cocher [sélectionne le bloc](#sélectionner-un-bloc).
 
 Les boutons de copie prennent ce bloc seul, quelle que soit la sélection.
 
@@ -207,7 +207,7 @@ La ligne d’en-tête est cliquable en dehors de sa case, de ses boutons et de s
 cette ligne sélectionne son texte à la place, y compris avec `Maj`, qui étend la sélection
 de texte.
 
-Une case à cocher apparaît sur la ligne d’en-tête du bloc survolé, à gauche de ses boutons.
+Une case à cocher apparaît sur la ligne d’en-tête du bloc survolé, à son extrémité droite, juste avant le chevron de repli.
 Dès qu’un bloc est sélectionné, tous les blocs montrent leur case, cochée sur les blocs
 sélectionnés. Un clic ajoute le bloc à la sélection ou l’en retire, et `Maj` + clic
 sélectionne tous les blocs depuis le dernier cliqué jusqu’à celui-ci. Sans ligne d’en-tête,

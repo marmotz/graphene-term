@@ -681,7 +681,7 @@ fn bar_buttons(frame: &Frame, layout: &GridLayout, srgb_target: bool) -> Vec<Rec
         let top = layout.row_top(frame.row_tops[card.rows.start]);
         let color = gpu_color(control_color(frame, card), srgb_target);
         for (index, button) in buttons.shown.right_to_left().enumerate() {
-            let left = layout.bar_button_left(index);
+            let left = layout.bar_button_left(index + usize::from(buttons.shown.before_checkbox));
             if buttons.hovered == Some(button) {
                 rects.push(button_background(layout, left, top, color));
             }

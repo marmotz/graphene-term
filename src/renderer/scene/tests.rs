@@ -1334,6 +1334,7 @@ const EVERY_BUTTON: BarButtons = BarButtons {
     copy_command: true,
     copy_output: true,
     menu: true,
+    before_checkbox: false,
 };
 
 fn button_rects(buttons: Option<CardButtons>) -> Vec<RectInstance> {
