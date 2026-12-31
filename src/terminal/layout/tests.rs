@@ -518,3 +518,24 @@ fn only_a_cell_of_a_header_line_names_its_block() {
         assert_eq!(hit.header_block(), None, "{hit:?}");
     }
 }
+
+#[test]
+fn a_checkbox_takes_three_columns_of_its_row() {
+    let layout = layout();
+    let mut view = plain(2);
+    view[0].block = Some(BlockId(0));
+    let hit = |column: usize, checkbox: Option<usize>| {
+        let (x, y) = (layout.cell_x(column) + 5.0, layout.content_top() + 5.0);
+        layout.with_checkbox(layout.hit(x, y, &view), x, |_| checkbox)
+    };
+    let checkbox = Hit::Checkbox {
+        row: 0,
+        block: BlockId(0),
+    };
+    assert_eq!(hit(10, Some(10)), checkbox);
+    assert_eq!(hit(12, Some(10)), checkbox);
+    assert!(matches!(hit(9, Some(10)), Hit::Cell { .. }));
+    assert!(matches!(hit(13, Some(10)), Hit::Cell { .. }));
+    assert!(matches!(hit(10, None), Hit::Cell { .. }));
+    assert_eq!(checkbox.header_block(), None);
+}

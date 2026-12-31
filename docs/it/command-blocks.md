@@ -142,6 +142,8 @@ pulsanti, ciascuno con il suo suggerimento:
 | **Copia l'output del blocco**     | Copia l'output di questo blocco; assente mentre il comando è in esecuzione, e per un comando senza output |
 | **Menu del blocco** (`⋯`)         | Apre sotto il pulsante solo le azioni di questo blocco; il clic destro propone anche quelle del pannello |
 
+Alla loro sinistra, una casella [seleziona il blocco](#selezionare-un-blocco).
+
 I pulsanti di copia prendono solo questo blocco, qualunque sia la selezione.
 
 L'ora di avvio è fornita dalla shell, quindi resta quando si riprende una finestra; su un
@@ -194,14 +196,24 @@ escludono. I pulsanti si possono premere solo nel prompt.
 | Selezionare un blocco                         | Clic sulla sua intestazione o barra di stato                       |
 | Selezionare un intervallo di blocchi          | `Shift` + clic su un’intestazione o barra di stato                 |
 | Aggiungere o togliere un blocco               | `Ctrl` + clic (`Cmd` su macOS) su un’intestazione o barra di stato |
+| Aggiungere o togliere un blocco               | Clic sulla sua casella; `Shift` + clic seleziona un intervallo     |
 | Selezionare il blocco precedente / successivo | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`                        |
 | Aggiungere o togliere un blocco | **Seleziona il blocco** / **Deseleziona il blocco** nel menu del clic destro |
 | Selezionare un intervallo di blocchi | **Seleziona fino a qui** nel menu del clic destro |
 | Selezionare tutti i blocchi | **Seleziona tutti i blocchi** nella tavolozza dei comandi |
 | Deselezionare tutto | **Deseleziona tutto** nel menu del clic destro o nella tavolozza dei comandi |
 
-La riga di intestazione è cliccabile fuori dai suoi pulsanti e icone. Trascinando da essa
+La riga di intestazione è cliccabile fuori dalla sua casella, dai pulsanti e dalle icone. Trascinando da essa
 se ne seleziona il testo, anche con `Shift`, che estende la selezione del testo.
+
+Sulla riga di intestazione del blocco sotto il puntatore compare una casella, a sinistra
+dei suoi pulsanti. Appena un blocco è selezionato, tutti i blocchi mostrano la loro casella,
+spuntata su quelli selezionati. Un clic aggiunge il blocco alla selezione o lo toglie, e
+`Shift` + clic seleziona tutti i blocchi dall'ultimo cliccato fino a questo. Senza riga di
+intestazione, le caselle compaiono solo mentre dei blocchi sono selezionati, alla fine
+della prima riga di ogni blocco, sopra le sue ultime tre colonne. Il prompt e i programmi a
+schermo intero non ne hanno, e una finestra troppo stretta per la casella accanto al codice
+di uscita la omette.
 
 Anche il blocco corrente, l'ultimo del riquadro (il comando in esecuzione o il prompt
 in attesa di input), può essere selezionato: `Ctrl+Shift+PageDown` ci arriva

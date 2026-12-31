@@ -199,6 +199,13 @@ Part of the [architecture](../architecture.md).
   `GridLayout::with_button` turns a cell hit of the bar into `Hit::Button`. They are
   `RectInstance` icons (`Shape::CopyCommand`, `Shape::CopyOutput`, three dots), named by
   the tooltip of `app/hover.rs`.
+- The checkbox selecting a block (`frame::Checkbox`, on `frame::Card::checkbox`) takes
+  `BUTTON_COLUMNS` left of the buttons. Its columns are kept on every bar
+  (`HeaderBar::checkbox_column`), and left out when they do not fit beside the exit code.
+  Without a bar, it covers the end of the first row, only while blocks are selected.
+  `frame::offer_checkboxes` shows it on the hovered card, or on every card while blocks
+  are selected; `GridLayout::with_checkbox` turns a cell hit into `Hit::Checkbox`, and
+  `Card::right_columns` keeps the name, label and host left of it.
 - An open structured view (`Block::structured.view`, or `Current::structured`) replaces the output as the body of
   its block (`RowSource::Structured`), so the cap, the scrolls, the selection and the
   search treat it like an output. `Timeline::reflow` draws it again when the pane width,

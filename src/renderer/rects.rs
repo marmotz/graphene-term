@@ -55,6 +55,12 @@ pub enum Shape {
     /// The icon copying an output: the two sheets of [`Shape::CopyCommand`], lines of
     /// text on the front one.
     CopyOutput = 6,
+    /// An unchecked box filling the square: the outline of a rounded square, twice the
+    /// instance's radius wide, inside.
+    Checkbox = 7,
+    /// A checked box filling the square: a filled rounded square, a check mark twice
+    /// the instance's radius wide cut out of it.
+    CheckedBox = 8,
 }
 
 impl RectInstance {
@@ -105,6 +111,20 @@ impl RectInstance {
 
     /// The same box drawing `shape`, a copy icon, its lines `stroke` pixels wide.
     pub fn copy_icon(self, shape: Shape, stroke: f32) -> Self {
+        Self {
+            radius: stroke / 2.0,
+            ..self.with_shape(shape)
+        }
+    }
+
+    /// The same box drawing a [`Shape::Checkbox`], or a [`Shape::CheckedBox`] when
+    /// `checked`, its lines `stroke` pixels wide.
+    pub fn checkbox(self, stroke: f32, checked: bool) -> Self {
+        let shape = if checked {
+            Shape::CheckedBox
+        } else {
+            Shape::Checkbox
+        };
         Self {
             radius: stroke / 2.0,
             ..self.with_shape(shape)

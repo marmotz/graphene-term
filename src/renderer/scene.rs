@@ -311,9 +311,9 @@ fn host_place(
     let line = card.rows.start;
     let used = used_columns(frame, card);
     let columns = frame.rows[line].len();
-    let buttons = card.bar.map_or(0, |bar| bar.button_columns(columns));
+    let taken = card.right_columns(columns);
     let right = names.iter().find(|tag| tag.line == line).map_or_else(
-        || layout.grid_right() - buttons as f32 * layout.cell.width,
+        || layout.grid_right() - taken as f32 * layout.cell.width,
         |tag| layout.cell_x(tag.column.saturating_sub(1)),
     );
     let x = right - label.len() as f32 * advance;
@@ -412,7 +412,7 @@ fn bar_glyphs(
             columns.saturating_sub(BAR_GAP)
         });
         let limit = [name, host].into_iter().flatten().fold(
-            frame.rows[line].len() - bar.button_columns(frame.rows[line].len()),
+            frame.rows[line].len() - card.right_columns(frame.rows[line].len()),
             usize::min,
         );
         let duration = bar
@@ -455,9 +455,8 @@ fn name_tags(frame: &Frame) -> Vec<NameTag> {
             };
             let line = card.rows.start;
             let cells = frame.rows.get(line)?;
-            let buttons = card.bar.map_or(0, |bar| bar.button_columns(cells.len()));
-            let (column, text) =
-                frame::name_label(name, used_columns(frame, card), cells.len() - buttons)?;
+            let columns = cells.len() - card.right_columns(cells.len());
+            let (column, text) = frame::name_label(name, used_columns(frame, card), columns)?;
             Some(NameTag { line, column, text })
         })
         .collect()
@@ -480,10 +479,15 @@ fn badge_place(frame: &Frame, line: usize, names: &[NameTag]) -> Option<PlacedBa
     }
     let cells = frame.rows.get(line)?;
     let used = frame::summary_column(cells.iter().map(|c| c.c == ' ' && !c.spacer));
+    let right = frame
+        .cards
+        .iter()
+        .find(|card| card.rows.start == line)
+        .map_or(0, |card| card.right_columns(cells.len()));
     let limit = names
         .iter()
         .find(|tag| tag.line == line)
-        .map_or(cells.len(), |tag| tag.column.saturating_sub(1));
+        .map_or(cells.len() - right, |tag| tag.column.saturating_sub(1));
     let (column, solid) = frame::badge_column(used, frame::badge_width(&label), limit);
     Some(PlacedBadge {
         column,
@@ -504,6 +508,63 @@ fn cleared_for_name(cells: &[FrameCell], column: usize, background: Rgb) -> Vec<
         *cell = FrameCell::blank(fg, background);
     }
     cells
+}
+
+/// `cells` with those under a checkbox starting at `column` emptied, for a card without
+/// a header bar, whose checkbox covers the end of its first row.
+fn cleared_for_checkbox(cells: &[FrameCell], column: usize, background: Rgb) -> Vec<FrameCell> {
+    let mut cells = cells.to_vec();
+    // A wide character cut in two goes as a whole.
+    let start = column - usize::from(column > 0 && cells.get(column).is_some_and(|c| c.spacer));
+    for cell in cells.iter_mut().skip(start) {
+        let fg = cell.fg;
+        *cell = FrameCell::blank(fg, background);
+    }
+    cells
+}
+
+/// Checkboxes of the cards, centered in their columns: a rounded square, outlined, or
+/// filled with a check mark on a selected block, over a faint background under the
+/// pointer.
+fn checkboxes(frame: &Frame, layout: &GridLayout, srgb_target: bool) -> Vec<RectInstance> {
+    let width = BUTTON_COLUMNS as f32 * layout.cell.width;
+    let side = (layout.cell.height * 0.7).min(width - 4.0).round();
+    let stroke = (layout.cell.height / 16.0).max(1.2);
+    let mut rects = Vec::new();
+    for card in &frame.cards {
+        let Some(checkbox) = card.checkbox else {
+            continue;
+        };
+        let top = layout.row_top(frame.row_tops[card.rows.start]);
+        let left = layout.cell_x(checkbox.column);
+        let color = gpu_color(control_color(frame, card), srgb_target);
+        if checkbox.hovered {
+            rects.push(button_background(layout, left, top, color));
+        }
+        let x = (left + (width - side) / 2.0).round();
+        let y = (top + (layout.cell.height - side) / 2.0).round();
+        let square = RectInstance::new([x, y], [side, side], color);
+        rects.push(square.checkbox(stroke, card.selected));
+    }
+    rects
+}
+
+/// The faint background of the header bar button or checkbox under the pointer, its
+/// left edge at `left`, on the row starting at `top`.
+fn button_background(
+    layout: &GridLayout,
+    left: f32,
+    top: f32,
+    mut color: [f32; 4],
+) -> RectInstance {
+    color[3] = BUTTON_HOVER_ALPHA;
+    let width = BUTTON_COLUMNS as f32 * layout.cell.width;
+    RectInstance::new(
+        [left.round(), top],
+        [width.round(), layout.cell.height],
+        color,
+    )
+    .with_radius((layout.cell.height / 4.0).round())
 }
 
 /// Glyphs of the bookmark names, in the grid font.
@@ -622,16 +683,7 @@ fn bar_buttons(frame: &Frame, layout: &GridLayout, srgb_target: bool) -> Vec<Rec
         for (index, button) in buttons.shown.right_to_left().enumerate() {
             let left = layout.bar_button_left(index);
             if buttons.hovered == Some(button) {
-                let mut background = color;
-                background[3] = BUTTON_HOVER_ALPHA;
-                rects.push(
-                    RectInstance::new(
-                        [left.round(), top],
-                        [width.round(), layout.cell.height],
-                        background,
-                    )
-                    .with_radius((layout.cell.height / 4.0).round()),
-                );
+                rects.push(button_background(layout, left, top, color));
             }
             let x = (left + (width - side) / 2.0).round();
             let y = (top + (layout.cell.height - side) / 2.0).round();
@@ -1067,6 +1119,14 @@ pub fn build(
             .find(|tag| tag.line == line)
             .map(|tag| cleared_for_name(cells, tag.column, frame.background));
         let cells = cleared.as_deref().unwrap_or(cells);
+        // Without a header bar, the checkbox covers the end of the first row.
+        let under_checkbox = frame
+            .cards
+            .iter()
+            .find(|card| card.rows.start == line && card.bar.is_none())
+            .and_then(|card| card.checkbox)
+            .map(|checkbox| cleared_for_checkbox(cells, checkbox.column, frame.background));
+        let cells = under_checkbox.as_deref().unwrap_or(cells);
         // A badge over the text of a full row takes its place.
         let badge = badge_place(frame, line, &names);
         let under_badge = badge
@@ -1179,6 +1239,7 @@ pub fn build(
     over.extend(chevrons(frame, layout, srgb_target));
     over.extend(bookmarks(frame, layout, srgb_target));
     over.extend(bar_buttons(frame, layout, srgb_target));
+    over.extend(checkboxes(frame, layout, srgb_target));
     let (discs, marks) = assistant_buttons(frame, layout, font, srgb_target);
     over.extend(discs);
     glyphs.extend(marks);

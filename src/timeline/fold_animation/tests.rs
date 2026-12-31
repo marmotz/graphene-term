@@ -25,6 +25,7 @@ fn cards(first: Fold, second: Fold) -> Vec<Card> {
             clipped_top: false,
             bar: None,
             buttons: None,
+            checkbox: None,
             status: None,
             chevron: Some(fold),
             bookmark: None,

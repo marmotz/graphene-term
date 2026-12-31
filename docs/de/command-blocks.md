@@ -143,6 +143,8 @@ Schaltflächen, jede mit einem Tooltip:
 | **Ausgabe des Blocks kopieren**     | Kopiert die Ausgabe dieses Blocks; fehlt, solange der Befehl läuft, und bei einem Befehl ohne Ausgabe |
 | **Blockmenü** (`⋯`)                 | Öffnet unter der Schaltfläche nur die Aktionen dieses Blocks; der Rechtsklick bietet auch die des Bereichs |
 
+Links davon [wählt ein Kästchen den Block aus](#einen-block-auswählen).
+
 Die Kopier-Schaltflächen nehmen nur diesen Block, was auch immer ausgewählt ist.
 
 Die Startzeit liefert die Shell, sie bleibt also erhalten, wenn ein Fenster zurückgeholt
@@ -196,15 +198,25 @@ Kopien, Exporte und `graphene ctl` lassen ihn weg. Die Schaltflächen lassen sic
 | Einen Block auswählen                     | Klick auf seine Kopfzeile oder seinen Statusbalken                            |
 | Eine Reihe von Blöcken auswählen          | `Shift` + Klick auf eine Kopfzeile oder einen Statusbalken                    |
 | Einen Block hinzufügen oder entfernen     | `Ctrl` + Klick (`Cmd` unter macOS) auf eine Kopfzeile oder einen Statusbalken |
+| Einen Block hinzufügen oder entfernen     | Klick auf sein Kästchen; `Shift` + Klick wählt eine Reihe aus                 |
 | Den vorherigen / nächsten Block auswählen | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`                                   |
 | Einen Block hinzufügen oder entfernen | **Block auswählen** / **Block abwählen** im Kontextmenü |
 | Eine Reihe von Blöcken auswählen | **Bis hierher auswählen** im Kontextmenü |
 | Alle Blöcke auswählen | **Alle Blöcke auswählen** in der Befehlspalette |
 | Die Auswahl aufheben | **Auswahl aufheben** im Kontextmenü oder in der Befehlspalette |
 
-Die Kopfzeile ist außerhalb ihrer Schaltflächen und Symbole anklickbar. Wird von ihr aus
+Die Kopfzeile ist außerhalb ihres Kästchens, ihrer Schaltflächen und Symbole anklickbar. Wird von ihr aus
 gezogen, wird stattdessen ihr Text ausgewählt, auch mit `Shift`, das die Textauswahl
 erweitert.
+
+Auf der Kopfzeile des Blocks unter dem Zeiger erscheint links von seinen Schaltflächen ein
+Kästchen. Sobald ein Block ausgewählt ist, zeigen alle Blöcke ihr Kästchen, angehakt bei den
+ausgewählten. Ein Klick darauf fügt den Block der Auswahl hinzu oder entfernt ihn, und
+`Shift` + Klick wählt alle Blöcke vom zuletzt angeklickten bis zu diesem aus. Ohne
+Kopfzeile erscheinen die Kästchen nur, solange Blöcke ausgewählt sind, am Ende der ersten
+Zeile jedes Blocks, über deren letzten drei Spalten. Der Prompt und Vollbildprogramme haben
+keines, und ein Fenster, das zu schmal für das Kästchen neben dem Exit-Code ist, lässt es
+weg.
 
 Der aktuelle Block, der letzte des Bereichs (der laufende Befehl oder der Prompt, der auf
 eine Eingabe wartet), kann ebenfalls ausgewählt werden: `Ctrl+Shift+PageDown` springt

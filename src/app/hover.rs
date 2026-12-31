@@ -56,6 +56,8 @@ pub(super) struct Hover {
     pub(super) card: Option<(PaneId, BlockId)>,
     /// Button of a header bar under the pointer, drawn hovered and named by a tooltip.
     pub(super) bar_button: Option<(PaneId, BarButton)>,
+    /// Block whose checkbox is under the pointer, drawn hovered.
+    pub(super) checkbox: Option<(PaneId, BlockId)>,
     /// Block whose status bar is under the pointer, drawn wider and named by a tooltip.
     pub(super) status_bar: Option<(PaneId, BlockId)>,
     /// Pane whose Insert button, under a failed block, is under the pointer.
@@ -328,6 +330,17 @@ impl Session {
             self.hover.bar_button = bar_button;
             self.window.request_redraw();
         }
+        let checkbox = if covered {
+            None
+        } else {
+            let position = self.mouse_position;
+            self.pane_under_mouse()
+                .and_then(|id| Some((id, self.workspace.pane(id)?.checkbox_at(position)?)))
+        };
+        if checkbox != self.hover.checkbox {
+            self.hover.checkbox = checkbox;
+            self.window.request_redraw();
+        }
         let status_bar = if covered {
             None
         } else {
@@ -528,6 +541,7 @@ impl Session {
         self.hover.cell = None;
         if self.hover.card.take().is_some()
             | self.hover.bar_button.take().is_some()
+            | self.hover.checkbox.take().is_some()
             | self.hover.status_bar.take().is_some()
             | self.assistant.hovered.take().is_some()
         {

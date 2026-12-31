@@ -142,6 +142,8 @@ línea, cada uno con su descripción emergente:
 | **Copiar la salida del bloque**   | Copia la salida de este bloque; no aparece mientras el comando se ejecuta, ni con un comando sin salida |
 | **Menú del bloque** (`⋯`)         | Abre bajo el botón solo las acciones de este bloque; el clic derecho ofrece además las del panel |
 
+A su izquierda, una casilla [selecciona el bloque](#seleccionar-un-bloque).
+
 Los botones de copia toman solo este bloque, sea cual sea la selección.
 
 La hora de inicio la da el shell, así que sigue ahí cuando se recupera una ventana; en un
@@ -193,14 +195,24 @@ omiten. Los botones solo se pueden pulsar en el prompt.
 | Seleccionar un bloque                      | Clic en su encabezado o barra de estado                           |
 | Seleccionar un rango de bloques            | `Shift` + clic en un encabezado o barra de estado                 |
 | Añadir o quitar un bloque                  | `Ctrl` + clic (`Cmd` en macOS) en un encabezado o barra de estado |
+| Añadir o quitar un bloque                  | Clic en su casilla; `Shift` + clic selecciona un rango            |
 | Seleccionar el bloque anterior / siguiente | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`                       |
 | Añadir o quitar un bloque | **Seleccionar el bloque** / **Deseleccionar el bloque** en el menú del clic derecho |
 | Seleccionar un rango de bloques | **Seleccionar hasta aquí** en el menú del clic derecho |
 | Seleccionar todos los bloques | **Seleccionar todos los bloques** en la paleta de comandos |
 | Deseleccionar todo | **Deseleccionar todo** en el menú del clic derecho o en la paleta de comandos |
 
-La línea de encabezado se puede pulsar fuera de sus botones e iconos. Arrastrar desde ella
+La línea de encabezado se puede pulsar fuera de su casilla, sus botones e iconos. Arrastrar desde ella
 selecciona su texto, también con `Shift`, que amplía la selección de texto.
+
+En la línea de encabezado del bloque bajo el puntero aparece una casilla, a la izquierda de
+sus botones. En cuanto hay un bloque seleccionado, todos los bloques muestran su casilla,
+marcada en los seleccionados. Un clic en ella añade el bloque a la selección o lo quita, y
+`Shift` + clic selecciona todos los bloques desde el último en el que se hizo clic hasta
+este. Sin línea de encabezado, las casillas solo aparecen mientras hay bloques
+seleccionados, al final de la primera línea de cada bloque, sobre sus tres últimas
+columnas. El prompt y los programas a pantalla completa no tienen, y una ventana demasiado
+estrecha para la casilla junto al código de salida la omite.
 
 El bloque actual, el último del panel (el comando en ejecución o el prompt que espera
 una entrada), también se puede seleccionar: `Ctrl+Shift+PageDown` va a él desde el

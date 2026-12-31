@@ -246,7 +246,12 @@ pub fn wheel_target(hit: &Hit, scrollable: impl Fn(BlockId) -> bool) -> ScrollTa
     match hit {
         Hit::Cell {
             block: Some(id), ..
-        } if scrollable(*id) => ScrollTarget::Block(*id),
+        }
+        | Hit::Checkbox { block: id, .. }
+            if scrollable(*id) =>
+        {
+            ScrollTarget::Block(*id)
+        }
         _ => ScrollTarget::Timeline,
     }
 }

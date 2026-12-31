@@ -142,6 +142,8 @@ ligne, chacun nommé par une infobulle :
 | **Copier la sortie du bloc**        | Copie la sortie de ce bloc ; absent pendant l'exécution, et pour une commande sans sortie |
 | **Menu du bloc** (`⋯`)              | Ouvre sous le bouton les seules actions de ce bloc ; le clic droit propose aussi celles du panneau |
 
+À leur gauche, une case à cocher [sélectionne le bloc](#sélectionner-un-bloc).
+
 Les boutons de copie prennent ce bloc seul, quelle que soit la sélection.
 
 C'est le shell qui donne l'heure de lancement : elle reste donc affichée quand une
@@ -194,15 +196,24 @@ et `graphene ctl` l'ignorent. Les boutons ne sont actifs qu'à l'invite.
 | Sélectionner un bloc                     | Cliquez sur son en-tête ou sa barre d’état                          |
 | Sélectionner une suite de blocs          | `Maj` + clic sur un en-tête ou une barre d’état                     |
 | Ajouter ou retirer un bloc               | `Ctrl` + clic (`Cmd` sous macOS) sur un en-tête ou une barre d’état |
+| Ajouter ou retirer un bloc               | Cliquez sur sa case ; `Maj` + clic sélectionne une suite de blocs   |
 | Sélectionner le bloc précédent / suivant | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`                         |
 | Ajouter ou retirer un bloc | **Sélectionner le bloc** / **Désélectionner le bloc** dans le menu du clic droit |
 | Sélectionner une suite de blocs | **Sélectionner jusqu’ici** dans le menu du clic droit |
 | Sélectionner tous les blocs | **Sélectionner tous les blocs** dans la palette de commandes |
 | Tout désélectionner | **Tout désélectionner** dans le menu du clic droit ou la palette de commandes |
 
-La ligne d’en-tête est cliquable en dehors de ses boutons et icônes. Faire glisser depuis
+La ligne d’en-tête est cliquable en dehors de sa case, de ses boutons et de ses icônes. Faire glisser depuis
 cette ligne sélectionne son texte à la place, y compris avec `Maj`, qui étend la sélection
 de texte.
+
+Une case à cocher apparaît sur la ligne d’en-tête du bloc survolé, à gauche de ses boutons.
+Dès qu’un bloc est sélectionné, tous les blocs montrent leur case, cochée sur les blocs
+sélectionnés. Un clic ajoute le bloc à la sélection ou l’en retire, et `Maj` + clic
+sélectionne tous les blocs depuis le dernier cliqué jusqu’à celui-ci. Sans ligne d’en-tête,
+les cases n’apparaissent que pendant une sélection, à la fin de la première ligne de chaque
+bloc, par-dessus ses trois dernières colonnes. L’invite et les programmes en plein écran
+n’en ont pas, et une fenêtre trop étroite pour la case à côté du code de sortie l’omet.
 
 Le bloc en cours, le dernier du pane (la commande qui tourne ou l'invite en attente de
 saisie), se sélectionne aussi : `Ctrl+Shift+PageDown` y mène depuis le dernier bloc

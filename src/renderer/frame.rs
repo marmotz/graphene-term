@@ -152,6 +152,7 @@ pub fn bookmark_name_under<T>(
     view: &[ViewRow],
     row: usize,
     column: usize,
+    selecting: bool,
 ) -> Option<BlockId> {
     let (_, cards) = marks(live, timeline, view);
     let card = cards.iter().find(|card| card.rows.start == row)?;
@@ -159,8 +160,11 @@ pub fn bookmark_name_under<T>(
         return None;
     };
     let shown = view[row];
-    // The buttons of a bar stand right of the name.
-    let columns = live.columns() - card.bar.map_or(0, |bar| bar.button_columns(live.columns()));
+    // The checkbox and the buttons stand right of the name.
+    let checkbox = view[row]
+        .block
+        .and_then(|id| checkbox_column(timeline, card, id, live.columns(), selecting));
+    let columns = live.columns() - right_columns(card.bar, checkbox, live.columns());
     // A bar has no grid: only its exit code takes room before the name.
     let used = match card.bar {
         Some(bar) => bar.reserved(),
@@ -357,6 +361,7 @@ pub fn badge_under<T>(
     row: usize,
     column: usize,
     lang: Lang,
+    selecting: bool,
 ) -> Option<(BlockId, Label)> {
     let shown = *view.get(row)?;
     let RowSource::Header(id) = shown.source else {
@@ -380,16 +385,18 @@ pub fn badge_under<T>(
         }
     }));
     let (_, cards) = marks(live, timeline, view);
-    let name_column = cards
-        .iter()
-        .find(|card| card.rows.start == row)
-        .and_then(|card| match &card.bookmark {
-            Some(BookmarkMark::Set { name: Some(name) }) => {
-                name_label(name, used, live.columns()).map(|(column, _)| column - 1)
-            }
-            _ => None,
-        });
-    let limit = name_column.unwrap_or(live.columns());
+    let card = cards.iter().find(|card| card.rows.start == row);
+    let checkbox =
+        card.and_then(|card| checkbox_column(timeline, card, id, live.columns(), selecting));
+    let right = right_columns(card.and_then(|card| card.bar), checkbox, live.columns());
+    let columns = live.columns() - right;
+    let name_column = card.and_then(|card| match &card.bookmark {
+        Some(BookmarkMark::Set { name: Some(name) }) => {
+            name_label(name, used, columns).map(|(column, _)| column - 1)
+        }
+        _ => None,
+    });
+    let limit = name_column.unwrap_or(columns);
     let (start, _) = badge_column(used, badge_width(&text), limit);
     let at = column.checked_sub(start)?;
     cells_of_labels
@@ -520,6 +527,109 @@ impl HeaderBar {
             0
         }
     }
+
+    /// Column of the checkbox, left of the buttons, on a row of `columns` cells: kept
+    /// whether shown or not, `None` when it does not fit beside the exit code.
+    pub fn checkbox_column(self, columns: usize) -> Option<usize> {
+        let buttons = self.button_columns(columns);
+        // The gap before the buttons also sets the checkbox apart; alone, it has its own.
+        let right = if buttons == 0 {
+            BUTTON_COLUMNS + 1
+        } else {
+            buttons + BUTTON_COLUMNS
+        };
+        (self.reserved() + right <= columns).then(|| columns + 1 - right)
+    }
+}
+
+/// The checkbox selecting a block, on the first row of its card: checked when the card
+/// is selected.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Checkbox {
+    /// Its first grid column.
+    pub column: usize,
+    /// The pointer is over it.
+    pub hovered: bool,
+}
+
+/// Columns taken at the right end of the first row of a card with header bar `bar` and
+/// a checkbox at column `checkbox`, the one before them included: what a bookmark name,
+/// a label or a host stays left of.
+fn right_columns(bar: Option<HeaderBar>, checkbox: Option<usize>, columns: usize) -> usize {
+    match (bar, checkbox) {
+        // With a header bar, the checkbox is left of the buttons.
+        (Some(bar), _) => bar.checkbox_column(columns).map_or_else(
+            || bar.button_columns(columns),
+            |column| columns + 1 - column,
+        ),
+        (None, Some(column)) => columns + 1 - column,
+        (None, None) => 0,
+    }
+}
+
+/// Column of the checkbox of `card`, the card of block `id`, on a row of `columns`
+/// cells: on its header bar, or without one at the end of its first row, only while
+/// blocks are selected (`selecting`). Finished blocks and the running command have one.
+fn checkbox_column(
+    timeline: &Timeline,
+    card: &Card,
+    id: BlockId,
+    columns: usize,
+    selecting: bool,
+) -> Option<usize> {
+    let current = timeline.current();
+    let running = id == current.id && current.phase == Phase::Running;
+    if !running && timeline.block(id).is_none() {
+        return None;
+    }
+    match card.bar {
+        Some(bar) => bar.checkbox_column(columns),
+        None => (selecting && !card.clipped_top)
+            .then(|| columns.checked_sub(BUTTON_COLUMNS))
+            .flatten(),
+    }
+}
+
+/// Column of the checkbox of the card starting on view row `row` of `view`, if any.
+pub fn checkbox_on_row<T>(
+    live: &Term<T>,
+    timeline: &Timeline,
+    view: &[ViewRow],
+    row: usize,
+    selecting: bool,
+) -> Option<usize> {
+    let (_, cards) = marks(live, timeline, view);
+    let card = cards.iter().find(|card| card.rows.start == row)?;
+    let id = view[row].block?;
+    checkbox_column(timeline, card, id, live.columns(), selecting)
+}
+
+/// Puts the checkboxes on `cards`, over the rows `view` of `columns` cells: on every
+/// card while blocks are selected (`selecting`), else on the header bar of the card of
+/// block `hovered`, the one under the pointer. `over` is the block whose checkbox is
+/// under the pointer.
+pub fn offer_checkboxes(
+    cards: &mut [Card],
+    timeline: &Timeline,
+    view: &[ViewRow],
+    columns: usize,
+    selecting: bool,
+    hovered: Option<BlockId>,
+    over: Option<BlockId>,
+) {
+    for card in cards {
+        let Some(id) = view[card.rows.start].block else {
+            continue;
+        };
+        if !selecting && hovered != Some(id) {
+            continue;
+        }
+        card.checkbox =
+            checkbox_column(timeline, card, id, columns, selecting).map(|column| Checkbox {
+                column,
+                hovered: over == Some(id),
+            });
+    }
 }
 
 /// The buttons shown on the header bar of the hovered card.
@@ -542,6 +652,9 @@ pub struct Card {
     pub bar: Option<HeaderBar>,
     /// Buttons of the header bar, on the hovered card.
     pub buttons: Option<CardButtons>,
+    /// Checkbox selecting the block, on the hovered card and, while blocks are
+    /// selected, on all of them.
+    pub checkbox: Option<Checkbox>,
     /// Status shown by the stripe and the chevron. `None` for the current block at its
     /// prompt, and for the only block of a shell that sends no signal: a neutral card.
     pub status: Option<Status>,
@@ -567,6 +680,18 @@ pub struct Card {
     /// `user@host` of a block run on a remote host, written small on the right of the
     /// card's first row.
     pub host: Option<Arc<str>>,
+}
+
+impl Card {
+    /// Columns taken at the right end of its first row of `columns` cells, see
+    /// [`right_columns`].
+    pub fn right_columns(&self, columns: usize) -> usize {
+        right_columns(
+            self.bar,
+            self.checkbox.map(|checkbox| checkbox.column),
+            columns,
+        )
+    }
 }
 
 /// Scroll indicator drawn on a card's right edge, beside its output rows.
@@ -909,6 +1034,7 @@ impl Frame {
                 clipped_top: false,
                 bar: None,
                 buttons: None,
+                checkbox: None,
                 status: Some(exported.status),
                 chevron: None,
                 bookmark: None,
@@ -1307,6 +1433,7 @@ pub fn marks<T>(
                     clipped_top,
                     bar: matches!(row.source, RowSource::Bar(_)).then(|| header_bar(timeline, id)),
                     buttons: None,
+                    checkbox: None,
                     status: card_status(timeline, id),
                     chevron: chevron(timeline, id).filter(|_| !clipped_top),
                     bookmark: timeline

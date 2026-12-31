@@ -439,6 +439,7 @@ fn card(rows: Range<usize>, status: Option<Status>, chevron: Option<Fold>) -> Ca
         clipped_top: false,
         bar: None,
         buttons: None,
+        checkbox: None,
         status,
         chevron,
         bookmark: None,
@@ -898,6 +899,7 @@ fn card_of_a_block_continuing_above_the_view_is_clipped() {
                 clipped_top: true,
                 bar: None,
                 buttons: None,
+                checkbox: None,
                 scroll: Some(ScrollBar {
                     rows: 0..2,
                     start: 1.0 / 3.0,
@@ -1200,8 +1202,9 @@ fn a_folded_block_keeps_its_name_and_answers_under_it() {
         })
     );
     let columns = session.term.columns();
-    let under =
-        |row, column| bookmark_name_under(&session.term, &session.timeline, &view, row, column);
+    let under = |row, column| {
+        bookmark_name_under(&session.term, &session.timeline, &view, row, column, false)
+    };
     assert_eq!(under(0, columns - 1), Some(id));
     assert_eq!(under(0, columns - 5), Some(id));
     assert_eq!(under(0, columns - 6), None);
@@ -1240,6 +1243,7 @@ fn the_structured_view_label_sits_on_the_last_header_row() {
             0,
             column,
             Lang::EnUs,
+            false,
         )
         .map(|(id, _)| id)
     };
@@ -1662,9 +1666,15 @@ fn the_header_bar_answers_clicks_on_the_chevron_and_the_bookmark_name() {
     assert!(has_chevron(live, timeline, &rows, 0));
     assert!(!has_chevron(live, timeline, &rows, 1));
     assert!(has_bookmark_control(live, timeline, &rows, 0));
-    // The name ends the bar: columns 25 to 29.
-    assert_eq!(bookmark_name_under(live, timeline, &rows, 0, 25), Some(id));
-    assert_eq!(bookmark_name_under(live, timeline, &rows, 0, 24), None);
+    // The name ends before the checkbox: columns 21 to 25.
+    assert_eq!(
+        bookmark_name_under(live, timeline, &rows, 0, 21, false),
+        Some(id)
+    );
+    assert_eq!(
+        bookmark_name_under(live, timeline, &rows, 0, 20, false),
+        None
+    );
 }
 
 #[test]
@@ -1980,6 +1990,7 @@ fn an_output_of_several_rows_has_a_filter_label_after_the_format_one() {
             0,
             column,
             Lang::EnUs,
+            false,
         )
     };
     assert_eq!(under(&session, 5), None);
@@ -2031,4 +2042,122 @@ fn a_running_command_takes_the_filter_label_from_two_complete_lines() {
     assert_eq!(label(&session), Some(false));
     assert!(session.timeline.toggle_filter(id, &session.term, 40));
     assert_eq!(label(&session), Some(true));
+}
+
+#[test]
+fn the_checkbox_sits_left_of_the_buttons_when_it_fits() {
+    let bar = HeaderBar {
+        exit_code: Some(127),
+        interrupted: false,
+        duration: None,
+        start: None,
+        buttons: 3,
+    };
+    // Three buttons take the last nine columns.
+    assert_eq!(bar.checkbox_column(30), Some(30 - 12));
+    // "✗ 127", the checkbox, the buttons and the gap: 18 columns.
+    assert_eq!(bar.checkbox_column(18), Some(6));
+    assert_eq!(bar.checkbox_column(17), None);
+    assert_eq!(bar.button_columns(17), 10);
+    // Alone, it keeps its own gap.
+    let bare = HeaderBar { buttons: 0, ..bar };
+    assert_eq!(bare.checkbox_column(30), Some(27));
+    assert_eq!(bare.checkbox_column(9), Some(6));
+    assert_eq!(bare.checkbox_column(8), None);
+    // Buttons which do not fit leave their room to it.
+    assert_eq!(bar.checkbox_column(12), Some(9));
+}
+
+/// The checkbox column of each card of `session` once offered.
+fn checkboxes_of(
+    session: &Session,
+    selecting: bool,
+    hovered: Option<BlockId>,
+) -> Vec<Option<usize>> {
+    let rows = view_rows(session);
+    let (_, mut cards) = marks(&session.term, &session.timeline, &rows);
+    offer_checkboxes(
+        &mut cards,
+        &session.timeline,
+        &rows,
+        session.term.columns(),
+        selecting,
+        hovered,
+        None,
+    );
+    cards
+        .iter()
+        .map(|card| card.checkbox.map(|checkbox| checkbox.column))
+        .collect()
+}
+
+#[test]
+fn a_header_checkbox_shows_on_hover_then_on_every_block_but_the_prompt() {
+    let mut session = failed_command(3, BARS);
+    session.command("next", &["1"], 0);
+    session.feed("$ ");
+    let first = session.timeline.blocks()[0].id;
+    let prompt = session.timeline.current().id;
+    let column = Some(session.term.columns() - 3);
+
+    assert_eq!(checkboxes_of(&session, false, None), [None, None, None]);
+    assert_eq!(
+        checkboxes_of(&session, false, Some(first)),
+        [column, None, None]
+    );
+    assert_eq!(checkboxes_of(&session, true, None), [column, column, None]);
+    assert_eq!(
+        checkboxes_of(&session, false, Some(prompt)),
+        [None, None, None]
+    );
+}
+
+#[test]
+fn without_a_header_bar_the_checkbox_only_shows_while_blocks_are_selected() {
+    let session = failed_command(
+        3,
+        BlocksConfig {
+            show_exit_code: false,
+            show_duration: false,
+            show_start_time: false,
+            ..BARS
+        },
+    );
+    let first = session.timeline.blocks()[0].id;
+    let column = Some(session.term.columns() - 3);
+
+    assert_eq!(checkboxes_of(&session, false, Some(first)), [None, None]);
+    assert_eq!(checkboxes_of(&session, true, None), [column, None]);
+    let rows = view_rows(&session);
+    assert_eq!(
+        checkbox_on_row(&session.term, &session.timeline, &rows, 0, true),
+        column
+    );
+    assert_eq!(
+        checkbox_on_row(&session.term, &session.timeline, &rows, 0, false),
+        None
+    );
+}
+
+#[test]
+fn a_bookmark_name_stays_left_of_the_checkbox() {
+    let mut session = failed_command(3, BARS);
+    let id = session.timeline.blocks()[0].id;
+    session.timeline.toggle_bookmarks(&[id]);
+    session.timeline.name_bookmark(id, "build");
+    let rows = view_rows(&session);
+    let (live, timeline) = (&session.term, &session.timeline);
+    // The checkbox takes columns 27 to 29, the name ends before a gap.
+    assert_eq!(
+        bookmark_name_under(live, timeline, &rows, 0, 25, false),
+        Some(id)
+    );
+    assert_eq!(
+        bookmark_name_under(live, timeline, &rows, 0, 26, false),
+        None
+    );
+    assert_eq!(
+        bookmark_name_under(live, timeline, &rows, 0, 27, false),
+        None
+    );
 }

@@ -697,8 +697,12 @@ impl Pane {
         let mut timeline = lock(&self.terminal.timeline);
         let rows = shown_rows(&self.anchor, &term, &mut timeline);
         let hit = self.button_hit(&timeline, position, &rows, term.columns());
+        let selecting = !self.block_selection.present(&timeline).is_empty();
+        let hit = self.layout.with_checkbox(hit, position.x as f32, |row| {
+            frame::checkbox_on_row(&*term, &timeline, &rows, row, selecting)
+        });
         let over_control = match hit {
-            Hit::Button { .. } => true,
+            Hit::Button { .. } | Hit::Checkbox { .. } => true,
             Hit::Chevron { row } => frame::has_chevron(&*term, &timeline, &rows, row),
             Hit::Bookmark { row } => frame::has_bookmark_control(&*term, &timeline, &rows, row),
             _ => false,
@@ -725,6 +729,14 @@ impl Pane {
     pub fn bar_button_at(&self, position: PhysicalPosition<f64>) -> Option<BarButton> {
         match self.pointer_hit(position).0 {
             Hit::Button { button, .. } => Some(button),
+            _ => None,
+        }
+    }
+
+    /// Block whose checkbox is under the pixel `position`.
+    pub fn checkbox_at(&self, position: PhysicalPosition<f64>) -> Option<BlockId> {
+        match self.pointer_hit(position).0 {
+            Hit::Checkbox { block, .. } => Some(block),
             _ => None,
         }
     }
@@ -1468,7 +1480,8 @@ impl Pane {
         else {
             return None;
         };
-        frame::bookmark_name_under(&*term, &timeline, &rows, row, column)
+        let selecting = !self.block_selection.present(&timeline).is_empty();
+        frame::bookmark_name_under(&*term, &timeline, &rows, row, column, selecting)
     }
 
     /// Marks block `id` or removes its bookmark, leaving the selections untouched.
@@ -1527,6 +1540,12 @@ impl Pane {
         if let Some((blocks, text)) = pressed {
             self.select_blocks(blocks, text);
         }
+    }
+
+    /// A click on the checkbox of block `id`: adds or removes it, `Shift` extends the
+    /// selection to it instead.
+    pub fn checkbox_press(&mut self, id: BlockId, modifiers: ModifiersState) {
+        self.change_block_selection(id, modifiers.shift_key(), true);
     }
 
     /// Adds block `id` to the selection, or removes it when selected.
@@ -2030,12 +2049,13 @@ impl Pane {
         let (column, row, _) = self
             .layout
             .point_at(position.x as f32, position.y as f32, &rows);
+        let selecting = !self.block_selection.present(&timeline).is_empty();
         // A press between two rows or off the grid is clamped to it by `point_at`.
         matches!(
             self.layout.hit(position.x as f32, position.y as f32, &rows),
             Hit::Cell { .. }
         )
-        .then(|| frame::badge_under(&*term, &timeline, &rows, row, column, lang))
+        .then(|| frame::badge_under(&*term, &timeline, &rows, row, column, lang, selecting))
         .flatten()
     }
 
@@ -2335,7 +2355,7 @@ impl Pane {
 fn card_for_hit(hit: &Hit, rows: &[ViewRow]) -> Option<BlockId> {
     match *hit {
         Hit::Cell { block, .. } => block,
-        Hit::Button { block, .. } => Some(block),
+        Hit::Button { block, .. } | Hit::Checkbox { block, .. } => Some(block),
         Hit::Margin { row } | Hit::Chevron { row } | Hit::Bookmark { row } => {
             rows.get(row).and_then(|row| row.block)
         }

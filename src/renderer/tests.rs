@@ -380,6 +380,7 @@ fn rounded_card_leaves_its_corner_pixel_at_the_background() {
             clipped_top: false,
             bar: None,
             buttons: None,
+            checkbox: None,
             status: None,
             chevron: None,
             bookmark: None,

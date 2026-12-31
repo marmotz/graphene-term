@@ -853,6 +853,7 @@ fn a_single_line_of_json_takes_the_filter_label() {
                 row,
                 column,
                 Lang::EnUs,
+                false,
             );
             matches!(found, Some((_, frame::Label::Filter { .. })))
         })

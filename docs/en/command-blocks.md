@@ -138,6 +138,8 @@ named by a tooltip:
 | **Copy block output**     | Copies the output of this block; not shown while the command runs, nor for a command without output |
 | **Block menu** (`⋯`)      | Opens the actions of this block alone under the button; a right click also offers those of the pane |
 
+Left of them, a checkbox [selects the block](#selecting-a-block).
+
 The copy buttons take this block alone, whatever is selected.
 
 The shell gives the start time, so it is still there when a window is taken back; on a
@@ -190,14 +192,23 @@ only be pressed at the prompt.
 | Select a block                   | Click its header line or status bar                         |
 | Select a range of blocks         | `Shift` + click a header line or status bar                 |
 | Add or remove a block            | `Ctrl` + click (`Cmd` on macOS) a header line or status bar |
+| Add or remove a block            | Click its checkbox; `Shift` + click selects a range         |
 | Select the previous / next block | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`                 |
 | Add or remove one block          | **Select block** / **Deselect block** in the right-click menu |
 | Select a range of blocks         | **Select up to here** in the right-click menu               |
 | Select all blocks                | **Select all blocks** in the command palette                |
 | Deselect all                     | **Deselect all** in the right-click menu or the command palette |
 
-The header line is clickable outside its buttons and icons. Dragging from it selects its
+The header line is clickable outside its checkbox, buttons and icons. Dragging from it selects its
 text instead, and so does a drag with `Shift`, which extends the text selection.
+
+A checkbox shows on the header line of the block under the pointer, left of its buttons.
+As soon as a block is selected, every block shows its checkbox, checked on the selected
+ones. Clicking it adds the block to the selection or removes it, and `Shift` + click selects
+every block from the last one clicked to this one. Without a header line, the checkboxes
+only show while blocks are selected, at the end of the first line of each block, over its
+last three columns. The prompt and full-screen programs have none, and a window too narrow
+to hold the checkbox beside the exit code leaves it out.
 
 The current block, the last one of the pane (the running command or the prompt waiting
 for input), can be selected too: `Ctrl+Shift+PageDown` moves to it from the last

@@ -219,6 +219,10 @@ impl Session {
                 }
                 Hit::Chevron { row } if pane.chevron_press(row) => return,
                 Hit::Bookmark { row } if pane.bookmark_press(row) => return,
+                Hit::Checkbox { block, .. } => {
+                    pane.checkbox_press(block, modifiers);
+                    return;
+                }
                 Hit::Gap => return,
                 Hit::Button { row, block, button } => {
                     self.press_bar_button(target, row, block, button);
@@ -347,6 +351,7 @@ impl Session {
             | Hit::Chevron { .. }
             | Hit::Bookmark { .. }
             | Hit::Button { .. }
+            | Hit::Checkbox { .. }
             | Hit::Gap => (false, false),
         };
         if !plain || !selection::is_broadcast_press(modifiers, on_link, Platform::current()) {
