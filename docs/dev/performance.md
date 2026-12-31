@@ -49,7 +49,8 @@ Release build with debug information, made without touching `Cargo.toml`:
 
 ```bash
 CARGO_PROFILE_RELEASE_DEBUG=true CARGO_PROFILE_RELEASE_STRIP=none \
-    CARGO_TARGET_DIR=target/profiling cargo build --release
+    CARGO_PROFILE_RELEASE_LTO=fat CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 \
+    CARGO_PROFILE_RELEASE_INCREMENTAL=false CARGO_TARGET_DIR=target/profiling cargo build --release
 ```
 
 Without `CARGO_PROFILE_RELEASE_STRIP=none`, the [release profile](#release-profile) strips
@@ -333,9 +334,30 @@ measured with several panes.
 
 ### Release profile
 
-`[profile.release]` in `Cargo.toml` sets `lto = "fat"`, `codegen-units = 1` and
-`strip = "debuginfo"`. Measured with `cargo build --release --locked` from an empty target
-folder, crates already downloaded, on 12 threads, rustc 1.99.1, one build each:
+The published binaries are built with full LTO and one codegen unit, which
+`release.yml` and `scripts/benchmark-terminals.py` set by environment variables:
+
+```bash
+CARGO_PROFILE_RELEASE_LTO=fat CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 \
+    CARGO_PROFILE_RELEASE_INCREMENTAL=false cargo build --release --locked
+```
+
+`[profile.release]` in `Cargo.toml` sets none of the two, and compiles incrementally: a
+local build is rebuilt in seconds after a change. Measured with
+`cargo build --release --locked`, crates already downloaded, on 12 threads, rustc 1.99.1,
+with a function added to the library for the rebuild:
+
+| Profile | From an empty target folder (s) | After a change (s) | Binary (MB) |
+|---|---|---|---|
+| Full LTO, one codegen unit (published) | 428 | 282 | 48.1 |
+| Neither | 228 | 48 | 63.3 |
+| Neither, incremental (`Cargo.toml`) | 225 | 15 | 64.1 |
+
+`[profile.bench]` sets full LTO and one codegen unit, so that `cargo bench` measures the
+program as published.
+
+What full LTO and one codegen unit changed when they were applied, with one build from an
+empty target folder each:
 
 | Metric | Before | After |
 |---|---|---|
@@ -360,16 +382,14 @@ measured with this profile. The [trial](#trial-release-profile), on an older bui
 [all reductions together](#all-reductions-together).
 
 `strip = "debuginfo"` keeps the function names, so that a backtrace stays readable;
-`strip = "symbols"` would make this binary 5.8 MB smaller. Cargo already leaves debug
-information out of a release build by default, so the gain comes from `lto` and
-`codegen-units`. `cargo bench` inherits the profile: compare only baselines built with the
-same one.
+`strip = "symbols"` would make the published binary 5.8 MB smaller. Cargo already leaves
+debug information out of a release build by default, so the gain comes from `lto` and
+`codegen-units`.
 
-The packages strip nothing on top: the binary of the tarball, the `.deb`, the `.rpm` and
-the Arch package built from the source is byte for byte the one of `cargo build --release`
-(`--no-strip` in `scripts/package.sh`, `!strip` in the AUR package). The AppImage copies
-the same file into its folder; `appimagetool` itself was not run. The macOS package was not
-built.
+The packages strip nothing on top: the binary of the tarball, the `.deb` and the `.rpm` is
+byte for byte the one built by `cargo build` (`--no-strip` in `scripts/package.sh`,
+`!strip` in the AUR package). The AppImage copies the same file into its folder;
+`appimagetool` itself was not run. The macOS package was not built.
 
 ### All reductions together
 

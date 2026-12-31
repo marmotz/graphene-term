@@ -590,6 +590,7 @@ The macOS package is built by `scripts/package-macos.sh`; it needs the macOS too
 `sips`, `iconutil`, `codesign` and `hdiutil`. To package a local Apple Silicon build:
 
 ```bash
+# Add the variables of the published binaries: performance.md#release-profile
 cargo build --release --locked
 scripts/package-macos.sh aarch64-apple-darwin
 ```
@@ -604,6 +605,7 @@ locally: `cargo install --locked cargo-deb cargo-generate-rpm`, put `appimagetoo
 `PATH` (or set `APPIMAGETOOL`), then:
 
 ```bash
+# Add the variables of the published binaries: performance.md#release-profile
 cargo build --release --locked
 scripts/package.sh
 ```

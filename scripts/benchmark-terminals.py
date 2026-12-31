@@ -880,8 +880,17 @@ def graphene_binary():
     if cargo is None:
         sys.exit("error: cargo is needed to build Graphene")
     print("Building Graphene (cargo build --release)", file=sys.stderr)
+    # Compared with other terminals as published, see docs/dev/performance.md.
+    published = {
+        "CARGO_PROFILE_RELEASE_LTO": "fat",
+        "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "1",
+        "CARGO_PROFILE_RELEASE_INCREMENTAL": "false",
+    }
     done = subprocess.run(
-        [cargo, "build", "--release", "--bin", "graphene"], cwd=REPO, stdout=sys.stderr
+        [cargo, "build", "--release", "--bin", "graphene"],
+        cwd=REPO,
+        env={**os.environ, **published},
+        stdout=sys.stderr,
     )
     if done.returncode != 0:
         sys.exit(f"error: cargo build --release failed (exit code {done.returncode})")

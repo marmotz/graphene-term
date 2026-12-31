@@ -450,3 +450,25 @@ fn the_tests_run_on_a_dev_build_and_the_binaries_are_stable() {
         );
     }
 }
+
+#[test]
+fn the_published_binaries_optimize_the_whole_program() {
+    let workflow = workflow();
+    for job in ["linux", "macos"] {
+        let lines = job_lines(&workflow, job);
+        let build = lines
+            .iter()
+            .position(|line| line.starts_with("run: cargo build --release --locked"))
+            .unwrap_or_else(|| panic!("{job} has no release build"));
+        assert_eq!(
+            lines[build - 4..build],
+            [
+                "env:",
+                "CARGO_PROFILE_RELEASE_LTO: fat",
+                "CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 1",
+                "CARGO_PROFILE_RELEASE_INCREMENTAL: false"
+            ],
+            "{job}"
+        );
+    }
+}
