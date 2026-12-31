@@ -408,6 +408,7 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `scroll_to_top`, `scroll_to_bottom`      | Top / bottom of the history                       |
 | `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Font size |
 | `previous_block`, `next_block`           | Select the previous / next command block          |
+| `select_all_blocks`, `clear_block_selection` | Select all blocks / deselect them (no default shortcut) |
 | `copy_command`, `copy_output`            | Copy a block's command / output                   |
 | `export_block`                           | Open the export window                            |
 | `toggle_fold`, `toggle_fold_all`         | Fold a block / all blocks                         |

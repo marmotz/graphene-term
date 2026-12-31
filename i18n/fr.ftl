@@ -33,6 +33,11 @@ font-size-reset-all = Taille de police par défaut dans tous les panes
 
 previous-block = Bloc de commande précédent
 next-block = Bloc de commande suivant
+select-all-blocks = Sélectionner tous les blocs
+clear-block-selection = Tout désélectionner
+select-block = Sélectionner le bloc
+deselect-block = Désélectionner le bloc
+select-up-to-here = Sélectionner jusqu'ici
 copy-command = Copier la commande du bloc
 copy-output = Copier la sortie du bloc
 toggle-fold = Replier / déplier le bloc
@@ -858,6 +863,8 @@ action-description = { $action ->
     [export-block] Ouvre une fenêtre pour copier les blocs sélectionnés, ou le dernier, en Markdown, HTML, texte ANSI ou image.
     [previous-block] Sélectionne le bloc de commande au-dessus.
     [next-block] Sélectionne le bloc de commande en dessous.
+    [select-all-blocks] Sélectionne tous les blocs terminés et la commande en cours.
+    [clear-block-selection] Désélectionne les blocs sélectionnés.
     [toggle-fold] Replie la sortie du bloc sélectionné (ou du dernier), ou la déplie.
     [toggle-fold-all] Replie tous les blocs terminés, ou les déplie tous.
     [toggle-structured-view] Affiche la sortie du bloc sélectionné (ou du dernier) en arbre ou en tableau, ou revient à son texte.

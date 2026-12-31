@@ -433,6 +433,7 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 | `scroll_to_top`, `scroll_to_bottom`      | Anfang / Ende des Verlaufs                        |
 | `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Schriftgröße |
 | `previous_block`, `next_block`           | Den vorherigen / nächsten Befehlsblock auswählen  |
+| `select_all_blocks`, `clear_block_selection` | Alle Blöcke auswählen / die Auswahl aufheben (kein Standardkürzel) |
 | `copy_command`, `copy_output`            | Befehl / Ausgabe eines Blocks kopieren            |
 | `export_block`                           | Das Exportfenster öffnen                          |
 | `toggle_fold`, `toggle_fold_all`         | Einen Block / alle Blöcke einklappen              |

@@ -1181,6 +1181,8 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         Action::ScrollToBottom => pane.scroll_to_bottom(),
         Action::PreviousBlock => pane.navigate_block(Direction::Previous),
         Action::NextBlock => pane.navigate_block(Direction::Next),
+        Action::SelectAllBlocks => pane.select_all_blocks(),
+        Action::ClearBlockSelection => pane.clear_block_selection(),
         Action::ToggleFold => pane.toggle_fold(),
         Action::ToggleBookmark => pane.toggle_bookmark(),
         Action::ToggleStructuredView => pane.toggle_structured_view(),

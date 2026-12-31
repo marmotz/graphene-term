@@ -1,0 +1,6 @@
+type = "change"
+guide = "command-blocks.md#selecting-a-block"
+
+en = """
+Select blocks without the keyboard: the right-click menu selects a block, extends the selection up to it or deselects everything, and the command palette selects all blocks or deselects them.
+"""

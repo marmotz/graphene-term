@@ -1529,6 +1529,54 @@ impl Pane {
         }
     }
 
+    /// Adds block `id` to the selection, or removes it when selected.
+    pub fn toggle_block(&mut self, id: BlockId) {
+        self.change_block_selection(id, false, true);
+    }
+
+    /// Selects every block from the anchor of the selection to block `id`.
+    pub fn select_blocks_until(&mut self, id: BlockId) {
+        self.change_block_selection(id, true, false);
+    }
+
+    fn change_block_selection(&mut self, id: BlockId, extend: bool, toggle: bool) {
+        let changed = {
+            let timeline = lock(&self.terminal.timeline);
+            changed_blocks(&timeline, &self.block_selection, id, extend, toggle)
+        };
+        if let Some((blocks, text)) = changed {
+            self.select_blocks(blocks, text);
+        }
+    }
+
+    /// Selects every finished block and the command running.
+    pub fn select_all_blocks(&mut self) {
+        let (blocks, text) = {
+            let timeline = lock(&self.terminal.timeline);
+            let blocks = BlockSelection::all(&timeline);
+            let text = block_actions::blocks_text(&timeline, &blocks.present(&timeline));
+            (blocks, text)
+        };
+        if !blocks.is_empty() {
+            self.select_blocks(blocks, text);
+        }
+    }
+
+    /// Whether blocks still in the timeline are selected.
+    pub fn has_selected_blocks(&self) -> bool {
+        !self
+            .block_selection
+            .present(&lock(&self.terminal.timeline))
+            .is_empty()
+    }
+
+    /// Empties the block selection, leaving a text selection alone.
+    pub fn clear_block_selection(&mut self) {
+        if !self.block_selection.is_empty() {
+            self.clear_selection();
+        }
+    }
+
     /// Selects `blocks` whole, shown as highlighted cards instead of highlighted cells,
     /// then writes `text` to the primary selection, as a mouse release does.
     fn select_blocks(&mut self, blocks: BlockSelection, text: Option<String>) {
@@ -2317,16 +2365,29 @@ fn press_blocks(
     id: BlockId,
     modifiers: ModifiersState,
 ) -> Option<(BlockSelection, Option<String>)> {
+    changed_blocks(
+        timeline,
+        selection,
+        id,
+        modifiers.shift_key(),
+        Platform::current().mouse_command(modifiers),
+    )
+}
+
+/// The selection once block `id` is pressed as [`BlockSelection::press`] says, and its
+/// text. `None` when the block is not in the timeline.
+fn changed_blocks(
+    timeline: &Timeline,
+    selection: &BlockSelection,
+    id: BlockId,
+    extend: bool,
+    toggle: bool,
+) -> Option<(BlockSelection, Option<String>)> {
     if !timeline.contains(id) {
         return None;
     }
     let mut blocks = selection.clone();
-    blocks.press(
-        timeline,
-        id,
-        modifiers.shift_key(),
-        Platform::current().mouse_command(modifiers),
-    );
+    blocks.press(timeline, id, extend, toggle);
     let text = block_actions::blocks_text(timeline, &blocks.present(timeline));
     Some((blocks, text))
 }
@@ -2369,6 +2430,7 @@ fn block_menu_state(
         exportable: export::exportable(timeline, &ids),
         finished,
         clicked: id,
+        extendable: selection.has_anchor(timeline),
         nameable: timeline.is_bookmarkable(id),
         bookmarkable: ids
             .iter()

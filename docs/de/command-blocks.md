@@ -197,6 +197,10 @@ Kopien, Exporte und `graphene ctl` lassen ihn weg. Die Schaltflächen lassen sic
 | Eine Reihe von Blöcken auswählen          | `Shift` + Klick auf eine Kopfzeile oder einen Statusbalken                    |
 | Einen Block hinzufügen oder entfernen     | `Ctrl` + Klick (`Cmd` unter macOS) auf eine Kopfzeile oder einen Statusbalken |
 | Den vorherigen / nächsten Block auswählen | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`                                   |
+| Einen Block hinzufügen oder entfernen | **Block auswählen** / **Block abwählen** im Kontextmenü |
+| Eine Reihe von Blöcken auswählen | **Bis hierher auswählen** im Kontextmenü |
+| Alle Blöcke auswählen | **Alle Blöcke auswählen** in der Befehlspalette |
+| Die Auswahl aufheben | **Auswahl aufheben** im Kontextmenü oder in der Befehlspalette |
 
 Die Kopfzeile ist außerhalb ihrer Schaltflächen und Symbole anklickbar. Wird von ihr aus
 gezogen, wird stattdessen ihr Text ausgewählt, auch mit `Shift`, das die Textauswahl
@@ -213,6 +217,14 @@ ist. Am Prompt gibt es nichts zu kopieren.
 aus. `Ctrl` + Klick (`Cmd` unter macOS) fügt einen Block der Auswahl hinzu oder entfernt ihn. Ein einfacher
 Klick wählt wieder nur einen Block aus, ebenso ein Navigationskürzel, das vom zuletzt
 angeklickten Block ausgeht.
+
+Das Kontextmenü eines Blocks und das Menü der Schaltfläche seiner Kopfzeile bieten
+dasselbe ohne Tastatur. **Block auswählen** fügt ihn der Auswahl hinzu. **Bis hierher
+auswählen** wählt ab dem zuletzt angeklickten oder über das Menü ausgewählten Block aus
+und ist ausgegraut, solange es keinen gibt. **Alle Blöcke auswählen** nimmt die beendeten
+Blöcke und den laufenden Befehl. Diese beiden Aktionen haben kein Tastenkürzel: Sie können
+eines als `select_all_blocks` und `clear_block_selection` belegen (siehe
+[Tastenkürzel](keybindings.md)).
 
 Die Tastenkürzel zum Kopieren und Einklappen wirken auf die ausgewählten Blöcke. Ohne
 ausgewählten Block wirken sie auf den letzten beendeten Block. Bei mehreren Blöcken

@@ -178,6 +178,10 @@ pub struct PaneContext {
     pub export: bool,
     pub previous_block: bool,
     pub next_block: bool,
+    /// A block is left to select.
+    pub select_all_blocks: bool,
+    /// Blocks are selected.
+    pub clear_block_selection: bool,
     pub toggle_fold: bool,
     pub toggle_fold_all: bool,
     pub toggle_bookmark: bool,
@@ -268,6 +272,11 @@ impl PaneContext {
             export: export::exportable(timeline, &targets),
             previous_block: moves(BlockDirection::Previous),
             next_block: moves(BlockDirection::Next),
+            select_all_blocks: {
+                let all = BlockSelection::all(timeline);
+                !all.is_empty() && !all.same_blocks(selection)
+            },
+            clear_block_selection: !selection.present(timeline).is_empty(),
             toggle_fold: !targets.is_empty(),
             toggle_fold_all: !timeline.blocks().is_empty(),
             toggle_bookmark: targets
@@ -420,6 +429,8 @@ pub fn available<P>(
         Action::ExportBlock => pane.export,
         Action::PreviousBlock => pane.previous_block,
         Action::NextBlock => pane.next_block,
+        Action::SelectAllBlocks => pane.select_all_blocks,
+        Action::ClearBlockSelection => pane.clear_block_selection,
         Action::ToggleFold => pane.toggle_fold,
         Action::ToggleFoldAll => pane.toggle_fold_all,
         Action::ToggleBookmark => pane.toggle_bookmark,

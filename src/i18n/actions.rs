@@ -31,6 +31,11 @@ messages! {
         // Command blocks actions.
         PreviousBlock => "previous-block",
         NextBlock => "next-block",
+        SelectAllBlocks => "select-all-blocks",
+        ClearBlockSelection => "clear-block-selection",
+        SelectBlock => "select-block",
+        DeselectBlock => "deselect-block",
+        SelectUpToHere => "select-up-to-here",
         CopyCommand => "copy-command",
         CopyOutput => "copy-output",
         ToggleFold => "toggle-fold",

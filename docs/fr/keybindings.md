@@ -431,6 +431,7 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `scroll_to_top`, `scroll_to_bottom`      | Haut / bas de l'historique                        |
 | `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Taille de police |
 | `previous_block`, `next_block`           | Sélectionner le bloc de commande précédent / suivant |
+| `select_all_blocks`, `clear_block_selection` | Sélectionner tous les blocs / les désélectionner (sans raccourci par défaut) |
 | `copy_command`, `copy_output`            | Copier la commande / la sortie d'un bloc          |
 | `export_block`                           | Ouvrir la fenêtre d'export                       |
 | `toggle_fold`, `toggle_fold_all`         | Replier un bloc / tous les blocs                  |

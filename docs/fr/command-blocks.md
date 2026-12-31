@@ -195,6 +195,10 @@ et `graphene ctl` l'ignorent. Les boutons ne sont actifs qu'à l'invite.
 | Sélectionner une suite de blocs          | `Maj` + clic sur un en-tête ou une barre d’état                     |
 | Ajouter ou retirer un bloc               | `Ctrl` + clic (`Cmd` sous macOS) sur un en-tête ou une barre d’état |
 | Sélectionner le bloc précédent / suivant | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`                         |
+| Ajouter ou retirer un bloc | **Sélectionner le bloc** / **Désélectionner le bloc** dans le menu du clic droit |
+| Sélectionner une suite de blocs | **Sélectionner jusqu’ici** dans le menu du clic droit |
+| Sélectionner tous les blocs | **Sélectionner tous les blocs** dans la palette de commandes |
+| Tout désélectionner | **Tout désélectionner** dans le menu du clic droit ou la palette de commandes |
 
 La ligne d’en-tête est cliquable en dehors de ses boutons et icônes. Faire glisser depuis
 cette ligne sélectionne son texte à la place, y compris avec `Maj`, qui étend la sélection
@@ -211,6 +215,14 @@ copier.
 celui-ci. `Ctrl` + clic (`Cmd` sous macOS) ajoute un bloc à la sélection, ou l'en retire. Un clic simple
 revient à un seul bloc, tout comme un raccourci de navigation, qui part du dernier bloc
 cliqué.
+
+Le menu du clic droit d’un bloc, et le menu du bouton de sa ligne d’en-tête, proposent la
+même chose sans le clavier. **Sélectionner le bloc** l’ajoute à la sélection.
+**Sélectionner jusqu’ici** sélectionne depuis le dernier bloc cliqué ou sélectionné par le
+menu, et reste grisé tant qu’il n’y en a pas. **Sélectionner tous les blocs** prend les
+blocs terminés et la commande en cours. Ces deux actions n’ont pas de raccourci : vous
+pouvez leur en associer un avec `select_all_blocks` et `clear_block_selection` (voir
+[Raccourcis clavier](keybindings.md)).
 
 Les raccourcis de copie et de repli agissent sur les blocs sélectionnés. Sans bloc
 sélectionné, ils agissent sur le dernier bloc terminé. Avec plusieurs blocs, les textes

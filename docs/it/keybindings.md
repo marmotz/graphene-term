@@ -424,6 +424,7 @@ Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
 | `scroll_to_top`, `scroll_to_bottom`      | Inizio / fine della cronologia                    |
 | `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Dimensione del carattere |
 | `previous_block`, `next_block`           | Selezionare il blocco di comando precedente / successivo |
+| `select_all_blocks`, `clear_block_selection` | Selezionare tutti i blocchi / deselezionarli (nessuna scorciatoia predefinita) |
 | `copy_command`, `copy_output`            | Copiare il comando / l'output di un blocco        |
 | `export_block`                           | Aprire la finestra di esportazione                |
 | `toggle_fold`, `toggle_fold_all`         | Comprimere un blocco / tutti i blocchi            |

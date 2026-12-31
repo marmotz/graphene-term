@@ -466,3 +466,21 @@ fn only_the_margin_of_a_block_is_its_status_bar() {
     assert_eq!(at(Hit::Chevron { row: 0 }), None);
     assert_eq!(at(Hit::Gap), None);
 }
+
+#[test]
+fn the_block_menu_can_extend_a_selection_which_has_an_anchor() {
+    let mut session = finished_block();
+    session.command("echo two", &["two"], 0);
+    let timeline = &session.timeline;
+    let state = |selection: &BlockSelection| {
+        block_menu_state(timeline, selection, BlockId(1)).expect("block")
+    };
+    let none = BlockSelection::default();
+    assert!(!state(&none).extendable);
+    let (added, _) = changed_blocks(timeline, &none, BlockId(0), false, true).expect("block");
+    assert!(state(&added).extendable);
+    let (range, text) = changed_blocks(timeline, &added, BlockId(1), true, false).expect("block");
+    assert_eq!(range.len(), 2);
+    assert!(text.expect("text").contains("echo two"));
+    assert_eq!(state(&range).target, BlockTarget::Selection);
+}

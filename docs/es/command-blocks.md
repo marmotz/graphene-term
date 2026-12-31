@@ -194,6 +194,10 @@ omiten. Los botones solo se pueden pulsar en el prompt.
 | Seleccionar un rango de bloques            | `Shift` + clic en un encabezado o barra de estado                 |
 | Añadir o quitar un bloque                  | `Ctrl` + clic (`Cmd` en macOS) en un encabezado o barra de estado |
 | Seleccionar el bloque anterior / siguiente | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`                       |
+| Añadir o quitar un bloque | **Seleccionar el bloque** / **Deseleccionar el bloque** en el menú del clic derecho |
+| Seleccionar un rango de bloques | **Seleccionar hasta aquí** en el menú del clic derecho |
+| Seleccionar todos los bloques | **Seleccionar todos los bloques** en la paleta de comandos |
+| Deseleccionar todo | **Deseleccionar todo** en el menú del clic derecho o en la paleta de comandos |
 
 La línea de encabezado se puede pulsar fuera de sus botones e iconos. Arrastrar desde ella
 selecciona su texto, también con `Shift`, que amplía la selección de texto.
@@ -209,6 +213,14 @@ ha terminado. En el prompt, no tiene nada que copiar.
 `Shift`) hasta este. `Ctrl` + clic (`Cmd` en macOS) añade un bloque a la selección, o lo quita. Un clic
 simple vuelve a un solo bloque, igual que un atajo de navegación, que parte del último
 bloque en el que se hizo clic.
+
+El menú del clic derecho de un bloque, y el menú del botón de su línea de cabecera,
+ofrecen lo mismo sin el teclado. **Seleccionar el bloque** lo añade a la selección.
+**Seleccionar hasta aquí** selecciona desde el último bloque pulsado o seleccionado desde
+el menú, y aparece atenuado mientras no haya ninguno. **Seleccionar todos los bloques**
+toma los bloques terminados y el comando en ejecución. Estas dos acciones no tienen atajo:
+puede asignarles uno como `select_all_blocks` y `clear_block_selection` (véase
+[Atajos de teclado](keybindings.md)).
 
 Los atajos de copia y plegado actúan sobre los bloques seleccionados. Sin bloque
 seleccionado, actúan sobre el último bloque terminado. Con varios bloques, los textos

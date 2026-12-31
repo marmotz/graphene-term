@@ -195,6 +195,10 @@ escludono. I pulsanti si possono premere solo nel prompt.
 | Selezionare un intervallo di blocchi          | `Shift` + clic su un’intestazione o barra di stato                 |
 | Aggiungere o togliere un blocco               | `Ctrl` + clic (`Cmd` su macOS) su un’intestazione o barra di stato |
 | Selezionare il blocco precedente / successivo | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`                        |
+| Aggiungere o togliere un blocco | **Seleziona il blocco** / **Deseleziona il blocco** nel menu del clic destro |
+| Selezionare un intervallo di blocchi | **Seleziona fino a qui** nel menu del clic destro |
+| Selezionare tutti i blocchi | **Seleziona tutti i blocchi** nella tavolozza dei comandi |
+| Deselezionare tutto | **Deseleziona tutto** nel menu del clic destro o nella tavolozza dei comandi |
 
 La riga di intestazione è cliccabile fuori dai suoi pulsanti e icone. Trascinando da essa
 se ne seleziona il testo, anche con `Shift`, che estende la selezione del testo.
@@ -210,6 +214,14 @@ comando è terminato. Al prompt, non c'è nulla da copiare.
 questo. `Ctrl` + clic (`Cmd` su macOS) aggiunge un blocco alla selezione, o lo toglie. Un clic semplice
 torna a un solo blocco, come una scorciatoia di navigazione, che parte dall'ultimo
 blocco cliccato.
+
+Il menu del clic destro di un blocco, e il menu del pulsante della sua riga di
+intestazione, offrono le stesse cose senza la tastiera. **Seleziona il blocco** lo
+aggiunge alla selezione. **Seleziona fino a qui** seleziona dall'ultimo blocco cliccato o
+selezionato dal menu, ed è disattivato finché non ce n'è uno. **Seleziona tutti i
+blocchi** prende i blocchi terminati e il comando in esecuzione. Queste due azioni non
+hanno scorciatoie: si può assegnarne una con `select_all_blocks` e `clear_block_selection`
+(vedere [Scorciatoie da tastiera](keybindings.md)).
 
 Le scorciatoie di copia e compressione agiscono sui blocchi selezionati. Senza un blocco
 selezionato, agiscono sull'ultimo blocco terminato. Con più blocchi, i testi copiati

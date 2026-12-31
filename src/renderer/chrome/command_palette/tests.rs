@@ -797,6 +797,8 @@ fn pane_and_clipboard_actions_follow_the_context() {
         export: true,
         previous_block: true,
         next_block: true,
+        select_all_blocks: true,
+        clear_block_selection: true,
         toggle_fold: true,
         toggle_fold_all: true,
         toggle_bookmark: true,
@@ -1705,4 +1707,30 @@ fn a_grouped_tab_offers_the_actions_of_its_group() {
     ] {
         assert!(available(action, &ws, geometry(), &context), "{action:?}");
     }
+}
+
+#[test]
+fn pane_context_offers_to_select_all_blocks_and_to_deselect_them() {
+    let mut session = Session::sized(20, 10, 1000);
+    session.command("one", &["1"], 0);
+    session.command("two", &["2"], 0);
+    session.feed("$ ");
+    let read = |selection: &BlockSelection| {
+        PaneContext::read(&session.timeline, &session.term, selection, false)
+    };
+    let none = read(&BlockSelection::default());
+    assert!(none.select_all_blocks && !none.clear_block_selection);
+    let one = read(&BlockSelection::single(BlockId(0)));
+    assert!(one.select_all_blocks && one.clear_block_selection);
+    let all = read(&BlockSelection::all(&session.timeline));
+    assert!(!all.select_all_blocks && all.clear_block_selection);
+
+    let empty = Session::sized(20, 10, 1000);
+    let context = PaneContext::read(
+        &empty.timeline,
+        &empty.term,
+        &BlockSelection::default(),
+        false,
+    );
+    assert!(!context.select_all_blocks && !context.clear_block_selection);
 }

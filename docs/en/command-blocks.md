@@ -191,6 +191,10 @@ only be pressed at the prompt.
 | Select a range of blocks         | `Shift` + click a header line or status bar                 |
 | Add or remove a block            | `Ctrl` + click (`Cmd` on macOS) a header line or status bar |
 | Select the previous / next block | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`                 |
+| Add or remove one block          | **Select block** / **Deselect block** in the right-click menu |
+| Select a range of blocks         | **Select up to here** in the right-click menu               |
+| Select all blocks                | **Select all blocks** in the command palette                |
+| Deselect all                     | **Deselect all** in the right-click menu or the command palette |
 
 The header line is clickable outside its buttons and icons. Dragging from it selects its
 text instead, and so does a drag with `Shift`, which extends the text selection.
@@ -206,6 +210,13 @@ nothing to copy.
 one. `Ctrl` + click (`Cmd` on macOS) adds a block to the selection, or removes it. A plain click selects
 one block again, and so does a navigation shortcut, which starts from the last block
 clicked.
+
+The right-click menu of a block, and the menu of the button of its header line, offer the
+same without the keyboard. **Select block** adds it to the selection. **Select up to here**
+selects from the last block clicked or selected from the menu, and is greyed out until
+there is one. **Select all blocks** takes the finished blocks and the running command.
+These two actions have no shortcut: you can bind one as `select_all_blocks` and
+`clear_block_selection` (see [Keybindings](keybindings.md)).
 
 The copy and fold shortcuts act on the selected blocks. Without a selected block, they
 act on the last finished block. With several blocks, their copied texts are put one
