@@ -152,7 +152,7 @@ Graphene reads the theme files of iTerm2, Kitty, Alacritty and Ghostty, and save
 colors as a [theme of yours](#custom-themes), from the [theme editor](#theme-editor) or
 from the command line.
 
-In the theme editor, **Import a theme…** opens a file dialog. The imported theme is shown
+In the **Theme import** section, above the theme editor, **Import a theme…** opens a file dialog. The imported theme is shown
 in the editor and the terminals take its colors, but nothing is written yet:
 
 - Change any color, and the **Theme name** (first that of the file).

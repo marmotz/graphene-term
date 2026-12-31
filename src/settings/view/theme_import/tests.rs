@@ -4,7 +4,7 @@ use egui::{Pos2, Rect, Shape, Vec2};
 
 use super::*;
 use crate::config::Config;
-use crate::i18n::{self, SettingsSection};
+use crate::i18n::{self, SettingsField, SettingsSection};
 use crate::renderer::egui_layer::fonts;
 use crate::settings::model::{LoadErrors, ThemeOp};
 use crate::theme::ColorKey;
@@ -149,6 +149,24 @@ fn the_import_button_asks_for_a_file_once() {
 }
 
 #[test]
+fn the_import_section_sits_between_the_theme_fields_and_the_editor() {
+    let mut window = Window::new("place");
+    let texts = window.texts();
+    let button = rect(&texts, &window.label(SettingsMsg::ImportTheme));
+    let field = rect(
+        &texts,
+        &window.label(SettingsMsg::Field(SettingsField::ThemeMinimumContrast)),
+    );
+    let editor = rect(&texts, &window.label(SettingsMsg::ThemeEditor));
+    let heading = rect(&texts, &window.label(SettingsMsg::ThemeImport));
+    let intro = rect(&texts, &window.label(SettingsMsg::ThemeImportIntro));
+    assert!(field.bottom() < heading.top(), "{field:?} {heading:?}");
+    assert!(heading.bottom() < intro.top(), "{heading:?} {intro:?}");
+    assert!(intro.bottom() < button.top(), "{intro:?} {button:?}");
+    assert!(button.bottom() < editor.top(), "{button:?} {editor:?}");
+}
+
+#[test]
 fn an_imported_theme_hides_the_other_actions_and_offers_save_and_cancel() {
     let mut window = Window::new("draft");
     window.import();
@@ -173,7 +191,6 @@ fn an_imported_theme_hides_the_other_actions_and_offers_save_and_cancel() {
         SettingsMsg::Duplicate,
         SettingsMsg::Rename,
         SettingsMsg::Delete,
-        SettingsMsg::ImportTheme,
         SettingsMsg::OpenThemesFolder,
         SettingsMsg::ThemeColorsHint,
         SettingsMsg::BuiltInTheme,
@@ -181,6 +198,8 @@ fn an_imported_theme_hides_the_other_actions_and_offers_save_and_cancel() {
         let hidden = window.label(msg);
         assert!(!has(&texts, &hidden), "{hidden:?}");
     }
+    // Kept in place, but disabled until the draft is saved or dropped.
+    assert_eq!(window.click(SettingsMsg::ImportTheme), []);
     assert_eq!(
         window.click(SettingsMsg::ThemeImportSave),
         [ImportRequest::Save {
@@ -235,13 +254,15 @@ fn a_taken_name_offers_to_replace_a_user_theme_only() {
 }
 
 #[test]
-fn a_refused_file_says_why_below_the_actions() {
+fn a_refused_file_says_why_below_the_button() {
     let mut window = Window::new("failure");
     window.view.import_failed(&ImportError::NoColors);
     let texts = window.texts();
     let why = window.label(SettingsMsg::ThemeImportNoColors);
     let button = window.label(SettingsMsg::ImportTheme);
+    let editor = window.label(SettingsMsg::ThemeEditor);
     assert!(rect(&texts, &why).top() > rect(&texts, &button).bottom());
+    assert!(rect(&texts, &why).bottom() < rect(&texts, &editor).top());
 }
 
 #[test]

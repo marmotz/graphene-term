@@ -140,7 +140,7 @@ impl View {
         edits.edit_theme = Some(name);
     }
 
-    /// The theme editor, below the theme fields: what it is for, a box with the theme
+    /// The theme import section, then the theme editor, below the theme fields: what it is for, a box with the theme
     /// selector (independent of the active theme) and its actions, then the colors of
     /// every group in one grid, so their swatches line up. A built-in theme can only be
     /// duplicated.
@@ -155,6 +155,7 @@ impl View {
         let label = |msg: Msg| i18n::text(lang, &msg);
         let editable = !model.edited_is_built_in();
         let imported = model.draft().is_some();
+        self.theme_import_section(ui, lang, model, edits);
         ui.add_space(24.0 - GROUP_GAP);
         self.marks.heading(
             ui,
@@ -195,9 +196,7 @@ impl View {
                 {
                     edits.open_themes_dir = true;
                 }
-                self.import_button(ui, lang, edits);
             });
-            self.import_failure_row(ui, lang);
             self.naming_row(ui, lang, model, edits);
             if self.confirm_delete {
                 ui.add_space(6.0);

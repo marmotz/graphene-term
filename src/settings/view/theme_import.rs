@@ -4,7 +4,7 @@
 
 use egui::{Button, TextEdit, Ui};
 
-use super::{Edits, FIELD_WIDTH, View, error_label, warn_label};
+use super::{Edits, FIELD_WIDTH, GROUP_GAP, View, error_label, group, warn_label};
 use crate::i18n::{self, Lang, Msg, SettingsMsg, TerminalMsg, UiText};
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings::model::SettingsModel;
@@ -99,11 +99,38 @@ impl View {
         self.import.refusal = Some(refusal);
     }
 
-    /// The button importing a theme file, disabled while its dialog is open.
-    pub(super) fn import_button(&mut self, ui: &mut Ui, lang: Lang, edits: &mut Edits) {
+    /// The section importing a theme, between the theme fields and the editor: its
+    /// heading, what it is for, and a box with the button and why a file was refused.
+    pub(super) fn theme_import_section(
+        &mut self,
+        ui: &mut Ui,
+        lang: Lang,
+        model: &SettingsModel,
+        edits: &mut Edits,
+    ) {
+        let label = |msg: SettingsMsg| i18n::text(lang, &Msg::Settings(msg));
+        ui.add_space(24.0 - GROUP_GAP);
+        self.marks
+            .heading(ui, self.marks.text(label(SettingsMsg::ThemeImport)));
+        ui.separator();
+        self.marks
+            .label(ui, self.marks.text(label(SettingsMsg::ThemeImportIntro)));
+        ui.add_space(8.0);
+        group(ui, None, |ui| {
+            self.import_button(ui, lang, model, edits);
+            self.import_failure_row(ui, lang);
+        });
+    }
+
+    /// The button importing a theme file, disabled while its dialog is open and while
+    /// an imported theme is not saved yet.
+    fn import_button(&mut self, ui: &mut Ui, lang: Lang, model: &SettingsModel, edits: &mut Edits) {
         let text = i18n::text(lang, &Msg::Settings(SettingsMsg::ImportTheme));
         if ui
-            .add_enabled(!self.import.choosing, Button::new(text))
+            .add_enabled(
+                !self.import.choosing && model.draft().is_none(),
+                Button::new(text),
+            )
             .clicked()
         {
             self.import.choosing = true;
@@ -113,7 +140,7 @@ impl View {
     }
 
     /// Why the last chosen file could not be imported.
-    pub(super) fn import_failure_row(&self, ui: &mut Ui, lang: Lang) {
+    fn import_failure_row(&self, ui: &mut Ui, lang: Lang) {
         if let Some(failure) = &self.import.failure {
             ui.add_space(6.0);
             error_label(ui, i18n::text(lang, &Msg::Settings(failure.clone())));

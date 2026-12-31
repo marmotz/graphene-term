@@ -235,6 +235,8 @@ pub(in crate::i18n) fn all_messages() -> Vec<SettingsMsg> {
         SettingsMsg::InvalidHexColor,
         SettingsMsg::OpenThemesFolder,
         SettingsMsg::ImportTheme,
+        SettingsMsg::ThemeImport,
+        SettingsMsg::ThemeImportIntro,
         SettingsMsg::ThemeImportPreview,
         SettingsMsg::ThemeImportName,
         SettingsMsg::ThemeImportSave,

@@ -158,7 +158,7 @@ Graphene liest die Design-Dateien von iTerm2, Kitty, Alacritty und Ghostty und s
 ihre Farben als [eigenes Design](#eigene-designs), im
 [Design-Editor](#design-editor) oder über die Befehlszeile.
 
-Im Design-Editor öffnet **Design importieren…** einen Dateidialog. Das importierte Design
+Im Abschnitt **Design-Import** über dem Design-Editor öffnet **Design importieren…** einen Dateidialog. Das importierte Design
 erscheint im Editor und die Terminals übernehmen seine Farben, aber noch wird nichts
 geschrieben:
 

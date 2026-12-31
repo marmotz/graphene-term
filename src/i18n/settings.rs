@@ -197,6 +197,9 @@ messages! {
         OpenThemesFolder => "open-themes-folder",
         /// Button choosing a theme file of another terminal, and title of its dialog.
         ImportTheme => "import-theme",
+        /// Heading of the section importing a theme, and what it is for.
+        ThemeImport => "theme-import",
+        ThemeImportIntro => "theme-import-intro",
         /// What an imported theme not saved yet is.
         ThemeImportPreview => "theme-import-preview",
         /// Label of the name field of an imported theme.

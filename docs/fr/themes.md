@@ -158,7 +158,7 @@ Graphene lit les fichiers de thème d'iTerm2, Kitty, Alacritty et Ghostty, et en
 leurs couleurs comme [un de vos thèmes](#thèmes-personnalisés), depuis
 l'[éditeur de thème](#éditeur-de-thème) ou en ligne de commande.
 
-Dans l'éditeur de thème, **Importer un thème…** ouvre un sélecteur de fichier. Le thème
+Dans la section **Import de thème**, au-dessus de l'éditeur de thème, **Importer un thème…** ouvre un sélecteur de fichier. Le thème
 importé s'affiche dans l'éditeur et les terminaux prennent ses couleurs, mais rien n'est
 encore écrit :
 

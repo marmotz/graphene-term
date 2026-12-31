@@ -514,6 +514,8 @@ fn theme_editor_texts() -> Vec<Msg> {
         std::iter::once(Msg::Settings(SettingsMsg::ThemeColorGroup(group))).chain(names)
     });
     [
+        Msg::Settings(SettingsMsg::ThemeImport),
+        Msg::Settings(SettingsMsg::ThemeImportIntro),
         Msg::Settings(SettingsMsg::ThemeEditor),
         Msg::Settings(SettingsMsg::ThemeEditorIntro),
         Msg::Settings(SettingsMsg::EditedTheme),
