@@ -658,7 +658,11 @@ impl View {
             }
         });
         let hint = self.marks.text(label(ProfileMsg::TabColorHint));
-        self.marks.label(ui, hint.weak().small());
+        // A column of the grid takes the width of a label on one line.
+        ui.scope(|ui| {
+            ui.set_max_width(FIELD_WIDTH);
+            self.marks.wrapped(ui, hint.weak().small());
+        });
     }
 
     /// The colors replacing those of the theme, then the list adding one.

@@ -483,7 +483,8 @@ fn the_tab_color_of_a_profile_is_picked_from_a_list_with_its_hint_below() {
     assert!(label.right() < field.left(), "{label:?} vs {field:?}");
     assert!(field.bottom() <= hint.top(), "{field:?} vs {hint:?}");
     assert!(hint.bottom() < window.label(ProfileMsg::FontFamily).top());
-    assert!(hint.right() < 1000.0, "{hint:?}");
+    // A long hint must wrap instead of widening its column past the window.
+    assert!(hint.width() <= FIELD_WIDTH, "{hint:?}");
 
     window.click("No color");
     let ops = window.click("Green");
