@@ -1,4 +1,5 @@
 use super::*;
+use crate::renderer::chrome::tab_icon::TabIcon;
 use crate::state::history::Fingerprint;
 use crate::terminal::layout::CellSize;
 use crate::theme::tab_color::NamedTabColor;
@@ -849,6 +850,7 @@ fn snapshot_keeps_trees_titles_focus_and_directories() {
             id: ws.tabs()[1].id,
             title: None,
             color: None,
+            icon: None,
             tree: NodeSnapshot::Pane {
                 cwd: None,
                 font_offset: 0.0,
@@ -1368,4 +1370,20 @@ fn the_color_of_a_tab_is_saved_and_restored_with_it() {
     assert_eq!(restored.tabs()[1].color, Some(color));
     assert!(ws.set_tab_color(1, None));
     assert_eq!(ws.tabs()[1].color, None);
+}
+
+#[test]
+fn the_icon_of_a_tab_is_saved_and_restored_with_it() {
+    let mut ws = workspace(&[1, 1]);
+    let icon = TabIcon::Docker;
+    assert!(ws.set_tab_icon(1, Some(icon)));
+    assert!(!ws.set_tab_icon(1, Some(icon)), "nothing changes");
+    assert!(!ws.set_tab_icon(2, Some(icon)), "no such tab");
+    let (tabs, active) = ws.snapshot();
+    let icons: Vec<_> = tabs.iter().map(|tab| tab.icon).collect();
+    assert_eq!(icons, [None, Some(icon)]);
+    let restored = Workspace::restore(&tabs, active, |_, _| Some(Fake::default()));
+    assert_eq!(restored.tabs()[1].icon, Some(icon));
+    assert!(ws.set_tab_icon(1, None));
+    assert_eq!(ws.tabs()[1].icon, None);
 }

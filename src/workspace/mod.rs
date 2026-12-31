@@ -15,6 +15,7 @@ use uuid::Uuid;
 
 use crate::config::TabPosition;
 use crate::i18n::Direction;
+use crate::renderer::chrome::tab_icon::TabIcon;
 use crate::state::history::Fingerprint;
 use crate::state::session::{NodeSnapshot, TabSnapshot};
 use crate::terminal::PaneId;
@@ -107,6 +108,8 @@ pub struct Tab {
     pub custom_title: Option<String>,
     /// Color given by the user; `None` for the default look.
     pub color: Option<TabColor>,
+    /// Icon given by the user; `None` for the automatic one.
+    pub icon: Option<TabIcon>,
     pub origin: TabOrigin,
 }
 
@@ -120,6 +123,7 @@ impl Tab {
             broadcast: BTreeSet::new(),
             custom_title: None,
             color: None,
+            icon: None,
             origin: TabOrigin::Local,
         }
     }
@@ -406,6 +410,7 @@ impl<P> Workspace<P> {
                 broadcast: BTreeSet::new(),
                 custom_title: saved.title.clone(),
                 color: saved.color,
+                icon: saved.icon,
                 origin: TabOrigin::Local,
             });
         }
@@ -559,6 +564,18 @@ impl<P> Workspace<P> {
         }
     }
 
+    /// Gives tab `index` the icon `icon`, `None` for the automatic one. `false` when
+    /// nothing changes.
+    pub fn set_tab_icon(&mut self, index: usize, icon: Option<TabIcon>) -> bool {
+        match self.tabs.get_mut(index) {
+            Some(tab) if tab.icon != icon => {
+                tab.icon = icon;
+                true
+            }
+            _ => false,
+        }
+    }
+
     /// Gives tab `index` the title `title`, trimmed; an empty one goes back to the
     /// automatic title. `false` when the index is out of range.
     pub fn rename_tab(&mut self, index: usize, title: &str) -> bool {
@@ -630,6 +647,7 @@ impl<P> Workspace<P> {
         let broadcast = std::mem::take(&mut self.tabs[index].broadcast);
         let custom_title = self.tabs[index].custom_title.take();
         let color = self.tabs[index].color;
+        let icon = self.tabs[index].icon;
         self.tabs[index] = Tab {
             id: self.tabs[index].id,
             tree,
@@ -638,6 +656,7 @@ impl<P> Workspace<P> {
             broadcast,
             custom_title,
             color,
+            icon,
             origin: TabOrigin::Local,
         };
         if source != index {
@@ -1136,6 +1155,7 @@ impl<P: TitleSource + FontOffsetSource + ProfileSource> Workspace<P> {
             id: tab.id,
             title: tab.custom_title.clone(),
             color: tab.color,
+            icon: tab.icon,
             tree: self.node_snapshot(&tab.tree),
             active: tab
                 .tree

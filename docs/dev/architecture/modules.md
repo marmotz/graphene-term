@@ -422,6 +422,8 @@ src/
       search_bar.rs    pane search bar: layout at the top right of the content, narrow layouts
                        dropping the selectors then the toggles, hit-testing (pure)
       tab_bar.rs       tab bar layout, hit-testing, dragged tab slots (pure)
+      tab_icon.rs      icons of the tabs: the closed list, the program to icon table and the
+                       icon a tab shows (pure)
       tip.rs           bubble of a contextual tip: card in the bottom right corner of the panes,
                        label, title, wrapped text, rows of key caps, link, hit-testing (pure)
       toast.rs         toasts: cards of short notices stacked in the bottom right corner of the

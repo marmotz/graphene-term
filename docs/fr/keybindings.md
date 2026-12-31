@@ -458,6 +458,8 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `tab_color_red`, `tab_color_green`, `tab_color_yellow`, `tab_color_blue`, `tab_color_magenta`, `tab_color_cyan` | Colorer l'onglet actif (pas de raccourci par défaut) |
 | `tab_color_custom`                       | Demander une couleur `#rrggbb` pour l'onglet actif (pas de raccourci par défaut) |
 | `tab_color_default`                      | Retirer la couleur de l'onglet actif (pas de raccourci par défaut) |
+| `tab_icon_shell`, `tab_icon_editor`, `tab_icon_ssh`, `tab_icon_docker`, `tab_icon_kubernetes`, `tab_icon_git`, `tab_icon_python`, `tab_icon_rust`, `tab_icon_javascript`, `tab_icon_java`, `tab_icon_database`, `tab_icon_build`, `tab_icon_packages`, `tab_icon_files`, `tab_icon_pager`, `tab_icon_monitor`, `tab_icon_network`, `tab_icon_assistant`, `tab_icon_program` | Donner une icône à l'onglet actif (pas de raccourci par défaut) |
+| `tab_icon_automatic`                     | Revenir à l'icône du programme (pas de raccourci par défaut) |
 | `next_tab`, `previous_tab`               | Parcourir les onglets                             |
 | `move_tab_left`, `move_tab_right`        | Déplacer l'onglet d'un cran, sans effet au bord (aucun raccourci par défaut) |
 | `go_to_tab_1` ... `go_to_tab_255`        | Aller à un onglet par son numéro                  |

@@ -197,6 +197,53 @@ tab-color-name = { $color ->
 tab-color-heading = Tab color
 tab-color-hint = Type a color as #rrggbb, or leave empty for the default.
 tab-color-invalid = This is not a color: type # and six hexadecimal digits.
+# Palette entry giving the active tab an icon. $icon: the name of an icon, or automatic.
+tab-icon = { $icon ->
+    [shell] Set the tab icon: Shell
+    [editor] Set the tab icon: Editor
+    [ssh] Set the tab icon: SSH
+    [docker] Set the tab icon: Containers
+    [kubernetes] Set the tab icon: Kubernetes
+    [git] Set the tab icon: Git
+    [python] Set the tab icon: Python
+    [rust] Set the tab icon: Rust
+    [javascript] Set the tab icon: JavaScript
+    [java] Set the tab icon: Java
+    [database] Set the tab icon: Database
+    [build] Set the tab icon: Build
+    [packages] Set the tab icon: Packages
+    [files] Set the tab icon: File manager
+    [pager] Set the tab icon: Pager
+    [monitor] Set the tab icon: System monitor
+    [network] Set the tab icon: Network
+    [assistant] Set the tab icon: Assistant
+    [program] Set the tab icon: Other program
+   *[automatic] Automatic tab icon
+}
+# Submenu of the tab menu, and its entries.
+tab-icon-menu = Icon
+tab-icon-name = { $icon ->
+    [shell] Shell
+    [editor] Editor
+    [ssh] SSH
+    [docker] Containers
+    [kubernetes] Kubernetes
+    [git] Git
+    [python] Python
+    [rust] Rust
+    [javascript] JavaScript
+    [java] Java
+    [database] Database
+    [build] Build
+    [packages] Packages
+    [files] File manager
+    [pager] Pager
+    [monitor] System monitor
+    [network] Network
+    [assistant] Assistant
+    [program] Other program
+   *[automatic] Automatic
+}
 themes = Themes
 more-themes = More...
 command-palette = Command palette
@@ -358,6 +405,7 @@ settings-field = { $field ->
     [program-write] Clipboard writes by programs
     [confirm-paste] Confirm multi-line pastes
     [tab-position] Position
+    [tab-icons] Program icons
     [theme-follow] Follow the system appearance
     [theme-name] Theme
     [theme-light] Light theme
@@ -468,6 +516,7 @@ settings-field-hint = { $field ->
     [program-write] What a program which copies text may do, from the active pane of the focused window. Default: allow.
     [confirm-paste] Asks before pasting several lines into a program which would run each one at once. Default: on.
     [tab-position] Edge of the window the tab bar is on. Default: top.
+    [tab-icons] Shows on each tab an icon of the program of its active pane. An icon picked for a tab always shows. Default: on.
     [theme-follow] Switches between a light and a dark theme with the system. Default: off.
     [theme-name] Theme of the terminal and the interface. Default: Graphene Night.
     [theme-light] Theme used while the system is in light mode.
@@ -711,6 +760,26 @@ action-description = { $action ->
     [tab-color-cyan] Tints the tab with the cyan of the theme.
     [tab-color-custom] Tints the tab with the #rrggbb value you type.
     [tab-color-default] Gives the tab its default look back.
+    [tab-icon-shell] Shows a terminal icon on the tab, whatever it runs.
+    [tab-icon-editor] Shows a pencil icon on the tab, whatever it runs.
+    [tab-icon-ssh] Shows a globe icon on the tab, whatever it runs.
+    [tab-icon-docker] Shows a container icon on the tab, whatever it runs.
+    [tab-icon-kubernetes] Shows a cube icon on the tab, whatever it runs.
+    [tab-icon-git] Shows a branch icon on the tab, whatever it runs.
+    [tab-icon-python] Shows the Python icon on the tab, whatever it runs.
+    [tab-icon-rust] Shows the Rust icon on the tab, whatever it runs.
+    [tab-icon-javascript] Shows the JavaScript icon on the tab, whatever it runs.
+    [tab-icon-java] Shows a cup of coffee icon on the tab, whatever it runs.
+    [tab-icon-database] Shows a database icon on the tab, whatever it runs.
+    [tab-icon-build] Shows a hammer icon on the tab, whatever it runs.
+    [tab-icon-packages] Shows a package icon on the tab, whatever it runs.
+    [tab-icon-files] Shows a folder icon on the tab, whatever it runs.
+    [tab-icon-pager] Shows a book icon on the tab, whatever it runs.
+    [tab-icon-monitor] Shows a gauge icon on the tab, whatever it runs.
+    [tab-icon-network] Shows a signal icon on the tab, whatever it runs.
+    [tab-icon-assistant] Shows a robot icon on the tab, whatever it runs.
+    [tab-icon-program] Shows a gear icon on the tab, whatever it runs.
+    [tab-icon-automatic] Follows the program of the active pane again.
     [close-pane] Closes the pane, asking first if a program runs.
     [split-right] Splits the pane in two, the new one on the right.
     [split-down] Splits the pane in two, the new one below.

@@ -59,9 +59,8 @@ icône `ssh`.
   réutilisé, sans lecture `/proc` pendant le dessin.
 - Hors Linux, un volet local sans serveur ne connaît pas le programme : icône du shell
   (limite déjà documentée pour les règles).
-- Dessin : variante `UiFont::Icons`, la police embarquée étant chargée dans la base
-  cosmic-text de `glyphs.rs` (famille Phosphor). Les glyphes sont indexés par caractère,
-  ce qui convient à la zone privée.
+- Dessin : la barre est peinte par egui (`egui_layer::tab_bar`) depuis l'implémentation,
+  le glyphe vient donc de la famille `fonts::ICONS` déjà installée (pas de `UiFont::Icons`).
 - Glyphes ajoutés par [subset-icon-font.py](../../../scripts/subset-icon-font.py)
   (demande `Phosphor.ttf` de `@phosphor-icons/web` 2.1.2, à télécharger avec accord ; les
   codes se lisent dans son `style.css`).

@@ -11,6 +11,7 @@
 use alacritty_terminal::vte::ansi::Rgb;
 
 use super::badge::{Pill, lock_before};
+use super::tab_icon::TabIcon;
 use crate::terminal::layout::Rect;
 use crate::terminal::progress::{self, ProgressBar, ProgressColors, ProgressView};
 use crate::workspace::TabBarPosition;
@@ -45,8 +46,9 @@ impl UiMetrics {
     }
 }
 
-/// Side of the icon of a tmux tab, as a share of a line.
-const TMUX_ICON_SHARE: f32 = 0.6;
+/// Side of the icons before a title, the tmux one and the tab icon, as a share of a
+/// line.
+const ICON_SHARE: f32 = 0.6;
 
 /// Size of the chevron along the bar, as a share of a line.
 const CHEVRON_SHARE: f32 = 0.7;
@@ -107,6 +109,8 @@ pub struct TabSlot {
     pub progress: Option<ProgressBar>,
     /// The icon of a tmux tab, before its title; `None` for a local tab.
     pub tmux_icon: Option<Rect>,
+    /// The icon of the tab, before its title, after the tmux one.
+    pub icon: Option<(TabIcon, Rect)>,
     /// The lock before the title of a tab holding a private pane.
     pub private: Option<Rect>,
     /// The color of the tab, tinting its background.
@@ -123,22 +127,33 @@ impl TabSlot {
         self.title_width -= room;
     }
 
-    /// Puts the tmux icon before the title. A tab too narrow for both has no icon drawn
-    /// over its button.
+    /// Puts the tmux icon before the title.
     fn add_tmux_icon(&mut self, metrics: UiMetrics) {
-        let side = (metrics.line_height * TMUX_ICON_SHARE).round();
+        self.tmux_icon = Some(self.icon_room(metrics));
+    }
+
+    /// Puts the icon of the tab before the title.
+    fn add_icon(&mut self, icon: TabIcon, metrics: UiMetrics) {
+        self.icon = Some((icon, self.icon_room(metrics)));
+    }
+
+    /// The square of an icon before the title, which gives it its room. A tab too narrow
+    /// for both has an empty one: no icon is drawn over its button.
+    fn icon_room(&mut self, metrics: UiMetrics) -> Rect {
+        let side = (metrics.line_height * ICON_SHARE).round();
         let room = side + (metrics.padding() / 2.0).round();
         let shown = if room <= self.title_width { side } else { 0.0 };
-        self.tmux_icon = Some(Rect {
+        let rect = Rect {
             x: self.title_x.round(),
             y: self.rect.y + ((self.rect.height - side) / 2.0).round(),
             width: shown,
             height: shown,
-        });
+        };
         if shown > 0.0 {
             self.title_x += room;
             self.title_width -= room;
         }
+        rect
     }
 }
 
@@ -321,8 +336,18 @@ impl TabBarLayout {
         }
     }
 
+    /// Shows the icon of each tab, in order, before its title (`None`: none). To call
+    /// after [`TabBarLayout::set_tmux`].
+    pub fn set_icons(&mut self, icons: &[Option<TabIcon>]) {
+        for (tab, icon) in self.tabs.iter_mut().zip(icons) {
+            if let Some(icon) = icon {
+                tab.add_icon(*icon, self.metrics);
+            }
+        }
+    }
+
     /// Marks the tabs holding a private pane, those `true` in order, with a lock: the
-    /// title gives it its room. To call after [`TabBarLayout::set_tmux`].
+    /// title gives it its room. To call after [`TabBarLayout::set_icons`].
     pub fn set_private(&mut self, private: &[bool]) {
         for (tab, _) in self
             .tabs
@@ -365,6 +390,9 @@ impl TabBarLayout {
         if tab.tmux_icon.is_some() {
             slot.add_tmux_icon(self.metrics);
         }
+        if let Some((icon, _)) = tab.icon {
+            slot.add_icon(icon, self.metrics);
+        }
         if tab.private.is_some() {
             slot.add_lock(self.metrics);
         }
@@ -406,6 +434,7 @@ impl TabBarLayout {
             pill,
             progress: None,
             tmux_icon: None,
+            icon: None,
             private: None,
             color: None,
         }

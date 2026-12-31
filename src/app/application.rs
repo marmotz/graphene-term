@@ -681,6 +681,7 @@ impl App {
             default_profile: self.config.profiles.default.clone(),
             rules: self.config.profiles.rules.clone(),
             tab_position: self.config.tab_position.into(),
+            tab_icons: self.config.tab_icons,
             keybindings: Keybindings::for_window(&self.config),
             keys: Default::default(),
             copy_pane: None,

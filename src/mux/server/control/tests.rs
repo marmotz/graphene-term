@@ -31,6 +31,7 @@ fn layout() -> Layout {
         id: Uuid::from_u128(id),
         title: title.map(str::to_owned),
         color: None,
+        icon: None,
         tree,
         active,
         zoomed: false,

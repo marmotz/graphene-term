@@ -29,6 +29,7 @@ impl Session {
     ) {
         let visible = self.workspace.is_visible(id);
         let active = self.workspace.active_pane_id() == Some(id);
+        let reads_context = self.reads_context();
         let Some(pane) = self.workspace.pane_mut(id) else {
             return;
         };
@@ -62,7 +63,7 @@ impl Session {
                 pane.validate_selection();
                 pane.finish_extend();
                 let progress = pane.sync_progress();
-                if !self.rules.is_empty() {
+                if reads_context {
                     pane.expect_context_change(Instant::now());
                 }
                 // Without OSC title, the title follows the shell's directory.

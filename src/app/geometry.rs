@@ -10,6 +10,7 @@ use crate::renderer::UiFont;
 use crate::renderer::chrome::pane_bar::{self, PaneBarHit, PaneBarLayout};
 use crate::renderer::chrome::search_bar::{SearchBarHit, SearchBarLayout};
 use crate::renderer::chrome::tab_bar::{self, TabBarLayout, UiMetrics};
+use crate::renderer::chrome::tab_icon::TabIcon;
 use crate::search;
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
@@ -83,6 +84,19 @@ impl Session {
         bar.set_badges(&badges);
         let tmux: Vec<_> = self.workspace.tabs().iter().map(Tab::is_tmux).collect();
         bar.set_tmux(&tmux);
+        let icons: Vec<_> = self
+            .workspace
+            .tabs()
+            .iter()
+            .map(|tab| {
+                let context = self
+                    .workspace
+                    .pane(tab.active)
+                    .and_then(|pane| pane.context.as_ref());
+                TabIcon::shown(tab.icon, self.tab_icons, tab.is_tmux(), context)
+            })
+            .collect();
+        bar.set_icons(&icons);
         let private: Vec<_> = self
             .workspace
             .tabs()

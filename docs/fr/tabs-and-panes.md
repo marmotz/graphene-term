@@ -73,6 +73,34 @@ restaurée avec la session. Les [layouts](profiles-and-layouts.md) ne la gardent
 La [palette de commandes](#palette-de-commandes) colore l'onglet actif, et chacune de ces
 actions peut recevoir un [raccourci](keybindings.md) : aucune n'en a par défaut.
 
+### Icônes des onglets
+
+Chaque onglet affiche, avant son titre, une icône du programme lancé dans son panneau
+actif : un shell à son invite, un éditeur, `ssh`, les conteneurs (`docker`, `podman`),
+Kubernetes, `git`, Python, Rust, JavaScript, Java, les bases de données, les outils de
+compilation, les gestionnaires de paquets et de fichiers, les lecteurs paginés, les
+moniteurs système, les outils réseau, les assistants IA, ou un engrenage pour tout autre
+programme. L'icône suit le focus d'un panneau à l'autre. Une session `ssh` à son invite
+affiche l'icône `ssh` quand le panneau a des [blocs de commande](command-blocks.md) sur
+l'hôte.
+
+Pour donner à un onglet sa propre icône, clic droit dessus, puis **Icône**. Elle reste
+quel que soit le programme lancé, suit l'onglet dans une autre fenêtre et est restaurée
+avec la session. Les [layouts](profiles-and-layouts.md) ne la gardent pas.
+**Automatique** revient à l'icône du programme. La
+[palette de commandes](#palette-de-commandes) fait de même sur l'onglet actif, et chacune
+de ces actions peut recevoir un [raccourci](keybindings.md) : aucune n'en a par défaut.
+
+`icons = false` dans la section `[tabs]` de la
+[configuration](configuration.md#tabs), ou **Icônes des programmes** dans la fenêtre des
+paramètres, désactive les icônes automatiques : seules celles que vous avez choisies sont
+affichées.
+
+Hors de Linux, un panneau qui tourne sans le
+[processus d'arrière-plan](#fermeture-et-confirmation) ne connaît pas le programme qu'il
+exécute : son onglet garde l'icône du shell. Un onglet [tmux](tmux.md) garde sa propre
+marque et n'affiche une seconde icône que si vous en avez choisi une.
+
 ## Fenêtres
 
 `Ctrl+Shift+N`, ou **Nouvelle fenêtre** dans la [palette de commandes](#palette-de-commandes),

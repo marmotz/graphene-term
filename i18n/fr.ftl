@@ -189,6 +189,51 @@ tab-color-name = { $color ->
 tab-color-heading = Couleur de l'onglet
 tab-color-hint = Saisissez une couleur #rrggbb, ou laissez vide pour celle par défaut.
 tab-color-invalid = Ce n'est pas une couleur : tapez # puis six chiffres hexadécimaux.
+tab-icon = { $icon ->
+    [shell] Icône de l'onglet : Shell
+    [editor] Icône de l'onglet : Éditeur
+    [ssh] Icône de l'onglet : SSH
+    [docker] Icône de l'onglet : Conteneurs
+    [kubernetes] Icône de l'onglet : Kubernetes
+    [git] Icône de l'onglet : Git
+    [python] Icône de l'onglet : Python
+    [rust] Icône de l'onglet : Rust
+    [javascript] Icône de l'onglet : JavaScript
+    [java] Icône de l'onglet : Java
+    [database] Icône de l'onglet : Base de données
+    [build] Icône de l'onglet : Compilation
+    [packages] Icône de l'onglet : Paquets
+    [files] Icône de l'onglet : Gestionnaire de fichiers
+    [pager] Icône de l'onglet : Lecture paginée
+    [monitor] Icône de l'onglet : Moniteur système
+    [network] Icône de l'onglet : Réseau
+    [assistant] Icône de l'onglet : Assistant
+    [program] Icône de l'onglet : Autre programme
+   *[automatic] Icône d'onglet automatique
+}
+tab-icon-menu = Icône
+tab-icon-name = { $icon ->
+    [shell] Shell
+    [editor] Éditeur
+    [ssh] SSH
+    [docker] Conteneurs
+    [kubernetes] Kubernetes
+    [git] Git
+    [python] Python
+    [rust] Rust
+    [javascript] JavaScript
+    [java] Java
+    [database] Base de données
+    [build] Compilation
+    [packages] Paquets
+    [files] Gestionnaire de fichiers
+    [pager] Lecture paginée
+    [monitor] Moniteur système
+    [network] Réseau
+    [assistant] Assistant
+    [program] Autre programme
+   *[automatic] Automatique
+}
 themes = Thèmes
 more-themes = Plus...
 command-palette = Palette de commandes
@@ -344,6 +389,7 @@ settings-field = { $field ->
     [program-write] Écritures du presse-papiers par les programmes
     [confirm-paste] Confirmer les collages de plusieurs lignes
     [tab-position] Emplacement
+    [tab-icons] Icônes des programmes
     [theme-follow] Suivre l'apparence du système
     [theme-name] Thème
     [theme-light] Thème clair
@@ -454,6 +500,7 @@ settings-field-hint = { $field ->
     [program-write] Ce qu'un programme qui copie du texte peut faire, depuis le panneau actif de la fenêtre qui a le focus. Par défaut : autoriser.
     [confirm-paste] Demande avant de coller plusieurs lignes dans un programme qui les exécuterait une à une. Par défaut : activé.
     [tab-position] Bord de la fenêtre où se trouve la barre d'onglets. Par défaut : en haut.
+    [tab-icons] Affiche sur chaque onglet une icône du programme de son panneau actif. Une icône choisie pour un onglet reste affichée. Par défaut : activé.
     [theme-follow] Passe d'un thème clair à un thème sombre avec le système. Par défaut : désactivé.
     [theme-name] Thème du terminal et de l'interface. Par défaut : Graphene Night.
     [theme-light] Thème utilisé quand le système est en mode clair.
@@ -689,6 +736,26 @@ action-description = { $action ->
     [tab-color-cyan] Teinte l'onglet avec le cyan du thème.
     [tab-color-custom] Teinte l'onglet avec une couleur saisie en #rrggbb.
     [tab-color-default] Rend à l'onglet son apparence par défaut.
+    [tab-icon-shell] Affiche sur l'onglet l'icône représentant un terminal, quel que soit le programme lancé.
+    [tab-icon-editor] Affiche sur l'onglet l'icône représentant un crayon, quel que soit le programme lancé.
+    [tab-icon-ssh] Affiche sur l'onglet l'icône représentant un globe, quel que soit le programme lancé.
+    [tab-icon-docker] Affiche sur l'onglet l'icône représentant un conteneur, quel que soit le programme lancé.
+    [tab-icon-kubernetes] Affiche sur l'onglet l'icône représentant un cube, quel que soit le programme lancé.
+    [tab-icon-git] Affiche sur l'onglet l'icône représentant une branche, quel que soit le programme lancé.
+    [tab-icon-python] Affiche sur l'onglet l'icône représentant Python, quel que soit le programme lancé.
+    [tab-icon-rust] Affiche sur l'onglet l'icône représentant Rust, quel que soit le programme lancé.
+    [tab-icon-javascript] Affiche sur l'onglet l'icône représentant JavaScript, quel que soit le programme lancé.
+    [tab-icon-java] Affiche sur l'onglet l'icône représentant une tasse de café, quel que soit le programme lancé.
+    [tab-icon-database] Affiche sur l'onglet l'icône représentant une base de données, quel que soit le programme lancé.
+    [tab-icon-build] Affiche sur l'onglet l'icône représentant un marteau, quel que soit le programme lancé.
+    [tab-icon-packages] Affiche sur l'onglet l'icône représentant un paquet, quel que soit le programme lancé.
+    [tab-icon-files] Affiche sur l'onglet l'icône représentant un dossier, quel que soit le programme lancé.
+    [tab-icon-pager] Affiche sur l'onglet l'icône représentant un livre, quel que soit le programme lancé.
+    [tab-icon-monitor] Affiche sur l'onglet l'icône représentant une jauge, quel que soit le programme lancé.
+    [tab-icon-network] Affiche sur l'onglet l'icône représentant un signal, quel que soit le programme lancé.
+    [tab-icon-assistant] Affiche sur l'onglet l'icône représentant un robot, quel que soit le programme lancé.
+    [tab-icon-program] Affiche sur l'onglet l'icône représentant un engrenage, quel que soit le programme lancé.
+    [tab-icon-automatic] Suit de nouveau le programme du panneau actif.
     [close-pane] Ferme le panneau, après confirmation si un programme tourne.
     [split-right] Divise le panneau en deux, le nouveau à droite.
     [split-down] Divise le panneau en deux, le nouveau en dessous.

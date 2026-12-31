@@ -3,6 +3,7 @@ use std::collections::BTreeSet;
 use crate::i18n::{ActionMsg, Direction, Lang, Msg, text};
 use crate::input::keybindings::Launch;
 use crate::input::{Action, ActionGroup};
+use crate::renderer::chrome::tab_icon::TabIcon;
 use crate::theme::tab_color::{NamedTabColor, TabColorChoice};
 
 /// Every choice of a tab color.
@@ -18,6 +19,11 @@ pub(in crate::i18n) fn tab_color_choices() -> [TabColorChoice; 8] {
         TabColorChoice::Custom,
         TabColorChoice::Default,
     ]
+}
+
+/// Every choice of a tab icon.
+pub(in crate::i18n) fn tab_icon_choices() -> Vec<Option<TabIcon>> {
+    TabIcon::ALL.map(Some).into_iter().chain([None]).collect()
 }
 
 /// A message of every variant, and of every value which has its own identifier: the
@@ -107,6 +113,7 @@ pub(in crate::i18n) fn all_messages() -> Vec<ActionMsg> {
         ActionMsg::DetachPane,
         ActionMsg::RenameTab,
         ActionMsg::TabColorMenu,
+        ActionMsg::TabIconMenu,
         ActionMsg::TabColorHeading,
         ActionMsg::TabColorHint,
         ActionMsg::TabColorInvalid,
@@ -182,6 +189,8 @@ pub(in crate::i18n) fn all_messages() -> Vec<ActionMsg> {
     ];
     messages.extend(tab_color_choices().map(ActionMsg::TabColor));
     messages.extend(tab_color_choices().map(ActionMsg::TabColorName));
+    messages.extend(tab_icon_choices().into_iter().map(ActionMsg::TabIcon));
+    messages.extend(tab_icon_choices().into_iter().map(ActionMsg::TabIconName));
     messages.extend(directions.map(ActionMsg::FocusPane));
     messages.extend(directions.map(ActionMsg::ResizePane));
     messages.extend(ActionGroup::ALL.map(ActionMsg::ActionGroup));

@@ -190,6 +190,51 @@ tab-color-name = { $color ->
 tab-color-heading = Tab-Farbe
 tab-color-hint = Geben Sie eine Farbe als #rrggbb ein, oder lassen Sie das Feld leer für den Standard.
 tab-color-invalid = Das ist keine Farbe: # und sechs Hexadezimalziffern eingeben.
+tab-icon = { $icon ->
+    [shell] Tab-Symbol: Shell
+    [editor] Tab-Symbol: Editor
+    [ssh] Tab-Symbol: SSH
+    [docker] Tab-Symbol: Container
+    [kubernetes] Tab-Symbol: Kubernetes
+    [git] Tab-Symbol: Git
+    [python] Tab-Symbol: Python
+    [rust] Tab-Symbol: Rust
+    [javascript] Tab-Symbol: JavaScript
+    [java] Tab-Symbol: Java
+    [database] Tab-Symbol: Datenbank
+    [build] Tab-Symbol: Build
+    [packages] Tab-Symbol: Pakete
+    [files] Tab-Symbol: Dateimanager
+    [pager] Tab-Symbol: Pager
+    [monitor] Tab-Symbol: Systemmonitor
+    [network] Tab-Symbol: Netzwerk
+    [assistant] Tab-Symbol: Assistent
+    [program] Tab-Symbol: Anderes Programm
+   *[automatic] Automatisches Tab-Symbol
+}
+tab-icon-menu = Symbol
+tab-icon-name = { $icon ->
+    [shell] Shell
+    [editor] Editor
+    [ssh] SSH
+    [docker] Container
+    [kubernetes] Kubernetes
+    [git] Git
+    [python] Python
+    [rust] Rust
+    [javascript] JavaScript
+    [java] Java
+    [database] Datenbank
+    [build] Build
+    [packages] Pakete
+    [files] Dateimanager
+    [pager] Pager
+    [monitor] Systemmonitor
+    [network] Netzwerk
+    [assistant] Assistent
+    [program] Anderes Programm
+   *[automatic] Automatisch
+}
 themes = Designs
 more-themes = Mehr...
 command-palette = Befehlspalette
@@ -344,6 +389,7 @@ settings-field = { $field ->
     [program-write] Schreiben in die Zwischenablage durch Programme
     [confirm-paste] Mehrzeiliges Einfügen bestätigen
     [tab-position] Position
+    [tab-icons] Programmsymbole
     [theme-follow] Dem Erscheinungsbild des Systems folgen
     [theme-name] Design
     [theme-light] Helles Design
@@ -454,6 +500,7 @@ settings-field-hint = { $field ->
     [program-write] Was ein Programm, das Text kopiert, aus dem aktiven Bereich des Fensters mit dem Fokus tun darf. Standard: erlauben.
     [confirm-paste] Fragt nach, bevor mehrere Zeilen in ein Programm eingefügt werden, das jede sofort ausführen würde. Standard: an.
     [tab-position] Fensterrand, an dem die Tableiste liegt. Standard: oben.
+    [tab-icons] Zeigt auf jedem Tab ein Symbol für das Programm seines aktiven Bereichs. Ein für einen Tab gewähltes Symbol wird immer angezeigt. Standard: an.
     [theme-follow] Wechselt mit dem System zwischen einem hellen und einem dunklen Theme. Standard: aus.
     [theme-name] Theme des Terminals und der Oberfläche. Standard: Graphene Night.
     [theme-light] Theme, wenn das System im hellen Modus ist.
@@ -689,6 +736,26 @@ action-description = { $action ->
     [tab-color-cyan] Tönt den Tab mit dem Cyan des Designs.
     [tab-color-custom] Tönt den Tab mit einer als #rrggbb eingegebenen Farbe.
     [tab-color-default] Gibt dem Tab sein Standardaussehen zurück.
+    [tab-icon-shell] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: ein Terminal.
+    [tab-icon-editor] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: ein Bleistift.
+    [tab-icon-ssh] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: ein Globus.
+    [tab-icon-docker] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: ein Container.
+    [tab-icon-kubernetes] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: ein Würfel.
+    [tab-icon-git] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: ein Zweig.
+    [tab-icon-python] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: Python.
+    [tab-icon-rust] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: Rust.
+    [tab-icon-javascript] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: JavaScript.
+    [tab-icon-java] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: eine Kaffeetasse.
+    [tab-icon-database] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: eine Datenbank.
+    [tab-icon-build] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: ein Hammer.
+    [tab-icon-packages] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: ein Paket.
+    [tab-icon-files] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: ein Ordner.
+    [tab-icon-pager] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: ein Buch.
+    [tab-icon-monitor] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: eine Messanzeige.
+    [tab-icon-network] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: ein Funksignal.
+    [tab-icon-assistant] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: ein Roboter.
+    [tab-icon-program] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: ein Zahnrad.
+    [tab-icon-automatic] Folgt wieder dem Programm des aktiven Bereichs.
     [close-pane] Schließt den Bereich, mit Rückfrage, wenn ein Programm läuft.
     [split-right] Teilt den Bereich in zwei, der neue rechts.
     [split-down] Teilt den Bereich in zwei, der neue darunter.

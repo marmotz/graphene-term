@@ -66,6 +66,30 @@ the session. [Layouts](profiles-and-layouts.md) do not keep it.
 The [command palette](#command-palette) colors the active tab, and each of these actions
 can be given a [shortcut](keybindings.md): none has one by default.
 
+### Tab icons
+
+Each tab shows, before its title, an icon of the program its active pane runs: a shell at
+its prompt, an editor, `ssh`, containers (`docker`, `podman`), Kubernetes, `git`,
+Python, Rust, JavaScript, Java, databases, build tools, package managers, file managers,
+pagers, system monitors, network tools, AI assistants, or a gear for any other program.
+The icon follows the focus from pane to pane. An `ssh` session at its prompt shows the
+`ssh` icon when the pane has [command blocks](command-blocks.md) on the host.
+
+To give a tab an icon of its own, right click it, then **Icon**. It stays whatever runs in
+the tab, moves with it to another window and is restored with the session.
+[Layouts](profiles-and-layouts.md) do not keep it. **Automatic** goes back to the icon of
+the program. The [command palette](#command-palette) does the same on the active tab, and
+each of these actions can be given a [shortcut](keybindings.md): none has one by default.
+
+`icons = false` in the `[tabs]` section of the
+[configuration](configuration.md#tabs), or **Program icons** in the settings window, turns
+the automatic icons off: only the icons you picked are shown.
+
+Elsewhere than on Linux, a pane running without the
+[background process](#closing-and-confirmation) does not know the program it runs: its tab
+keeps the shell icon. A [tmux](tmux.md) tab keeps its own mark, and only shows a second
+icon when you picked one.
+
 ## Windows
 
 `Ctrl+Shift+N`, or **New window** in the [command palette](#command-palette), opens another

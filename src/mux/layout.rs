@@ -113,6 +113,7 @@ impl Layout {
                 id: Uuid::now_v7(),
                 title: None,
                 color: None,
+                icon: None,
                 tree: NodeSnapshot::Pane {
                     cwd: None,
                     font_offset: 0.0,

@@ -26,6 +26,7 @@ fn layout() -> Layout {
             id: Uuid::from_u128(1),
             title: Some("build".into()),
             color: None,
+            icon: None,
             tree: NodeSnapshot::Split {
                 axis: Axis::Horizontal,
                 ratio: 0.3,

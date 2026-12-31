@@ -3,6 +3,7 @@ use egui::{Color32, Context, Rect, Shape, pos2, vec2};
 
 use super::*;
 use crate::renderer::chrome::tab_bar::UiMetrics;
+use crate::renderer::chrome::tab_icon::TabIcon;
 use crate::renderer::egui_layer::fonts;
 use crate::terminal::progress::{
     PROGRESS_TRACK_OPACITY, ProgressColors, ProgressState, ProgressView,
@@ -276,4 +277,35 @@ fn a_colored_tab_is_tinted_more_when_shown() {
     );
     assert_eq!(fill(1), Color32::from_rgb(active.r, active.g, active.b));
     assert!(fill(1).g() > fill(0).g());
+}
+
+#[test]
+fn the_icon_of_a_tab_is_drawn_in_its_square() {
+    let mut bar = bar();
+    bar.set_icons(&[Some(TabIcon::Editor), None]);
+    let shapes = draw(&bar, 1.0);
+    let glyph = TabIcon::Editor.glyph().to_string();
+    let drawn: Vec<_> = texts(&shapes)
+        .into_iter()
+        .filter(|(text, _, _)| *text == glyph)
+        .collect();
+    assert_eq!(drawn.len(), 1);
+    let square = egui_rect(bar.tabs[0].icon.unwrap().1);
+    assert!(square.expand(3.0).contains(drawn[0].1.center()));
+}
+
+#[test]
+fn every_tab_icon_is_a_glyph_of_the_icon_font() {
+    let ctx = Context::default();
+    ctx.set_fonts(fonts::definitions(fonts::Faces::default()));
+    let font = egui::FontId::new(14.0, egui::FontFamily::Name(fonts::ICONS.into()));
+    let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+        for icon in TabIcon::ALL {
+            let known = ui
+                .ctx()
+                .fonts_mut(|fonts| fonts.has_glyph(&font, icon.glyph()));
+            assert!(known, "{icon:?}");
+        }
+    });
+    output.textures_delta.clear();
 }

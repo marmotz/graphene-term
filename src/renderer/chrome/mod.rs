@@ -10,6 +10,7 @@ pub mod pane_bar;
 pub mod scene;
 pub mod search_bar;
 pub mod tab_bar;
+pub mod tab_icon;
 pub mod tip;
 pub mod tmux_card;
 pub mod toast;

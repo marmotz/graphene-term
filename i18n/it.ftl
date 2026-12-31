@@ -190,6 +190,51 @@ tab-color-name = { $color ->
 tab-color-heading = Colore della scheda
 tab-color-hint = Scrivi un colore #rrggbb, o lascia vuoto per quello predefinito.
 tab-color-invalid = Questo non è un colore: scrivi # e sei cifre esadecimali.
+tab-icon = { $icon ->
+    [shell] Icona della scheda: Shell
+    [editor] Icona della scheda: Editor
+    [ssh] Icona della scheda: SSH
+    [docker] Icona della scheda: Container
+    [kubernetes] Icona della scheda: Kubernetes
+    [git] Icona della scheda: Git
+    [python] Icona della scheda: Python
+    [rust] Icona della scheda: Rust
+    [javascript] Icona della scheda: JavaScript
+    [java] Icona della scheda: Java
+    [database] Icona della scheda: Database
+    [build] Icona della scheda: Compilazione
+    [packages] Icona della scheda: Pacchetti
+    [files] Icona della scheda: Gestore di file
+    [pager] Icona della scheda: Paginatore
+    [monitor] Icona della scheda: Monitor di sistema
+    [network] Icona della scheda: Rete
+    [assistant] Icona della scheda: Assistente
+    [program] Icona della scheda: Altro programma
+   *[automatic] Icona della scheda automatica
+}
+tab-icon-menu = Icona
+tab-icon-name = { $icon ->
+    [shell] Shell
+    [editor] Editor
+    [ssh] SSH
+    [docker] Container
+    [kubernetes] Kubernetes
+    [git] Git
+    [python] Python
+    [rust] Rust
+    [javascript] JavaScript
+    [java] Java
+    [database] Database
+    [build] Compilazione
+    [packages] Pacchetti
+    [files] Gestore di file
+    [pager] Paginatore
+    [monitor] Monitor di sistema
+    [network] Rete
+    [assistant] Assistente
+    [program] Altro programma
+   *[automatic] Automatica
+}
 themes = Temi
 more-themes = Altro...
 command-palette = Tavolozza dei comandi
@@ -344,6 +389,7 @@ settings-field = { $field ->
     [program-write] Scrittura degli appunti da parte dei programmi
     [confirm-paste] Conferma l'incollaggio di più righe
     [tab-position] Posizione
+    [tab-icons] Icone dei programmi
     [theme-follow] Segui l'aspetto del sistema
     [theme-name] Tema
     [theme-light] Tema chiaro
@@ -454,6 +500,7 @@ settings-field-hint = { $field ->
     [program-write] Cosa può fare un programma che copia del testo, dal riquadro attivo della finestra con il focus. Predefinito: consenti.
     [confirm-paste] Chiede prima di incollare più righe in un programma che le eseguirebbe una per una. Predefinito: attivo.
     [tab-position] Bordo della finestra dove si trova la barra delle schede. Predefinito: in alto.
+    [tab-icons] Mostra su ogni scheda un'icona del programma del riquadro attivo. Un'icona scelta per una scheda è sempre mostrata. Predefinito: attivo.
     [theme-follow] Passa da un tema chiaro a uno scuro insieme al sistema. Predefinito: disattivo.
     [theme-name] Tema del terminale e dell'interfaccia. Predefinito: Graphene Night.
     [theme-light] Tema usato quando il sistema è in modalità chiara.
@@ -689,6 +736,26 @@ action-description = { $action ->
     [tab-color-cyan] Tinge la scheda con il ciano del tema.
     [tab-color-custom] Tinge la scheda con un colore scritto come #rrggbb.
     [tab-color-default] Restituisce alla scheda l'aspetto predefinito.
+    [tab-icon-shell] Mostra sulla scheda l'icona che raffigura un terminale, qualunque programma sia in esecuzione.
+    [tab-icon-editor] Mostra sulla scheda l'icona che raffigura una matita, qualunque programma sia in esecuzione.
+    [tab-icon-ssh] Mostra sulla scheda l'icona che raffigura un globo, qualunque programma sia in esecuzione.
+    [tab-icon-docker] Mostra sulla scheda l'icona che raffigura un container, qualunque programma sia in esecuzione.
+    [tab-icon-kubernetes] Mostra sulla scheda l'icona che raffigura un cubo, qualunque programma sia in esecuzione.
+    [tab-icon-git] Mostra sulla scheda l'icona che raffigura un ramo, qualunque programma sia in esecuzione.
+    [tab-icon-python] Mostra sulla scheda l'icona che raffigura Python, qualunque programma sia in esecuzione.
+    [tab-icon-rust] Mostra sulla scheda l'icona che raffigura Rust, qualunque programma sia in esecuzione.
+    [tab-icon-javascript] Mostra sulla scheda l'icona che raffigura JavaScript, qualunque programma sia in esecuzione.
+    [tab-icon-java] Mostra sulla scheda l'icona che raffigura una tazza di caffè, qualunque programma sia in esecuzione.
+    [tab-icon-database] Mostra sulla scheda l'icona che raffigura un database, qualunque programma sia in esecuzione.
+    [tab-icon-build] Mostra sulla scheda l'icona che raffigura un martello, qualunque programma sia in esecuzione.
+    [tab-icon-packages] Mostra sulla scheda l'icona che raffigura un pacchetto, qualunque programma sia in esecuzione.
+    [tab-icon-files] Mostra sulla scheda l'icona che raffigura una cartella, qualunque programma sia in esecuzione.
+    [tab-icon-pager] Mostra sulla scheda l'icona che raffigura un libro, qualunque programma sia in esecuzione.
+    [tab-icon-monitor] Mostra sulla scheda l'icona che raffigura un indicatore, qualunque programma sia in esecuzione.
+    [tab-icon-network] Mostra sulla scheda l'icona che raffigura un segnale, qualunque programma sia in esecuzione.
+    [tab-icon-assistant] Mostra sulla scheda l'icona che raffigura un robot, qualunque programma sia in esecuzione.
+    [tab-icon-program] Mostra sulla scheda l'icona che raffigura un ingranaggio, qualunque programma sia in esecuzione.
+    [tab-icon-automatic] Torna a seguire il programma del riquadro attivo.
     [close-pane] Chiude il riquadro, chiedendo conferma se un programma è in esecuzione.
     [split-right] Divide il riquadro in due, il nuovo a destra.
     [split-down] Divide il riquadro in due, il nuovo sotto.

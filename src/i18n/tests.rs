@@ -4,6 +4,7 @@ use crate::help::shortcuts::{FixedGroup, SheetKey};
 use crate::help::tips::Tip;
 use crate::i18n::{ActionMsg, DurationMsg, SettingsMsg, TerminalMsg};
 use crate::input::Action;
+use crate::renderer::chrome::tab_icon::TabIcon;
 use crate::theme::ColorGroup;
 use crate::theme::tab_color::{NamedTabColor, TabColorChoice};
 use crate::timeline::export::Format;
@@ -456,6 +457,14 @@ fn every_selector_value_has_its_own_text() {
         actions::tests::tab_color_choices()
             .map(|v| Msg::Action(ActionMsg::TabColorName(v)))
             .to_vec(),
+        actions::tests::tab_icon_choices()
+            .into_iter()
+            .map(|v| Msg::Action(ActionMsg::TabIcon(v)))
+            .collect(),
+        actions::tests::tab_icon_choices()
+            .into_iter()
+            .map(|v| Msg::Action(ActionMsg::TabIconName(v)))
+            .collect(),
         ActionGroup::ALL
             .map(|v| Msg::Action(ActionMsg::ActionGroup(v)))
             .to_vec(),
@@ -585,6 +594,16 @@ fn texts_differ_between_languages() {
         Msg::Action(ActionMsg::TabColorName(TabColorChoice::Named(
             NamedTabColor::Cyan,
         ))),
+        // Product and language names of the tab icons, and words French shares.
+        Msg::Action(ActionMsg::TabIconName(Some(TabIcon::Shell))),
+        Msg::Action(ActionMsg::TabIconName(Some(TabIcon::Ssh))),
+        Msg::Action(ActionMsg::TabIconName(Some(TabIcon::Kubernetes))),
+        Msg::Action(ActionMsg::TabIconName(Some(TabIcon::Git))),
+        Msg::Action(ActionMsg::TabIconName(Some(TabIcon::Python))),
+        Msg::Action(ActionMsg::TabIconName(Some(TabIcon::Rust))),
+        Msg::Action(ActionMsg::TabIconName(Some(TabIcon::Javascript))),
+        Msg::Action(ActionMsg::TabIconName(Some(TabIcon::Java))),
+        Msg::Action(ActionMsg::TabIconName(Some(TabIcon::Assistant))),
         Msg::Action(ActionMsg::PaletteSnippets),
         Msg::Action(ActionMsg::PaletteModes),
         Msg::Settings(SettingsMsg::ModesTitle),

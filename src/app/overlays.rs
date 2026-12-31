@@ -3,6 +3,7 @@
 use super::panes::PaneStart;
 use crate::i18n::ActionMsg;
 use crate::renderer::chrome::context_menu::TabColors;
+use crate::renderer::chrome::tab_icon::TabIcon;
 use crate::settings::OpenRequest;
 use crate::theme::tab_color::TabColor;
 use std::path::PathBuf;
@@ -329,6 +330,13 @@ impl Session {
         }
     }
 
+    /// Gives the tab `index` the icon `icon`, `None` for the automatic one.
+    pub(super) fn set_tab_icon(&mut self, index: usize, icon: Option<TabIcon>) {
+        if self.workspace.set_tab_icon(index, icon) {
+            self.window.request_redraw();
+        }
+    }
+
     /// Opens the box naming the bookmark of block `block` of the active pane, prefilled
     /// with its name.
     pub(super) fn open_name_bookmark(&mut self, block: BlockId) {
@@ -520,9 +528,12 @@ impl Session {
         let moves = self.move_targets(index);
         let items = context_menu::tab_menu(index, &context, &moves, &self.keybindings, self.lang);
         self.open_menu(items);
-        let colors = TabColors::new(&self.palette, self.workspace.tabs()[index].color);
+        let tab = &self.workspace.tabs()[index];
+        let colors = TabColors::new(&self.palette, tab.color);
+        let icon = tab.icon;
         if let Some(Overlay::Menu(menu)) = &mut self.overlay {
             menu.set_tab_colors(colors);
+            menu.set_tab_icon(icon);
         }
     }
 
@@ -577,6 +588,7 @@ impl Session {
             MenuCommand::RenameTab(index) => self.open_rename_tab(index),
             MenuCommand::SetTabColor { tab, color } => self.set_tab_color(tab, color),
             MenuCommand::CustomTabColor(index) => self.open_tab_color(index),
+            MenuCommand::SetTabIcon { tab, icon } => self.set_tab_icon(tab, icon),
             MenuCommand::MoveTab { tab, to } => self.move_tab_away(tab, to, None, event_loop),
             MenuCommand::BlockCopy(target, part) => {
                 let text = self.workspace.active_pane().and_then(|pane| match target {

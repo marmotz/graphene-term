@@ -451,6 +451,8 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 | `tab_color_red`, `tab_color_green`, `tab_color_yellow`, `tab_color_blue`, `tab_color_magenta`, `tab_color_cyan` | Colorear la pestaña activa (sin atajo por defecto) |
 | `tab_color_custom`                       | Pedir un color `#rrggbb` para la pestaña activa (sin atajo por defecto) |
 | `tab_color_default`                      | Quitar el color de la pestaña activa (sin atajo por defecto) |
+| `tab_icon_shell`, `tab_icon_editor`, `tab_icon_ssh`, `tab_icon_docker`, `tab_icon_kubernetes`, `tab_icon_git`, `tab_icon_python`, `tab_icon_rust`, `tab_icon_javascript`, `tab_icon_java`, `tab_icon_database`, `tab_icon_build`, `tab_icon_packages`, `tab_icon_files`, `tab_icon_pager`, `tab_icon_monitor`, `tab_icon_network`, `tab_icon_assistant`, `tab_icon_program` | Dar un icono a la pestaña activa (sin atajo por defecto) |
+| `tab_icon_automatic`                     | Volver al icono del programa (sin atajo por defecto) |
 | `next_tab`, `previous_tab`               | Recorrer las pestañas                             |
 | `move_tab_left`, `move_tab_right`        | Mover la pestaña un puesto, sin efecto en el extremo (sin atajo por defecto) |
 | `go_to_tab_1` ... `go_to_tab_255`        | Ir a una pestaña por su número                    |

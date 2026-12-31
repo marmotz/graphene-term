@@ -129,6 +129,8 @@ pub struct Config {
     pub word_separators: String,
     pub clipboard: ClipboardConfig,
     pub tab_position: TabPosition,
+    /// `tabs.icons`: tabs show the icon of the program of their active pane.
+    pub tab_icons: bool,
     pub theme: ThemeConfig,
     /// Valid `"keys" = "action"` pairs, applied on top of the default shortcuts by
     /// [`crate::input::keybindings::Keybindings`].
@@ -194,6 +196,7 @@ impl Default for Config {
                 confirm_paste: true,
             },
             tab_position: TabPosition::Top,
+            tab_icons: true,
             theme: ThemeConfig {
                 name: "graphene-night".to_owned(),
                 light: None,

@@ -1,6 +1,7 @@
 use super::*;
 use crate::i18n::ActionMsg;
 use crate::input::platform::Platform;
+use crate::renderer::chrome::tab_icon::TabIcon;
 use std::collections::BTreeMap;
 
 fn context() -> MenuContext<'static> {
@@ -1197,4 +1198,89 @@ fn the_color_entries_color_the_clicked_tab() {
             color: None
         }))
     );
+}
+
+/// The tab menu of tab 2, of manual icon `current`, with its icon submenu open.
+fn icon_menu(current: Option<TabIcon>, theme_rows: usize) -> ContextMenu {
+    let context = MenuContext {
+        theme_rows,
+        ..context()
+    };
+    let items = tab_menu(
+        2,
+        &context,
+        &MoveTargets::default(),
+        &Keybindings::default(),
+        Lang::EnUs,
+    );
+    let index = items
+        .iter()
+        .position(|item| matches!(item, Item::Submenu { label, .. } if label == "Icon"))
+        .expect("icon submenu");
+    let mut menu = ContextMenu::new((0.0, 0.0), items);
+    menu.set_tab_icon(current);
+    menu.hover(MenuHit::Entry {
+        level: MenuLevel(0),
+        index,
+    });
+    menu
+}
+
+fn icon_rows(menu: &ContextMenu) -> Vec<MenuRow> {
+    let layout = MenuLayout::new(menu, Rect::from_size(800, 2000), METRICS, width);
+    layout.submenus[0]
+        .rows
+        .iter()
+        .filter(|row| !row.separator)
+        .cloned()
+        .collect()
+}
+
+#[test]
+fn the_icon_submenu_offers_automatic_then_every_icon_with_its_glyph() {
+    let rows = icon_rows(&icon_menu(None, 30));
+    assert_eq!(rows.len(), 1 + TabIcon::ALL.len());
+    assert_eq!(rows[0].label.as_ref().unwrap().to_string(), "Automatic");
+    assert!(rows[0].icon.is_none() && rows[0].current);
+    for (row, icon) in rows[1..].iter().zip(TabIcon::ALL) {
+        let (shown, square) = row.icon.expect("icon");
+        assert_eq!(shown, icon);
+        assert!(square.x + square.width <= row.text_x);
+        assert!(!row.current);
+    }
+    assert!(rows.iter().all(|row| row.text_x == rows[0].text_x));
+}
+
+#[test]
+fn the_icon_submenu_marks_the_icon_of_the_tab_and_sets_the_clicked_one() {
+    let menu = icon_menu(Some(TabIcon::Editor), 30);
+    let rows = icon_rows(&menu);
+    let current: Vec<_> = rows.iter().filter(|row| row.current).collect();
+    assert_eq!(current.len(), 1);
+    assert_eq!(current[0].icon.map(|(icon, _)| icon), Some(TabIcon::Editor));
+    let choose = |index| {
+        menu.choose(MenuHit::Entry {
+            level: MenuLevel(1),
+            index,
+        })
+    };
+    assert_eq!(
+        choose(0),
+        Some(Outcome::Run(Command::SetTabIcon { tab: 2, icon: None }))
+    );
+    assert_eq!(
+        choose(2),
+        Some(Outcome::Run(Command::SetTabIcon {
+            tab: 2,
+            icon: Some(TabIcon::Shell)
+        }))
+    );
+}
+
+#[test]
+fn a_long_icon_submenu_goes_on_behind_more() {
+    let rows = icon_rows(&icon_menu(None, 8));
+    assert_eq!(rows.len(), 7, "{rows:?}");
+    let more = rows.last().unwrap();
+    assert!(more.submenu_arrow);
 }

@@ -355,6 +355,10 @@ pub fn available<P>(
             .active_tab()
             .is_some_and(|tab| tab.color.is_some()),
         Action::TabColor(_) => workspace.active_tab().is_some(),
+        Action::TabIcon(None) => workspace
+            .active_tab()
+            .is_some_and(|tab| tab.icon.is_some()),
+        Action::TabIcon(Some(_)) => workspace.active_tab().is_some(),
         Action::GoToTab(number) => usize::from(number) <= workspace.tabs().len(),
         Action::SplitRight => workspace.can_split(Axis::Horizontal, geometry),
         Action::SplitDown => workspace.can_split(Axis::Vertical, geometry),

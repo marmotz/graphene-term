@@ -73,6 +73,32 @@ der Sitzung wiederhergestellt. [Layouts](profiles-and-layouts.md) behalten sie n
 Die [Befehlspalette](#befehlspalette) färbt den aktiven Tab, und jede dieser Aktionen kann
 ein [Tastenkürzel](keybindings.md) erhalten: Keine hat standardmäßig eines.
 
+### Tab-Symbole
+
+Jeder Tab zeigt vor seinem Titel ein Symbol des Programms, das in seinem aktiven Bereich
+läuft: eine Shell an ihrer Eingabeaufforderung, ein Editor, `ssh`, Container (`docker`,
+`podman`), Kubernetes, `git`, Python, Rust, JavaScript, Java, Datenbanken,
+Build-Werkzeuge, Paket- und Dateimanager, Pager, Systemmonitore, Netzwerkwerkzeuge,
+KI-Assistenten oder ein Zahnrad für jedes andere Programm. Das Symbol folgt dem Fokus von
+Bereich zu Bereich. Eine `ssh`-Sitzung an ihrer Eingabeaufforderung zeigt das
+`ssh`-Symbol, wenn der Bereich auf dem Host [Befehlsblöcke](command-blocks.md) hat.
+
+Um einem Tab ein eigenes Symbol zu geben, klicken Sie ihn mit der rechten Maustaste an und
+wählen **Symbol**. Es bleibt, was auch immer im Tab läuft, wandert mit ihm in ein anderes
+Fenster und wird mit der Sitzung wiederhergestellt. [Layouts](profiles-and-layouts.md)
+behalten es nicht. **Automatisch** kehrt zum Symbol des Programms zurück. Die
+[Befehlspalette](#befehlspalette) tut dasselbe für den aktiven Tab, und jede dieser
+Aktionen kann ein [Tastenkürzel](keybindings.md) erhalten: Keine hat eines vorab.
+
+`icons = false` im Abschnitt `[tabs]` der
+[Konfiguration](configuration.md#tabs) oder **Programmsymbole** im Einstellungsfenster
+schaltet die automatischen Symbole aus: Nur die von Ihnen gewählten werden angezeigt.
+
+Außerhalb von Linux kennt ein Bereich, der ohne den
+[Hintergrundprozess](#schließen-und-bestätigung) läuft, sein Programm nicht: Sein Tab
+behält das Shell-Symbol. Ein [tmux](tmux.md)-Tab behält seine eigene Markierung und zeigt
+nur dann ein zweites Symbol, wenn Sie eines gewählt haben.
+
 ## Fenster
 
 `Ctrl+Shift+N` oder **Neues Fenster** in der [Befehlspalette](#befehlspalette) öffnet ein

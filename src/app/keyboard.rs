@@ -145,6 +145,7 @@ impl Session {
             Action::EqualisePanes => self.equalise(),
             Action::DetachPane => self.detach_active_pane(),
             Action::RenameTab => self.open_rename_tab(self.workspace.active_index()),
+            Action::TabIcon(icon) => self.set_tab_icon(self.workspace.active_index(), icon),
             Action::TabColor(choice) => {
                 let index = self.workspace.active_index();
                 match choice {
@@ -1111,6 +1112,7 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::DetachPane
         | Action::RenameTab
         | Action::TabColor(_)
+        | Action::TabIcon(_)
         | Action::NameBookmark
         | Action::ListBookmarks
         | Action::CreateTrigger

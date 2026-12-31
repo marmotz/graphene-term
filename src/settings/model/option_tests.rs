@@ -50,6 +50,7 @@ const PREVIOUS: &[(&str, &str)] = &[
     ("clipboard.confirm_paste", "false"),
     ("links.file_paths", "false"),
     ("tabs.position", r#""left""#),
+    ("tabs.icons", "false"),
     ("theme.name", r#""gruvbox-dark""#),
     ("theme.light", r#""graphene-day""#),
     ("theme.dark", r#""dracula""#),
@@ -293,6 +294,12 @@ const REFUSED: &[(&str, &str, Held, &str)] = &[
         "3",
         Previous,
         "invalid value for `clipboard.program_write`: invalid type: integer `3`, expected a string",
+    ),
+    (
+        "tabs.icons",
+        r#""yes""#,
+        Previous,
+        "invalid value for `tabs.icons`: invalid type: string \"yes\", expected a boolean",
     ),
     (
         "tabs.position",

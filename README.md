@@ -84,6 +84,9 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
 - **Tab colors**: give a tab a color of the theme, or any `#rrggbb`, to find it at a glance:
   [tab colors](docs/en/tabs-and-panes.md#tab-colors). A profile can set it for the pane in
   focus: [tab color of a profile](docs/en/profiles-and-layouts.md#tab-color-of-a-profile).
+- **Tab icons**: each tab shows an icon of the program its active pane runs (shell, editor,
+  `ssh`, containers, `git`...), or one you pick for it:
+  [tab icons](docs/en/tabs-and-panes.md#tab-icons).
 - **New window** from a shortcut or the command palette, in the folder of the active pane:
   [windows](docs/en/tabs-and-panes.md#windows).
 - **Move a tab to another window**, or to a new one, from its menu or the command palette, or

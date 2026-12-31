@@ -460,6 +460,8 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 | `tab_color_red`, `tab_color_green`, `tab_color_yellow`, `tab_color_blue`, `tab_color_magenta`, `tab_color_cyan` | Den aktiven Tab färben (kein Standard-Tastenkürzel) |
 | `tab_color_custom`                       | Eine `#rrggbb`-Farbe für den aktiven Tab abfragen (kein Standard-Tastenkürzel) |
 | `tab_color_default`                      | Die Farbe des aktiven Tabs entfernen (kein Standard-Tastenkürzel) |
+| `tab_icon_shell`, `tab_icon_editor`, `tab_icon_ssh`, `tab_icon_docker`, `tab_icon_kubernetes`, `tab_icon_git`, `tab_icon_python`, `tab_icon_rust`, `tab_icon_javascript`, `tab_icon_java`, `tab_icon_database`, `tab_icon_build`, `tab_icon_packages`, `tab_icon_files`, `tab_icon_pager`, `tab_icon_monitor`, `tab_icon_network`, `tab_icon_assistant`, `tab_icon_program` | Dem aktiven Tab ein Symbol geben (kein Standard-Tastenkürzel) |
+| `tab_icon_automatic`                     | Zum Symbol des Programms zurückkehren (kein Standard-Tastenkürzel) |
 | `next_tab`, `previous_tab`               | Durch die Tabs wechseln                           |
 | `move_tab_left`, `move_tab_right`        | Den Tab um eine Stelle verschieben, am Rand wirkungslos (keine Standardbelegung) |
 | `go_to_tab_1` ... `go_to_tab_255`        | Über seine Nummer zu einem Tab gehen              |

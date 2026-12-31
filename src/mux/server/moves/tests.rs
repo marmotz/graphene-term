@@ -36,6 +36,7 @@ fn layout(title: Option<&str>, cwd: Option<&str>) -> Layout {
         id: Uuid::nil(),
         title: title.map(str::to_owned),
         color: None,
+        icon: None,
         tree,
         active,
         zoomed: false,

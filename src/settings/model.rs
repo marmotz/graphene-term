@@ -609,7 +609,7 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
         ],
         Section::Links => &[Field::FilePaths],
         Section::Hints => &[],
-        Section::Tabs => &[Field::TabPosition],
+        Section::Tabs => &[Field::TabPosition, Field::TabIcons],
         Section::Language => &[Field::Language],
         Section::Theme => &[
             Field::ThemeFollow,

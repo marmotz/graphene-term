@@ -369,6 +369,7 @@ par un double clic.
 | Paramètre  | Défaut  | Valeurs                                                                    |
 |------------|---------|----------------------------------------------------------------------------|
 | `position` | `"top"` | Bord de la barre d'onglets : `"top"` (haut), `"bottom"` (bas), `"left"` (gauche) ou `"right"` (droite). Voir [Onglets et panneaux](tabs-and-panes.md#onglets). |
+| `icons`    | `true`  | Affiche sur chaque onglet l'icône du programme de son panneau actif. Voir [Icônes des onglets](tabs-and-panes.md#icônes-des-onglets). |
 
 ### `[theme]`
 

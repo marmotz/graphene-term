@@ -1,4 +1,5 @@
 use super::*;
+use crate::renderer::chrome::tab_icon::TabIcon;
 
 struct TempDir(PathBuf);
 
@@ -36,6 +37,7 @@ fn snapshot() -> WindowSnapshot {
                 id: Uuid::from_u128(1),
                 title: Some("build".to_owned()),
                 color: None,
+                icon: None,
                 tree: NodeSnapshot::Split {
                     axis: Axis::Vertical,
                     ratio: 0.25,
@@ -59,6 +61,7 @@ fn snapshot() -> WindowSnapshot {
                 id: Uuid::from_u128(2),
                 title: None,
                 color: None,
+                icon: None,
                 tree: NodeSnapshot::Pane {
                     cwd: Some(PathBuf::from("/")),
                     font_offset: -2.0,
@@ -725,6 +728,26 @@ fn a_tab_color_is_saved_and_a_file_without_one_still_reads() {
         .unwrap()
         .replace("\"color\":null,", "");
     assert!(!old.contains("color"), "{old}");
+    assert_eq!(
+        serde_json::from_str::<WindowSnapshot>(&old).unwrap(),
+        snapshot()
+    );
+}
+
+#[test]
+fn a_tab_icon_is_saved_and_a_file_without_one_still_reads() {
+    let mut saved = snapshot();
+    saved.tabs[0].icon = Some(TabIcon::Docker);
+    let text = serde_json::to_string(&saved).unwrap();
+    assert!(text.contains("\"icon\":\"docker\""), "{text}");
+    assert_eq!(
+        serde_json::from_str::<WindowSnapshot>(&text).unwrap(),
+        saved
+    );
+    let old = serde_json::to_string(&snapshot())
+        .unwrap()
+        .replace("\"icon\":null,", "");
+    assert!(!old.contains("icon"), "{old}");
     assert_eq!(
         serde_json::from_str::<WindowSnapshot>(&old).unwrap(),
         snapshot()

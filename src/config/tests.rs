@@ -495,6 +495,7 @@ confirm_paste = false
 
 [tabs]
 position = "left"
+icons = false
 
 [theme]
 name = "gruvbox-dark"
@@ -625,6 +626,7 @@ when = 'user == "root"'
                 confirm_paste: false,
             },
             tab_position: TabPosition::Left,
+            tab_icons: false,
             theme: ThemeConfig {
                 name: "gruvbox-dark".to_owned(),
                 light: Some("graphene-day".to_owned()),

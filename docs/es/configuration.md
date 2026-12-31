@@ -365,6 +365,7 @@ doble clic.
 | Ajuste     | Por defecto | Valores                                                                  |
 |------------|-------------|--------------------------------------------------------------------------|
 | `position` | `"top"` | Borde de la barra de pestañas: `"top"`, `"bottom"`, `"left"` o `"right"`. Consulte [Pestañas y paneles](tabs-and-panes.md#pestañas). |
+| `icons`    | `true`  | Muestra en cada pestaña el icono del programa de su panel activo. Consulte [Iconos de las pestañas](tabs-and-panes.md#iconos-de-las-pestañas). |
 
 ### `[theme]`
 

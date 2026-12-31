@@ -348,6 +348,8 @@ struct Session {
     /// `[[profiles.rules]]`.
     rules: Vec<Rule>,
     tab_position: TabBarPosition,
+    /// Whether tabs show the icon of the program of their active pane.
+    tab_icons: bool,
     /// Shortcuts of the application actions.
     keybindings: Keybindings,
     /// Sequence being typed or mode being active.

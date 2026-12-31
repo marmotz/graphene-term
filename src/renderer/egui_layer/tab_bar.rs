@@ -3,9 +3,10 @@
 
 use alacritty_terminal::vte::ansi::Rgb;
 use egui::epaint::{ClippedShape, RectShape};
-use egui::{Color32, Context, CornerRadius, Shape, Stroke, StrokeKind, vec2};
+use egui::{Color32, Context, CornerRadius, FontFamily, FontId, Shape, Stroke, StrokeKind, vec2};
 
 use super::canvas::{Canvas, color, faded};
+use super::fonts;
 use crate::renderer::UiFont;
 use crate::renderer::chrome::scene::{BUTTON_HOVER, badge_colors};
 use crate::renderer::chrome::tab_bar::{TabBarLayout, TabSlot};
@@ -24,6 +25,9 @@ const INACTIVE_TINT: f32 = 0.22;
 /// Side of the settings button's sliders icon, as a fraction of the smaller side of its
 /// slot.
 const ICON_SIZE: f32 = 0.6;
+/// Font size of the glyph of a tab icon, relative to its square: the glyphs of the icon
+/// font leave a margin in their em box.
+const ICON_GLYPH_SCALE: f32 = 1.3;
 
 /// The shapes of `bar`, laid out in physical pixels, for a window of `scale`, with the
 /// fonts of `ctx`, during one of its passes.
@@ -138,6 +142,11 @@ impl Painter<'_> {
         }
         if let Some(icon) = tab.tmux_icon {
             self.tmux_icon(icon, color(text));
+        }
+        if let Some((icon, rect)) = tab.icon.filter(|(_, rect)| rect.width > 0.0) {
+            let size = rect.width * ICON_GLYPH_SCALE / self.canvas.scale;
+            let font = FontId::new(size, FontFamily::Name(fonts::ICONS.into()));
+            self.canvas.glyph(icon.glyph(), rect, font, color(text));
         }
         if let Some(lock) = tab.private {
             let (fill, ink) = badge_colors(colors, colors.palette_match);

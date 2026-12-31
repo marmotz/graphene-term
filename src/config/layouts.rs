@@ -92,6 +92,7 @@ impl LayoutFile {
                     id: Uuid::now_v7(),
                     title: tab.title.clone(),
                     color: None,
+                    icon: None,
                     tree,
                     active: leaves[start..]
                         .iter()

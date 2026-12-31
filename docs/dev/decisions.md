@@ -1858,6 +1858,13 @@ window takes them with `--attach` as any other. A direct dialogue between window
 rejected (a second IPC channel), and so was an internal `graphene ctl` (subject to the
 remote control settings).
 
+## Tab icons: a closed list of glyphs of the icon font
+
+The icon of a tab is one of a closed list (`TabIcon`), each with a stable name written in
+sessions, chosen from the name of the foreground program. Its glyph comes from the Phosphor
+subset already embedded for egui, so no new dependency or font. Free glyphs or images per
+tab were rejected: they would need the whole icon font or files to load.
+
 ## Tab colors: the ANSI colors of the theme
 
 The six named colors of a tab are the ANSI colors 1 to 6 of the window's theme, so every

@@ -72,6 +72,33 @@ ripristinato con la sessione. I [layout](profiles-and-layouts.md) non lo conserv
 La [tavolozza dei comandi](#tavolozza-dei-comandi) colora la scheda attiva, e a ognuna di
 queste azioni si può dare una [scorciatoia](keybindings.md): nessuna ne ha una predefinita.
 
+### Icone delle schede
+
+Ogni scheda mostra, prima del titolo, un'icona del programma in esecuzione nel riquadro
+attivo: una shell al suo prompt, un editor, `ssh`, i container (`docker`, `podman`),
+Kubernetes, `git`, Python, Rust, JavaScript, Java, i database, gli strumenti di
+compilazione, i gestori di pacchetti e di file, i paginatori, i monitor di sistema, gli
+strumenti di rete, gli assistenti IA, o un ingranaggio per qualsiasi altro programma.
+L'icona segue il focus da un riquadro all'altro. Una sessione `ssh` al suo prompt mostra
+l'icona `ssh` quando il riquadro ha i [blocchi dei comandi](command-blocks.md) sull'host.
+
+Per dare a una scheda un'icona propria, fai clic destro su di essa, poi **Icona**. Resta
+qualunque programma sia in esecuzione, segue la scheda in un'altra finestra ed è
+ripristinata con la sessione. I [layout](profiles-and-layouts.md) non la conservano.
+**Automatica** torna all'icona del programma. La
+[tavolozza dei comandi](#tavolozza-dei-comandi) fa lo stesso sulla scheda attiva, e a
+ognuna di queste azioni si può assegnare una [scorciatoia](keybindings.md): nessuna ne ha
+una predefinita.
+
+`icons = false` nella sezione `[tabs]` della
+[configurazione](configuration.md#tabs), o **Icone dei programmi** nella finestra delle
+impostazioni, disattiva le icone automatiche: restano solo quelle che hai scelto.
+
+Fuori da Linux, un riquadro in esecuzione senza il
+[processo in background](#chiusura-e-conferma) non conosce il programma che esegue: la sua
+scheda mantiene l'icona della shell. Una scheda [tmux](tmux.md) mantiene il proprio
+contrassegno e mostra una seconda icona solo se ne hai scelta una.
+
 ## Finestre
 
 `Ctrl+Shift+N`, o **Nuova finestra** nella [tavolozza dei comandi](#tavolozza-dei-comandi),

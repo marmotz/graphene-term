@@ -690,6 +690,8 @@ pub enum SettingsField {
     /// Whether the paths of existing files are clickable.
     FilePaths,
     TabPosition,
+    /// Whether tabs show an icon of their program.
+    TabIcons,
     /// "Follow the system appearance": sets or removes `theme.light` and `theme.dark`.
     ThemeFollow,
     ThemeName,
@@ -726,7 +728,7 @@ pub enum SettingsField {
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 77] = [
+    pub const ALL: [SettingsField; 78] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -773,6 +775,7 @@ impl SettingsField {
         SettingsField::ConfirmPaste,
         SettingsField::FilePaths,
         SettingsField::TabPosition,
+        SettingsField::TabIcons,
         SettingsField::ThemeFollow,
         SettingsField::ThemeName,
         SettingsField::ThemeLight,
@@ -1598,6 +1601,7 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::ConfirmPaste => "confirm-paste",
         SettingsField::FilePaths => "file-paths",
         SettingsField::TabPosition => "tab-position",
+        SettingsField::TabIcons => "tab-icons",
         SettingsField::ThemeFollow => "theme-follow",
         SettingsField::ThemeName => "theme-name",
         SettingsField::ThemeLight => "theme-light",

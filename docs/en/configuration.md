@@ -349,6 +349,7 @@ word_separators = ",│`|\"' ()[]{}<>\t"
 | Setting    | Default | Values                                                                     |
 |------------|---------|----------------------------------------------------------------------------|
 | `position` | `"top"` | Edge of the tab bar: `"top"`, `"bottom"`, `"left"` or `"right"`. See [Tabs and panes](tabs-and-panes.md#tabs). |
+| `icons`    | `true`  | Shows on each tab the icon of the program of its active pane. See [Tab icons](tabs-and-panes.md#tab-icons). |
 
 ### `[theme]`
 

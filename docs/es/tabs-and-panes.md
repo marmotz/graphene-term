@@ -73,6 +73,32 @@ sesión. Las [disposiciones](profiles-and-layouts.md) no lo conservan.
 La [paleta de comandos](#paleta-de-comandos) colorea la pestaña activa, y a cada una de
 estas acciones se le puede dar un [atajo](keybindings.md): ninguna lo tiene por defecto.
 
+### Iconos de las pestañas
+
+Cada pestaña muestra, antes de su título, un icono del programa que ejecuta su panel
+activo: un shell en su prompt, un editor, `ssh`, contenedores (`docker`, `podman`),
+Kubernetes, `git`, Python, Rust, JavaScript, Java, bases de datos, herramientas de
+compilación, gestores de paquetes y de archivos, paginadores, monitores del sistema,
+herramientas de red, asistentes de IA, o un engranaje para cualquier otro programa. El
+icono sigue al foco de un panel a otro. Una sesión `ssh` en su prompt muestra el icono
+`ssh` cuando el panel tiene [bloques de comandos](command-blocks.md) en el host.
+
+Para dar a una pestaña su propio icono, haga clic derecho en ella y después en **Icono**.
+Se mantiene sea cual sea el programa, acompaña a la pestaña a otra ventana y se restaura
+con la sesión. Los [layouts](profiles-and-layouts.md) no lo conservan. **Automático**
+vuelve al icono del programa. La [paleta de comandos](#paleta-de-comandos) hace lo mismo
+con la pestaña activa, y cada una de estas acciones puede recibir un
+[atajo](keybindings.md): ninguna lo tiene por defecto.
+
+`icons = false` en la sección `[tabs]` de la
+[configuración](configuration.md#tabs), o **Iconos de programas** en la ventana de
+ajustes, desactiva los iconos automáticos: solo se muestran los que haya elegido.
+
+Fuera de Linux, un panel que se ejecuta sin el
+[proceso en segundo plano](#cierre-y-confirmación) no sabe qué programa ejecuta: su
+pestaña conserva el icono del shell. Una pestaña de [tmux](tmux.md) conserva su propia
+marca y solo muestra un segundo icono cuando ha elegido uno.
+
 ## Ventanas
 
 `Ctrl+Shift+N`, o **Ventana nueva** en la [paleta de comandos](#paleta-de-comandos), abre

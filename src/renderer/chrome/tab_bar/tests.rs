@@ -1,4 +1,5 @@
 use super::*;
+use crate::renderer::chrome::tab_icon::TabIcon;
 use crate::search::selection::ClickTracker;
 use std::time::{Duration, Instant};
 
@@ -537,4 +538,44 @@ fn a_tab_keeps_its_color_when_laid_out_again() {
     // Dragged to the end, the color follows its tab.
     bar.dragged(0, 10_000.0);
     assert_eq!(colors(&bar), [None, None, Some(red)]);
+}
+
+#[test]
+fn a_tab_icon_takes_its_room_before_the_title() {
+    let mut bar = bar_at(TabBarPosition::Top, 3);
+    let plain = bar.clone();
+    bar.set_icons(&[Some(TabIcon::Git), None, None]);
+    let (tab, before) = (&bar.tabs[0], &plain.tabs[0]);
+    let (icon, rect) = tab.icon.unwrap();
+    assert_eq!(icon, TabIcon::Git);
+    assert!(rect.width > 0.0 && rect.x + rect.width <= tab.title_x);
+    assert!(tab.title_width < before.title_width);
+    assert_eq!(bar.tabs[1], plain.tabs[1]);
+    // It follows its tab when laid out again.
+    bar.set_badges(&[1, 0, 0]);
+    assert_eq!(bar.tabs[0].icon.map(|(icon, _)| icon), Some(TabIcon::Git));
+    bar.dragged(0, 10_000.0);
+    assert_eq!(bar.tabs[2].icon.map(|(icon, _)| icon), Some(TabIcon::Git));
+    assert!(bar.tabs[0].icon.is_none());
+}
+
+#[test]
+fn a_tmux_mark_and_a_lock_stand_beside_the_tab_icon() {
+    let mut bar = bar_at(TabBarPosition::Top, 1);
+    bar.set_tmux(&[true]);
+    bar.set_icons(&[Some(TabIcon::Git)]);
+    bar.set_private(&[true]);
+    let tab = &bar.tabs[0];
+    let (tmux, (_, icon)) = (tab.tmux_icon.unwrap(), tab.icon.unwrap());
+    let lock = tab.private.unwrap();
+    assert!(tmux.x + tmux.width <= icon.x);
+    assert!(icon.x + icon.width <= lock.x);
+    assert!(lock.x + lock.width <= tab.title_x);
+}
+
+#[test]
+fn a_tab_too_narrow_for_its_icon_draws_none() {
+    let mut bar = top(120.0, &titles(4), 0, METRICS);
+    bar.set_icons(&[Some(TabIcon::Git); 4]);
+    assert!(bar.tabs.iter().all(|tab| tab.icon.unwrap().1.width == 0.0));
 }

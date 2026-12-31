@@ -297,6 +297,7 @@ impl Session {
         self.sync_bars();
         self.notifications = new.notifications.clone();
         self.tab_position = new.tab_position.into();
+        self.tab_icons = new.tab_icons;
         self.default_profile.clone_from(&new.profiles.default);
         self.rules.clone_from(&new.profiles.rules);
         self.reapply_rules();

@@ -5,11 +5,12 @@
 use alacritty_terminal::vte::ansi::Rgb;
 use egui::text::{LayoutJob, TextFormat, TextWrapping};
 use egui::{
-    Align2, Color32, Context, CornerRadius, FontId, Id, LayerId, Order, Painter, Rect, Stroke,
-    StrokeKind, TextStyle, pos2, vec2,
+    Align2, Color32, Context, CornerRadius, FontFamily, FontId, Id, LayerId, Order, Painter, Rect,
+    Stroke, StrokeKind, TextStyle, pos2, vec2,
 };
 
 use crate::renderer::chrome::context_menu::{ContextMenu, MenuRow};
+use crate::renderer::egui_layer::fonts;
 use crate::renderer::frame::blend;
 use crate::terminal::layout::Rect as LayoutRect;
 use crate::theme::palette::UiColors;
@@ -117,20 +118,29 @@ fn draw_row(painter: &Painter, row: &MenuRow, font: &FontId, colors: &Colors) {
             Color32::from_rgb(color.r, color.g, color.b),
         );
     }
+    let ink = if row.current {
+        colors.accent
+    } else if row.enabled {
+        colors.text
+    } else {
+        colors.dim
+    };
+    if let Some((icon, square)) = row.icon {
+        painter.text(
+            egui_rect(square).center(),
+            Align2::CENTER_CENTER,
+            icon.glyph(),
+            FontId::new(font.size, FontFamily::Name(fonts::ICONS.into())),
+            ink,
+        );
+    }
     if let Some(label) = &row.label {
-        let color = if row.current {
-            colors.accent
-        } else if row.enabled {
-            colors.text
-        } else {
-            colors.dim
-        };
         let mut job =
-            LayoutJob::single_section(label.to_string(), TextFormat::simple(font.clone(), color));
+            LayoutJob::single_section(label.to_string(), TextFormat::simple(font.clone(), ink));
         job.wrap = TextWrapping::truncate_at_width(row.max_width);
         let galley = painter.layout_job(job);
         let top = middle - galley.size().y / 2.0;
-        painter.galley(pos2(row.text_x, top), galley, color);
+        painter.galley(pos2(row.text_x, top), galley, ink);
     }
     if let Some((shortcut, x)) = &row.shortcut {
         painter.text(
