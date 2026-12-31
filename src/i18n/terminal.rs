@@ -77,6 +77,20 @@ messages! {
         StructuredFilter => "structured-filter",
         /// Tooltip of the label of a large output.
         StructuredSlow => "structured-slow",
+        /// Label of a command line opening the filter of its output.
+        FilterLabel => "filter-label",
+        /// Mode of a filter step showing the matching lines.
+        FilterKeep => "filter-keep",
+        /// Mode of a filter step leaving the matching lines out.
+        FilterExclude => "filter-exclude",
+        /// Field of the lines shown before each match.
+        FilterBefore => "filter-before",
+        /// Field of the lines shown after each match.
+        FilterAfter => "filter-after",
+        /// Control adding a text step to a filter.
+        FilterAddText => "filter-add-text",
+        /// Lines a filter shows, among those of the output.
+        FilterCount { shown: usize, total: usize } => "filter-count",
         BlockMenu => "block-menu",
         /// Question before a layout of the same name is replaced.
         ReplaceLayoutTitle { name: String } => "replace-layout-title",

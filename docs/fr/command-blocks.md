@@ -341,6 +341,41 @@ lignes filtrées dans l'ordre du tri, ou les nœuds filtrés, au format de la so
 **tout** (dans l'ordre de la sortie). Une sortie de plus de 1 Mio est convertie en arrière-plan,
 puis placée dans le presse-papiers.
 
+## Filtrer une sortie
+
+Affinez la sortie d'une commande terminée sans la relancer avec `| grep` : sa ligne de
+commande porte une étiquette **Filtrer** quand la sortie compte au moins deux lignes. Le
+filtre remplace la sortie dans le bloc, avec une ligne par étape, puis les lignes qui
+les passent toutes, avec leurs couleurs. La sortie elle-même reste telle quelle.
+
+| Pour | Faites |
+|---|---|
+| Ouvrir le filtre | Cliquez sur l'étiquette **Filtrer**, `Ctrl+Shift+L`, ou **Filtrer la sortie** dans le menu du clic droit |
+| Revenir au texte | Cliquez sur l'étiquette **Texte**, `Ctrl+Shift+L`, ou **Afficher le texte** dans le menu du clic droit |
+| Ajouter une étape | `Entrée`, ou cliquez sur **+ texte** |
+| Retirer une étape | Cliquez sur son `×` |
+| Garder ou exclure les lignes trouvées | Cliquez sur **garder** / **exclure** |
+| Lire le motif comme une regex | Cliquez sur `.*` |
+| Respecter la casse | Cliquez sur `Aa` |
+| Afficher des lignes autour de chaque résultat | Cliquez sur **avant** ou **après**, puis saisissez un nombre |
+| Aller au champ suivant ou précédent | `Tab`, `Shift+Tab` |
+| Rendre le clavier au shell | `Échap`, ou cliquez ailleurs |
+
+Chaque étape filtre ce que laisse la précédente, comme une chaîne de `grep`. Une étape
+cherche le texte tel quel, sans tenir compte de la casse, sauf si `.*` ou `Aa` est activé ;
+un interrupteur activé est mis en surbrillance. **avant** et **après** sont les `-B` et
+`-A` de `grep` : les groupes de lignes qui ne se touchent pas sont séparés par `--`. Une
+ligne coupée par le terminal compte pour une seule. Une étape au motif vide est ignorée,
+comme une étape dont la regex est invalide, avec la raison sur sa ligne. Le compteur sous
+les étapes dit combien de lignes restent.
+
+Sans bloc sélectionné, `Ctrl+Shift+L` agit sur le dernier bloc terminé. Tant qu'un champ du
+filtre a le clavier, rien de ce que vous tapez ne va au shell. La sélection et la
+recherche portent sur les lignes affichées ; la copie de la sortie du bloc, son export et
+l'assistant utilisent toujours la sortie entière. Les étapes durent autant que le bloc,
+filtre fermé compris, et rien n'en est écrit sur le disque. Un bloc affiche son filtre ou
+sa [vue structurée](#vue-structurée), pas les deux.
+
 ## Défilement
 
 Un bloc affiche au plus la hauteur d'une fenêtre ; une sortie plus longue défile à

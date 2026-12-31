@@ -332,6 +332,40 @@ last two entries are doubled: **as shown** (the filtered rows in the sorted orde
 filtered nodes, in the format of the output) and **everything** (in the order of the
 output). An output over 1 MiB is converted in the background, then reaches the clipboard.
 
+## Filtering an output
+
+Narrow down the output of a finished command without running it again with `| grep`: its
+command line shows a **Filter** label when the output has at least two rows. The filter
+replaces the output inside the block, with one row per step, then the lines that pass all
+of them, in their colors. The output itself is left as it was.
+
+| Do this | With |
+|---|---|
+| Open the filter | Click the **Filter** label, `Ctrl+Shift+L`, or **Filter the output** in the right-click menu |
+| Go back to the text | Click the **Text** label, `Ctrl+Shift+L`, or **Show the text** in the right-click menu |
+| Add a step | `Enter`, or click **+ text** |
+| Remove a step | Click its `×` |
+| Keep or leave out the matching lines | Click **keep** / **exclude** |
+| Read the pattern as a regex | Click `.*` |
+| Match the case | Click `Aa` |
+| Show lines around each match | Click **before** or **after**, then type a number |
+| Go to the next or previous field | `Tab`, `Shift+Tab` |
+| Give the keyboard back to the shell | `Escape`, or click elsewhere |
+
+Each step filters what the step before it leaves, like a chain of `grep`. A step matches
+text as typed, without regard to case, unless `.*` or `Aa` is on; a switch that is on is
+highlighted. **before** and **after** are the `-B` and `-A` of `grep`: groups of lines
+which do not touch are separated by `--`. A line that the terminal wrapped counts as one
+line. A step with an empty pattern is ignored, and so is one whose regex is not valid,
+with the reason on its row. The count under the steps says how many lines are left.
+
+Without a selected block, `Ctrl+Shift+L` acts on the last finished block. While a field of
+the filter has the keyboard, nothing you type goes to the shell. Selecting and searching
+work on the lines shown; copying the output of the block, exporting it and the assistant
+still use the whole output. The steps stay as long as the block does, closed filter
+included, and nothing of them is written to disk. A block shows its filter or its
+[structured view](#structured-view), not both.
+
 ## Scrolling
 
 A block shows at most one window height; a longer output scrolls inside its card.

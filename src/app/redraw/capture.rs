@@ -245,6 +245,7 @@ impl Session {
             self.lang,
             &Msg::Terminal(TerminalMsg::StructuredFilter),
         ));
+        timeline.set_filter_lang(self.lang);
         let rows = pane::shown_rows(&pane.anchor, &term, &mut timeline);
         for (block, text) in timeline.queue_detection(rows.iter().filter_map(|row| row.block)) {
             self.structured.analyze(id, block, text);

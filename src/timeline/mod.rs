@@ -14,6 +14,7 @@ pub mod bookmarks;
 pub mod diagnosis;
 pub mod explanation;
 pub mod export;
+pub mod filter;
 pub mod fold_animation;
 mod frozen_view;
 pub mod pane_text;
@@ -50,6 +51,7 @@ use crate::state::history::writer::Sink;
 use crate::terminal::progress::Progress;
 use crate::timeline::bookmarks::Bookmark;
 use crate::timeline::diagnosis::Diagnosis;
+use crate::timeline::filter::Filter;
 use crate::timeline::frozen_view::FrozenView;
 use crate::timeline::private::{Privacy, PrivateSpan};
 use crate::timeline::signals::{Chunk, EnvName, Notice, Origin, Signal};
@@ -187,6 +189,8 @@ pub struct Block {
     pub remote_output: bool,
     /// Structured data found in the output.
     pub structured: Structured,
+    /// The filter of the output, see [`filter`].
+    pub filter: Filter,
     /// Why the command failed, when its exit code and its output tell (see
     /// [`diagnosis`]).
     pub diagnosis: Option<Diagnosis>,
@@ -433,6 +437,8 @@ pub struct Timeline {
     pub progress: Option<Progress>,
     /// See [`Timeline::set_filter_label`].
     filter_label: String,
+    /// See [`Timeline::set_filter_lang`].
+    filter_lang: Lang,
     /// See [`Timeline::set_triggers`].
     triggers: Triggers,
     /// The command Graphene runs for the user, and the typed line to put back.
@@ -482,6 +488,7 @@ impl Timeline {
             ssh_events: Vec::new(),
             progress: None,
             filter_label: String::new(),
+            filter_lang: Lang::default(),
             triggers: Triggers::default(),
             token: String::new(),
             history: None,
@@ -781,8 +788,8 @@ impl Timeline {
         &mut self.current
     }
 
-    /// Every frozen terminal, top to bottom: each finished block's header, output and
-    /// open structured view, then the current block's header. Each comes with the view
+    /// Every frozen terminal, top to bottom: each finished block's header, output, open
+    /// structured view and open filter, then the current block's header. Each comes with the view
     /// source it belongs to.
     pub fn frozen(&self) -> impl Iterator<Item = (RowSource, &Term<VoidListener>)> {
         let current = &self.current;
@@ -794,12 +801,18 @@ impl Timeline {
                     .view
                     .as_ref()
                     .map(|view| (RowSource::Structured(block.id), &view.grid));
+                let filtered = block
+                    .filter
+                    .view
+                    .as_ref()
+                    .map(|view| (RowSource::Filtered(block.id), &view.grid));
                 [
                     (RowSource::Header(block.id), &block.header),
                     (RowSource::Output(block.id), &block.output),
                 ]
                 .into_iter()
                 .chain(view)
+                .chain(filtered)
             })
             .chain(
                 current
@@ -827,12 +840,18 @@ impl Timeline {
                     .view
                     .as_mut()
                     .map(|view| (RowSource::Structured(block.id), &mut view.grid));
+                let filtered = block
+                    .filter
+                    .view
+                    .as_mut()
+                    .map(|view| (RowSource::Filtered(block.id), &mut view.grid));
                 [
                     (RowSource::Header(block.id), &mut block.header),
                     (RowSource::Output(block.id), &mut block.output),
                 ]
                 .into_iter()
                 .chain(view)
+                .chain(filtered)
             })
             .chain(
                 current
@@ -899,6 +918,7 @@ impl Timeline {
         *slot.folded = false;
         // Clamped to the top by the view.
         *slot.scroll = usize::MAX;
+        self.close_filter(id);
         true
     }
 
@@ -1160,6 +1180,7 @@ impl Timeline {
             {
                 stale |= view.redraw(data, columns, &self.filter_label);
             }
+            stale |= block.filter.redraw(columns, self.filter_lang);
             return stale;
         }
         if self.current.id != id {
@@ -1446,6 +1467,7 @@ impl Timeline {
             host: current.host,
             remote_output: current.remote_output,
             structured,
+            filter: Filter::default(),
             diagnosis,
         });
         &mut self.blocks[index]

@@ -340,6 +340,41 @@ filtradas en el orden elegido, o los nodos filtrados, en el formato de la salida
 **completo** (en el orden de la salida). Una salida de más de 1 MiB se convierte en segundo
 plano y después llega al portapapeles.
 
+## Filtrar una salida
+
+Acote la salida de un comando terminado sin volver a ejecutarlo con `| grep`: su línea de
+comando muestra una etiqueta **Filtrar** cuando la salida tiene al menos dos líneas. El
+filtro sustituye a la salida dentro del bloque, con una línea por paso y después las líneas
+que superan todos, con sus colores. La salida en sí queda como estaba.
+
+| Para | Haga esto |
+|---|---|
+| Abrir el filtro | Haga clic en la etiqueta **Filtrar**, `Ctrl+Shift+L`, o **Filtrar la salida** en el menú del clic derecho |
+| Volver al texto | Haga clic en la etiqueta **Texto**, `Ctrl+Shift+L`, o **Mostrar el texto** en el menú del clic derecho |
+| Añadir un paso | `Intro`, o haga clic en **+ texto** |
+| Quitar un paso | Haga clic en su `×` |
+| Conservar o excluir las líneas encontradas | Haga clic en **conservar** / **excluir** |
+| Leer el patrón como una regex | Haga clic en `.*` |
+| Distinguir mayúsculas | Haga clic en `Aa` |
+| Mostrar líneas alrededor de cada resultado | Haga clic en **antes** o **después** y escriba un número |
+| Ir al campo siguiente o anterior | `Tab`, `Shift+Tab` |
+| Devolver el teclado al shell | `Escape`, o haga clic en otro sitio |
+
+Cada paso filtra lo que deja el anterior, como una cadena de `grep`. Un paso busca el texto
+tal cual, sin distinguir mayúsculas, salvo que `.*` o `Aa` estén activados; un interruptor
+activado aparece resaltado. **antes** y **después** son los `-B` y `-A` de `grep`: los
+grupos de líneas que no se tocan se separan con `--`. Una línea que el terminal dividió
+cuenta como una sola. Un paso con el patrón vacío se ignora, igual que uno con una regex
+no válida, con el motivo en su línea. El contador bajo los pasos indica cuántas líneas
+quedan.
+
+Sin un bloque seleccionado, `Ctrl+Shift+L` actúa sobre el último bloque terminado. Mientras
+un campo del filtro tiene el teclado, nada de lo que escriba va al shell. La selección y la
+búsqueda trabajan sobre las líneas mostradas; copiar la salida del bloque, exportarlo y el
+asistente siguen usando la salida completa. Los pasos duran tanto como el bloque, incluso
+con el filtro cerrado, y nada de ellos se escribe en el disco. Un bloque muestra su filtro
+o su [vista estructurada](#vista-estructurada), no ambos.
+
 ## Desplazamiento
 
 Un bloque muestra como mucho la altura de una ventana; una salida más larga se desplaza

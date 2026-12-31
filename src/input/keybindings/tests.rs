@@ -330,6 +330,7 @@ fn block_actions() {
     assert_eq!(get(&ch("Z"), csa()), Some(Action::ToggleFoldAll));
     assert_eq!(get(&ch("m"), cs()), Some(Action::ToggleBookmark));
     assert_eq!(get(&ch("J"), cs()), Some(Action::ToggleStructuredView));
+    assert_eq!(get(&ch("l"), cs()), Some(Action::ToggleFilter));
     assert_eq!(
         get(&named(NamedKey::PageUp), CTRL | ALT),
         Some(Action::PreviousBookmark)
@@ -494,7 +495,7 @@ fn letters_fall_back_on_the_physical_key() {
 #[test]
 fn unmapped_ctrl_shift_letters_stay_with_the_shell() {
     let bindings = defaults();
-    for letter in ["D", "G", "L"] {
+    for letter in ["D", "G"] {
         assert_eq!(action_for(&bindings, &ch(letter), cs()), None, "{letter}");
     }
 }

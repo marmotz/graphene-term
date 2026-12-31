@@ -1,0 +1,305 @@
+use alacritty_terminal::grid::Dimensions;
+use alacritty_terminal::index::{Column, Line, Point, Side};
+use alacritty_terminal::selection::SelectionType;
+
+use super::*;
+use crate::search::timeline_selection::{self, End, TimelineSelection};
+use crate::search::{Query, Searcher};
+use crate::timeline::structured::Detection;
+use crate::timeline::testing::{Session, texts};
+use crate::timeline::view::{self, RowSource};
+
+const WIDTH: usize = 70;
+const HEIGHT: usize = 12;
+
+fn session(output: &[&str]) -> (Session, BlockId) {
+    let mut session = Session::sized(WIDTH, HEIGHT, 1000);
+    session.command("run", output, 0);
+    let id = session.timeline.blocks()[0].id;
+    (session, id)
+}
+
+fn open(output: &[&str]) -> (Session, BlockId) {
+    let (mut session, id) = session(output);
+    assert!(session.timeline.toggle_filter(id, WIDTH));
+    (session, id)
+}
+
+fn result(session: &Session, id: BlockId) -> Vec<String> {
+    let view = session.timeline.filter_view(id).expect("open");
+    view.result
+        .lines
+        .iter()
+        .map(|line| line.text.clone())
+        .collect()
+}
+
+fn type_text(session: &mut Session, id: BlockId, text: &str) {
+    session
+        .timeline
+        .change_filter(id, WIDTH, |filter| filter.edit(|field| field.insert(text)))
+        .expect("open");
+}
+
+/// The column of the control `action` on the row `line`.
+fn column(session: &Session, id: BlockId, line: usize, action: Action) -> usize {
+    session.timeline.filter_view(id).expect("open").controls[line]
+        .iter()
+        .find(|zone| zone.action == action)
+        .expect("control")
+        .columns
+        .start
+}
+
+fn click(session: &mut Session, id: BlockId, line: usize, action: Action) {
+    let column = column(session, id, line, action);
+    session
+        .timeline
+        .change_filter(id, WIDTH, |filter| filter.click(line, column))
+        .expect("open");
+}
+
+/// The source of every view row of the block, with the line it shows.
+fn rows(session: &Session, lines: usize) -> Vec<(RowSource, i32)> {
+    view::rows(&session.timeline, &session.term, lines)
+        .iter()
+        .filter(|row| row.block == Some(session.timeline.blocks()[0].id))
+        .map(|row| (row.source, row.line.0))
+        .collect()
+}
+
+#[test]
+fn opening_shows_the_output_under_one_empty_step_with_the_keyboard() {
+    let (session, id) = open(&["alpha", "beta"]);
+    let filter = session.timeline.filter(id).expect("block");
+    assert_eq!(filter.steps.len(), 1);
+    assert_eq!(
+        filter.focus,
+        Some(Focus {
+            step: 0,
+            field: Field::Pattern
+        })
+    );
+    assert_eq!(result(&session, id), ["alpha", "beta"]);
+}
+
+#[test]
+fn typing_filters_and_the_output_stays_intact() {
+    let (mut session, id) = open(&["alpha", "beta"]);
+    type_text(&mut session, id, "bet");
+    assert_eq!(result(&session, id), ["beta"]);
+    let block = &session.timeline.blocks()[0];
+    assert_eq!(texts(&block.output).len(), 2);
+}
+
+#[test]
+fn closing_keeps_the_steps_for_the_next_opening() {
+    let (mut session, id) = open(&["alpha", "beta"]);
+    type_text(&mut session, id, "bet");
+    assert!(session.timeline.toggle_filter(id, WIDTH));
+    assert!(session.timeline.filter_view(id).is_none());
+    assert!(session.timeline.toggle_filter(id, WIDTH));
+    assert_eq!(result(&session, id), ["beta"]);
+}
+
+#[test]
+fn only_a_finished_command_with_output_can_be_filtered() {
+    let (mut session, id) = session(&[]);
+    assert!(!session.timeline.filterable(id));
+    assert!(!session.timeline.toggle_filter(id, WIDTH));
+    let current = session.timeline.current().id;
+    assert!(!session.timeline.toggle_filter(current, WIDTH));
+}
+
+#[test]
+fn the_filter_and_the_structured_view_replace_each_other() {
+    let (mut session, id) = session(&["[1, 2]", "x"]);
+    session.timeline.queue_detection([id]);
+    let data = std::sync::Arc::new(crate::timeline::structured::Data::Tree(
+        crate::timeline::structured::tree::Node::Null,
+    ));
+    session.timeline.set_detection(
+        id,
+        Detection::Found(crate::timeline::structured::Format::Json, data, 8),
+    );
+    assert!(session.timeline.toggle_structured(id, WIDTH));
+    assert!(session.timeline.toggle_filter(id, WIDTH));
+    assert!(session.timeline.blocks()[0].structured.view.is_none());
+    assert!(session.timeline.toggle_structured(id, WIDTH));
+    assert!(session.timeline.filter_view(id).is_none());
+    assert!(!session.timeline.blocks()[0].filter.steps.is_empty());
+}
+
+#[test]
+fn switches_change_the_result_and_add_and_remove_steps() {
+    let (mut session, id) = open(&["Error", "error", "ok"]);
+    type_text(&mut session, id, "error");
+    assert_eq!(result(&session, id), ["Error", "error"]);
+    click(&mut session, id, 0, Action::Case(0));
+    assert_eq!(result(&session, id), ["error"]);
+    click(&mut session, id, 0, Action::Mode(0));
+    assert_eq!(result(&session, id), ["Error", "ok"]);
+
+    click(&mut session, id, 1, Action::AddText);
+    type_text(&mut session, id, "ok");
+    assert_eq!(result(&session, id), ["ok"]);
+    click(&mut session, id, 0, Action::Remove(0));
+    let filter = session.timeline.filter(id).expect("block");
+    assert_eq!(filter.steps.len(), 1);
+    assert_eq!(filter.focus.map(|focus| focus.step), Some(0));
+    assert_eq!(result(&session, id), ["ok"]);
+    click(&mut session, id, 0, Action::Remove(0));
+    assert_eq!(session.timeline.filter(id).expect("block").focus, None);
+    assert_eq!(result(&session, id).len(), 3);
+}
+
+#[test]
+fn a_click_places_the_caret_and_tab_goes_through_the_fields() {
+    let (mut session, id) = open(&["a1", "a2"]);
+    type_text(&mut session, id, "a2");
+    let pattern = Focus {
+        step: 0,
+        field: Field::Pattern,
+    };
+    let start = column(&session, id, 0, Action::Field(pattern));
+    session
+        .timeline
+        .change_filter(id, WIDTH, |filter| filter.click(0, start + 1))
+        .expect("open");
+    type_text(&mut session, id, "x");
+    let filter = session.timeline.filter(id).expect("block");
+    assert_eq!(filter.focused().map(LineEdit::text), Some("ax2"));
+
+    let next = |session: &mut Session, back| {
+        session
+            .timeline
+            .change_filter(id, WIDTH, |filter| {
+                filter.next_field(back);
+                filter.focus
+            })
+            .flatten()
+            .map(|focus| focus.field)
+    };
+    assert_eq!(next(&mut session, false), Some(Field::Before));
+    // A number is typed over, and takes digits only.
+    type_text(&mut session, id, "3");
+    type_text(&mut session, id, "z");
+    let filter = session.timeline.filter(id).expect("block");
+    assert_eq!(filter.focused().map(LineEdit::text), Some("3"));
+    assert_eq!(next(&mut session, false), Some(Field::After));
+    assert_eq!(next(&mut session, false), Some(Field::Pattern));
+    assert_eq!(next(&mut session, true), Some(Field::After));
+}
+
+#[test]
+fn the_controls_stay_above_the_rows_of_a_tall_result_which_scrolls() {
+    let lines: Vec<String> = (1..=30).map(|n| format!("row {n}")).collect();
+    let (mut session, id) = open(&lines.iter().map(String::as_str).collect::<Vec<_>>());
+    let controls = [(RowSource::Filtered(id), 0), (RowSource::Filtered(id), 1)];
+    view::reveal(&mut session.timeline, &session.term, HEIGHT, id);
+
+    let shown = rows(&session, HEIGHT);
+    assert_eq!(&shown[1..3], controls);
+    // Opened on its top.
+    assert_eq!(shown[3], (RowSource::Filtered(id), 2));
+
+    view::scroll_block(&mut session.timeline, &session.term, id, HEIGHT, -5);
+    let shown = rows(&session, HEIGHT);
+    assert_eq!(&shown[1..3], controls);
+    assert_eq!(shown[3], (RowSource::Filtered(id), 7));
+
+    let spans = view::block_spans(&session.timeline, &session.term, id);
+    assert_eq!((spans[1].first.0, spans[1].rows), (0, 2));
+    assert_eq!((spans[2].first.0, spans[2].rows), (2, 30));
+}
+
+#[test]
+fn an_empty_result_shows_the_controls_alone_and_a_fold_hides_them() {
+    let (mut session, id) = open(&["a", "b"]);
+    type_text(&mut session, id, "zzz");
+    assert_eq!(
+        rows(&session, HEIGHT)[1..],
+        [(RowSource::Filtered(id), 0), (RowSource::Filtered(id), 1)]
+    );
+    session.timeline.toggle_fold(id);
+    assert_eq!(rows(&session, HEIGHT)[1..], [(RowSource::Summary(id), 0)]);
+    assert!(session.timeline.shown_filter(id).is_none());
+}
+
+#[test]
+fn search_finds_the_result_shown_and_not_the_controls() {
+    let (mut session, id) = open(&["keep me", "drop me"]);
+    type_text(&mut session, id, "keep");
+    let mut searcher = Searcher::new();
+    let mut find = |session: &Session, text: &str| {
+        let query = Query {
+            text: text.to_owned(),
+            ..Query::default()
+        };
+        searcher.set_query(query).expect("regex");
+        searcher.search(&session.timeline, &session.term).list
+    };
+    let found = find(&session, "me");
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].source, RowSource::Filtered(id));
+    assert_eq!(found[0].range.start().line, Line(2));
+    assert!(find(&session, "before").is_empty());
+}
+
+#[test]
+fn a_selection_over_a_filtered_block_takes_its_result_only() {
+    let (mut session, id) = open(&["keep me", "drop me"]);
+    type_text(&mut session, id, "keep");
+    let end = |line, column| End {
+        source: RowSource::Filtered(id),
+        point: Point::new(Line(line), Column(column)),
+        side: Side::Left,
+    };
+    // Dragged from the controls to the last cell.
+    let mut selection = TimelineSelection::new(
+        SelectionType::Simple,
+        end(0, 0),
+        &session.timeline,
+        &session.term,
+    );
+    selection.update(
+        End {
+            side: Side::Right,
+            ..end(2, WIDTH - 1)
+        },
+        &session.term,
+    );
+    timeline_selection::apply(Some(&selection), &mut session.term, &mut session.timeline);
+    let grid = &session.timeline.filter_view(id).expect("open").grid;
+    assert_eq!(grid.selection_to_string().as_deref(), Some("keep me"));
+}
+
+#[test]
+fn a_new_width_draws_the_filter_again() {
+    let (mut session, id) = open(&["abc"]);
+    assert!(session.timeline.reflow(id, 40));
+    let view = session.timeline.filter_view(id).expect("open");
+    assert_eq!(view.grid.columns(), 40);
+    assert!(!session.timeline.reflow(id, 40));
+    session.timeline.set_filter_lang(Lang::Fr);
+    assert!(session.timeline.reflow(id, 40));
+}
+
+#[test]
+fn a_click_on_a_switch_or_a_removal_keeps_the_keyboard_in_the_filter() {
+    let (mut session, id) = open(&["a"]);
+    let focus = |session: &mut Session, action| {
+        session
+            .timeline
+            .change_filter(id, WIDTH, |filter| {
+                // As a press does, which first takes the keyboard from every field.
+                filter.focus = None;
+                filter.focus_after(action);
+                filter.focus.map(|focus| focus.step)
+            })
+            .expect("open")
+    };
+    assert_eq!(focus(&mut session, Action::Case(0)), Some(0));
+    assert_eq!(focus(&mut session, Action::Remove(3)), Some(0));
+    assert_eq!(focus(&mut session, Action::AddText), None);
+}

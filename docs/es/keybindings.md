@@ -66,6 +66,7 @@ En el prompt, `Shift+Home` y `Shift+End` seleccionan en cambio en la línea de c
 | `Ctrl+Shift+Z`                            | Plegar / desplegar los bloques seleccionados (o el último)|
 | `Ctrl+Shift+M`                            | Marcar el bloque seleccionado (o el último) o quitar su marcador |
 | `Ctrl+Shift+J` | Mostrar la vista estructurada del bloque seleccionado (o del último), o su texto |
+| `Ctrl+Shift+L` | Filtrar la salida del bloque seleccionado (o del último), o mostrar su texto |
 | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown`   | Seleccionar el bloque marcado anterior / siguiente |
 | Listar los bloques marcados del panel     | `Ctrl+Alt+B`                                       |
 | Buscar en el historial de bloques         | `Ctrl+Alt+F`                                       |
@@ -153,6 +154,7 @@ En macOS los atajos con `Cmd` sustituyen a los de `Ctrl`: las teclas `Ctrl` libe
 | `Cmd+Alt+F`, `Cmd+Alt+P`, `Cmd+Shift+Alt+P` | Buscar en el historial de bloques; panel privado; pestaña privada |
 | `Cmd+Shift+Alt+Up` / `Cmd+Shift+Alt+Down` | Seleccionar el bloque marcado anterior / siguiente |
 | `Cmd+Shift+J` | Vista estructurada de un bloque, o su texto |
+| `Cmd+Shift+L` | Filtrar la salida del bloque seleccionado (o del último), o mostrar su texto |
 | `Cmd+F` | Buscar en el historial del panel |
 | `Cmd+D`, `Cmd+Shift+D` | Dividir el panel, panel nuevo a la derecha / abajo |
 | `Cmd+W`, `Cmd+Alt+W` | Cerrar el panel / la pestaña |
@@ -426,6 +428,7 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 | `export_block`                           | Abrir la ventana de exportación                   |
 | `toggle_fold`, `toggle_fold_all`         | Plegar un bloque / todos los bloques              |
 | `toggle_structured_view` | Mostrar la salida de un bloque como datos estructurados o como texto |
+| `toggle_filter` | Filtrar la salida de un bloque o mostrarla como texto |
 | `toggle_bookmark`, `previous_bookmark`, `next_bookmark` | Marcar un bloque / ir de marcador en marcador |
 | `name_bookmark` | Nombrar un marcador (sin atajo por defecto) |
 | `open_search`                            | Abrir la barra de búsqueda en el historial        |

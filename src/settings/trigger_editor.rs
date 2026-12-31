@@ -269,6 +269,9 @@ fn preview<L>(searcher: &mut Searcher, timeline: &Timeline, live: &Term<L>) -> P
             RowSource::Output(id) => timeline
                 .block(id)
                 .and_then(|block| line_of(&block.output, found, found.range.clone())),
+            RowSource::Filtered(id) => timeline
+                .filter_view(id)
+                .and_then(|view| line_of(&view.grid, found, found.range.clone())),
             RowSource::Live => line_of(live, found, found.grid_range(live)),
             RowSource::Structured(id) => {
                 let current = timeline.current();

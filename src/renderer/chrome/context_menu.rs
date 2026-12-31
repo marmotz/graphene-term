@@ -48,6 +48,8 @@ pub enum Command {
     BlockNameBookmark(BlockId),
     /// Opens or closes the structured view of the block.
     BlockStructured(BlockId),
+    /// Opens or closes the filter of the output of this block.
+    BlockFilter(BlockId),
     /// Copies from the structured view of the block.
     ViewCopy(BlockId, Extract),
     /// Opens the export window.
@@ -128,6 +130,9 @@ pub struct BlockState {
     /// The format found in the output of the clicked block, and whether its structured
     /// view is open.
     pub structured: Option<(Format, bool)>,
+    /// Whether the output of the clicked block can be filtered, and then whether its
+    /// filter is open.
+    pub filter: Option<bool>,
 }
 
 /// What the assistant can be asked from a pane menu.
@@ -417,6 +422,19 @@ fn block_entries(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
                 keybindings.label(Action::ToggleStructuredView),
                 true,
                 Command::BlockStructured(block.clicked),
+                lang,
+            ));
+        }
+        if let Some(open) = block.filter {
+            items.push(entry(
+                Msg::Action(if open {
+                    ActionMsg::ShowAsText
+                } else {
+                    ActionMsg::FilterOutput
+                }),
+                keybindings.label(Action::ToggleFilter),
+                true,
+                Command::BlockFilter(block.clicked),
                 lang,
             ));
         }

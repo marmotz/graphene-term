@@ -60,6 +60,8 @@ pub(in crate::i18n) fn all_messages() -> Vec<ActionMsg> {
         ActionMsg::ToggleBookmark,
         ActionMsg::ToggleStructuredView,
         ActionMsg::ShowAsText,
+        ActionMsg::ToggleFilter,
+        ActionMsg::FilterOutput,
         ActionMsg::CopyValue,
         ActionMsg::CopyRow,
         ActionMsg::CopySubtree,

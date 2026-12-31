@@ -93,6 +93,10 @@ messages! {
         /// Menu entry opening the structured view, with the format name.
         ShowAsFormat { format: String } => "show-as-format",
         ShowAsText => "show-as-text",
+        /// Name of the action opening or closing the filter of an output.
+        ToggleFilter => "toggle-filter",
+        /// Menu entry opening the filter of an output.
+        FilterOutput => "filter-output",
         /// Entries of the menu of a structured view.
         CopyValue => "copy-value",
         CopyRow => "copy-row",

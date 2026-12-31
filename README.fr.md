@@ -50,6 +50,9 @@ panneaux.
 - **Vue structurée** : affichez les sorties JSON, YAML, TOML, CSV ou alignées en colonnes
   en arbre ou en tableau dans leur bloc, pendant même la commande pour les formats lus ligne à ligne, par une étiquette ou `Ctrl+Shift+J`, puis repliez, triez et filtrez, et copiez ou exportez par le menu du clic droit :
   [vue structurée](docs/fr/command-blocks.md#vue-structurée).
+- **Filtre de sortie** : affinez la sortie d'une commande terminée sans la relancer, par des
+  étapes texte ou regex enchaînées, qui gardent ou excluent des lignes avec leur contexte
+  (`Ctrl+Shift+L`) : [filtrer une sortie](docs/fr/command-blocks.md#filtrer-une-sortie).
 - **Export de blocs** : copiez les blocs sélectionnés en Markdown, en HTML en couleurs, en
   texte ANSI ou en image PNG, ou enregistrez-les dans un fichier, depuis une fenêtre avec
   aperçu (`Ctrl+Shift+Alt+S`) :
@@ -267,6 +270,7 @@ Graphene comparé à d'autres terminaux Linux, chacun dans sa configuration par 
 | Copier une commande ou sa sortie                                                            | ✅        | ❌                | ⚠️³          | ⚠️²³          | ⚠️⁴                      | ❌                | ❌                     |
 | Exporter une commande et sa sortie (Markdown, HTML, ANSI, image)                            | ✅        | ❌                | ⚠️¹⁷         | ⚠️²³          | ❌                        | ❌                | ⚠️¹⁸                  |
 | Vue structurée de la sortie d'un bloc (JSON, YAML, TOML, CSV, tableaux)                     | ✅        | ❌                | ❌            | ❌             | ❌                        | ❌                | ❌                     |
+| Filtrer la sortie d'une commande sans la relancer                                           | ✅        | ❌                | ⚠️²⁷         | ❌             | ❌                        | ❌                | ❌                     |
 | Intégration shell automatique (zsh, bash, fish) sans modifier les fichiers de configuration | ✅        | ❌                | ✅            | ✅             | ⚠️²⁵                     | ❌                | ❌                     |
 | Intégration shell via SSH, rien à installer sur l'hôte                                      | ✅        | ❌                | ⚠️¹¹         | ❌             | ❌                        | ❌                | ❌                     |
 | Éditeur d'invite enrichi (curseur à la souris, sélection, raccourcis d'éditeur)             | ✅        | ❌                | ⚠️⁵          | ⚠️⁵           | ❌                        | ❌                | ❌                     |
@@ -339,6 +343,8 @@ Graphene comparé à d'autres terminaux Linux, chacun dans sa configuration par 
     bash et zsh ; sinon il faut l'ajouter à vos fichiers de configuration.
 26. Ghostty : le clavier ne fait qu'ajuster une sélection faite à la souris ou avec tout
     sélectionner.
+27. Kitty : ouvre la sortie de la dernière commande dans un pager, comme `less`, qui peut
+    filtrer ses lignes.
 
 ## Installation
 

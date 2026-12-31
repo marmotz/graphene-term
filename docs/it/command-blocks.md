@@ -341,6 +341,41 @@ filtrate nell'ordine scelto, o i nodi filtrati, nel formato dell'output) e **com
 (nell'ordine dell'output). Un output di oltre 1 MiB viene convertito in background, poi
 arriva negli appunti.
 
+## Filtrare un output
+
+Restringete l'output di un comando terminato senza rieseguirlo con `| grep`: la sua riga di
+comando mostra un'etichetta **Filtra** quando l'output ha almeno due righe. Il filtro
+sostituisce l'output nel blocco, con una riga per passaggio e poi le righe che li superano
+tutti, con i loro colori. L'output in sé resta com'era.
+
+| Per | Fate così |
+|---|---|
+| Aprire il filtro | Cliccate sull'etichetta **Filtra**, `Ctrl+Shift+L`, o **Filtra l'output** nel menu del clic destro |
+| Tornare al testo | Cliccate sull'etichetta **Testo**, `Ctrl+Shift+L`, o **Mostra il testo** nel menu del clic destro |
+| Aggiungere un passaggio | `Invio`, o cliccate su **+ testo** |
+| Rimuovere un passaggio | Cliccate sul suo `×` |
+| Tenere o escludere le righe trovate | Cliccate su **tieni** / **escludi** |
+| Leggere il modello come regex | Cliccate su `.*` |
+| Distinguere maiuscole e minuscole | Cliccate su `Aa` |
+| Mostrare righe intorno a ogni risultato | Cliccate su **prima** o **dopo**, poi scrivete un numero |
+| Andare al campo successivo o precedente | `Tab`, `Shift+Tab` |
+| Restituire la tastiera alla shell | `Esc`, o cliccate altrove |
+
+Ogni passaggio filtra ciò che lascia il precedente, come una catena di `grep`. Un
+passaggio cerca il testo così com'è, senza distinguere maiuscole e minuscole, a meno che
+`.*` o `Aa` siano attivi; un interruttore attivo è evidenziato. **prima** e **dopo** sono
+i `-B` e `-A` di `grep`: i gruppi di righe che non si toccano sono separati da `--`. Una
+riga spezzata dal terminale conta come una sola. Un passaggio con il modello vuoto viene
+ignorato, come uno con una regex non valida, con il motivo sulla sua riga. Il contatore
+sotto i passaggi indica quante righe restano.
+
+Senza un blocco selezionato, `Ctrl+Shift+L` agisce sull'ultimo blocco terminato. Finché un
+campo del filtro ha la tastiera, nulla di ciò che scrivete va alla shell. La selezione e la
+ricerca lavorano sulle righe mostrate; la copia dell'output del blocco, la sua
+esportazione e l'assistente usano sempre l'output intero. I passaggi durano quanto il
+blocco, anche a filtro chiuso, e nulla di essi viene scritto su disco. Un blocco mostra il
+suo filtro o la sua [vista strutturata](#vista-strutturata), non entrambi.
+
 ## Scorrimento
 
 Un blocco mostra al massimo l'altezza di una finestra; un output più lungo scorre

@@ -29,7 +29,9 @@ fn view(session: &Session, rows: &[ViewRow]) -> Vec<String> {
                 RowSource::Bar(_) => "[bar]".to_owned(),
                 RowSource::Summary(_) => format!("[s] {}", row.hidden),
                 RowSource::Explanation(_) => "[why]".to_owned(),
-                RowSource::Structured(_) => text(frozen_term(timeline, row.source).expect("view")),
+                RowSource::Structured(_) | RowSource::Filtered(_) => {
+                    text(frozen_term(timeline, row.source).expect("view"))
+                }
             }
         })
         .collect()

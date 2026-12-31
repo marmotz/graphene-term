@@ -346,6 +346,44 @@ gefilterten Zeilen in der sortierten Reihenfolge oder die gefilterten Knoten, im
 Ausgabe) und **vollständig** (in der Reihenfolge der Ausgabe). Eine Ausgabe über 1 MiB wird
 im Hintergrund umgewandelt und liegt dann in der Zwischenablage.
 
+## Eine Ausgabe filtern
+
+Grenzen Sie die Ausgabe eines beendeten Befehls ein, ohne ihn mit `| grep` erneut
+auszuführen: Seine Befehlszeile trägt ein Etikett **Filter**, wenn die Ausgabe mindestens
+zwei Zeilen hat. Der Filter ersetzt die Ausgabe im Block, mit einer Zeile je Schritt und
+danach den Zeilen, die alle Schritte passieren, in ihren Farben. Die Ausgabe selbst bleibt
+unverändert.
+
+| Aktion | So geht es |
+|---|---|
+| Den Filter öffnen | Klick auf das Etikett **Filter**, `Ctrl+Shift+L` oder **Ausgabe filtern** im Rechtsklick-Menü |
+| Zum Text zurückkehren | Klick auf das Etikett **Text**, `Ctrl+Shift+L` oder **Text anzeigen** im Rechtsklick-Menü |
+| Einen Schritt hinzufügen | `Enter` oder Klick auf **+ Text** |
+| Einen Schritt entfernen | Klick auf sein `×` |
+| Treffer behalten oder ausschließen | Klick auf **behalten** / **ausschließen** |
+| Das Muster als Regex lesen | Klick auf `.*` |
+| Groß- und Kleinschreibung beachten | Klick auf `Aa` |
+| Zeilen um jeden Treffer anzeigen | Klick auf **davor** oder **danach**, dann eine Zahl eingeben |
+| Zum nächsten oder vorherigen Feld | `Tab`, `Shift+Tab` |
+| Die Tastatur an die Shell zurückgeben | `Escape` oder Klick an eine andere Stelle |
+
+Jeder Schritt filtert, was der vorherige übrig lässt, wie eine Kette von `grep`. Ein
+Schritt sucht den Text wie eingegeben, ohne Groß- und Kleinschreibung zu beachten, außer
+wenn `.*` oder `Aa` eingeschaltet ist; ein eingeschalteter Schalter ist hervorgehoben.
+**davor** und **danach** entsprechen `-B` und `-A` von `grep`: Zeilengruppen, die sich
+nicht berühren, werden durch `--` getrennt. Eine vom Terminal umgebrochene Zeile zählt als
+eine Zeile. Ein Schritt mit leerem Muster wird ignoriert, ebenso einer mit ungültiger
+Regex; der Grund steht in seiner Zeile. Der Zähler unter den Schritten nennt die
+verbleibenden Zeilen.
+
+Ohne ausgewählten Block wirkt `Ctrl+Shift+L` auf den letzten beendeten Block. Solange ein
+Feld des Filters die Tastatur hat, geht nichts Getipptes an die Shell. Auswahl und Suche
+arbeiten auf den angezeigten Zeilen; das Kopieren der Blockausgabe, der Export und der
+Assistent verwenden weiterhin die ganze Ausgabe. Die Schritte bleiben so lange wie der
+Block, auch bei geschlossenem Filter, und nichts davon wird auf die Festplatte
+geschrieben. Ein Block zeigt seinen Filter oder seine
+[strukturierte Ansicht](#strukturierte-ansicht), nicht beides.
+
 ## Blättern
 
 Ein Block zeigt höchstens eine Fensterhöhe; eine längere Ausgabe scrollt innerhalb

@@ -199,6 +199,11 @@ impl Timeline {
                 .find(|block| block.id == id)
                 .and_then(|block| block.structured.view.as_mut())
                 .map(|view| &mut view.grid),
+            RowSource::Filtered(id) => finished
+                .iter_mut()
+                .find(|block| block.id == id)
+                .and_then(|block| block.filter.view.as_mut())
+                .map(|view| &mut view.grid),
             RowSource::Live
             | RowSource::Bar(_)
             | RowSource::Summary(_)

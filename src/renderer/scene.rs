@@ -465,9 +465,11 @@ struct PlacedBadge {
 /// The structured view label of view row `line`, placed after its text, left of the
 /// bookmark name.
 fn badge_place(frame: &Frame, line: usize, names: &[NameTag]) -> Option<PlacedBadge> {
-    let badge = frame.decorations.get(line)?.badge?;
+    let (label, shown) = frame::labels(*frame.decorations.get(line)?, frame.lang);
+    if shown.is_empty() {
+        return None;
+    }
     let cells = frame.rows.get(line)?;
-    let label = badge.label(frame.lang);
     let used = frame::summary_column(cells.iter().map(|c| c.c == ' ' && !c.spacer));
     let limit = names
         .iter()

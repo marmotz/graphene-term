@@ -55,6 +55,8 @@ use crate::timeline::block_selection::BlockSelection;
 use crate::timeline::bookmarks::BookmarkedBlock;
 use crate::timeline::explanation::ButtonKind;
 use crate::timeline::export;
+use crate::timeline::filter::Filter;
+use crate::timeline::filter::render::Action as FilterAction;
 use crate::timeline::fold_animation::FoldAnimations;
 use crate::timeline::stopwatch::Stopwatch;
 use crate::timeline::structured::Detection;
@@ -149,6 +151,9 @@ pub struct Pane {
     selection_snapshot: Option<SelectionSnapshot>,
     /// Block whose view filter was given the keyboard last, see [`Self::structured_focused`].
     structured_focus: Option<BlockId>,
+    /// Block whose output filter was given the keyboard last, see
+    /// [`Self::text_filter_focused`].
+    filter_focus: Option<BlockId>,
     /// The view the last context menu opened on, as it was then.
     view_menu_source: RefCell<Option<(BlockId, Job)>>,
     /// Keyboard selection at the prompt waiting for the shell to move its cursor.
@@ -290,6 +295,7 @@ impl Pane {
             app_mouse: mouse::Reporter::default(),
             selection_snapshot: None,
             structured_focus: None,
+            filter_focus: None,
             view_menu_source: RefCell::new(None),
             extend_pending: None,
             select_all_wait: None,
@@ -902,6 +908,7 @@ impl Pane {
             RowSource::Header(id)
             | RowSource::Output(id)
             | RowSource::Structured(id)
+            | RowSource::Filtered(id)
             | RowSource::Bar(id)
             | RowSource::Summary(id)
             | RowSource::Explanation(id) => timeline.block(id),
@@ -1685,6 +1692,128 @@ impl Pane {
             .then_some(id)
     }
 
+    /// The block whose output filter has the keyboard, if it still shows.
+    pub fn text_filter_focused(&self) -> Option<BlockId> {
+        let id = self.filter_focus?;
+        lock(&self.terminal.timeline)
+            .shown_filter(id)
+            .is_some_and(|filter| filter.focus.is_some())
+            .then_some(id)
+    }
+
+    /// Whether a filter, of a view or of an output, has the keyboard.
+    pub fn filter_focused(&self) -> bool {
+        self.structured_focused().is_some() || self.text_filter_focused().is_some()
+    }
+
+    /// Changes the output filter of block `id` and shows it.
+    fn change_filter<R>(
+        &mut self,
+        id: BlockId,
+        change: impl FnOnce(&mut Filter) -> R,
+    ) -> Option<R> {
+        let changed = {
+            let term = self.terminal.term.lock();
+            let mut timeline = lock(&self.terminal.timeline);
+            let changed = timeline.change_filter(id, term.columns(), change);
+            if changed.is_some() {
+                view::reveal(&mut timeline, &term, term.screen_lines(), id);
+            }
+            changed
+        };
+        if changed.is_some() {
+            self.view_replaced();
+        }
+        changed
+    }
+
+    /// Adds a text step to the focused output filter.
+    pub fn add_filter_step(&mut self) {
+        if let Some(id) = self.text_filter_focused() {
+            self.change_filter(id, Filter::add_text);
+        }
+    }
+
+    /// Gives the keyboard to the next field of the focused output filter, the previous
+    /// one with `back`.
+    pub fn next_filter_field(&mut self, back: bool) {
+        if let Some(id) = self.text_filter_focused() {
+            self.change_filter(id, |filter| filter.next_field(back));
+        }
+    }
+
+    /// Opens the filter of the output of block `id`, or closes it, and brings the block
+    /// into view. An opened filter has the keyboard. Nothing for a block without a
+    /// finished output.
+    pub fn toggle_filter_of(&mut self, id: BlockId) {
+        let open = {
+            let term = self.terminal.term.lock();
+            let mut timeline = lock(&self.terminal.timeline);
+            if !timeline.toggle_filter(id, term.columns()) {
+                return;
+            }
+            view::reveal(&mut timeline, &term, term.screen_lines(), id);
+            timeline.filter_view(id).is_some()
+        };
+        if open {
+            self.blur_search();
+            self.blur_filter();
+            self.filter_focus = Some(id);
+        } else if self.filter_focus == Some(id) {
+            self.filter_focus = None;
+        }
+        self.view_replaced();
+    }
+
+    /// Opens or closes the output filter of the selected block, else of the last
+    /// finished one.
+    pub fn toggle_filter(&mut self) {
+        let target =
+            block_actions::focused_target(&lock(&self.terminal.timeline), &self.block_selection);
+        if let Some(target) = target {
+            self.toggle_filter_of(target);
+        }
+    }
+
+    /// The control of an output filter under the pixel `position`: its block, row,
+    /// column and action.
+    fn filter_zone_at(
+        &self,
+        position: PhysicalPosition<f64>,
+    ) -> Option<(BlockId, usize, usize, FilterAction)> {
+        let Hit::Cell {
+            source: RowSource::Filtered(id),
+            line,
+            column,
+            ..
+        } = self.pointer_hit(position).0
+        else {
+            return None;
+        };
+        let line = usize::try_from(line.0).ok()?;
+        let timeline = lock(&self.terminal.timeline);
+        let action = timeline.shown_filter(id)?.action_at(line, column)?;
+        Some((id, line, column, action))
+    }
+
+    /// Left press on a control of an output filter. Returns whether the press was on
+    /// one.
+    fn filter_press(&mut self, position: PhysicalPosition<f64>) -> bool {
+        let Some((id, line, column, _)) = self.filter_zone_at(position) else {
+            return false;
+        };
+        self.blur_search();
+        self.blur_filter();
+        self.filter_focus = Some(id);
+        self.change_filter(id, |filter| {
+            // A click on a switch leaves the keyboard to the pattern of its step.
+            if let Some(action) = filter.click(line, column) {
+                filter.focus_after(action);
+            }
+        });
+        true
+    }
+
     /// Changes the view of block `id` and shows it.
     fn change_view<R>(
         &mut self,
@@ -1704,15 +1833,33 @@ impl Pane {
     /// Takes the keyboard from the filter of a view: keys go to the shell. Returns
     /// whether a filter had it.
     pub fn blur_filter(&mut self) -> bool {
-        let Some(id) = self.structured_focus.take() else {
-            return false;
-        };
-        self.change_view(id, |view| view.set_focused(false))
-            .is_some()
+        // Without bringing the block into view: a press elsewhere blurs before it is
+        // read, and what is under the pointer must not move.
+        let output = self.filter_focus.take().is_some_and(|id| {
+            let columns = self.terminal.term.lock().columns();
+            let blurred = lock(&self.terminal.timeline)
+                .change_filter(id, columns, |filter| filter.focus = None)
+                .is_some();
+            if blurred {
+                self.view_replaced();
+            }
+            blurred
+        });
+        let view = self.structured_focus.take().is_some_and(|id| {
+            self.change_view(id, |view| view.set_focused(false))
+                .is_some()
+        });
+        output || view
     }
 
     /// Whether some text of the focused filter is selected.
     pub fn filter_has_selection(&self) -> bool {
+        if let Some(id) = self.text_filter_focused() {
+            return lock(&self.terminal.timeline)
+                .shown_filter(id)
+                .and_then(Filter::focused)
+                .is_some_and(|field| field.selection().is_some());
+        }
         self.structured_focused().is_some_and(|id| {
             lock(&self.terminal.timeline)
                 .shown_view(id)
@@ -1722,7 +1869,9 @@ impl Pane {
 
     /// Edits the focused filter with `edit`, which tells whether the text changed.
     pub fn edit_filter(&mut self, edit: impl FnOnce(&mut LineEdit) -> bool) {
-        if let Some(id) = self.structured_focused() {
+        if let Some(id) = self.text_filter_focused() {
+            self.change_filter(id, |filter| filter.edit(edit));
+        } else if let Some(id) = self.structured_focused() {
             self.change_view(id, |view| edit(&mut view.state.filter));
         }
     }
@@ -1752,6 +1901,9 @@ impl Pane {
     pub fn view_control_hover(&self, position: PhysicalPosition<f64>) -> bool {
         self.zone_at(position)
             .is_some_and(|(.., action)| action != ViewAction::Filter)
+            || self
+                .filter_zone_at(position)
+                .is_some_and(|(.., action)| !matches!(action, FilterAction::Field(_)))
     }
 
     /// Left press on a zone of an open view: folds, sorts or gives the filter the
@@ -1786,12 +1938,12 @@ impl Pane {
         self.toggle_structured_view_of(target);
     }
 
-    /// The structured view label under the pixel `position`.
+    /// The label of a command line under the pixel `position`.
     fn badge_at(
         &self,
         position: PhysicalPosition<f64>,
         lang: Lang,
-    ) -> Option<(BlockId, frame::Badge)> {
+    ) -> Option<(BlockId, frame::Label)> {
         let term = self.terminal.term.lock();
         let mut timeline = lock(&self.terminal.timeline);
         let rows = self.view_rows(&term, &mut timeline);
@@ -1807,19 +1959,23 @@ impl Pane {
         .flatten()
     }
 
-    /// Whether the pointer at `position` is on a structured view label, and whether that
-    /// label warns of a slow view.
+    /// Whether the pointer at `position` is on a label of a command line, and whether
+    /// that label warns of a slow view.
     pub fn badge_hover(&self, position: PhysicalPosition<f64>, lang: Lang) -> Option<bool> {
-        self.badge_at(position, lang).map(|(_, badge)| badge.warn)
+        self.badge_at(position, lang)
+            .map(|(_, label)| matches!(label, frame::Label::Format(badge) if badge.warn))
     }
 
-    /// Left press on a structured view label: switches the view. Returns whether the
-    /// press was on one.
+    /// Left press on a label of a command line: switches the structured view or the
+    /// filter. Returns whether the press was on one.
     fn structured_press(&mut self, position: PhysicalPosition<f64>, lang: Lang) -> bool {
-        let Some((id, _)) = self.badge_at(position, lang) else {
+        let Some((id, label)) = self.badge_at(position, lang) else {
             return false;
         };
-        self.toggle_structured_view_of(id);
+        match label {
+            frame::Label::Format(_) => self.toggle_structured_view_of(id),
+            frame::Label::Filter { .. } => self.toggle_filter_of(id),
+        }
         true
     }
 
@@ -1845,7 +2001,7 @@ impl Pane {
             return false;
         }
         // With a modifier, a press in a view selects text, as elsewhere.
-        if modifiers.is_empty() && self.view_press(position) {
+        if modifiers.is_empty() && (self.view_press(position) || self.filter_press(position)) {
             return false;
         }
         // The selection changes until the release: no text to keep meanwhile.
@@ -2140,8 +2296,12 @@ fn block_menu_state(
             Detection::Found(format, ..) => Some((*format, structured.view.is_some())),
             _ => None,
         });
+    let filter = timeline
+        .filterable(id)
+        .then(|| timeline.filter_view(id).is_some());
     Some(BlockState {
         structured,
+        filter,
         target,
         command_copyable: copyable(Part::Command),
         output_copyable: copyable(Part::Output),

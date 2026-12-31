@@ -23,6 +23,7 @@ use alacritty_terminal::term::Term;
 use alacritty_terminal::term::cell::Flags;
 use alacritty_terminal::term::search::{RegexIter, RegexSearch};
 
+use crate::timeline::filter::FilterView;
 use crate::timeline::view::{self, RowSource};
 use crate::timeline::{BlockId, Phase, Status, Timeline, content_rows};
 
@@ -160,7 +161,10 @@ impl Match {
     fn key(&self) -> (BlockId, u8, Point) {
         let part = match self.source {
             RowSource::Bar(_) | RowSource::Header(_) | RowSource::Summary(_) => 0,
-            RowSource::Output(_) | RowSource::Structured(_) | RowSource::Explanation(_) => 1,
+            RowSource::Output(_)
+            | RowSource::Structured(_)
+            | RowSource::Filtered(_)
+            | RowSource::Explanation(_) => 1,
             RowSource::Live => 2,
         };
         (self.block, part, *self.range.start())
@@ -295,11 +299,12 @@ impl Searcher {
                 continue;
             }
             if query.zone != Zone::Command {
-                // An open structured view shows in place of the output. Not cached: it
-                // is redrawn as the user folds or sorts it.
-                let matches = match &block.structured.view {
-                    Some(view) => self.found(block.id, &view.grid),
-                    None => self.cached(block.id, Part::Output, &block.output, ""),
+                // An open structured view or filter shows in place of the output. Not
+                // cached: it is redrawn as the user folds, sorts or filters it.
+                let matches = match (&block.filter.view, &block.structured.view) {
+                    (Some(view), _) => self.found_filtered(block.id, view),
+                    (None, Some(view)) => self.found(block.id, &view.grid),
+                    (None, None) => self.cached(block.id, Part::Output, &block.output, ""),
                 };
                 if collector.push(matches) {
                     return collector.finish();
@@ -328,6 +333,18 @@ impl Searcher {
                 range,
             })
             .collect()
+    }
+
+    /// The matches in the result of the filter of block `id`: its controls are not
+    /// part of the history.
+    fn found_filtered(&mut self, id: BlockId, view: &FilterView) -> Vec<Match> {
+        let first = Line(view.control_rows() as i32);
+        let mut matches = self.found(id, &view.grid);
+        matches.retain(|found| found.range.start().line >= first);
+        for found in &mut matches {
+            found.source = RowSource::Filtered(id);
+        }
+        matches
     }
 
     /// The matches of the frozen grid `term`, part `part` of block `id`, from the cache

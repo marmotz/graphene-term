@@ -51,6 +51,9 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
 - **Structured view**: show JSON, YAML, TOML, CSV or column aligned outputs as a tree or a
   table inside their block, even while the command runs for line by line formats, with a label or `Ctrl+Shift+J`, then fold, sort and filter it, and copy or export from the right-click menu:
   [structured view](docs/en/command-blocks.md#structured-view).
+- **Output filter**: narrow down the output of a finished command without running it again,
+  with chained text or regex steps, keeping or excluding lines with their context
+  (`Ctrl+Shift+L`): [filtering an output](docs/en/command-blocks.md#filtering-an-output).
 - **History search** with `Ctrl+Shift+F`: every match highlighted, case, regex and
   whole-word toggles, command / output and exit status filters:
   [history search](docs/en/command-blocks.md#searching-the-history).
@@ -250,6 +253,7 @@ Graphene compared with other Linux terminals, each with its default configuratio
 | Copy a command or its output | ✅ | ❌ | ⚠️³ | ⚠️²³ | ⚠️⁴ | ❌ | ❌ |
 | Export a command and its output (Markdown, HTML, ANSI, image) | ✅ | ❌ | ⚠️¹⁷ | ⚠️²³ | ❌ | ❌ | ⚠️¹⁸ |
 | Structured view of a block output (JSON, YAML, TOML, CSV, tables) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Filter a command output without running it again | ✅ | ❌ | ⚠️²⁷ | ❌ | ❌ | ❌ | ❌ |
 | Automatic shell integration (zsh, bash, fish) without editing dotfiles | ✅ | ❌ | ✅ | ✅ | ⚠️²⁵ | ❌ | ❌ |
 | Shell integration over SSH, nothing to install on the host | ✅ | ❌ | ⚠️¹¹ | ❌ | ❌ | ❌ | ❌ |
 | Rich prompt editor (mouse cursor, selection, editor shortcuts) | ✅ | ❌ | ⚠️⁵ | ⚠️⁵ | ❌ | ❌ | ❌ |
@@ -319,6 +323,8 @@ Graphene compared with other Linux terminals, each with its default configuratio
     and zsh; otherwise you add it to your dotfiles.
 26. Ghostty: the keyboard only adjusts a selection made with the mouse or by selecting
     everything.
+27. Kitty: opens the last command's output in a pager, such as `less`, which can filter its
+    lines.
 
 ## Install
 

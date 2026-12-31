@@ -188,6 +188,9 @@ pub struct RowDecoration {
     /// On the last header row of a block with a format found, the label switching
     /// between its structured view and its text.
     pub badge: Option<Badge>,
+    /// On the last header row of a block whose output can be filtered, the label
+    /// switching between its filter and its text: whether the filter is open.
+    pub filter: Option<bool>,
 }
 
 /// The label switching a block between its text and its structured view.
@@ -231,6 +234,70 @@ pub fn format_name(format: Format, lang: Lang) -> String {
     }
 }
 
+/// Cells between two labels of a row.
+const LABEL_GAP: usize = 2;
+
+/// Fewest output rows for the label of the filter to show: a single line has nothing to
+/// filter.
+const FILTER_LABEL_ROWS: usize = 2;
+
+/// A label of a command line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Label {
+    /// Switches the structured view.
+    Format(Badge),
+    /// Switches the filter of the output.
+    Filter { open: bool },
+}
+
+impl Label {
+    /// The text of the label.
+    pub fn text(self, lang: Lang) -> String {
+        match self {
+            Label::Format(badge) => badge.label(lang),
+            Label::Filter { open } => {
+                let msg = if open {
+                    TerminalMsg::StructuredText
+                } else {
+                    TerminalMsg::FilterLabel
+                };
+                i18n::text(lang, &Msg::Terminal(msg)).to_string()
+            }
+        }
+    }
+}
+
+/// The labels of a row side by side: their text as drawn, and the cells of each in it.
+pub fn labels(decoration: RowDecoration, lang: Lang) -> (String, Vec<(Range<usize>, Label)>) {
+    let shown = [
+        decoration.badge.map(Label::Format),
+        decoration.filter.map(|open| Label::Filter { open }),
+    ];
+    let mut text = String::new();
+    let mut cells = Vec::new();
+    for label in shown.into_iter().flatten() {
+        if !text.is_empty() {
+            text.push_str(&" ".repeat(LABEL_GAP));
+        }
+        let start = badge_width(&text);
+        text.push_str(&label.text(lang));
+        cells.push((start..badge_width(&text), label));
+    }
+    (text, cells)
+}
+
+/// Whether the filter of the output of block `id` is open, on the view row showing
+/// `line` of its header when it takes the label: the last one of a finished block with
+/// something to filter.
+fn filter_label(timeline: &Timeline, id: BlockId, line: Line) -> Option<bool> {
+    let block = timeline.block(id)?;
+    if line.0 + 1 != block.header.screen_lines() as i32 || !timeline.filterable(id) {
+        return None;
+    }
+    let open = block.filter.view.is_some();
+    (open || block.output.screen_lines() >= FILTER_LABEL_ROWS).then_some(open)
+}
+
 /// The badge of the view row showing `line` of the header of block `id`: its last one.
 fn badge(timeline: &Timeline, id: BlockId, line: Line) -> Option<Badge> {
     let header = match timeline.block(id) {
@@ -268,7 +335,7 @@ pub fn badge_width(label: &str) -> usize {
     text_width(label)
 }
 
-/// The badge covering `column` of view row `row` of `view`: its block.
+/// The label covering `column` of view row `row` of `view`: its block.
 pub fn badge_under<T>(
     live: &Term<T>,
     timeline: &Timeline,
@@ -276,12 +343,20 @@ pub fn badge_under<T>(
     row: usize,
     column: usize,
     lang: Lang,
-) -> Option<(BlockId, Badge)> {
+) -> Option<(BlockId, Label)> {
     let shown = *view.get(row)?;
     let RowSource::Header(id) = shown.source else {
         return None;
     };
-    let badge = badge(timeline, id, shown.line)?;
+    let decoration = RowDecoration {
+        summary: None,
+        badge: badge(timeline, id, shown.line),
+        filter: filter_label(timeline, id, shown.line),
+    };
+    let (text, cells_of_labels) = labels(decoration, lang);
+    if cells_of_labels.is_empty() {
+        return None;
+    }
     let grid = view::frozen_term(timeline, shown.source)?.grid();
     let cells = &grid[shown.line];
     let used = summary_column((0..live.columns()).map(|index| {
@@ -300,11 +375,13 @@ pub fn badge_under<T>(
             }
             _ => None,
         });
-    let width = badge_width(&badge.label(lang));
-    let (start, _) = badge_column(used, width, name_column.unwrap_or(live.columns()));
-    (start..start + width)
-        .contains(&column)
-        .then_some((id, badge))
+    let limit = name_column.unwrap_or(live.columns());
+    let (start, _) = badge_column(used, badge_width(&text), limit);
+    let at = column.checked_sub(start)?;
+    cells_of_labels
+        .into_iter()
+        .find(|(cells, _)| cells.contains(&at))
+        .map(|(_, label)| (id, label))
 }
 
 /// Button of the assistant on the card of a failed command.
@@ -1173,6 +1250,10 @@ pub fn marks<T>(
                 RowSource::Header(id) => badge(timeline, id, row.line),
                 _ => None,
             },
+            filter: match row.source {
+                RowSource::Header(id) => filter_label(timeline, id, row.line),
+                _ => None,
+            },
         })
         .collect();
     let live_top = view::shown_live_part(timeline, live).0;
@@ -1201,6 +1282,7 @@ pub fn marks<T>(
                     RowSource::Output(_)
                     | RowSource::Summary(_)
                     | RowSource::Structured(_)
+                    | RowSource::Filtered(_)
                     | RowSource::Explanation(_) => false,
                 };
                 cards.push(Card {
@@ -1232,6 +1314,13 @@ pub fn marks<T>(
     (decorations, cards)
 }
 
+/// Whether `line` of the filter of block `id` shows its result, under the controls.
+fn is_result(timeline: &Timeline, id: BlockId, line: Line) -> bool {
+    timeline
+        .filter_view(id)
+        .is_some_and(|view| line.0 >= view.control_rows() as i32)
+}
+
 /// Scroll indicator of the card over the view rows `rows`: its block's output rows in
 /// the card, when the block shows only part of its output.
 fn scroll_bar<T>(
@@ -1247,6 +1336,7 @@ fn scroll_bar<T>(
     }
     let output = |row: &ViewRow| match row.source {
         RowSource::Output(of) | RowSource::Structured(of) => of == id,
+        RowSource::Filtered(of) => of == id && is_result(timeline, of, row.line),
         RowSource::Live => row.block == Some(id),
         RowSource::Bar(_)
         | RowSource::Header(_)

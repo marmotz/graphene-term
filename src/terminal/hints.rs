@@ -194,6 +194,7 @@ impl Detection {
                 }),
             RowSource::Output(_)
             | RowSource::Structured(_)
+            | RowSource::Filtered(_)
             | RowSource::Bar(_)
             | RowSource::Summary(_)
             | RowSource::Explanation(_) => true,
