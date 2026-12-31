@@ -617,6 +617,7 @@ fn a_lone_pane_with_nothing_to_act_on_offers_only_what_it_can_do() {
             Action::TabIcon(Some(TabIcon::Network)),
             Action::TabIcon(Some(TabIcon::Assistant)),
             Action::TabIcon(Some(TabIcon::Program)),
+            Action::NewTabGroup,
             Action::ClosePane,
             Action::SplitRight,
             Action::SplitDown,
@@ -840,6 +841,12 @@ fn pane_and_clipboard_actions_follow_the_context() {
                 | Action::FontSizeResetAll
                 | Action::TabColor(TabColorChoice::Default)
                 | Action::TabIcon(None)
+                // The shown tab is in no group.
+                | Action::RemoveTabFromGroup
+                | Action::RenameTabGroup
+                | Action::CollapseTabGroup
+                | Action::UngroupTabs
+                | Action::TabGroupColor(_)
                 | Action::QuitQuickTerminal
                 | Action::CopyMove(_)
                 | Action::CopySelect(_)
@@ -1677,4 +1684,24 @@ fn the_automatic_icon_is_offered_to_a_tab_with_a_manual_one_only() {
     assert!(!actions(&workspace, &context()).contains(&automatic));
     workspace.set_tab_icon(0, Some(TabIcon::Git));
     assert!(actions(&workspace, &context()).contains(&automatic));
+}
+
+#[test]
+fn a_grouped_tab_offers_the_actions_of_its_group() {
+    let mut ws = single_pane();
+    let id = ws.allocate_id();
+    ws.new_tab(id, Fake(None));
+    ws.create_group(0, "api").expect("a group");
+    ws.select(0);
+    let context = context();
+    for action in [
+        Action::RemoveTabFromGroup,
+        Action::RenameTabGroup,
+        Action::CollapseTabGroup,
+        Action::UngroupTabs,
+        Action::TabGroupColor(None),
+        Action::MoveTabLeft,
+    ] {
+        assert!(available(action, &ws, geometry(), &context), "{action:?}");
+    }
 }

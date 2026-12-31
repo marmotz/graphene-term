@@ -624,6 +624,21 @@ impl<P> Workspace<P> {
         true
     }
 
+    /// Moves tab `from` to index `to`, in the group `group` or in none, as a tab dragged
+    /// there in the bar. `false` when nothing changes.
+    pub fn place_tab(&mut self, from: usize, to: usize, group: Option<Uuid>) -> bool {
+        let Some(tab) = self.tabs.get(from) else {
+            return false;
+        };
+        if to >= self.tabs.len() || (from == to && tab.group == group) {
+            return false;
+        }
+        self.shift_tab(from, to);
+        self.tabs[to].group = group;
+        self.tidy_groups();
+        true
+    }
+
     /// Moves the pane `id` out of its tree into a new tab right after its tab, and
     /// shows it. `false` when it is the only pane of its tab, or unknown.
     pub fn detach(&mut self, id: PaneId) -> bool {

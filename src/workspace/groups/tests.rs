@@ -379,3 +379,26 @@ fn a_reopened_tab_goes_back_to_its_group() {
     assert_eq!(bar(&ws, &ids), "0 a[1 *2] 3");
     assert_eq!(ws.group(a).map(|group| group.name.as_str()), Some("a"));
 }
+
+#[test]
+fn a_tab_placed_in_the_bar_takes_the_group_asked_for() {
+    let (mut ws, ids) = tabs(4);
+    let api = group(&mut ws, 1..3, "api");
+
+    assert!(ws.place_tab(3, 1, Some(api)));
+    assert_eq!(bar(&ws, &ids), "*0 api[3 1 2]");
+    // The first tab of a group leaves it without moving.
+    assert!(ws.place_tab(1, 1, None));
+    assert_eq!(bar(&ws, &ids), "*0 3 api[1 2]");
+    assert!(!ws.place_tab(1, 1, None));
+    assert!(!ws.place_tab(9, 0, None));
+}
+
+#[test]
+fn a_group_can_collapse_while_another_tab_stays_shown() {
+    let (mut ws, _) = tabs(3);
+    let api = group(&mut ws, 0..2, "api");
+    assert!(ws.can_collapse(api));
+    assert!(ws.add_to_group(2, api));
+    assert!(!ws.can_collapse(api));
+}

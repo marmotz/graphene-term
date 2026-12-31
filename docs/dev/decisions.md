@@ -1871,3 +1871,11 @@ The six named colors of a tab are the ANSI colors 1 to 6 of the window's theme, 
 theme, imported ones included, has them without a new key. A key per tab color in the themes
 was rejected: every theme would have to be completed. The title keeps the theme's text color,
 and the tint behind it is weakened until it stays readable, whatever the free color chosen.
+
+## Tab group drag: the gap nearest to the dragged tab
+
+With group labels, the elements of the bar no longer share one size. A dragged tab goes to
+the gap between elements whose place is nearest to its own start, which with tabs only is
+the slot under its center, as before. A collapsed label adds a place at its middle, which
+joins the group. Testing the pointer against element rectangles was rejected: a label is
+narrower than the dragged tab, which could then not reach the places around it.

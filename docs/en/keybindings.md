@@ -437,8 +437,15 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `tab_color_default`                      | Remove the color of the active tab (no default shortcut) |
 | `tab_icon_shell`, `tab_icon_editor`, `tab_icon_ssh`, `tab_icon_docker`, `tab_icon_kubernetes`, `tab_icon_git`, `tab_icon_python`, `tab_icon_rust`, `tab_icon_javascript`, `tab_icon_java`, `tab_icon_database`, `tab_icon_build`, `tab_icon_packages`, `tab_icon_files`, `tab_icon_pager`, `tab_icon_monitor`, `tab_icon_network`, `tab_icon_assistant`, `tab_icon_program` | Give the active tab an icon (no default shortcut) |
 | `tab_icon_automatic`                     | Go back to the icon of the program (no default shortcut) |
+| `new_tab_group`                          | Put the active tab in a new group (no default shortcut) |
+| `remove_tab_from_group`                  | Take the active tab out of its group (no default shortcut) |
+| `rename_tab_group`                       | Rename the group of the active tab (no default shortcut) |
+| `collapse_tab_group`                     | Collapse the group of the active tab (no default shortcut) |
+| `ungroup_tabs`                           | Dissolve the group of the active tab (no default shortcut) |
+| `tab_group_color_red`, `tab_group_color_green`, `tab_group_color_yellow`, `tab_group_color_blue`, `tab_group_color_magenta`, `tab_group_color_cyan` | Color the group of the active tab (no default shortcut) |
+| `tab_group_color_custom`                 | Ask for a `#rrggbb` color of the group of the active tab (no default shortcut) |
 | `next_tab`, `previous_tab`               | Cycle through the tabs                            |
-| `move_tab_left`, `move_tab_right`        | Move the tab one place, nothing at the edge (no default shortcut) |
+| `move_tab_left`, `move_tab_right`        | Move the tab one place, or out of or into a group; nothing at the edge (no default shortcut) |
 | `go_to_tab_1` ... `go_to_tab_255`        | Go to a tab by its number                         |
 | `command_palette`                        | Open the command palette                          |
 | `open_settings`                          | Open the settings window                          |

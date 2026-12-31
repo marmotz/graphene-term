@@ -57,9 +57,20 @@ impl Session {
     /// The tab bar as this frame shows it: a dragged tab follows the mouse.
     pub(super) fn frame_tab_bar(&self) -> TabBarLayout {
         let mut bar = self.tab_bar();
-        if let Some(Drag::Tab { index, grab_offset }) = &self.drag {
-            let (x, y) = self.mouse_pixel();
-            bar.dragged(*index, bar.along(x, y) - grab_offset);
+        let (x, y) = self.mouse_pixel();
+        match &self.drag {
+            Some(Drag::Tab { index, grab_offset }) => {
+                bar.dragged(*index, bar.along(x, y) - grab_offset);
+            }
+            Some(Drag::Group {
+                id,
+                grab_offset,
+                started: true,
+                ..
+            }) => {
+                bar.dragged_group(*id, bar.along(x, y) - grab_offset);
+            }
+            _ => {}
         }
         hover_tab_button(self.hover.button, &mut bar);
         bar
@@ -104,7 +115,7 @@ fn hover_tab_button(button: Option<chrome::ChromeButton>, bar: &mut TabBarLayout
     match button {
         Some(chrome::ChromeButton::Settings) => bar.settings_hovered = true,
         Some(chrome::ChromeButton::TabClose(index)) => {
-            if let Some(tab) = bar.tabs.get_mut(index) {
+            if let Some(tab) = bar.tab_mut(index) {
                 tab.close_hovered = true;
             }
         }

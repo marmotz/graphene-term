@@ -112,6 +112,8 @@ src/
     moves.rs         a tab moved to another window: whether it can, what the source lets go of
                      and how the target takes it
     tab_drag.rs      a dragged window on X11: the tab bars published, the tab dropped on one
+    tab_groups.rs    groups of tabs in the window: what the bar shows, the pointer on their
+                     labels, their menu and the commands changing them
     notices.rs       desktop notifications of the panes, unseen counts, window badge
     overlays.rs      dialog, command palette and context menus
     rules.rs         automatic profile switching: reads the pane contexts, applies the rules
@@ -421,7 +423,9 @@ src/
                        colors of the pane bars (pure)
       search_bar.rs    pane search bar: layout at the top right of the content, narrow layouts
                        dropping the selectors then the toggles, hit-testing (pure)
-      tab_bar.rs       tab bar layout, hit-testing, dragged tab slots (pure)
+      tab_bar.rs       tab bar layout, hit-testing (pure)
+      tab_bar/
+        groups.rs      group labels of the bar, where a dragged tab or group lands (pure)
       tab_icon.rs      icons of the tabs: the closed list, the program to icon table and the
                        icon a tab shows (pure)
       tip.rs           bubble of a contextual tip: card in the bottom right corner of the panes,

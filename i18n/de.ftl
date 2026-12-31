@@ -190,6 +190,25 @@ tab-color-name = { $color ->
 tab-color-heading = Tab-Farbe
 tab-color-hint = Geben Sie eine Farbe als #rrggbb ein, oder lassen Sie das Feld leer für den Standard.
 tab-color-invalid = Das ist keine Farbe: # und sechs Hexadezimalziffern eingeben.
+# Einträge des Tab-Menüs, des Menüs eines Gruppenetiketts und der Palette.
+new-tab-group = Neue Tab-Gruppe
+remove-tab-from-group = Aus der Gruppe entfernen
+rename-tab-group = Gruppe umbenennen
+collapse-tab-group = Gruppe einklappen
+expand-tab-group = Gruppe ausklappen
+ungroup-tabs = Gruppe auflösen
+tab-group-menu = Gruppe
+tab-group-color = { $color ->
+    [red] Tab-Gruppe rot färben
+    [green] Tab-Gruppe grün färben
+    [yellow] Tab-Gruppe gelb färben
+    [blue] Tab-Gruppe blau färben
+    [magenta] Tab-Gruppe magenta färben
+    [cyan] Tab-Gruppe cyan färben
+   *[custom] Tab-Gruppe mit eigener Farbe färben...
+}
+tab-group-color-heading = Gruppenfarbe
+tab-group-color-hint = Geben Sie eine Farbe als #rrggbb ein.
 tab-icon = { $icon ->
     [shell] Tab-Symbol: Shell
     [editor] Tab-Symbol: Editor
@@ -756,6 +775,18 @@ action-description = { $action ->
     [tab-icon-assistant] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: ein Roboter.
     [tab-icon-program] Zeigt auf dem Tab immer dieses Symbol, was auch läuft: ein Zahnrad.
     [tab-icon-automatic] Folgt wieder dem Programm des aktiven Bereichs.
+    [new-tab-group] Legt den Tab in eine neue Gruppe mit dem eingegebenen Namen.
+    [remove-tab-from-group] Nimmt den Tab aus seiner Gruppe.
+    [rename-tab-group] Benennt die Gruppe des Tabs um.
+    [collapse-tab-group] Verbirgt die Tabs der Gruppe hinter ihrem Etikett.
+    [ungroup-tabs] Löst die Gruppe auf; ihre Tabs bleiben.
+    [tab-group-color-red] Gibt der Gruppe das Rot des Themes.
+    [tab-group-color-green] Gibt der Gruppe das Grün des Themes.
+    [tab-group-color-yellow] Gibt der Gruppe das Gelb des Themes.
+    [tab-group-color-blue] Gibt der Gruppe das Blau des Themes.
+    [tab-group-color-magenta] Gibt der Gruppe das Magenta des Themes.
+    [tab-group-color-cyan] Gibt der Gruppe das Cyan des Themes.
+    [tab-group-color-custom] Gibt der Gruppe den eingegebenen Wert #rrggbb.
     [close-pane] Schließt den Bereich, mit Rückfrage, wenn ein Programm läuft.
     [split-right] Teilt den Bereich in zwei, der neue rechts.
     [split-down] Teilt den Bereich in zwei, der neue darunter.

@@ -3,6 +3,7 @@
 
 use crate::i18n::ActionMsg;
 use alacritty_terminal::vte::ansi::Rgb;
+use uuid::Uuid;
 use winit::keyboard::{Key, NamedKey};
 
 use super::command_palette;
@@ -22,6 +23,7 @@ use crate::timeline::block_actions::Part;
 use crate::timeline::structured::Format;
 use crate::timeline::structured::copy::{Extract, Scope, Spot, ViewMenu};
 use crate::timeline::structured::export::Target;
+use crate::workspace::groups::TabGroup;
 
 const PADDING: f32 = 6.0;
 const ROW_PADDING: f32 = 4.0;
@@ -54,6 +56,29 @@ pub enum Command {
         tab: usize,
         icon: Option<TabIcon>,
     },
+    /// Opens the box naming a new group for the tab of this index.
+    NewTabGroup(usize),
+    /// Moves the tab of this index into a group, shown with the color of the group.
+    AddTabToGroup {
+        tab: usize,
+        group: Uuid,
+        color: TabColor,
+    },
+    RemoveTabFromGroup(usize),
+    /// Opens the box renaming a group of tabs.
+    RenameGroup(Uuid),
+    SetGroupColor {
+        group: Uuid,
+        color: TabColor,
+    },
+    /// Opens the box asking for a `#rrggbb` color of a group of tabs.
+    CustomGroupColor(Uuid),
+    SetGroupCollapsed {
+        group: Uuid,
+        collapsed: bool,
+    },
+    /// Dissolves a group, its tabs staying.
+    Ungroup(Uuid),
     /// Moves the tab of this index to the window `to`, else to a window of its own.
     MoveTab {
         tab: usize,
@@ -126,17 +151,22 @@ impl TabColors {
     }
 
     /// The swatch of the entry running `command`: the color it gives, or the free color
-    /// the tab has on the entry asking for one.
+    /// the tab or group has on the entry asking for one.
     fn swatch(&self, command: &Command) -> Option<Rgb> {
         match command {
             Command::SetTabColor {
-                color: Some(TabColor::Named(named)),
-                ..
-            } => NamedTabColor::ALL
-                .iter()
-                .position(|name| name == named)
-                .map(|index| self.named[index]),
-            Command::CustomTabColor(_) => match self.current {
+                color: Some(color), ..
+            }
+            | Command::SetGroupColor { color, .. }
+                if let TabColor::Named(named) = color =>
+            {
+                self.named_color(*named)
+            }
+            Command::AddTabToGroup { color, .. } => match color {
+                TabColor::Named(named) => self.named_color(*named),
+                TabColor::Custom(rgb) => Some(*rgb),
+            },
+            Command::CustomTabColor(_) | Command::CustomGroupColor(_) => match self.current {
                 Some(TabColor::Custom(rgb)) => Some(rgb),
                 _ => None,
             },
@@ -144,11 +174,21 @@ impl TabColors {
         }
     }
 
+    fn named_color(&self, named: NamedTabColor) -> Option<Rgb> {
+        NamedTabColor::ALL
+            .iter()
+            .position(|&name| name == named)
+            .map(|index| self.named[index])
+    }
+
     /// Whether the entry running `command` stands for the color the tab has.
     fn marks(&self, command: &Command) -> bool {
         match command {
             Command::SetTabColor { color, .. } => *color == self.current,
-            Command::CustomTabColor(_) => matches!(self.current, Some(TabColor::Custom(_))),
+            Command::SetGroupColor { color, .. } => Some(*color) == self.current,
+            Command::CustomTabColor(_) | Command::CustomGroupColor(_) => {
+                matches!(self.current, Some(TabColor::Custom(_)))
+            }
             _ => false,
         }
     }
@@ -159,7 +199,11 @@ impl TabColors {
 fn is_tab_color(command: &Command) -> bool {
     matches!(
         command,
-        Command::SetTabColor { .. } | Command::CustomTabColor(_)
+        Command::SetTabColor { .. }
+            | Command::CustomTabColor(_)
+            | Command::SetGroupColor { .. }
+            | Command::CustomGroupColor(_)
+            | Command::AddTabToGroup { .. }
     )
 }
 
@@ -648,11 +692,20 @@ pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
     items
 }
 
+/// The groups a tab menu offers.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct GroupChoices<'a> {
+    pub groups: &'a [TabGroup],
+    /// The group of the clicked tab.
+    pub current: Option<Uuid>,
+}
+
 /// Builds a menu for a tab-bar click. The close command retains the clicked index.
 pub fn tab_menu(
     index: usize,
     context: &MenuContext<'_>,
     moves: &MoveTargets,
+    groups: &GroupChoices<'_>,
     keybindings: &Keybindings,
     lang: Lang,
 ) -> Vec<Item> {
@@ -680,6 +733,7 @@ pub fn tab_menu(
         ),
         color_menu(index, lang),
         icon_menu(index, context.theme_rows, lang),
+        group_choice_menu(index, groups, context.theme_rows, lang),
     ];
     items.extend(move_menu(index, moves, lang));
     items.extend(common_tail(context, lang));
@@ -716,6 +770,106 @@ fn color_menu(index: usize, lang: Lang) -> Item {
         label: i18n::text(lang, &Msg::Action(ActionMsg::TabColorMenu)),
         entries,
     }
+}
+
+/// The submenu putting the tab `index` in a group, `rows` entries per menu at most.
+fn group_choice_menu(index: usize, choices: &GroupChoices<'_>, rows: usize, lang: Lang) -> Item {
+    // First, so that it never ends up behind "More...".
+    let mut entries = vec![entry(
+        Msg::Action(ActionMsg::NewTabGroup),
+        None,
+        true,
+        Command::NewTabGroup(index),
+        lang,
+    )];
+    if choices.current.is_some() {
+        entries.push(entry(
+            Msg::Action(ActionMsg::RemoveTabFromGroup),
+            None,
+            true,
+            Command::RemoveTabFromGroup(index),
+            lang,
+        ));
+    }
+    if !choices.groups.is_empty() {
+        entries.push(Item::Separator);
+    }
+    entries.extend(choices.groups.iter().map(|group| Item::Entry {
+        label: UiText::user(group.name.clone()),
+        shortcut: None,
+        accelerator: None,
+        enabled: true,
+        command: Command::AddTabToGroup {
+            tab: index,
+            group: group.id,
+            color: group.color,
+        },
+    }));
+    Item::Submenu {
+        label: i18n::text(lang, &Msg::Action(ActionMsg::TabGroupMenu)),
+        entries: pages(entries, rows, lang),
+    }
+}
+
+/// Builds the menu of the label of `group`; `collapsible` is false when collapsing it
+/// would hide every tab.
+pub fn group_menu(group: &TabGroup, collapsible: bool, lang: Lang) -> Vec<Item> {
+    let id = group.id;
+    let set = |named: NamedTabColor| {
+        entry(
+            Msg::Action(ActionMsg::TabColorName(TabColorChoice::Named(named))),
+            None,
+            true,
+            Command::SetGroupColor {
+                group: id,
+                color: TabColor::Named(named),
+            },
+            lang,
+        )
+    };
+    let mut colors: Vec<Item> = NamedTabColor::ALL.into_iter().map(set).collect();
+    colors.push(entry(
+        Msg::Action(ActionMsg::TabColorName(TabColorChoice::Custom)),
+        None,
+        true,
+        Command::CustomGroupColor(id),
+        lang,
+    ));
+    let (label, enabled) = if group.collapsed {
+        (ActionMsg::ExpandTabGroup, true)
+    } else {
+        (ActionMsg::CollapseTabGroup, collapsible)
+    };
+    vec![
+        entry(
+            Msg::Action(ActionMsg::RenameTabGroup),
+            None,
+            true,
+            Command::RenameGroup(id),
+            lang,
+        ),
+        Item::Submenu {
+            label: i18n::text(lang, &Msg::Action(ActionMsg::TabColorMenu)),
+            entries: colors,
+        },
+        entry(
+            Msg::Action(label),
+            None,
+            enabled,
+            Command::SetGroupCollapsed {
+                group: id,
+                collapsed: !group.collapsed,
+            },
+            lang,
+        ),
+        entry(
+            Msg::Action(ActionMsg::UngroupTabs),
+            None,
+            true,
+            Command::Ungroup(id),
+            lang,
+        ),
+    ]
 }
 
 /// The submenu choosing the icon of the tab `index`, `rows` entries per menu at most.
@@ -870,6 +1024,8 @@ pub struct ContextMenu {
     tab_colors: Option<TabColors>,
     /// The manual icon of the tab whose menu is open.
     tab_icon: Option<Option<TabIcon>>,
+    /// The group of the tab whose menu is open.
+    tab_group: Option<Uuid>,
     /// The level whose selection the pointer or the arrows moved last, so its theme is
     /// previewed: opening a submenu selects its first entry without previewing it.
     preview_level: Option<usize>,
@@ -889,6 +1045,7 @@ impl ContextMenu {
             active_theme: None,
             tab_colors: None,
             tab_icon: None,
+            tab_group: None,
             preview_level: None,
             line_height: LINE_HEIGHT,
             layout: None,
@@ -903,6 +1060,11 @@ impl ContextMenu {
     /// Sets the manual icon of the tab, which its submenu marks.
     pub fn set_tab_icon(&mut self, icon: Option<TabIcon>) {
         self.tab_icon = Some(icon);
+    }
+
+    /// Sets the group of the tab, which its submenu marks.
+    pub fn set_tab_group(&mut self, group: Option<Uuid>) {
+        self.tab_group = group;
     }
 
     /// Sets the line height of the texts of the rows, in points.
@@ -1280,6 +1442,7 @@ impl MenuLayout {
             active_theme: menu.active_theme.as_deref(),
             tab_colors: menu.tab_colors,
             tab_icon: menu.tab_icon,
+            tab_group: menu.tab_group,
         };
         let rows = layout_rows(
             &menu.items,
@@ -1429,6 +1592,7 @@ struct Marks<'a> {
     active_theme: Option<&'a str>,
     tab_colors: Option<TabColors>,
     tab_icon: Option<Option<TabIcon>>,
+    tab_group: Option<Uuid>,
 }
 
 impl Marks<'_> {
@@ -1442,6 +1606,10 @@ impl Marks<'_> {
                 command: Command::SetTabIcon { icon, .. },
                 ..
             } => self.tab_icon == Some(*icon),
+            Item::Entry {
+                command: Command::AddTabToGroup { group, .. },
+                ..
+            } => self.tab_group == Some(*group),
             Item::Entry { command, .. } => {
                 self.tab_colors.is_some_and(|colors| colors.marks(command))
             }

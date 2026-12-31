@@ -81,6 +81,7 @@ impl Session {
             self.workspace.active_index(),
             self.ui_metrics(UiFont::Chrome),
         );
+        bar.set_groups(self.bar_groups(&badges));
         bar.set_badges(&badges);
         let tmux: Vec<_> = self.workspace.tabs().iter().map(Tab::is_tmux).collect();
         bar.set_tmux(&tmux);

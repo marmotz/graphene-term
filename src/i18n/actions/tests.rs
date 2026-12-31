@@ -117,6 +117,15 @@ pub(in crate::i18n) fn all_messages() -> Vec<ActionMsg> {
         ActionMsg::TabColorHeading,
         ActionMsg::TabColorHint,
         ActionMsg::TabColorInvalid,
+        ActionMsg::NewTabGroup,
+        ActionMsg::RemoveTabFromGroup,
+        ActionMsg::RenameTabGroup,
+        ActionMsg::CollapseTabGroup,
+        ActionMsg::ExpandTabGroup,
+        ActionMsg::UngroupTabs,
+        ActionMsg::TabGroupMenu,
+        ActionMsg::TabGroupColorHeading,
+        ActionMsg::TabGroupColorHint,
         ActionMsg::SaveAsLayout,
         ActionMsg::OpenSettings,
         ActionMsg::Quit,
@@ -189,6 +198,8 @@ pub(in crate::i18n) fn all_messages() -> Vec<ActionMsg> {
     ];
     messages.extend(tab_color_choices().map(ActionMsg::TabColor));
     messages.extend(tab_color_choices().map(ActionMsg::TabColorName));
+    messages.extend(NamedTabColor::ALL.map(|color| ActionMsg::TabGroupColor(Some(color))));
+    messages.push(ActionMsg::TabGroupColor(None));
     messages.extend(tab_icon_choices().into_iter().map(ActionMsg::TabIcon));
     messages.extend(tab_icon_choices().into_iter().map(ActionMsg::TabIconName));
     messages.extend(directions.map(ActionMsg::FocusPane));

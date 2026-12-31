@@ -34,7 +34,7 @@ Tous les raccourcis ci-dessous sont ceux par défaut ; voir
 | Détacher l'onglet dans une nouvelle fenêtre | Faites glisser l'onglet hors de la fenêtre       |
 | Renommer l'onglet                      | Double-clic sur l'onglet, **Renommer l'onglet** dans son menu ou dans la palette de commandes |
 | Déplacer l'onglet vers une autre fenêtre | **Déplacer l'onglet** dans son menu, ou la palette de commandes ([fenêtres](#fenêtres)) |
-| Menu de l'onglet (nouvel onglet, fermer, renommer, couleur, déplacer, paramètres, thèmes) | Clic droit sur un onglet |
+| Menu de l'onglet (nouvel onglet, fermer, renommer, couleur, icône, groupe, déplacer, paramètres, thèmes) | Clic droit sur un onglet |
 
 La barre d'onglets est toujours affichée. Sa première case, une icône de réglages, est
 n'est pas un onglet : elle ouvre la
@@ -100,6 +100,42 @@ Hors de Linux, un panneau qui tourne sans le
 [processus d'arrière-plan](#fermeture-et-confirmation) ne connaît pas le programme qu'il
 exécute : son onglet garde l'icône du shell. Un onglet [tmux](tmux.md) garde sa propre
 marque et n'affiche une seconde icône que si vous en avez choisi une.
+
+### Groupes d'onglets
+
+Réunissez les onglets qui vont ensemble dans un groupe, avec un nom et une couleur : clic
+droit sur un onglet, puis **Groupe**, **Nouveau groupe d'onglets**, et saisissez le nom. Le
+même menu ajoute l'onglet à un groupe existant, ou le sort du sien avec **Retirer du
+groupe**.
+
+Les onglets d'un groupe suivent son étiquette et portent sa couleur sur leur bord extérieur
+(le bord haut dans une barre en haut ou en bas de la fenêtre). Chaque onglet garde sa propre
+couleur et sa propre icône.
+
+| Pour                           | Faites                                                |
+|--------------------------------|-------------------------------------------------------|
+| Replier ou déplier le groupe   | Cliquez sur son étiquette                             |
+| Déplacer le groupe entier      | Glissez son étiquette le long de la barre             |
+| Ajouter un onglet au groupe    | Glissez-le entre deux de ses onglets, ou sur son étiquette |
+| Sortir un onglet du groupe     | Glissez-le loin des autres onglets du groupe          |
+| Renommer le groupe             | Double-clic sur son étiquette                         |
+| Menu du groupe (renommer, couleur, replier, dissoudre) | Clic droit sur son étiquette  |
+
+Un groupe replié ne montre que son étiquette, avec le nombre de ses onglets, les
+[notifications](configuration.md#notifications) que vous n'y avez pas vues et la barre d'une
+[progression](#progression) en erreur. Aller à l'un de ses onglets, depuis la palette de
+commandes ou avec `Alt+1` ... `Alt+9`, déplie le groupe : les onglets masqués gardent leur
+numéro. Replier le groupe de l'onglet affiché passe à l'onglet restant le plus proche ; le
+dernier groupe réunissant tous les onglets ne peut pas être replié.
+
+**Dissoudre le groupe** le supprime et laisse ses onglets à leur place. Un groupe disparaît
+avec son dernier onglet. Les groupes sont restaurés avec la session, et un onglet déplacé
+vers une autre fenêtre emmène son groupe. Les [layouts](profiles-and-layouts.md) ne les
+conservent pas, ni la session pour les onglets [tmux](tmux.md).
+
+La [palette de commandes](#palette-de-commandes) agit sur le groupe de l'onglet actif :
+nouveau groupe, renommer, couleur, replier, dissoudre et en retirer l'onglet. Chacune de ces
+actions peut recevoir un [raccourci](keybindings.md) : aucune n'en a par défaut.
 
 ## Fenêtres
 

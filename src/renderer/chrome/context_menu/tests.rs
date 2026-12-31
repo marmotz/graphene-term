@@ -32,6 +32,7 @@ fn only_the_menus_of_the_quick_terminal_offer_to_quit_it() {
                 0,
                 &context,
                 &MoveTargets::default(),
+                &GroupChoices::default(),
                 &keybindings,
                 Lang::EnUs,
             ),
@@ -423,6 +424,7 @@ fn tab_menu_keeps_clicked_index_and_respects_only_tab() {
         4,
         &ctx,
         &MoveTargets::default(),
+        &GroupChoices::default(),
         &Keybindings::default(),
         Lang::EnUs,
     );
@@ -1033,7 +1035,14 @@ fn the_assistant_entries_only_show_with_a_target() {
 
 /// The commands of the submenu moving the tab 2 to `moves`, `None` without submenu.
 fn move_entries(moves: &MoveTargets) -> Option<Vec<Option<Command>>> {
-    let items = tab_menu(2, &context(), moves, &Keybindings::default(), Lang::EnUs);
+    let items = tab_menu(
+        2,
+        &context(),
+        moves,
+        &GroupChoices::default(),
+        &Keybindings::default(),
+        Lang::EnUs,
+    );
     items.iter().find_map(|item| match item {
         Item::Submenu { label, entries } if label.as_str() == "Move tab" => Some(
             entries
@@ -1104,6 +1113,7 @@ fn color_menu(current: Option<TabColor>) -> ContextMenu {
         2,
         &context(),
         &MoveTargets::default(),
+        &GroupChoices::default(),
         &Keybindings::default(),
         Lang::EnUs,
     );
@@ -1210,6 +1220,7 @@ fn icon_menu(current: Option<TabIcon>, theme_rows: usize) -> ContextMenu {
         2,
         &context,
         &MoveTargets::default(),
+        &GroupChoices::default(),
         &Keybindings::default(),
         Lang::EnUs,
     );
@@ -1283,4 +1294,110 @@ fn a_long_icon_submenu_goes_on_behind_more() {
     assert_eq!(rows.len(), 7, "{rows:?}");
     let more = rows.last().unwrap();
     assert!(more.submenu_arrow);
+}
+
+fn tab_group(id: u128, name: &str, collapsed: bool) -> TabGroup {
+    TabGroup {
+        id: Uuid::from_u128(id),
+        name: name.to_owned(),
+        color: TabColor::Named(NamedTabColor::Green),
+        collapsed,
+    }
+}
+
+/// Every row of `items`, separators as `---`.
+fn rows(items: &[Item]) -> Vec<String> {
+    items
+        .iter()
+        .map(|item| match item {
+            Item::Entry { label, .. } | Item::Submenu { label, .. } => label.to_string(),
+            Item::Separator => "---".to_owned(),
+        })
+        .collect()
+}
+
+fn submenu<'a>(items: &'a [Item], name: &str) -> &'a [Item] {
+    items
+        .iter()
+        .find_map(|item| match item {
+            Item::Submenu { label, entries } if &**label == name => Some(entries.as_slice()),
+            _ => None,
+        })
+        .unwrap()
+}
+
+#[test]
+fn the_group_submenu_of_a_tab_offers_the_groups_and_to_leave_its_own() {
+    let groups = [tab_group(1, "api", false), tab_group(2, "web", false)];
+    let choices = GroupChoices {
+        groups: &groups,
+        current: Some(Uuid::from_u128(2)),
+    };
+    let items = tab_menu(
+        3,
+        &context(),
+        &MoveTargets::default(),
+        &choices,
+        &Keybindings::default(),
+        Lang::EnUs,
+    );
+    let entries = submenu(&items, "Group");
+
+    assert_eq!(
+        rows(entries),
+        [
+            "New tab group",
+            "Remove from the group",
+            "---",
+            "api",
+            "web"
+        ]
+    );
+    assert!(matches!(
+        &entries[3],
+        Item::Entry {
+            command: Command::AddTabToGroup { tab: 3, group, .. },
+            ..
+        } if *group == Uuid::from_u128(1)
+    ));
+
+    let none = tab_menu(
+        0,
+        &context(),
+        &MoveTargets::default(),
+        &GroupChoices::default(),
+        &Keybindings::default(),
+        Lang::EnUs,
+    );
+    assert_eq!(labels(submenu(&none, "Group")), ["New tab group"]);
+}
+
+#[test]
+fn the_menu_of_a_group_label_renames_colors_collapses_and_ungroups() {
+    let open = group_menu(&tab_group(1, "api", false), false, Lang::EnUs);
+    assert_eq!(
+        labels(&open),
+        [
+            "Rename the group",
+            "Color",
+            "Collapse the group",
+            "Ungroup the tabs"
+        ]
+    );
+    // Collapsing it would hide every tab.
+    assert!(matches!(&open[2], Item::Entry { enabled: false, .. }));
+    assert_eq!(submenu(&open, "Color").len(), 7);
+
+    let collapsed = group_menu(&tab_group(1, "api", true), false, Lang::EnUs);
+    assert!(matches!(
+        &collapsed[2],
+        Item::Entry {
+            enabled: true,
+            command: Command::SetGroupCollapsed {
+                collapsed: false,
+                ..
+            },
+            ..
+        }
+    ));
 }

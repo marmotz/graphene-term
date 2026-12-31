@@ -3,6 +3,7 @@
 //! reacts to. Drawn by egui in the common modal box.
 
 use crate::i18n::ActionMsg;
+use uuid::Uuid;
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 
 use crate::i18n::Msg;
@@ -25,6 +26,12 @@ pub enum NameOutcome {
         pane: PaneId,
         color: Option<TabColor>,
     },
+    /// Close the box and put the tab holding the pane `pane` in a new group.
+    NewGroup { pane: PaneId, name: String },
+    /// Close the box and rename a group of tabs.
+    RenameGroup { group: Uuid, name: String },
+    /// Close the box and color a group of tabs.
+    GroupColor { group: Uuid, color: TabColor },
     /// Close the box and save the window as the layout `name`, trimmed.
     SaveLayout { name: String },
     /// Close the box and mark block `block` of the pane `pane` under `name`, trimmed; an
@@ -55,6 +62,12 @@ enum Target {
     Tab(PaneId),
     /// The free color of the tab holding this pane.
     TabColor(PaneId),
+    /// A new group holding the tab of this pane.
+    NewGroup(PaneId),
+    /// The group of tabs of this id.
+    Group(Uuid),
+    /// The free color of that group.
+    GroupColor(Uuid),
     /// The bookmark of a block of a pane.
     Bookmark { pane: PaneId, block: BlockId },
     /// The window, saved as a layout.
@@ -80,6 +93,38 @@ impl NameBox {
         };
         Self {
             target: Target::TabColor(pane),
+            field: LineEdit::with_selected(&text),
+            refused: false,
+        }
+    }
+
+    /// A box naming the new group of the tab holding `pane`.
+    pub fn new_group(pane: PaneId) -> Self {
+        Self {
+            target: Target::NewGroup(pane),
+            field: LineEdit::default(),
+            refused: false,
+        }
+    }
+
+    /// A box renaming the group `group`, its field holding `name`, all selected.
+    pub fn group(group: Uuid, name: &str) -> Self {
+        Self {
+            target: Target::Group(group),
+            field: LineEdit::with_selected(name),
+            refused: false,
+        }
+    }
+
+    /// A box asking the free color of the group `group`, its field holding the one it
+    /// has, all selected.
+    pub fn group_color(group: Uuid, current: TabColor) -> Self {
+        let text = match current {
+            color @ TabColor::Custom(_) => color.to_string(),
+            TabColor::Named(_) => String::new(),
+        };
+        Self {
+            target: Target::GroupColor(group),
             field: LineEdit::with_selected(&text),
             refused: false,
         }
@@ -113,6 +158,9 @@ impl NameBox {
         Msg::Action(match self.target {
             Target::Tab(_) => ActionMsg::RenameTab,
             Target::TabColor(_) => ActionMsg::TabColorHeading,
+            Target::NewGroup(_) => ActionMsg::NewTabGroup,
+            Target::Group(_) => ActionMsg::RenameTabGroup,
+            Target::GroupColor(_) => ActionMsg::TabGroupColorHeading,
             Target::Bookmark { .. } => ActionMsg::NameBookmark,
             Target::Layout => ActionMsg::SaveAsLayout,
         })
@@ -121,21 +169,28 @@ impl NameBox {
     /// What the empty field shows.
     pub fn placeholder(&self) -> &'static str {
         match self.target {
-            Target::TabColor(_) => "#rrggbb",
-            Target::Tab(_) | Target::Bookmark { .. } | Target::Layout => "",
+            Target::TabColor(_) | Target::GroupColor(_) => "#rrggbb",
+            Target::Tab(_)
+            | Target::NewGroup(_)
+            | Target::Group(_)
+            | Target::Bookmark { .. }
+            | Target::Layout => "",
         }
     }
 
     /// The line under the field, and whether it reports a refused text.
     pub fn hint(&self) -> Option<(Msg, bool)> {
-        matches!(self.target, Target::TabColor(_)).then(|| {
-            let msg = if self.refused {
-                ActionMsg::TabColorInvalid
-            } else {
-                ActionMsg::TabColorHint
-            };
-            (Msg::Action(msg), self.refused)
-        })
+        let hint = match self.target {
+            Target::TabColor(_) => ActionMsg::TabColorHint,
+            Target::GroupColor(_) => ActionMsg::TabGroupColorHint,
+            _ => return None,
+        };
+        let msg = if self.refused {
+            ActionMsg::TabColorInvalid
+        } else {
+            hint
+        };
+        Some((Msg::Action(msg), self.refused))
     }
 
     /// Handles a key: `Enter` gives the name, `Escape` cancels, the other keys edit the field
@@ -159,6 +214,19 @@ impl NameBox {
                             return None;
                         }
                         NameOutcome::TabColor { pane, color }
+                    }
+                    // A group needs a name: the box waits for one.
+                    Target::NewGroup(_) | Target::Group(_) if text.is_empty() => return None,
+                    Target::NewGroup(pane) => NameOutcome::NewGroup { pane, name: text },
+                    Target::Group(group) => NameOutcome::RenameGroup { group, name: text },
+                    // A group always has a color: an empty field changes nothing.
+                    Target::GroupColor(_) if text.is_empty() => NameOutcome::Cancel,
+                    Target::GroupColor(group) => {
+                        let Some(color) = parse_color(&text).map(TabColor::Custom) else {
+                            self.refused = true;
+                            return None;
+                        };
+                        NameOutcome::GroupColor { group, color }
                     }
                     Target::Bookmark { pane, block } => NameOutcome::NameBookmark {
                         pane,

@@ -87,6 +87,8 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
 - **Tab icons**: each tab shows an icon of the program its active pane runs (shell, editor,
   `ssh`, containers, `git`...), or one you pick for it:
   [tab icons](docs/en/tabs-and-panes.md#tab-icons).
+- **Tab groups**: name and color groups of tabs, collapse them, drag them or their tabs
+  along the bar: [tab groups](docs/en/tabs-and-panes.md#tab-groups).
 - **New window** from a shortcut or the command palette, in the folder of the active pane:
   [windows](docs/en/tabs-and-panes.md#windows).
 - **Move a tab to another window**, or to a new one, from its menu or the command palette, or

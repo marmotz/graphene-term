@@ -9,7 +9,7 @@ use super::canvas::{Canvas, color, faded};
 use super::fonts;
 use crate::renderer::UiFont;
 use crate::renderer::chrome::scene::{BUTTON_HOVER, badge_colors};
-use crate::renderer::chrome::tab_bar::{TabBarLayout, TabSlot};
+use crate::renderer::chrome::tab_bar::{GroupSlot, TabBarLayout, TabSlot};
 use crate::terminal::layout::Rect as LayoutRect;
 use crate::theme::palette::UiColors;
 use crate::theme::tab_color::tinted;
@@ -22,6 +22,10 @@ const PLUS_STROKE: f32 = 1.0 / 15.0;
 /// Share of its color behind the title of the shown tab, and of the other tabs.
 const ACTIVE_TINT: f32 = 0.45;
 const INACTIVE_TINT: f32 = 0.22;
+/// Space around the chip of a group label, in logical pixels.
+const CHIP_INSET: f32 = 3.0;
+/// Opacity of the number of tabs of a collapsed group.
+const COUNT_OPACITY: f32 = 0.7;
 /// Side of the settings button's sliders icon, as a fraction of the smaller side of its
 /// slot.
 const ICON_SIZE: f32 = 0.6;
@@ -48,11 +52,24 @@ pub fn tab_bar(
         .canvas
         .fill(bar.rect, color(colors.tab_bar_background));
     painter.settings_button(bar);
+    let dragged = |group| bar.lifted_group.is_some() && bar.lifted_group == group;
     let lifted = bar.tabs.len().checked_sub(1).filter(|_| bar.lifted);
-    for (index, tab) in bar.tabs.iter().enumerate() {
-        painter.tab(tab, lifted == Some(index));
+    // What is dragged is drawn last, over the rest.
+    for group in bar.groups.iter().filter(|group| !dragged(Some(group.id))) {
+        painter.label(group, false);
+    }
+    for (place, tab) in bar.tabs.iter().enumerate() {
+        if !dragged(tab.group) {
+            painter.tab(tab, lifted == Some(place));
+        }
     }
     painter.new_tab_buttons(bar);
+    for group in bar.groups.iter().filter(|group| dragged(Some(group.id))) {
+        painter.label(group, true);
+    }
+    for tab in bar.tabs.iter().filter(|tab| dragged(tab.group)) {
+        painter.tab(tab, true);
+    }
     painter.canvas.finish()
 }
 
@@ -114,6 +131,59 @@ impl Painter<'_> {
         }
     }
 
+    /// The label of a group: its name on a chip of its color, and what its collapsed
+    /// tabs have to tell. A `lifted` one, dragged, hides what is under it.
+    fn label(&mut self, group: &GroupSlot, lifted: bool) {
+        let colors = self.colors;
+        if lifted {
+            self.canvas
+                .fill(group.rect, color(colors.tab_bar_background));
+        }
+        let text = colors.tab_active_text;
+        let inset = (CHIP_INSET * self.canvas.scale).round();
+        let chip = LayoutRect {
+            x: group.rect.x + inset,
+            y: group.rect.y + inset,
+            width: group.rect.width - 2.0 * inset,
+            height: group.rect.height - 2.0 * inset,
+        };
+        let fill = tinted(colors.tab_bar_background, group.color, text, ACTIVE_TINT);
+        self.canvas.round(chip, 2.0 * inset, color(fill));
+        self.canvas.fill(group.line, color(group.color));
+        if group.target {
+            self.canvas
+                .border(chip, self.canvas.scale.round(), color(colors.palette_match));
+        }
+        let size = UiFont::Chrome.size();
+        self.canvas.text(
+            &group.name,
+            group.name_x,
+            group.title_y,
+            self.line_height,
+            group.name_width,
+            size,
+            color(text),
+        );
+        if let Some((count, x, width)) = &group.count {
+            self.canvas.text(
+                count,
+                *x,
+                group.title_y,
+                self.line_height,
+                *width,
+                size,
+                faded(text, COUNT_OPACITY),
+            );
+        }
+        if let Some(pill) = &group.pill {
+            let (fill, label) = badge_colors(colors, colors.palette_match);
+            self.canvas.badge(pill, size, color(fill), color(label));
+        }
+        if let Some(bar) = &group.progress {
+            self.canvas.progress(bar, bar.colors);
+        }
+    }
+
     /// One tab; a `lifted` one, dragged, hides what is under it.
     fn tab(&mut self, tab: &TabSlot, lifted: bool) {
         let colors = self.colors;
@@ -136,6 +206,9 @@ impl Painter<'_> {
         let tint = tab.color.map(|own| tinted(background, own, text, strength));
         if let Some(fill) = tint.or(tab.active.then_some(background)) {
             self.canvas.fill(tab.rect, color(fill));
+        }
+        if let Some((line, own)) = tab.line {
+            self.canvas.fill(line, color(own));
         }
         if tab.close_hovered {
             self.hover(tab.close, text);

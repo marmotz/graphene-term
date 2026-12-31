@@ -93,6 +93,9 @@ panneaux.
 - **Icônes des onglets** : chaque onglet affiche une icône du programme de son panneau actif
   (shell, éditeur, `ssh`, conteneurs, `git`...), ou celle que vous lui choisissez :
   [icônes des onglets](docs/fr/tabs-and-panes.md#icônes-des-onglets).
+- **Groupes d'onglets** : nommez et colorez des groupes d'onglets, repliez-les,
+  glissez-les ou leurs onglets le long de la barre :
+  [groupes d'onglets](docs/fr/tabs-and-panes.md#groupes-donglets).
 - **Nouvelle fenêtre** par un raccourci ou la palette de commandes, dans le dossier du panneau
   actif : [fenêtres](docs/fr/tabs-and-panes.md#fenêtres).
 - **Déplacer un onglet vers une autre fenêtre**, ou vers une nouvelle, depuis son menu ou la palette

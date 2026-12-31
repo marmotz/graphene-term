@@ -33,7 +33,7 @@ them.
 | Move the tab to a new window           | Drag the tab out of the window                   |
 | Rename the tab                         | Double click on the tab, **Rename the tab** in its menu or in the command palette |
 | Move the tab to another window         | **Move tab** in its menu, or the command palette ([windows](#windows)) |
-| Tab menu (new tab, close, rename, color, move, settings, themes) | Right click on a tab          |
+| Tab menu (new tab, close, rename, color, icon, group, move, settings, themes) | Right click on a tab |
 
 The tab bar is always shown. Its first slot, a sliders icon, is not a tab: it opens the
 [settings window](configuration.md#settings-window).
@@ -89,6 +89,40 @@ Elsewhere than on Linux, a pane running without the
 [background process](#closing-and-confirmation) does not know the program it runs: its tab
 keeps the shell icon. A [tmux](tmux.md) tab keeps its own mark, and only shows a second
 icon when you picked one.
+
+### Tab groups
+
+Put tabs that belong together in a group, with a name and a color: right click a tab,
+then **Group**, **New tab group**, and type the name. The same menu adds the tab to a
+group there is already, or takes it out of its own with **Remove from the group**.
+
+The tabs of a group follow its label and have its color along their outer edge (the top
+edge in a bar at the top or bottom of the window). Each tab keeps its own color and icon.
+
+| Do this                        | With                                                  |
+|--------------------------------|-------------------------------------------------------|
+| Collapse or expand the group   | Click its label                                       |
+| Move the whole group           | Drag its label along the bar                          |
+| Add a tab to the group         | Drag it between two of its tabs, or on its label      |
+| Take a tab out of the group    | Drag it away from the other tabs of the group         |
+| Rename the group               | Double click on its label                             |
+| Group menu (rename, color, collapse, ungroup) | Right click on its label               |
+
+A collapsed group only shows its label, with the number of its tabs, the
+[notifications](configuration.md#notifications) you have not seen in them and the bar of a
+[progress](#progress) in error. Going to one of its tabs, from the command palette or with
+`Alt+1` ... `Alt+9`, expands the group: hidden tabs keep their numbers. Collapsing the
+group of the tab shown goes to the nearest tab left; the last group with all the tabs
+cannot be collapsed.
+
+**Ungroup the tabs** removes the group and leaves its tabs where they are. A group goes
+away with its last tab. Groups are restored with the session, and a tab moved to another
+window takes its group along. [Layouts](profiles-and-layouts.md) do not keep them, and
+neither does the session for [tmux](tmux.md) tabs.
+
+The [command palette](#command-palette) acts on the group of the active tab: new group,
+rename, color, collapse, ungroup and remove the tab from it. Each of these actions can be
+given a [shortcut](keybindings.md): none has one by default.
 
 ## Windows
 

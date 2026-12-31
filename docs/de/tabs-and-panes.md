@@ -36,7 +36,7 @@ sie zu ändern.
 | Den Tab in ein neues Fenster lösen     | Den Tab aus dem Fenster ziehen                   |
 | Den Tab umbenennen                     | Doppelklick auf den Tab, **Tab umbenennen** in seinem Menü oder in der Befehlspalette |
 | Den Tab in ein anderes Fenster verschieben | **Tab verschieben** in seinem Menü oder die Befehlspalette ([Fenster](#fenster)) |
-| Tab-Menü (neuer Tab, schließen, umbenennen, Farbe, verschieben, Einstellungen, Designs) | Rechtsklick auf einen Tab |
+| Tab-Menü (neuer Tab, schließen, umbenennen, Farbe, Symbol, Gruppe, verschieben, Einstellungen, Designs) | Rechtsklick auf einen Tab |
 
 Die Tableiste wird immer angezeigt. Ihr erster Platz, ein Schieberegler-Symbol, ist kein Tab: Er öffnet das
 [Einstellungsfenster](configuration.md#einstellungsfenster).
@@ -98,6 +98,43 @@ Außerhalb von Linux kennt ein Bereich, der ohne den
 [Hintergrundprozess](#schließen-und-bestätigung) läuft, sein Programm nicht: Sein Tab
 behält das Shell-Symbol. Ein [tmux](tmux.md)-Tab behält seine eigene Markierung und zeigt
 nur dann ein zweites Symbol, wenn Sie eines gewählt haben.
+
+### Tab-Gruppen
+
+Fassen Sie zusammengehörige Tabs in einer Gruppe mit Namen und Farbe zusammen: Rechtsklick
+auf einen Tab, dann **Gruppe**, **Neue Tab-Gruppe**, und den Namen eingeben. Dasselbe Menü
+fügt den Tab einer vorhandenen Gruppe hinzu oder nimmt ihn mit **Aus der Gruppe entfernen**
+aus seiner.
+
+Die Tabs einer Gruppe folgen ihrem Etikett und tragen ihre Farbe an der äußeren Kante (bei
+einer Leiste oben oder unten im Fenster an der oberen Kante). Jeder Tab behält seine eigene
+Farbe und sein eigenes Symbol.
+
+| Ziel                           | So geht es                                            |
+|--------------------------------|-------------------------------------------------------|
+| Gruppe ein- oder ausklappen    | Klick auf ihr Etikett                                 |
+| Die ganze Gruppe verschieben   | Ihr Etikett entlang der Leiste ziehen                 |
+| Einen Tab zur Gruppe hinzufügen | Ihn zwischen zwei ihrer Tabs oder auf ihr Etikett ziehen |
+| Einen Tab aus der Gruppe nehmen | Ihn von den anderen Tabs der Gruppe wegziehen        |
+| Die Gruppe umbenennen          | Doppelklick auf ihr Etikett                           |
+| Gruppenmenü (umbenennen, Farbe, einklappen, auflösen) | Rechtsklick auf ihr Etikett |
+
+Eine eingeklappte Gruppe zeigt nur ihr Etikett, mit der Zahl ihrer Tabs, den darin noch nicht
+gesehenen [Benachrichtigungen](configuration.md#notifications) und dem Balken eines
+[Fortschritts](#fortschritt) mit Fehler. Ein Sprung zu einem ihrer Tabs, über die
+Befehlspalette oder mit `Alt+1` ... `Alt+9`, klappt die Gruppe aus: verborgene Tabs behalten
+ihre Nummer. Wird die Gruppe des angezeigten Tabs eingeklappt, erscheint der nächstgelegene
+verbleibende Tab; die letzte Gruppe mit allen Tabs lässt sich nicht einklappen.
+
+**Gruppe auflösen** entfernt die Gruppe und lässt ihre Tabs, wo sie sind. Eine Gruppe
+verschwindet mit ihrem letzten Tab. Gruppen werden mit der Sitzung wiederhergestellt, und ein
+in ein anderes Fenster verschobener Tab nimmt seine Gruppe mit.
+[Layouts](profiles-and-layouts.md) behalten sie nicht, ebenso wenig die Sitzung bei
+[tmux](tmux.md)-Tabs.
+
+Die [Befehlspalette](#befehlspalette) wirkt auf die Gruppe des aktiven Tabs: neue Gruppe,
+umbenennen, Farbe, einklappen, auflösen und den Tab entfernen. Jede dieser Aktionen kann ein
+[Tastenkürzel](keybindings.md) erhalten: keine hat standardmäßig eines.
 
 ## Fenster
 

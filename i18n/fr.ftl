@@ -189,6 +189,25 @@ tab-color-name = { $color ->
 tab-color-heading = Couleur de l'onglet
 tab-color-hint = Saisissez une couleur #rrggbb, ou laissez vide pour celle par défaut.
 tab-color-invalid = Ce n'est pas une couleur : tapez # puis six chiffres hexadécimaux.
+# Entrées du menu d'onglet, du menu d'une étiquette de groupe et de la palette.
+new-tab-group = Nouveau groupe d'onglets
+remove-tab-from-group = Retirer du groupe
+rename-tab-group = Renommer le groupe
+collapse-tab-group = Replier le groupe
+expand-tab-group = Déplier le groupe
+ungroup-tabs = Dissoudre le groupe
+tab-group-menu = Groupe
+tab-group-color = { $color ->
+    [red] Colorer le groupe d'onglets en rouge
+    [green] Colorer le groupe d'onglets en vert
+    [yellow] Colorer le groupe d'onglets en jaune
+    [blue] Colorer le groupe d'onglets en bleu
+    [magenta] Colorer le groupe d'onglets en magenta
+    [cyan] Colorer le groupe d'onglets en cyan
+   *[custom] Colorer le groupe d'onglets avec une couleur personnalisée...
+}
+tab-group-color-heading = Couleur du groupe
+tab-group-color-hint = Saisissez une couleur #rrggbb.
 tab-icon = { $icon ->
     [shell] Icône de l'onglet : Shell
     [editor] Icône de l'onglet : Éditeur
@@ -756,6 +775,18 @@ action-description = { $action ->
     [tab-icon-assistant] Affiche sur l'onglet l'icône représentant un robot, quel que soit le programme lancé.
     [tab-icon-program] Affiche sur l'onglet l'icône représentant un engrenage, quel que soit le programme lancé.
     [tab-icon-automatic] Suit de nouveau le programme du panneau actif.
+    [new-tab-group] Place l'onglet dans un nouveau groupe, sous le nom que vous saisissez.
+    [remove-tab-from-group] Sort l'onglet de son groupe.
+    [rename-tab-group] Renomme le groupe de l'onglet.
+    [collapse-tab-group] Masque les onglets du groupe derrière son étiquette.
+    [ungroup-tabs] Dissout le groupe ; ses onglets restent.
+    [tab-group-color-red] Donne au groupe le rouge du thème.
+    [tab-group-color-green] Donne au groupe le vert du thème.
+    [tab-group-color-yellow] Donne au groupe le jaune du thème.
+    [tab-group-color-blue] Donne au groupe le bleu du thème.
+    [tab-group-color-magenta] Donne au groupe le magenta du thème.
+    [tab-group-color-cyan] Donne au groupe le cyan du thème.
+    [tab-group-color-custom] Donne au groupe la valeur #rrggbb saisie.
     [close-pane] Ferme le panneau, après confirmation si un programme tourne.
     [split-right] Divise le panneau en deux, le nouveau à droite.
     [split-down] Divise le panneau en deux, le nouveau en dessous.

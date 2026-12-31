@@ -190,6 +190,25 @@ tab-color-name = { $color ->
 tab-color-heading = Colore della scheda
 tab-color-hint = Scrivi un colore #rrggbb, o lascia vuoto per quello predefinito.
 tab-color-invalid = Questo non è un colore: scrivi # e sei cifre esadecimali.
+# Voci del menu della scheda, del menu dell'etichetta di un gruppo e della tavolozza.
+new-tab-group = Nuovo gruppo di schede
+remove-tab-from-group = Rimuovi dal gruppo
+rename-tab-group = Rinomina il gruppo
+collapse-tab-group = Comprimi il gruppo
+expand-tab-group = Espandi il gruppo
+ungroup-tabs = Sciogli il gruppo
+tab-group-menu = Gruppo
+tab-group-color = { $color ->
+    [red] Colora il gruppo di schede di rosso
+    [green] Colora il gruppo di schede di verde
+    [yellow] Colora il gruppo di schede di giallo
+    [blue] Colora il gruppo di schede di blu
+    [magenta] Colora il gruppo di schede di magenta
+    [cyan] Colora il gruppo di schede di ciano
+   *[custom] Colora il gruppo di schede con un colore personalizzato...
+}
+tab-group-color-heading = Colore del gruppo
+tab-group-color-hint = Scrivi un colore #rrggbb.
 tab-icon = { $icon ->
     [shell] Icona della scheda: Shell
     [editor] Icona della scheda: Editor
@@ -756,6 +775,18 @@ action-description = { $action ->
     [tab-icon-assistant] Mostra sulla scheda l'icona che raffigura un robot, qualunque programma sia in esecuzione.
     [tab-icon-program] Mostra sulla scheda l'icona che raffigura un ingranaggio, qualunque programma sia in esecuzione.
     [tab-icon-automatic] Torna a seguire il programma del riquadro attivo.
+    [new-tab-group] Mette la scheda in un nuovo gruppo, con il nome che scrivi.
+    [remove-tab-from-group] Toglie la scheda dal suo gruppo.
+    [rename-tab-group] Rinomina il gruppo della scheda.
+    [collapse-tab-group] Nasconde le schede del gruppo dietro la sua etichetta.
+    [ungroup-tabs] Scioglie il gruppo; le sue schede restano.
+    [tab-group-color-red] Dà al gruppo il rosso del tema.
+    [tab-group-color-green] Dà al gruppo il verde del tema.
+    [tab-group-color-yellow] Dà al gruppo il giallo del tema.
+    [tab-group-color-blue] Dà al gruppo il blu del tema.
+    [tab-group-color-magenta] Dà al gruppo il magenta del tema.
+    [tab-group-color-cyan] Dà al gruppo il ciano del tema.
+    [tab-group-color-custom] Dà al gruppo il valore #rrggbb che scrivi.
     [close-pane] Chiude il riquadro, chiedendo conferma se un programma è in esecuzione.
     [split-right] Divide il riquadro in due, il nuovo a destra.
     [split-down] Divide il riquadro in due, il nuovo sotto.

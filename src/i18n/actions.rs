@@ -2,7 +2,7 @@
 
 use crate::renderer::chrome::tab_icon::TabIcon;
 use crate::terminal::copy_mode::{CopyArrow, CopyMotion, CopySelect};
-use crate::theme::tab_color::TabColorChoice;
+use crate::theme::tab_color::{NamedTabColor, TabColorChoice};
 use fluent_bundle::FluentArgs;
 
 use super::{Direction, action_group_key};
@@ -146,6 +146,22 @@ messages! {
         TabColorHeading => "tab-color-heading",
         TabColorHint => "tab-color-hint",
         TabColorInvalid => "tab-color-invalid",
+        /// The palette entry and submenu entry making a new group, and the heading of
+        /// its box.
+        NewTabGroup => "new-tab-group",
+        RemoveTabFromGroup => "remove-tab-from-group",
+        /// The entry renaming a group and the heading of its box.
+        RenameTabGroup => "rename-tab-group",
+        CollapseTabGroup => "collapse-tab-group",
+        ExpandTabGroup => "expand-tab-group",
+        UngroupTabs => "ungroup-tabs",
+        /// The palette entry coloring the group of the active tab, `None` a free color.
+        TabGroupColor(color: Option<NamedTabColor>) => tab_group_color_id,
+        /// The submenu of the tab menu choosing the group of the tab.
+        TabGroupMenu => "tab-group-menu",
+        /// Heading and help line of the box asking for a `#rrggbb` color of a group.
+        TabGroupColorHeading => "tab-group-color-heading",
+        TabGroupColorHint => "tab-group-color-hint",
         /// The palette entry giving the active tab an icon, `None` the automatic one.
         TabIcon(icon: Option<TabIcon>) => tab_icon_id,
         /// The submenu of the tab menu choosing the icon of the tab.
@@ -219,6 +235,14 @@ fn tab_color_id<'a>(choice: &TabColorChoice, args: &mut FluentArgs<'a>) -> &'sta
 fn tab_color_name_id<'a>(choice: &TabColorChoice, args: &mut FluentArgs<'a>) -> &'static str {
     args.set("color", choice.name());
     "tab-color-name"
+}
+
+fn tab_group_color_id<'a>(
+    color: &Option<NamedTabColor>,
+    args: &mut FluentArgs<'a>,
+) -> &'static str {
+    args.set("color", color.map_or("custom", NamedTabColor::name));
+    "tab-group-color"
 }
 
 fn tab_icon_id<'a>(icon: &Option<TabIcon>, args: &mut FluentArgs<'a>) -> &'static str {

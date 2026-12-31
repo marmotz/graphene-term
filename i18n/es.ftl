@@ -190,6 +190,25 @@ tab-color-name = { $color ->
 tab-color-heading = Color de la pestaña
 tab-color-hint = Escriba un color #rrggbb, o déjelo vacío para el predeterminado.
 tab-color-invalid = Esto no es un color: escriba # y seis dígitos hexadecimales.
+# Entradas del menú de pestaña, del menú de la etiqueta de un grupo y de la paleta.
+new-tab-group = Nuevo grupo de pestañas
+remove-tab-from-group = Quitar del grupo
+rename-tab-group = Renombrar el grupo
+collapse-tab-group = Contraer el grupo
+expand-tab-group = Desplegar el grupo
+ungroup-tabs = Desagrupar las pestañas
+tab-group-menu = Grupo
+tab-group-color = { $color ->
+    [red] Colorear el grupo de pestañas en rojo
+    [green] Colorear el grupo de pestañas en verde
+    [yellow] Colorear el grupo de pestañas en amarillo
+    [blue] Colorear el grupo de pestañas en azul
+    [magenta] Colorear el grupo de pestañas en magenta
+    [cyan] Colorear el grupo de pestañas en cian
+   *[custom] Colorear el grupo de pestañas con un color personalizado...
+}
+tab-group-color-heading = Color del grupo
+tab-group-color-hint = Escriba un color #rrggbb.
 tab-icon = { $icon ->
     [shell] Icono de la pestaña: Shell
     [editor] Icono de la pestaña: Editor
@@ -756,6 +775,18 @@ action-description = { $action ->
     [tab-icon-assistant] Muestra en la pestaña el icono que representa un robot, sea cual sea el programa.
     [tab-icon-program] Muestra en la pestaña el icono que representa un engranaje, sea cual sea el programa.
     [tab-icon-automatic] Vuelve a seguir el programa del panel activo.
+    [new-tab-group] Coloca la pestaña en un grupo nuevo, con el nombre que escriba.
+    [remove-tab-from-group] Saca la pestaña de su grupo.
+    [rename-tab-group] Renombra el grupo de la pestaña.
+    [collapse-tab-group] Oculta las pestañas del grupo tras su etiqueta.
+    [ungroup-tabs] Disuelve el grupo; sus pestañas se quedan.
+    [tab-group-color-red] Da al grupo el rojo del tema.
+    [tab-group-color-green] Da al grupo el verde del tema.
+    [tab-group-color-yellow] Da al grupo el amarillo del tema.
+    [tab-group-color-blue] Da al grupo el azul del tema.
+    [tab-group-color-magenta] Da al grupo el magenta del tema.
+    [tab-group-color-cyan] Da al grupo el cian del tema.
+    [tab-group-color-custom] Da al grupo el valor #rrggbb que escriba.
     [close-pane] Cierra el panel, pidiendo confirmación si un programa se ejecuta.
     [split-right] Divide el panel en dos, el nuevo a la derecha.
     [split-down] Divide el panel en dos, el nuevo debajo.

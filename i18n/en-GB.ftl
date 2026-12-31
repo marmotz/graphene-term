@@ -120,6 +120,17 @@ tab-color = { $color ->
    *[default] Remove the tab colour
 }
 tab-color-menu = Colour
+tab-group-color = { $color ->
+    [red] Colour the tab group red
+    [green] Colour the tab group green
+    [yellow] Colour the tab group yellow
+    [blue] Colour the tab group blue
+    [magenta] Colour the tab group magenta
+    [cyan] Colour the tab group cyan
+   *[custom] Colour the tab group with a custom colour...
+}
+tab-group-color-heading = Group colour
+tab-group-color-hint = Type a colour as #rrggbb.
 tab-color-heading = Tab colour
 tab-color-hint = Type a colour as #rrggbb, or leave empty for the default.
 tab-color-invalid = This is not a colour: type # and six hexadecimal digits.

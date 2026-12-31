@@ -36,7 +36,7 @@ Todos los atajos de abajo son los de por defecto; consulte
 | Separar la pestaña en una ventana nueva | Arrastrar la pestaña fuera de la ventana         |
 | Renombrar la pestaña                   | Doble clic en la pestaña, **Renombrar la pestaña** en su menú o en la paleta de comandos |
 | Mover la pestaña a otra ventana        | **Mover pestaña** en su menú, o la paleta de comandos ([ventanas](#ventanas)) |
-| Menú de la pestaña (nueva pestaña, cerrar, renombrar, color, mover, ajustes, temas) | Clic derecho en una pestaña |
+| Menú de la pestaña (nueva pestaña, cerrar, renombrar, color, icono, grupo, mover, ajustes, temas) | Clic derecho en una pestaña |
 
 La barra de pestañas se muestra siempre. Su primer hueco, un icono de controles
 deslizantes, no es una pestaña: abre la
@@ -98,6 +98,41 @@ Fuera de Linux, un panel que se ejecuta sin el
 [proceso en segundo plano](#cierre-y-confirmación) no sabe qué programa ejecuta: su
 pestaña conserva el icono del shell. Una pestaña de [tmux](tmux.md) conserva su propia
 marca y solo muestra un segundo icono cuando ha elegido uno.
+
+### Grupos de pestañas
+
+Reúna en un grupo las pestañas que van juntas, con un nombre y un color: clic derecho en una
+pestaña, luego **Grupo**, **Nuevo grupo de pestañas**, y escriba el nombre. El mismo menú
+añade la pestaña a un grupo existente, o la saca del suyo con **Quitar del grupo**.
+
+Las pestañas de un grupo siguen a su etiqueta y llevan su color en el borde exterior (el
+borde superior en una barra arriba o abajo de la ventana). Cada pestaña conserva su propio
+color y su propio icono.
+
+| Para                           | Haga                                                  |
+|--------------------------------|-------------------------------------------------------|
+| Contraer o desplegar el grupo  | Clic en su etiqueta                                   |
+| Mover el grupo entero          | Arrastre su etiqueta por la barra                     |
+| Añadir una pestaña al grupo    | Arrástrela entre dos de sus pestañas, o sobre su etiqueta |
+| Sacar una pestaña del grupo    | Arrástrela lejos de las otras pestañas del grupo      |
+| Renombrar el grupo             | Doble clic en su etiqueta                             |
+| Menú del grupo (renombrar, color, contraer, desagrupar) | Clic derecho en su etiqueta |
+
+Un grupo contraído solo muestra su etiqueta, con el número de sus pestañas, las
+[notificaciones](configuration.md#notifications) que no ha visto en ellas y la barra de un
+[progreso](#progreso) con error. Ir a una de sus pestañas, desde la paleta de comandos o con
+`Alt+1` ... `Alt+9`, despliega el grupo: las pestañas ocultas conservan su número. Contraer
+el grupo de la pestaña mostrada pasa a la pestaña restante más cercana; el último grupo con
+todas las pestañas no se puede contraer.
+
+**Desagrupar las pestañas** elimina el grupo y deja sus pestañas donde están. Un grupo
+desaparece con su última pestaña. Los grupos se restauran con la sesión, y una pestaña movida
+a otra ventana se lleva su grupo. Las [disposiciones](profiles-and-layouts.md) no los
+conservan, ni la sesión en las pestañas de [tmux](tmux.md).
+
+La [paleta de comandos](#paleta-de-comandos) actúa sobre el grupo de la pestaña activa: grupo
+nuevo, renombrar, color, contraer, desagrupar y sacar la pestaña de él. Cada una de estas
+acciones puede recibir un [atajo](keybindings.md): ninguna tiene uno por defecto.
 
 ## Ventanas
 

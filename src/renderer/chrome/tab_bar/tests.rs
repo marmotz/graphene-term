@@ -180,10 +180,10 @@ fn progress_follows_its_tab_through_badges_and_drags() {
     bar.set_badges(&[2, 0, 0]);
     let tab = &bar.tabs[0];
     assert_eq!(tab.progress.unwrap().rect.x, tab.rect.x);
-    let to = bar.dragged(0, bar.tab_width * 1.6);
+    let drop = bar.dragged(0, bar.tab_width * 1.6);
     let dragged = bar.tabs.last().unwrap();
     assert_eq!(dragged.title, "tab 0");
-    assert_ne!(to, 0);
+    assert_ne!(drop, TabDrop::Place { to: 0, group: None });
     let progress = dragged
         .progress
         .expect("the dragged tab keeps its progress");
@@ -286,13 +286,17 @@ fn hit_finds_the_settings_the_tab_its_close_button_and_the_new_tab_button() {
 }
 
 #[test]
-fn drop_index_is_the_slot_under_the_dragged_tab_center() {
+fn a_dragged_tab_takes_the_slot_under_its_center() {
     let bar = top(2000.0, &titles(3), 0, METRICS);
-    assert_eq!(bar.drop_index(-50.0), 0);
-    assert_eq!(bar.drop_index(249.0), 0);
-    assert_eq!(bar.drop_index(250.0), 1);
-    assert_eq!(bar.drop_index(500.0), 2);
-    assert_eq!(bar.drop_index(5000.0), 2);
+    let to = |start: f32| match bar.clone().dragged(0, start) {
+        TabDrop::Place { to, group: None } => to,
+        drop => panic!("unexpected drop {drop:?}"),
+    };
+    assert_eq!(to(-50.0), 0);
+    assert_eq!(to(139.0), 0);
+    assert_eq!(to(141.0), 1);
+    assert_eq!(to(361.0), 2);
+    assert_eq!(to(5000.0), 2);
 }
 
 #[test]
@@ -300,8 +304,8 @@ fn dragged_tab_follows_the_mouse_with_its_badge_and_the_others_shift() {
     let mut bar = top(2000.0, &titles(3), 0, METRICS);
     bar.set_badges(&[4, 0, 0]);
     // Tab 0 dragged right, its center over the last slot.
-    let to = bar.dragged(0, 400.0);
-    assert_eq!(to, 2);
+    let drop = bar.dragged(0, 400.0);
+    assert_eq!(drop, TabDrop::Place { to: 2, group: None });
     let placed: Vec<(&str, f32)> = bar
         .tabs
         .iter()
@@ -322,10 +326,16 @@ fn dragged_tab_follows_the_mouse_with_its_badge_and_the_others_shift() {
 fn dragged_tab_stays_inside_the_tabs() {
     let mut bar = top(2000.0, &titles(2), 0, METRICS);
     // Never over the settings tab.
-    assert_eq!(bar.dragged(1, -100.0), 0);
+    assert_eq!(
+        bar.dragged(1, -100.0),
+        TabDrop::Place { to: 0, group: None }
+    );
     assert_eq!(bar.tabs.last().unwrap().rect.x, 30.0);
     let mut bar = top(2000.0, &titles(2), 0, METRICS);
-    assert_eq!(bar.dragged(0, 1500.0), 1);
+    assert_eq!(
+        bar.dragged(0, 1500.0),
+        TabDrop::Place { to: 1, group: None }
+    );
     assert_eq!(bar.tabs.last().unwrap().rect.x, 250.0);
 }
 
@@ -446,9 +456,8 @@ fn side_tabs_shrink_to_fit_the_height() {
 fn side_tabs_are_dragged_along_the_height() {
     let mut bar = bar_at(TabBarPosition::Left, 3);
     assert_eq!(bar.along(5.0, 45.0), 45.0);
-    assert_eq!(bar.drop_index(75.0), 1);
-    let to = bar.dragged(0, 80.0);
-    assert_eq!(to, 2);
+    let drop = bar.dragged(0, 80.0);
+    assert_eq!(drop, TabDrop::Place { to: 2, group: None });
     let placed: Vec<(&str, f32)> = bar
         .tabs
         .iter()

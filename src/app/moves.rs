@@ -197,7 +197,12 @@ impl Session {
     fn drop_tab_gestures(&mut self) {
         match self.drag {
             Some(Drag::Pane { .. }) => self.cancel_pane_drag(),
-            Some(Drag::Tab { .. } | Drag::Divider { .. } | Drag::TmuxBorder { .. }) => {
+            Some(
+                Drag::Tab { .. }
+                | Drag::Group { .. }
+                | Drag::Divider { .. }
+                | Drag::TmuxBorder { .. },
+            ) => {
                 self.drag = None;
             }
             _ => {}

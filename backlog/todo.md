@@ -113,7 +113,7 @@ _tâches créées, voir [technical.md](features/compressed-scrollback/technical.
 
 ## Reconnaître et grouper ses onglets ·  [overview](features/tab-appearance/overview.md)
 
-_tâches créées, voir [technical.md](features/tab-appearance/technical.md)_ — 4/6 tasks done
+_tâches créées, voir [technical.md](features/tab-appearance/technical.md)_ — 5/6 tasks done
 
 | Done | Issue                                                       | Title                                                             | Blocked by |
 |------|-------------------------------------------------------------|-------------------------------------------------------------------|------------|
@@ -121,7 +121,7 @@ _tâches créées, voir [technical.md](features/tab-appearance/technical.md)_ �
 | [x]  | [#707](https://github.com/marmotz/graphene-term/issues/707) | feat: take the tab color from the profile and the switching rules | #706       |
 | [x]  | [#708](https://github.com/marmotz/graphene-term/issues/708) | feat: show an icon of the running program on each tab             | #706       |
 | [x]  | [#709](https://github.com/marmotz/graphene-term/issues/709) | feat: add named tab groups to the workspace and the session       | #706       |
-| [ ]  | [#710](https://github.com/marmotz/graphene-term/issues/710) | feat: show and edit tab groups in the tab bar                     | #709       |
+| [x]  | [#710](https://github.com/marmotz/graphene-term/issues/710) | feat: show and edit tab groups in the tab bar                     | #709       |
 | [ ]  | [#711](https://github.com/marmotz/graphene-term/issues/711) | feat: keep tab colors, icons and groups in layouts                | #708, #709 |
 
 ## Importer des thèmes d'autres terminaux ·  [overview](features/theme-import/overview.md)

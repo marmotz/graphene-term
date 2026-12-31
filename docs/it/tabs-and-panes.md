@@ -36,7 +36,7 @@ Tutte le scorciatoie qui sotto sono quelle predefinite; vedi
 | Staccare la scheda in una nuova finestra | Trascinare la scheda fuori dalla finestra        |
 | Rinominare la scheda                   | Doppio clic sulla scheda, **Rinomina la scheda** nel suo menu o nella tavolozza dei comandi |
 | Spostare la scheda in un'altra finestra | **Sposta scheda** nel suo menu, o la tavolozza dei comandi ([finestre](#finestre)) |
-| Menu della scheda (nuova scheda, chiudi, rinomina, colore, sposta, impostazioni, temi) | Clic destro su una scheda |
+| Menu della scheda (nuova scheda, chiudi, rinomina, colore, icona, gruppo, sposta, impostazioni, temi) | Clic destro su una scheda |
 
 La barra delle schede è sempre visibile. Il suo primo posto, un'icona a cursori, non è una scheda: apre la
 [finestra delle impostazioni](configuration.md#finestra-delle-impostazioni).
@@ -98,6 +98,41 @@ Fuori da Linux, un riquadro in esecuzione senza il
 [processo in background](#chiusura-e-conferma) non conosce il programma che esegue: la sua
 scheda mantiene l'icona della shell. Una scheda [tmux](tmux.md) mantiene il proprio
 contrassegno e mostra una seconda icona solo se ne hai scelta una.
+
+### Gruppi di schede
+
+Riunite in un gruppo le schede che vanno insieme, con un nome e un colore: clic destro su una
+scheda, poi **Gruppo**, **Nuovo gruppo di schede**, e scrivete il nome. Lo stesso menu aggiunge
+la scheda a un gruppo esistente, o la toglie dal suo con **Rimuovi dal gruppo**.
+
+Le schede di un gruppo seguono la sua etichetta e ne portano il colore sul bordo esterno (il
+bordo superiore in una barra in alto o in basso nella finestra). Ogni scheda mantiene il
+proprio colore e la propria icona.
+
+| Per                            | Fate così                                             |
+|--------------------------------|-------------------------------------------------------|
+| Comprimere o espandere il gruppo | Clic sulla sua etichetta                            |
+| Spostare l'intero gruppo       | Trascinate la sua etichetta lungo la barra            |
+| Aggiungere una scheda al gruppo | Trascinatela tra due sue schede, o sulla sua etichetta |
+| Togliere una scheda dal gruppo | Trascinatela lontano dalle altre schede del gruppo    |
+| Rinominare il gruppo           | Doppio clic sulla sua etichetta                       |
+| Menu del gruppo (rinomina, colore, comprimi, sciogli) | Clic destro sulla sua etichetta |
+
+Un gruppo compresso mostra solo la sua etichetta, con il numero delle sue schede, le
+[notifiche](configuration.md#notifications) che non vi avete visto e la barra di un
+[avanzamento](#avanzamento) in errore. Andare a una delle sue schede, dalla tavolozza dei
+comandi o con `Alt+1` ... `Alt+9`, espande il gruppo: le schede nascoste mantengono il loro
+numero. Comprimere il gruppo della scheda mostrata passa alla scheda rimasta più vicina;
+l'ultimo gruppo con tutte le schede non si può comprimere.
+
+**Sciogli il gruppo** rimuove il gruppo e lascia le sue schede dove sono. Un gruppo scompare
+con la sua ultima scheda. I gruppi vengono ripristinati con la sessione, e una scheda spostata
+in un'altra finestra porta con sé il suo gruppo. I [layout](profiles-and-layouts.md) non li
+conservano, e neppure la sessione per le schede [tmux](tmux.md).
+
+La [tavolozza dei comandi](#tavolozza-dei-comandi) agisce sul gruppo della scheda attiva: nuovo
+gruppo, rinomina, colore, comprimi, sciogli e togli la scheda. A ciascuna di queste azioni si può
+assegnare una [scorciatoia](keybindings.md): nessuna ne ha una predefinita.
 
 ## Finestre
 

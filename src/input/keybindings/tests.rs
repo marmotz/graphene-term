@@ -115,6 +115,12 @@ fn labels_are_the_first_default_shortcut() {
                         | Action::RenameTab
                         | Action::TabColor(_)
                         | Action::TabIcon(_)
+                        | Action::NewTabGroup
+                        | Action::RemoveTabFromGroup
+                        | Action::RenameTabGroup
+                        | Action::CollapseTabGroup
+                        | Action::UngroupTabs
+                        | Action::TabGroupColor(_)
                         | Action::CopyMove(_)
                         | Action::CopySelect(_)
                         | Action::CopyExtend(_)

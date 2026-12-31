@@ -9,7 +9,6 @@ use crate::mux::protocol::WindowId as ServerWindowId;
 use crate::platform::x11_window::{
     Area, DropWatch, PublishedBar, Target, cursor_position, publish_tab_bar, window_id,
 };
-use crate::renderer::chrome::tab_bar::insertion_rank;
 
 use super::Session;
 
@@ -30,12 +29,18 @@ fn mark_area(
         bar,
         cursor,
         ..
-    }: Target,
+    }: &Target,
 ) -> Area {
     let [x, y, width, height] = bar.area;
     let along = if bar.vertical { cursor.1 } else { cursor.0 };
-    let rank = insertion_rank(along as f32, bar.start, bar.step, bar.count);
-    let at = (bar.start + rank as f32 * bar.step).round() as i32 - MARK / 2;
+    let along = along as f32;
+    let gap = bar
+        .gaps
+        .iter()
+        .copied()
+        .min_by(|a, b| (a - along).abs().total_cmp(&(b - along).abs()))
+        .unwrap_or_default();
+    let at = gap.round() as i32 - MARK / 2;
     if bar.vertical {
         [origin.0 + x, origin.1 + at, width, MARK]
     } else {
@@ -79,23 +84,21 @@ impl Session {
         };
         let layout = self.tab_bar();
         let rect = layout.rect;
-        let (start, step, vertical) = layout.slots();
+        let gaps = layout.gaps().into_iter().map(|(at, _)| at).collect();
         let bar = (
             id,
             PublishedBar {
                 area: [rect.x, rect.y, rect.width, rect.height].map(|side| side.round() as i32),
-                start,
-                step,
-                count: layout.tabs.len(),
-                vertical,
+                gaps,
+                vertical: self.tab_position.is_vertical(),
             },
         );
-        if self.published_tab_bar == Some(bar) {
+        if self.published_tab_bar.as_ref() == Some(&bar) {
             return;
         }
-        self.published_tab_bar = Some(bar);
+        self.published_tab_bar = Some(bar.clone());
         if let Some(server) = server_name()
-            && let Err(error) = publish_tab_bar(&self.window, &server, id.0, bar.1)
+            && let Err(error) = publish_tab_bar(&self.window, &server, id.0, &bar.1)
         {
             log::debug!("cannot tell where the tab bar is: {error:#}");
         }
@@ -132,7 +135,7 @@ impl Session {
         if let Err(error) = watch.set_faded(held && target.is_some()) {
             log::debug!("cannot fade the dragged window: {error:#}");
         }
-        if let Err(error) = watch.mark(target.filter(|_| held).map(mark_area), color) {
+        if let Err(error) = watch.mark(target.as_ref().filter(|_| held).map(mark_area), color) {
             log::debug!("cannot mark where the tab goes: {error:#}");
         }
         if held {

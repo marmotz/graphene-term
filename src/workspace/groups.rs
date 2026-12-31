@@ -25,10 +25,6 @@ pub struct TabGroup {
 impl<P> Workspace<P> {
     /// The groups, each with at least one tab, in no particular order: their place in
     /// the bar is that of their tabs.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "read by the tab bar and menus (#710)")
-    )]
     pub fn groups(&self) -> &[TabGroup] {
         &self.groups
     }
@@ -42,10 +38,6 @@ impl<P> Workspace<P> {
     /// when another group has that name, and the color the fewest groups have. A tab
     /// inside another group goes after it. `None`, nothing changed, for an empty name
     /// or an unknown tab.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "called by the tab menu and the palette (#710)")
-    )]
     pub fn create_group(&mut self, index: usize, name: &str) -> Option<Uuid> {
         let name = name.trim();
         if name.is_empty() {
@@ -69,10 +61,6 @@ impl<P> Workspace<P> {
 
     /// Moves tab `index` into the group `id`: first of it from before, last from after.
     /// `false` when it is already in it, or for an unknown tab or group.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "called by the tab bar and menus (#710)")
-    )]
     pub fn add_to_group(&mut self, index: usize, id: Uuid) -> bool {
         let Some(tab) = self.tabs.get(index) else {
             return false;
@@ -112,10 +100,6 @@ impl<P> Workspace<P> {
     /// Moves the tabs of the group `id` before the tab now at `before`, or after the
     /// last one when `before` is the number of tabs. Inside another group, they go past
     /// it in the direction of the move. `false` when nothing moves.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "called when a group label is dragged (#710)")
-    )]
     pub fn move_group(&mut self, id: Uuid, before: usize) -> bool {
         let Some((first, last)) = self.group_range(id) else {
             return false;
@@ -146,10 +130,6 @@ impl<P> Workspace<P> {
 
     /// Names the group `id` `name`, trimmed and made unique as by
     /// [`Self::create_group`]. `false` for an empty name or an unknown group.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "called when a group label is renamed (#710)")
-    )]
     pub fn rename_group(&mut self, id: Uuid, name: &str) -> bool {
         let name = name.trim();
         if name.is_empty() || self.group(id).is_none() {
@@ -163,10 +143,6 @@ impl<P> Workspace<P> {
     }
 
     /// Gives the group `id` the color `color`. `false` when nothing changes.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "called by the group label menu (#710)")
-    )]
     pub fn set_group_color(&mut self, id: Uuid, color: TabColor) -> bool {
         match self.group_mut(id) {
             Some(group) if group.color != color => {
@@ -180,10 +156,6 @@ impl<P> Workspace<P> {
     /// Collapses the group `id`, or expands it. Collapsing the group of the shown tab
     /// shows the nearest tab not hidden, the one after on a tie; it is refused when
     /// every tab would be hidden. `false` when nothing changes.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "called when a group label is clicked (#710)")
-    )]
     pub fn set_group_collapsed(&mut self, id: Uuid, collapsed: bool) -> bool {
         if self
             .group(id)
@@ -208,10 +180,6 @@ impl<P> Workspace<P> {
     }
 
     /// Dissolves the group `id`; its tabs stay where they are. `false` when unknown.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "called by the group label menu (#710)")
-    )]
     pub fn ungroup(&mut self, id: Uuid) -> bool {
         if self.group(id).is_none() {
             return false;
@@ -221,6 +189,12 @@ impl<P> Workspace<P> {
         }
         self.tidy_groups();
         true
+    }
+
+    /// Whether collapsing the group `id` leaves a tab shown.
+    pub fn can_collapse(&self, id: Uuid) -> bool {
+        (0..self.tabs.len())
+            .any(|index| self.tabs[index].group != Some(id) && !self.is_tab_hidden(index))
     }
 
     /// Whether tab `index` is in a collapsed group.

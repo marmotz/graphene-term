@@ -116,8 +116,8 @@ pub fn target(
         return match bar.hit(x, y) {
             Some(TabBarHit::Tab(index) | TabBarHit::Close(index)) => Some(DropTarget::Tab(index)),
             Some(TabBarHit::NewTab | TabBarHit::NewTabMenu) | None => Some(DropTarget::NewTab),
-            // A pane has no place on the settings button.
-            Some(TabBarHit::Settings) => None,
+            // A pane has no place on the settings button, nor on a group label.
+            Some(TabBarHit::Settings | TabBarHit::Group(_)) => None,
         };
     }
     let (pane, rect) = panes
@@ -145,7 +145,7 @@ pub fn highlight(
     match target {
         DropTarget::Edge { pane, side } => panes.rect_of(pane).map(|rect| half(rect, side)),
         DropTarget::Center { pane } => panes.rect_of(pane),
-        DropTarget::Tab(index) => tab_bar?.tabs.get(index).map(|tab| tab.rect),
+        DropTarget::Tab(index) => tab_bar?.tab(index).map(|tab| tab.rect),
         DropTarget::NewTab => tab_bar.map(|bar| bar.new_tab),
     }
 }

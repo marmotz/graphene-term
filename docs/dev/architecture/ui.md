@@ -135,6 +135,12 @@ Part of the [architecture](../architecture.md).
   read from the system while drawing: see the rules tick in [session](session.md). The
   glyph comes from the embedded icon font (`fonts::ICONS`).
 
+- A group of tabs is a label before its tabs (`TabBarLayout::set_groups`, hidden ones left
+  out of `TabBarLayout::tabs`), so the bar is a row of elements of different sizes: places
+  are summed along it, and `TabSlot::index` is the tab's index in the workspace. A dragged
+  tab takes the gap nearest to its start (`TabBarLayout::dragged` gives the index and the
+  group, or the collapsed group to join), a dragged group only goes between groups and
+  tabs of none. The bar published to the other windows on X11 is the list of those places.
 - The tab bar is always shown, even for a single tab: its first slot, a sliders icon
   (`TabBarLayout::settings`, `TabBarHit::Settings`), is a button which opens the settings
   window. It is never active, takes no split, and the tab shortcuts (next, previous, tab N)

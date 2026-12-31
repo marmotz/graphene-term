@@ -2,7 +2,7 @@ use alacritty_terminal::vte::ansi::Rgb;
 use egui::{Color32, Context, Rect, Shape, pos2, vec2};
 
 use super::*;
-use crate::renderer::chrome::tab_bar::UiMetrics;
+use crate::renderer::chrome::tab_bar::{BarGroup, UiMetrics};
 use crate::renderer::chrome::tab_icon::TabIcon;
 use crate::renderer::egui_layer::fonts;
 use crate::terminal::progress::{
@@ -308,4 +308,31 @@ fn every_tab_icon_is_a_glyph_of_the_icon_font() {
         }
     });
     output.textures_delta.clear();
+}
+
+#[test]
+fn a_group_label_draws_its_name_and_count_on_its_color() {
+    let red = Rgb { r: 200, g: 0, b: 0 };
+    let mut bar = layout(TabBarPosition::Top, &["one", "two", "three"], 1.0);
+    bar.set_groups(vec![BarGroup {
+        id: uuid::Uuid::from_u128(1),
+        name: "api".to_owned(),
+        color: red,
+        collapsed: true,
+        tabs: 1..3,
+        badge: 0,
+        error: None,
+    }]);
+    let label = bar.groups[0].clone();
+    let shapes = draw(&bar, 1.0);
+
+    let texts: Vec<String> = texts(&shapes).into_iter().map(|(text, ..)| text).collect();
+    assert!(texts.iter().any(|text| text == "api"), "{texts:?}");
+    assert!(texts.iter().any(|text| text == "2"), "{texts:?}");
+    assert!(!texts.iter().any(|text| text == "two"), "{texts:?}");
+    assert!(
+        rects(&shapes)
+            .iter()
+            .any(|&(rect, fill)| rect == egui_rect(label.line) && fill == color(red))
+    );
 }

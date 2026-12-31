@@ -453,8 +453,15 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 | `tab_color_default`                      | Quitar el color de la pestaña activa (sin atajo por defecto) |
 | `tab_icon_shell`, `tab_icon_editor`, `tab_icon_ssh`, `tab_icon_docker`, `tab_icon_kubernetes`, `tab_icon_git`, `tab_icon_python`, `tab_icon_rust`, `tab_icon_javascript`, `tab_icon_java`, `tab_icon_database`, `tab_icon_build`, `tab_icon_packages`, `tab_icon_files`, `tab_icon_pager`, `tab_icon_monitor`, `tab_icon_network`, `tab_icon_assistant`, `tab_icon_program` | Dar un icono a la pestaña activa (sin atajo por defecto) |
 | `tab_icon_automatic`                     | Volver al icono del programa (sin atajo por defecto) |
+| `new_tab_group`                          | Poner la pestaña activa en un grupo nuevo (sin atajo por defecto) |
+| `remove_tab_from_group`                  | Sacar la pestaña activa de su grupo (sin atajo por defecto) |
+| `rename_tab_group`                       | Renombrar el grupo de la pestaña activa (sin atajo por defecto) |
+| `collapse_tab_group`                     | Contraer el grupo de la pestaña activa (sin atajo por defecto) |
+| `ungroup_tabs`                           | Disolver el grupo de la pestaña activa (sin atajo por defecto) |
+| `tab_group_color_red`, `tab_group_color_green`, `tab_group_color_yellow`, `tab_group_color_blue`, `tab_group_color_magenta`, `tab_group_color_cyan` | Colorear el grupo de la pestaña activa (sin atajo por defecto) |
+| `tab_group_color_custom`                 | Pedir un color `#rrggbb` del grupo de la pestaña activa (sin atajo por defecto) |
 | `next_tab`, `previous_tab`               | Recorrer las pestañas                             |
-| `move_tab_left`, `move_tab_right`        | Mover la pestaña un puesto, sin efecto en el extremo (sin atajo por defecto) |
+| `move_tab_left`, `move_tab_right`        | Mover la pestaña un puesto, o sacarla de un grupo o meterla en él; sin efecto en el extremo (sin atajo por defecto) |
 | `go_to_tab_1` ... `go_to_tab_255`        | Ir a una pestaña por su número                    |
 | `command_palette`                        | Abrir la paleta de comandos                       |
 | `open_settings`                          | Abrir la ventana de ajustes                     |
