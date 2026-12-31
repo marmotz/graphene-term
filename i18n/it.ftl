@@ -81,6 +81,7 @@ filter-count = { $total ->
    *[other] { $shown } / { $total } righe
 }
 block-menu = Menu del blocco
+block-status-bar = Clic: seleziona il blocco · Shift+clic: intervallo · { $modifier }+clic: aggiungi o togli
 name-bookmark = Dai un nome al segnalibro
 previous-bookmark = Segnalibro precedente
 next-bookmark = Segnalibro successivo

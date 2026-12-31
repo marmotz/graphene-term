@@ -81,6 +81,7 @@ filter-count = { $total ->
    *[other] { $shown } / { $total } Zeilen
 }
 block-menu = Blockmenü
+block-status-bar = Klick: Block auswählen · Shift+Klick: Bereich · { $modifier }+Klick: hinzufügen oder entfernen
 name-bookmark = Lesezeichen benennen
 previous-bookmark = Vorheriges Lesezeichen
 next-bookmark = Nächstes Lesezeichen

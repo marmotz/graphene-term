@@ -96,6 +96,8 @@ messages! {
         /// Lines a filter shows, among those of the output.
         FilterCount { shown: usize, total: usize } => "filter-count",
         BlockMenu => "block-menu",
+        /// Tooltip of the status bar of a block. `modifier`: `Ctrl`, or `Cmd` on macOS.
+        BlockStatusBar { modifier: String } => "block-status-bar",
         /// Question before a layout of the same name is replaced.
         ReplaceLayoutTitle { name: String } => "replace-layout-title",
         ReplaceLayoutMessage => "replace-layout-message",

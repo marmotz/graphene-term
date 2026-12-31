@@ -557,6 +557,8 @@ pub struct Card {
     pub fold_progress: f32,
     /// The block is the selected one.
     pub selected: bool,
+    /// The pointer is over the status bar, drawn wider, also on a neutral card.
+    pub status_bar_hovered: bool,
     /// Scroll indicator of a block showing only part of its output.
     pub scroll: Option<ScrollBar>,
     /// Progress reported by the command of the current block while it runs, drawn on
@@ -913,6 +915,7 @@ impl Frame {
                 assistant: None,
                 fold_progress: 1.0,
                 selected: false,
+                status_bar_hovered: false,
                 scroll: None,
                 progress: None,
                 host: None,
@@ -1315,6 +1318,7 @@ pub fn marks<T>(
                     assistant: None,
                     fold_progress: 1.0,
                     selected: false,
+                    status_bar_hovered: false,
                     scroll: None,
                     progress: None,
                     host: card_host(timeline, id),
@@ -1440,6 +1444,16 @@ pub fn offer_buttons(
                 shown: bar_buttons(timeline, id, columns),
                 hovered,
             });
+        }
+    }
+}
+
+/// Highlights the status bar of the card of block `id`, the one under the pointer, over
+/// the rows `view`.
+pub fn hover_status_bar(cards: &mut [Card], view: &[ViewRow], id: BlockId) {
+    for card in cards {
+        if view[card.rows.start].block == Some(id) {
+            card.status_bar_hovered = true;
         }
     }
 }

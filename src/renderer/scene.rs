@@ -172,12 +172,18 @@ fn cards_under(frame: &Frame, layout: &GridLayout, srgb_target: bool) -> Vec<Rec
         color[3] = alpha;
         rects
             .push(RectInstance::new([left, top], [width, bottom - top], color).with_radius(radius));
-        if let Some(status) = card.status {
+        // A neutral card only shows its bar under the pointer.
+        if card.status.is_some() || card.status_bar_hovered {
+            let width = if card.status_bar_hovered {
+                layout.margin.max(2.0 * stripe)
+            } else {
+                stripe
+            };
             status_marks(
                 &mut rects,
                 frame,
                 layout,
-                (status, stripe),
+                (card.status, width),
                 (top, bottom),
                 srgb_target,
             );
@@ -208,23 +214,26 @@ fn cards_under(frame: &Frame, layout: &GridLayout, srgb_target: bool) -> Vec<Rec
 }
 
 /// The status stripe of a card, `stripe` pixels wide from `top` to `bottom`, dashed on a
-/// failed one when `frame.failure_dashes` is set.
+/// failed one when `frame.failure_dashes` is set, dim without a status.
 fn status_marks(
     rects: &mut Vec<RectInstance>,
     frame: &Frame,
     layout: &GridLayout,
-    (status, stripe): (Status, f32),
+    (status, stripe): (Option<Status>, f32),
     (mut top, bottom): (f32, f32),
     srgb_target: bool,
 ) {
     let cell = layout.cell;
-    let color = gpu_color(frame.block_colors.status(status), srgb_target);
+    let color = status.map_or(frame.block_colors.dim, |status| {
+        frame.block_colors.status(status)
+    });
+    let color = gpu_color(color, srgb_target);
     // Centered in the margin, with round ends.
     let x = layout.content_left() + ((layout.margin - stripe) / 2.0).max(0.0).round();
     let segment = |top: f32, height: f32| {
         RectInstance::new([x, top], [stripe, height], color).with_radius(stripe / 2.0)
     };
-    if !(matches!(status, Status::Failure(_)) && frame.failure_dashes) {
+    if !(matches!(status, Some(Status::Failure(_))) && frame.failure_dashes) {
         rects.push(segment(top, bottom - top));
         return;
     }

@@ -153,12 +153,12 @@ _tâches créées, voir [technical.md](features/session-recording/technical.md)_
 
 ### La sélection de plusieurs blocs est introuvable ·  [overview](bugs/block-selection-discoverability/overview.md)
 
-_tâches créées — voir [technical.md](bugs/block-selection-discoverability/technical.md)_ — 1/5 tasks done
+_tâches créées — voir [technical.md](bugs/block-selection-discoverability/technical.md)_ — 2/5 tasks done
 
 | Done | Issue                                                       | Title                                                                | Blocked by |
 |------|-------------------------------------------------------------|----------------------------------------------------------------------|------------|
 | [x]  | [#810](https://github.com/marmotz/graphene-term/issues/810) | fix: select blocks by clicking their header                          | —          |
-| [ ]  | [#811](https://github.com/marmotz/graphene-term/issues/811) | fix: highlight the block status bar on hover                         | —          |
+| [x]  | [#811](https://github.com/marmotz/graphene-term/issues/811) | fix: highlight the block status bar on hover                         | —          |
 | [ ]  | [#812](https://github.com/marmotz/graphene-term/issues/812) | fix: block selection entries in the context menu and command palette | —          |
 | [ ]  | [#813](https://github.com/marmotz/graphene-term/issues/813) | fix: checkboxes to select blocks                                     | #810       |
 | [ ]  | [#814](https://github.com/marmotz/graphene-term/issues/814) | fix: show a bar with actions while blocks are selected               | —          |

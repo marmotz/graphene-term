@@ -80,6 +80,7 @@ filter-count = { $total ->
    *[other] { $shown } / { $total } lignes
 }
 block-menu = Menu du bloc
+block-status-bar = Clic : sélectionner le bloc · Maj+clic : une suite · { $modifier }+clic : ajouter ou retirer
 name-bookmark = Nommer le signet
 previous-bookmark = Signet précédent
 next-bookmark = Signet suivant

@@ -96,6 +96,10 @@ The bar in its left margin shows its status:
 | Green     | It ended successfully (exit status 0) |
 | Red       | It failed (any other exit status) |
 
+While the pointer is over the left margin of a block, its bar gets wider, also on a block
+without status color, the pointer turns into a hand and a tooltip says what a click does
+there (see [Selecting a block](#selecting-a-block)).
+
 A failed command can also be told apart without colors: its bar is dashed. A switch under
 **Failed blocks** in the **Blocks** section of the
 [settings window](configuration.md#settings-window) turns the dashes off, as does the

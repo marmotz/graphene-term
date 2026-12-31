@@ -60,6 +60,9 @@ pub(in crate::i18n) fn all_messages() -> Vec<TerminalMsg> {
         TerminalMsg::FilterLines { shown: 2 },
         TerminalMsg::FilterCount { shown: 2, total: 9 },
         TerminalMsg::BlockMenu,
+        TerminalMsg::BlockStatusBar {
+            modifier: "Ctrl".into(),
+        },
         TerminalMsg::ReplaceLayoutTitle { name: "dev".into() },
         TerminalMsg::ReplaceLayoutMessage,
         TerminalMsg::HelpBack,

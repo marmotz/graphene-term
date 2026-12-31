@@ -31,6 +31,7 @@ fn cards(first: Fold, second: Fold) -> Vec<Card> {
             assistant: None,
             fold_progress: 1.0,
             selected: false,
+            status_bar_hovered: false,
             scroll: None,
             progress: None,
             host: None,

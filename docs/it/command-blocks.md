@@ -100,6 +100,10 @@ output. La barra nel suo margine sinistro ne mostra lo stato:
 | Verde              | È terminato con successo (codice di uscita 0) |
 | Rosso              | È fallito (qualsiasi altro codice di uscita) |
 
+Finché il puntatore è nel margine sinistro di un blocco, la sua barra si allarga, anche su un
+blocco senza colore di stato, il puntatore diventa una mano e un suggerimento dice che cosa
+fa un clic in quel punto (vedi [Selezionare un blocco](#selezionare-un-blocco)).
+
 Un comando fallito si riconosce anche senza i colori: la sua barra è tratteggiata. Un
 interruttore sotto **Blocchi falliti**, nella sezione **Blocchi** della
 [finestra delle impostazioni](configuration.md#finestra-delle-impostazioni), disattiva il

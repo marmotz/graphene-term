@@ -445,6 +445,7 @@ fn card(rows: Range<usize>, status: Option<Status>, chevron: Option<Fold>) -> Ca
         assistant: None,
         fold_progress: 1.0,
         selected: false,
+        status_bar_hovered: false,
         scroll: None,
         progress: None,
         host: None,
@@ -1758,6 +1759,18 @@ fn only_the_hovered_card_shows_its_buttons() {
     assert_eq!(buttons.hovered, Some(BarButton::Menu));
     assert!(buttons.shown.copy_output);
     assert_eq!(frame.cards[1].buttons, None);
+}
+
+#[test]
+fn only_the_hovered_status_bar_is_highlighted() {
+    let session = failed_command(1, BUTTONS);
+    let id = session.timeline.blocks()[0].id;
+    let rows = view_rows(&session);
+    let mut frame = capture_selected(&session, None);
+    assert!(frame.cards.iter().all(|card| !card.status_bar_hovered));
+    hover_status_bar(&mut frame.cards, &rows, id);
+    assert!(frame.cards[0].status_bar_hovered);
+    assert!(!frame.cards[1].status_bar_hovered);
 }
 
 #[test]

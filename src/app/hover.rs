@@ -56,6 +56,8 @@ pub(super) struct Hover {
     pub(super) card: Option<(PaneId, BlockId)>,
     /// Button of a header bar under the pointer, drawn hovered and named by a tooltip.
     pub(super) bar_button: Option<(PaneId, BarButton)>,
+    /// Block whose status bar is under the pointer, drawn wider and named by a tooltip.
+    pub(super) status_bar: Option<(PaneId, BlockId)>,
     /// Pane whose Insert button, under a failed block, is under the pointer.
     pub(super) suggestion_button: Option<(PaneId, ButtonKind)>,
     /// Link under the mouse, Graphene's or not (see [`Session::active_link`]).
@@ -235,9 +237,15 @@ impl Session {
             let over_button = pane.suggestion_button_at(self.mouse_position).is_some()
                 || (self.assistant.enabled()
                     && pane.assistant_button_at(self.mouse_position).is_some());
+            let over_status_bar = pane.status_bar_at(self.mouse_position).is_some();
             mouse::pointer_icon(
                 captured,
-                over_control || over_link || badge.is_some() || over_view || over_button,
+                over_control
+                    || over_status_bar
+                    || over_link
+                    || badge.is_some()
+                    || over_view
+                    || over_button,
             )
         };
         self.set_pointer(icon);
@@ -261,6 +269,25 @@ impl Session {
                 (_, TmuxCardHit::Backdrop) => None,
             }
         })
+    }
+
+    /// The status bar under the mouse, unless something over the panes takes the press.
+    fn status_bar_under_mouse(&mut self) -> Option<(PaneId, BlockId)> {
+        let (x, y) = self.mouse_pixel();
+        let layout = self.shown_layout();
+        if self.toast_under_mouse().is_some()
+            || self.tip_under_mouse().is_some()
+            || layout.divider_at(x, y).is_some()
+            || self.search_bar_at(&layout, x, y).is_some()
+        {
+            return None;
+        }
+        let id = self.pane_under_mouse()?;
+        let block = self
+            .workspace
+            .pane(id)?
+            .status_bar_at(self.mouse_position)?;
+        Some((id, block))
     }
 
     /// Looks the link under the mouse up again when the grid cell under it changed, or
@@ -299,6 +326,15 @@ impl Session {
         };
         if bar_button != self.hover.bar_button {
             self.hover.bar_button = bar_button;
+            self.window.request_redraw();
+        }
+        let status_bar = if covered {
+            None
+        } else {
+            self.status_bar_under_mouse()
+        };
+        if status_bar != self.hover.status_bar {
+            self.hover.status_bar = status_bar;
             self.window.request_redraw();
         }
         let suggestion = if covered {
@@ -441,7 +477,24 @@ impl Session {
         Some(i18n::text(self.lang, &message).to_string())
     }
 
-    /// The tooltip of the link, of a header bar button, or of the tmux tab, under the mouse laid out near it, `None`
+    /// What a click on the status bar under the pointer does, unless the wheel or a box
+    /// over the window hides it.
+    fn status_bar_tooltip(&self) -> Option<String> {
+        self.hover.status_bar?;
+        if self.hover.tooltip_hidden || self.overlay.is_some() {
+            return None;
+        }
+        let modifier = match Platform::current() {
+            Platform::Linux => "Ctrl",
+            Platform::Mac => "Cmd",
+        };
+        let message = Msg::Terminal(TerminalMsg::BlockStatusBar {
+            modifier: modifier.to_string(),
+        });
+        Some(i18n::text(self.lang, &message).to_string())
+    }
+
+    /// The tooltip of the link, of a header bar button, of a status bar, or of the tmux tab, under the mouse laid out near it, `None`
     /// while no tooltip is shown.
     pub(super) fn tooltip_layout(&mut self) -> Option<TooltipLayout> {
         let uri = match self.tooltip_uri() {
@@ -449,7 +502,10 @@ impl Session {
             None if self.hover.slow_view => {
                 i18n::text(self.lang, &Msg::Terminal(TerminalMsg::StructuredSlow)).to_string()
             }
-            None => match self.bar_button_tooltip() {
+            None => match self
+                .bar_button_tooltip()
+                .or_else(|| self.status_bar_tooltip())
+            {
                 Some(label) => label,
                 None => self.tmux_tab_tooltip()?,
             },
@@ -472,6 +528,7 @@ impl Session {
         self.hover.cell = None;
         if self.hover.card.take().is_some()
             | self.hover.bar_button.take().is_some()
+            | self.hover.status_bar.take().is_some()
             | self.assistant.hovered.take().is_some()
         {
             self.window.request_redraw();

@@ -100,6 +100,10 @@ salida. La barra de su margen izquierdo muestra su estado:
 | Verde             | Terminó con éxito (código de salida 0) |
 | Rojo              | Falló (cualquier otro código de salida) |
 
+Mientras el puntero está en el margen izquierdo de un bloque, su barra se ensancha, también
+en un bloque sin color de estado, el puntero se convierte en una mano y una ayuda emergente
+indica qué hace un clic ahí (véase [Seleccionar un bloque](#seleccionar-un-bloque)).
+
 Un comando fallido también se distingue sin los colores: su barra es discontinua. Un
 interruptor bajo **Bloques fallidos**, en la sección **Bloques** de la
 [ventana de ajustes](configuration.md#ventana-de-ajustes), desactiva los trazos, igual que la

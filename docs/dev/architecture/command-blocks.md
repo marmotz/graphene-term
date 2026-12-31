@@ -277,6 +277,10 @@ Part of the [architecture](../architecture.md).
   label (`i18n::TerminalMsg::LinesHidden`). `GridLayout::hit` tells a margin pixel, a chevron,
   a gap between cards and a grid cell apart; a margin click selects the block (the
   margin below the cards counts as the last row's), a gap click does nothing.
+  While the pointer is over the margin of a block (`Pane::status_bar_at`, kept as
+  `Hover::status_bar`, part of `FrameKey`), `frame::hover_status_bar` marks its card: the
+  stripe is drawn as wide as the margin (at least twice its width), dim on a neutral card,
+  with a hand pointer and a tooltip. The click zone does not change.
 - Text selection spans blocks (`timeline_selection::TimelineSelection`, kept as
   `Session::selection`): two ends, each a view source, a point and a side. It is split
   into one alacritty `Selection` per grid it covers, top to bottom

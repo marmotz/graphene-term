@@ -100,6 +100,10 @@ sa sortie. La barre dans sa marge gauche indique son état :
 | Verte               | Elle s'est terminée avec succès (code de sortie 0) |
 | Rouge               | Elle a échoué (tout autre code de sortie) |
 
+Tant que le pointeur est dans la marge gauche d’un bloc, sa barre s’élargit, même sur un
+bloc sans couleur de statut, le pointeur devient une main et une infobulle indique ce qu’un
+clic y fait (voir [Sélectionner un bloc](#sélectionner-un-bloc)).
+
 Une commande en échec se reconnaît aussi sans les couleurs : sa barre est en tirets. Un
 interrupteur sous **Blocs en échec**, dans la section **Blocs** de la
 [fenêtre des paramètres](configuration.md#fenêtre-des-paramètres), désactive les tirets, comme

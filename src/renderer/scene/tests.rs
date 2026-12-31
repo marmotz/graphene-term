@@ -124,6 +124,7 @@ fn card(rows: std::ops::Range<usize>, status: Option<Status>) -> Card {
         assistant: None,
         fold_progress: 1.0,
         selected: false,
+        status_bar_hovered: false,
         scroll: None,
         progress: None,
         host: None,
@@ -839,6 +840,7 @@ fn chevron_in_the_right_card_padding_of_the_first_row_above_the_glyphs() {
             assistant: None,
             fold_progress: 0.5,
             selected: true,
+            status_bar_hovered: false,
             ..card(2..4, Some(Status::Unknown))
         },
     ];
@@ -1554,6 +1556,41 @@ fn only_failed_cards_are_marked() {
             "{status:?}"
         );
     }
+}
+
+#[test]
+fn a_hovered_status_bar_fills_the_margin() {
+    let mut f = marked_frame(Status::Success);
+    f.cards[0].status_bar_hovered = true;
+    // The 2 px stripe widens to the 5 px margin, which the grid does not leave.
+    let scene = build_base(&f, &margin_layout(), false, false);
+    assert_eq!(
+        shapes(&scene.under[1..]),
+        vec![([0.0, 0.0], [5.0, 40.0], gpu_color(GREEN, false), 2.5, RECT)]
+    );
+    assert_eq!(placed(&scene.glyphs)[0], ([10.0, 0.0], 'a'));
+}
+
+#[test]
+fn a_neutral_card_shows_a_dim_bar_under_the_pointer() {
+    let mut f = marked_frame(Status::Success);
+    f.cards[0].status = None;
+    assert!(status_marks_of(&f, &margin_layout()).is_empty());
+    f.cards[0].status_bar_hovered = true;
+    let scene = build_base(&f, &margin_layout(), false, false);
+    assert_eq!(
+        shapes(&scene.under[1..]),
+        vec![([0.0, 0.0], [5.0, 40.0], gpu_color(GREY, false), 2.5, RECT)]
+    );
+}
+
+#[test]
+fn a_hovered_failed_bar_keeps_its_dashes() {
+    let mut f = marked_frame(Status::Failure(1));
+    f.cards[0].status_bar_hovered = true;
+    let marks = status_marks_of(&f, &margin_layout());
+    assert_eq!(marks.len(), 4);
+    assert!(marks.iter().all(|(_, size, _)| size[0] == 5.0));
 }
 
 #[test]

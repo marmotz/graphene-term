@@ -447,3 +447,22 @@ fn a_click_on_a_block_selects_extends_and_toggles() {
     assert_eq!(again, BlockSelection::single(BlockId(1)));
     assert!(press_blocks(&session.timeline, &none, BlockId(99), command).is_none());
 }
+
+#[test]
+fn only_the_margin_of_a_block_is_its_status_bar() {
+    let session = finished_block();
+    let id = BlockId(0);
+    let rows = [ViewRow {
+        source: RowSource::Header(id),
+        block: Some(id),
+        line: Line(0),
+        hidden: 0,
+        top: 0,
+        gap_before: false,
+    }];
+    let at = |hit| status_bar_block(&hit, &rows, &session.timeline);
+    assert_eq!(at(Hit::Margin { row: 0 }), Some(id));
+    assert_eq!(at(Hit::Margin { row: 1 }), None);
+    assert_eq!(at(Hit::Chevron { row: 0 }), None);
+    assert_eq!(at(Hit::Gap), None);
+}

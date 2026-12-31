@@ -832,6 +832,16 @@ impl Pane {
         card_for_hit(&hit, &rows)
     }
 
+    /// Block a press at the pixel `position` selects through its status bar: the pointer
+    /// is in the margin, beside its card.
+    pub fn status_bar_at(&self, position: PhysicalPosition<f64>) -> Option<BlockId> {
+        let term = self.terminal.term.lock();
+        let mut timeline = lock(&self.terminal.timeline);
+        let rows = shown_rows(&self.anchor, &term, &mut timeline);
+        let hit = self.layout.hit(position.x as f32, position.y as f32, &rows);
+        status_bar_block(&hit, &rows, &timeline)
+    }
+
     /// Block of the menu under a hit: a finished one, or the command running. Blank
     /// space, gaps, the prompt and the alternate screen have no block target.
     pub fn block_at(&self, hit: &Hit) -> Option<BlockId> {
@@ -2283,6 +2293,14 @@ fn card_for_hit(hit: &Hit, rows: &[ViewRow]) -> Option<BlockId> {
         }
         Hit::Gap | Hit::Blank => None,
     }
+}
+
+/// Block of the status bar under a hit, when a press there selects it.
+fn status_bar_block(hit: &Hit, rows: &[ViewRow], timeline: &Timeline) -> Option<BlockId> {
+    let Hit::Margin { .. } = hit else {
+        return None;
+    };
+    card_for_hit(hit, rows).filter(|&id| timeline.contains(id))
 }
 
 fn block_for_hit(hit: &Hit, rows: &[ViewRow], timeline: &Timeline) -> Option<BlockId> {

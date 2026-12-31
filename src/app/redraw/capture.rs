@@ -53,6 +53,8 @@ pub(in crate::app) struct FrameKey {
     hovered: Option<BlockId>,
     /// Button of its header bar under the pointer.
     bar_button: Option<BarButton>,
+    /// Block whose status bar is under the pointer.
+    status_bar: Option<BlockId>,
     /// The button of the failure explanation under the pointer.
     suggestion_hovered: Option<ButtonKind>,
     /// `None` while the assistant is off, else the block whose button is hovered.
@@ -243,6 +245,7 @@ impl Session {
             link: None,
             hovered: None,
             bar_button: None,
+            status_bar: None,
             suggestion_hovered: None,
             assistant: None,
             progress: None,
@@ -328,6 +331,11 @@ impl Session {
                 .bar_button
                 .filter(|(pane, _)| *pane == id)
                 .map(|(_, button)| button),
+            status_bar: self
+                .hover
+                .status_bar
+                .filter(|(pane, _)| *pane == id)
+                .map(|(_, block)| block),
             suggestion_hovered: self
                 .hover
                 .suggestion_button
@@ -405,6 +413,9 @@ fn live_frame(
             term.columns(),
             key.bar_button,
         );
+    }
+    if let Some(block) = key.status_bar {
+        frame::hover_status_bar(&mut frame.cards, rows, block);
     }
     if let Some(kind) = key.suggestion_hovered {
         frame.hover_suggestion(kind);

@@ -101,6 +101,10 @@ Ausgabe. Der Balken am linken Rand zeigt seinen Status:
 | Grün        | Er endete erfolgreich (Exit-Status 0) |
 | Rot         | Er schlug fehl (jeder andere Exit-Status) |
 
+Solange sich der Zeiger im linken Rand eines Blocks befindet, wird dessen Balken breiter, auch
+bei einem Block ohne Statusfarbe, der Zeiger wird zur Hand und ein Tooltip sagt, was ein
+Klick dort bewirkt (siehe [Einen Block auswählen](#einen-block-auswählen)).
+
 Ein fehlgeschlagener Befehl ist auch ohne Farben zu erkennen: Sein Balken ist gestrichelt.
 Ein Schalter unter **Fehlgeschlagene Blöcke** im Abschnitt **Blöcke** des
 [Einstellungsfensters](configuration.md#einstellungsfenster) schaltet die Striche ab, ebenso
