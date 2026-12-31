@@ -11,12 +11,16 @@ use crate::renderer::chrome::scene::{BUTTON_HOVER, badge_colors};
 use crate::renderer::chrome::tab_bar::{TabBarLayout, TabSlot};
 use crate::terminal::layout::Rect as LayoutRect;
 use crate::theme::palette::UiColors;
+use crate::theme::tab_color::tinted;
 
 /// Character of the tab close buttons.
 const CLOSE: &str = "\u{d7}";
 
 /// Thickness of the strokes of the `+` button, relative to the bar height.
 const PLUS_STROKE: f32 = 1.0 / 15.0;
+/// Share of its color behind the title of the shown tab, and of the other tabs.
+const ACTIVE_TINT: f32 = 0.45;
+const INACTIVE_TINT: f32 = 0.22;
 /// Side of the settings button's sliders icon, as a fraction of the smaller side of its
 /// slot.
 const ICON_SIZE: f32 = 0.6;
@@ -112,13 +116,23 @@ impl Painter<'_> {
         if lifted && !tab.active {
             self.canvas.fill(tab.rect, color(colors.tab_bar_background));
         }
-        let text = if tab.active {
-            self.canvas
-                .fill(tab.rect, color(colors.tab_active_background));
-            colors.tab_active_text
+        let (background, text, strength) = if tab.active {
+            (
+                colors.tab_active_background,
+                colors.tab_active_text,
+                ACTIVE_TINT,
+            )
         } else {
-            colors.tab_inactive_text
+            (
+                colors.tab_bar_background,
+                colors.tab_inactive_text,
+                INACTIVE_TINT,
+            )
         };
+        let tint = tab.color.map(|own| tinted(background, own, text, strength));
+        if let Some(fill) = tint.or(tab.active.then_some(background)) {
+            self.canvas.fill(tab.rect, color(fill));
+        }
         if tab.close_hovered {
             self.hover(tab.close, text);
         }

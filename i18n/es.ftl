@@ -166,6 +166,30 @@ split-horizontal = Dividir horizontalmente
 equalise-panes = Igualar los paneles
 detach-pane = Mover el panel a una pestaña nueva
 rename-tab = Renombrar la pestaña
+tab-color = { $color ->
+    [red] Colorear la pestaña en rojo
+    [green] Colorear la pestaña en verde
+    [yellow] Colorear la pestaña en amarillo
+    [blue] Colorear la pestaña en azul
+    [magenta] Colorear la pestaña en magenta
+    [cyan] Colorear la pestaña en cian
+    [custom] Colorear la pestaña con un color libre...
+   *[default] Quitar el color de la pestaña
+}
+tab-color-menu = Color
+tab-color-name = { $color ->
+    [red] Rojo
+    [green] Verde
+    [yellow] Amarillo
+    [blue] Azul
+    [magenta] Magenta
+    [cyan] Cian
+    [custom] Otro...
+   *[default] Predeterminado
+}
+tab-color-heading = Color de la pestaña
+tab-color-hint = Escriba un color #rrggbb, o déjelo vacío para el predeterminado.
+tab-color-invalid = Esto no es un color: escriba # y seis dígitos hexadecimales.
 themes = Temas
 more-themes = Más...
 command-palette = Paleta de comandos
@@ -657,6 +681,14 @@ action-description = { $action ->
     [new-tab] Abre una pestaña después de la última, con un shell nuevo.
     [close-tab] Cierra la pestaña y sus paneles, pidiendo confirmación si un programa se ejecuta.
     [rename-tab] Da a la pestaña un nombre propio en lugar de su título.
+    [tab-color-red] Tiñe la pestaña con el rojo del tema.
+    [tab-color-green] Tiñe la pestaña con el verde del tema.
+    [tab-color-yellow] Tiñe la pestaña con el amarillo del tema.
+    [tab-color-blue] Tiñe la pestaña con el azul del tema.
+    [tab-color-magenta] Tiñe la pestaña con el magenta del tema.
+    [tab-color-cyan] Tiñe la pestaña con el cian del tema.
+    [tab-color-custom] Tiñe la pestaña con un color escrito como #rrggbb.
+    [tab-color-default] Devuelve a la pestaña su aspecto predeterminado.
     [close-pane] Cierra el panel, pidiendo confirmación si un programa se ejecuta.
     [split-right] Divide el panel en dos, el nuevo a la derecha.
     [split-down] Divide el panel en dos, el nuevo debajo.

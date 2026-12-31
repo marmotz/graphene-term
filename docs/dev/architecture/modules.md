@@ -635,6 +635,8 @@ src/
                      shared by the pane bars and `theme.minimum_contrast` (pure)
     edit.rs          user theme files written by the theme editor of the settings
     palette.rs       Palette (terminal, selection and UI colors), 256-color table, color resolution
+    tab_color.rs     color of a tab (named from the theme's ANSI colors or `#rrggbb`) and the
+                     readable tint of its background (pure)
   timeline/
     mod.rs           command blocks: finished blocks frozen in their own Term, current block (pure)
     triggers.rs      compiled triggers (pure): the enabled entries with their regex, a generation

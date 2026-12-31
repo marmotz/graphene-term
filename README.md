@@ -81,6 +81,8 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
 - **Tabs and split panes**, drag panes to rearrange them, zoom a pane, type in several
   panes at once: [tabs and panes](docs/en/tabs-and-panes.md),
   [broadcast](docs/en/tabs-and-panes.md#broadcast).
+- **Tab colors**: give a tab a color of the theme, or any `#rrggbb`, to find it at a glance:
+  [tab colors](docs/en/tabs-and-panes.md#tab-colors).
 - **New window** from a shortcut or the command palette, in the folder of the active pane:
   [windows](docs/en/tabs-and-panes.md#windows).
 - **Move a tab to another window**, or to a new one, from its menu or the command palette, or

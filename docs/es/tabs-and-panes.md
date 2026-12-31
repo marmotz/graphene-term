@@ -36,7 +36,7 @@ Todos los atajos de abajo son los de por defecto; consulte
 | Separar la pestaña en una ventana nueva | Arrastrar la pestaña fuera de la ventana         |
 | Renombrar la pestaña                   | Doble clic en la pestaña, **Renombrar la pestaña** en su menú o en la paleta de comandos |
 | Mover la pestaña a otra ventana        | **Mover pestaña** en su menú, o la paleta de comandos ([ventanas](#ventanas)) |
-| Menú de la pestaña (nueva pestaña, cerrar, renombrar, mover, ajustes, temas) | Clic derecho en una pestaña |
+| Menú de la pestaña (nueva pestaña, cerrar, renombrar, color, mover, ajustes, temas) | Clic derecho en una pestaña |
 
 La barra de pestañas se muestra siempre. Su primer hueco, un icono de controles
 deslizantes, no es una pestaña: abre la
@@ -52,6 +52,24 @@ sigue. Un nombre vacío vuelve al título automático. Las barras de título de 
 paneles conservan sus propios títulos, y un panel movido a una pestaña nueva empieza
 con el título automático. El cuadro se edita con las
 [teclas de un campo de texto](keybindings.md#campos-de-texto).
+
+### Colores de las pestañas
+
+Dé un color a una pestaña para encontrarla entre las demás: clic derecho en la pestaña y
+después **Color**.
+
+- **Rojo**, **Verde**, **Amarillo**, **Azul**, **Magenta** y **Cian** son los del
+  [tema](themes.md): la pestaña sigue un cambio de tema.
+- **Otro...** pide un color libre, escrito `#rrggbb`. Un campo vacío quita el color.
+- **Predeterminado** quita el color.
+
+El color tiñe el fondo de la pestaña, con más fuerza en la pestaña mostrada, y deja el
+título como está: el tinte se atenúa cuando el título resultaría difícil de leer. El color
+se queda con su pestaña cuando se mueve, también a otra ventana, y se restaura con la
+sesión. Las [disposiciones](profiles-and-layouts.md) no lo conservan.
+
+La [paleta de comandos](#paleta-de-comandos) colorea la pestaña activa, y a cada una de
+estas acciones se le puede dar un [atajo](keybindings.md): ninguna lo tiene por defecto.
 
 ## Ventanas
 

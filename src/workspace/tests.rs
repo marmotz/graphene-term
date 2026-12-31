@@ -1,6 +1,7 @@
 use super::*;
 use crate::state::history::Fingerprint;
 use crate::terminal::layout::CellSize;
+use crate::theme::tab_color::NamedTabColor;
 
 #[test]
 fn a_remote_title_names_the_host_and_its_directory() {
@@ -847,6 +848,7 @@ fn snapshot_keeps_trees_titles_focus_and_directories() {
         TabSnapshot {
             id: ws.tabs()[1].id,
             title: None,
+            color: None,
             tree: NodeSnapshot::Pane {
                 cwd: None,
                 font_offset: 0.0,
@@ -1350,4 +1352,20 @@ fn a_private_pane_is_saved_and_restored_as_such() {
         Some(Fake::default())
     });
     assert_eq!(spawned, [true]);
+}
+
+#[test]
+fn the_color_of_a_tab_is_saved_and_restored_with_it() {
+    let mut ws = workspace(&[1, 1]);
+    let color = TabColor::Named(NamedTabColor::Blue);
+    assert!(ws.set_tab_color(1, Some(color)));
+    assert!(!ws.set_tab_color(1, Some(color)), "nothing changes");
+    assert!(!ws.set_tab_color(2, Some(color)), "no such tab");
+    let (tabs, active) = ws.snapshot();
+    let colors: Vec<_> = tabs.iter().map(|tab| tab.color).collect();
+    assert_eq!(colors, [None, Some(color)]);
+    let restored = Workspace::restore(&tabs, active, |_, _| Some(Fake::default()));
+    assert_eq!(restored.tabs()[1].color, Some(color));
+    assert!(ws.set_tab_color(1, None));
+    assert_eq!(ws.tabs()[1].color, None);
 }

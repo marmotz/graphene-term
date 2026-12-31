@@ -25,6 +25,7 @@ fn layout() -> Layout {
         tabs: vec![TabSnapshot {
             id: Uuid::from_u128(1),
             title: Some("build".into()),
+            color: None,
             tree: NodeSnapshot::Split {
                 axis: Axis::Horizontal,
                 ratio: 0.3,

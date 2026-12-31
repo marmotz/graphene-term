@@ -165,6 +165,30 @@ split-horizontal = Diviser horizontalement
 equalise-panes = Égaliser les panneaux
 detach-pane = Déplacer le panneau dans un nouvel onglet
 rename-tab = Renommer l'onglet
+tab-color = { $color ->
+    [red] Colorer l'onglet en rouge
+    [green] Colorer l'onglet en vert
+    [yellow] Colorer l'onglet en jaune
+    [blue] Colorer l'onglet en bleu
+    [magenta] Colorer l'onglet en magenta
+    [cyan] Colorer l'onglet en cyan
+    [custom] Colorer l'onglet d'une couleur libre...
+   *[default] Retirer la couleur de l'onglet
+}
+tab-color-menu = Couleur
+tab-color-name = { $color ->
+    [red] Rouge
+    [green] Vert
+    [yellow] Jaune
+    [blue] Bleu
+    [magenta] Magenta
+    [cyan] Cyan
+    [custom] Autre...
+   *[default] Par défaut
+}
+tab-color-heading = Couleur de l'onglet
+tab-color-hint = Saisissez une couleur #rrggbb, ou laissez vide pour celle par défaut.
+tab-color-invalid = Ce n'est pas une couleur : tapez # puis six chiffres hexadécimaux.
 themes = Thèmes
 more-themes = Plus...
 command-palette = Palette de commandes
@@ -657,6 +681,14 @@ action-description = { $action ->
     [new-tab] Ouvre un onglet après le dernier, avec un nouveau shell.
     [close-tab] Ferme l'onglet et ses panneaux, après confirmation si un programme tourne.
     [rename-tab] Donne à l'onglet un nom à vous à la place de son titre.
+    [tab-color-red] Teinte l'onglet avec le rouge du thème.
+    [tab-color-green] Teinte l'onglet avec le vert du thème.
+    [tab-color-yellow] Teinte l'onglet avec le jaune du thème.
+    [tab-color-blue] Teinte l'onglet avec le bleu du thème.
+    [tab-color-magenta] Teinte l'onglet avec le magenta du thème.
+    [tab-color-cyan] Teinte l'onglet avec le cyan du thème.
+    [tab-color-custom] Teinte l'onglet avec une couleur saisie en #rrggbb.
+    [tab-color-default] Rend à l'onglet son apparence par défaut.
     [close-pane] Ferme le panneau, après confirmation si un programme tourne.
     [split-right] Divise le panneau en deux, le nouveau à droite.
     [split-down] Divise le panneau en deux, le nouveau en dessous.

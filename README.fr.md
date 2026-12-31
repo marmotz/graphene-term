@@ -86,6 +86,9 @@ panneaux.
 - **Onglets et panneaux**, déplacement des panneaux à la souris, zoom sur un panneau,
   saisie dans plusieurs panneaux à la fois : [onglets et panneaux](docs/fr/tabs-and-panes.md),
   [diffusion](docs/fr/tabs-and-panes.md#diffusion).
+- **Couleurs des onglets** : donnez à un onglet une couleur du thème, ou n'importe quel
+  `#rrggbb`, pour le retrouver d'un coup d'œil :
+  [couleurs des onglets](docs/fr/tabs-and-panes.md#couleurs-des-onglets).
 - **Nouvelle fenêtre** par un raccourci ou la palette de commandes, dans le dossier du panneau
   actif : [fenêtres](docs/fr/tabs-and-panes.md#fenêtres).
 - **Déplacer un onglet vers une autre fenêtre**, ou vers une nouvelle, depuis son menu ou la palette

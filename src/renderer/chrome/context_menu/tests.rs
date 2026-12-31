@@ -860,7 +860,7 @@ fn active_theme_is_marked_and_hits_can_be_chosen() {
     assert_eq!(menu.depth(), 1);
     let layout = MenuLayout::new(&menu, Rect::from_size(400, 200), METRICS, width);
     let submenu = &layout.submenus[0];
-    assert!(submenu.rows[0].active_theme);
+    assert!(submenu.rows[0].current);
     assert_eq!(
         menu.choose(MenuHit::Entry {
             level: MenuLevel(1),
@@ -1095,4 +1095,106 @@ fn two_items() -> Vec<Item> {
         accelerated("Copy", None, true, Action::Copy),
         accelerated("Paste", None, true, Action::Paste),
     ]
+}
+
+/// The tab menu of tab 2, colored `current`, with its color submenu open.
+fn color_menu(current: Option<TabColor>) -> ContextMenu {
+    let items = tab_menu(
+        2,
+        &context(),
+        &MoveTargets::default(),
+        &Keybindings::default(),
+        Lang::EnUs,
+    );
+    let index = items
+        .iter()
+        .position(|item| matches!(item, Item::Submenu { label, .. } if label == "Color"))
+        .expect("color submenu");
+    let mut menu = ContextMenu::new((0.0, 0.0), items);
+    menu.set_tab_colors(TabColors::new(&Palette::default(), current));
+    menu.hover(MenuHit::Entry {
+        level: MenuLevel(0),
+        index,
+    });
+    menu
+}
+
+fn color_rows(menu: &ContextMenu) -> Vec<MenuRow> {
+    let layout = MenuLayout::new(menu, Rect::from_size(800, 800), METRICS, width);
+    layout.submenus[0]
+        .rows
+        .iter()
+        .filter(|row| !row.separator)
+        .cloned()
+        .collect()
+}
+
+#[test]
+fn the_color_submenu_offers_the_named_colors_another_one_and_the_default() {
+    let palette = Palette::default();
+    let rows = color_rows(&color_menu(None));
+    let labels: Vec<String> = rows
+        .iter()
+        .map(|row| row.label.as_ref().unwrap().to_string())
+        .collect();
+    assert_eq!(
+        labels,
+        [
+            "Red", "Green", "Yellow", "Blue", "Magenta", "Cyan", "Other...", "Default"
+        ]
+    );
+    for (row, named) in rows.iter().zip(NamedTabColor::ALL) {
+        let (color, square) = row.swatch.expect("swatch");
+        assert_eq!(color, palette.indexed[named.ansi_index()]);
+        assert!(square.x + square.width < row.text_x, "before the label");
+    }
+    assert!(rows[6].swatch.is_none() && rows[7].swatch.is_none());
+    // Every label of the submenu starts at the same place.
+    assert!(rows.iter().all(|row| row.text_x == rows[0].text_x));
+    // Without a color, the default is the current one.
+    let current: Vec<bool> = rows.iter().map(|row| row.current).collect();
+    assert_eq!(
+        current,
+        [false, false, false, false, false, false, false, true]
+    );
+}
+
+#[test]
+fn the_color_submenu_marks_the_color_of_the_tab() {
+    let green = TabColor::Named(NamedTabColor::Green);
+    let rows = color_rows(&color_menu(Some(green)));
+    assert!(rows[1].current);
+    assert_eq!(rows.iter().filter(|row| row.current).count(), 1);
+
+    let custom = Rgb { r: 1, g: 2, b: 3 };
+    let rows = color_rows(&color_menu(Some(TabColor::Custom(custom))));
+    assert!(rows[6].current);
+    assert_eq!(rows[6].swatch.map(|(color, _)| color), Some(custom));
+    assert_eq!(rows.iter().filter(|row| row.current).count(), 1);
+}
+
+#[test]
+fn the_color_entries_color_the_clicked_tab() {
+    let choose = |index| {
+        let menu = color_menu(None);
+        menu.choose(MenuHit::Entry {
+            level: MenuLevel(1),
+            index,
+        })
+    };
+    assert_eq!(
+        choose(0),
+        Some(Outcome::Run(Command::SetTabColor {
+            tab: 2,
+            color: Some(TabColor::Named(NamedTabColor::Red)),
+        }))
+    );
+    assert_eq!(choose(6), Some(Outcome::Run(Command::CustomTabColor(2))));
+    assert_eq!(
+        choose(8),
+        Some(Outcome::Run(Command::SetTabColor {
+            tab: 2,
+            color: None
+        }))
+    );
 }

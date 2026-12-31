@@ -3,6 +3,22 @@ use std::collections::BTreeSet;
 use crate::i18n::{ActionMsg, Direction, Lang, Msg, text};
 use crate::input::keybindings::Launch;
 use crate::input::{Action, ActionGroup};
+use crate::theme::tab_color::{NamedTabColor, TabColorChoice};
+
+/// Every choice of a tab color.
+pub(in crate::i18n) fn tab_color_choices() -> [TabColorChoice; 8] {
+    let [red, green, yellow, blue, magenta, cyan] = NamedTabColor::ALL.map(TabColorChoice::Named);
+    [
+        red,
+        green,
+        yellow,
+        blue,
+        magenta,
+        cyan,
+        TabColorChoice::Custom,
+        TabColorChoice::Default,
+    ]
+}
 
 /// A message of every variant, and of every value which has its own identifier: the
 /// tests of `i18n` check their texts.
@@ -90,6 +106,10 @@ pub(in crate::i18n) fn all_messages() -> Vec<ActionMsg> {
         ActionMsg::EqualisePanes,
         ActionMsg::DetachPane,
         ActionMsg::RenameTab,
+        ActionMsg::TabColorMenu,
+        ActionMsg::TabColorHeading,
+        ActionMsg::TabColorHint,
+        ActionMsg::TabColorInvalid,
         ActionMsg::SaveAsLayout,
         ActionMsg::OpenSettings,
         ActionMsg::Quit,
@@ -160,6 +180,8 @@ pub(in crate::i18n) fn all_messages() -> Vec<ActionMsg> {
         Direction::Up,
         Direction::Down,
     ];
+    messages.extend(tab_color_choices().map(ActionMsg::TabColor));
+    messages.extend(tab_color_choices().map(ActionMsg::TabColorName));
     messages.extend(directions.map(ActionMsg::FocusPane));
     messages.extend(directions.map(ActionMsg::ResizePane));
     messages.extend(ActionGroup::ALL.map(ActionMsg::ActionGroup));

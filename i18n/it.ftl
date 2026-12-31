@@ -166,6 +166,30 @@ split-horizontal = Dividi orizzontalmente
 equalise-panes = Uniforma i riquadri
 detach-pane = Sposta il riquadro in una nuova scheda
 rename-tab = Rinomina la scheda
+tab-color = { $color ->
+    [red] Colora la scheda di rosso
+    [green] Colora la scheda di verde
+    [yellow] Colora la scheda di giallo
+    [blue] Colora la scheda di blu
+    [magenta] Colora la scheda di magenta
+    [cyan] Colora la scheda di ciano
+    [custom] Colora la scheda con un colore libero...
+   *[default] Togli il colore della scheda
+}
+tab-color-menu = Colore
+tab-color-name = { $color ->
+    [red] Rosso
+    [green] Verde
+    [yellow] Giallo
+    [blue] Blu
+    [magenta] Magenta
+    [cyan] Ciano
+    [custom] Altro...
+   *[default] Predefinito
+}
+tab-color-heading = Colore della scheda
+tab-color-hint = Scrivi un colore #rrggbb, o lascia vuoto per quello predefinito.
+tab-color-invalid = Questo non è un colore: scrivi # e sei cifre esadecimali.
 themes = Temi
 more-themes = Altro...
 command-palette = Tavolozza dei comandi
@@ -657,6 +681,14 @@ action-description = { $action ->
     [new-tab] Apre una scheda dopo l'ultima, con una nuova shell.
     [close-tab] Chiude la scheda e i suoi riquadri, chiedendo conferma se un programma è in esecuzione.
     [rename-tab] Dà alla scheda un nome tuo al posto del suo titolo.
+    [tab-color-red] Tinge la scheda con il rosso del tema.
+    [tab-color-green] Tinge la scheda con il verde del tema.
+    [tab-color-yellow] Tinge la scheda con il giallo del tema.
+    [tab-color-blue] Tinge la scheda con il blu del tema.
+    [tab-color-magenta] Tinge la scheda con il magenta del tema.
+    [tab-color-cyan] Tinge la scheda con il ciano del tema.
+    [tab-color-custom] Tinge la scheda con un colore scritto come #rrggbb.
+    [tab-color-default] Restituisce alla scheda l'aspetto predefinito.
     [close-pane] Chiude il riquadro, chiedendo conferma se un programma è in esecuzione.
     [split-right] Divide il riquadro in due, il nuovo a destra.
     [split-down] Divide il riquadro in due, il nuovo sotto.

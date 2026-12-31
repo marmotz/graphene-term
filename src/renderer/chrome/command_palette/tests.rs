@@ -6,6 +6,7 @@ use super::*;
 use crate::i18n::Direction;
 use crate::input::keybindings::ModeTables;
 use crate::terminal::layout::{CellSize, Rect};
+use crate::theme::tab_color::{NamedTabColor, TabColor};
 use crate::timeline::BlockId;
 use crate::timeline::testing::{Session, start};
 use crate::workspace::DIVIDER_THICKNESS;
@@ -589,6 +590,13 @@ fn a_lone_pane_with_nothing_to_act_on_offers_only_what_it_can_do() {
             Action::NewTab,
             Action::CloseTab,
             Action::RenameTab,
+            Action::TabColor(TabColorChoice::Named(NamedTabColor::Red)),
+            Action::TabColor(TabColorChoice::Named(NamedTabColor::Green)),
+            Action::TabColor(TabColorChoice::Named(NamedTabColor::Yellow)),
+            Action::TabColor(TabColorChoice::Named(NamedTabColor::Blue)),
+            Action::TabColor(TabColorChoice::Named(NamedTabColor::Magenta)),
+            Action::TabColor(TabColorChoice::Named(NamedTabColor::Cyan)),
+            Action::TabColor(TabColorChoice::Custom),
             Action::ClosePane,
             Action::SplitRight,
             Action::SplitDown,
@@ -810,6 +818,7 @@ fn pane_and_clipboard_actions_follow_the_context() {
                 | Action::DetachPane
                 | Action::FontSizeReset
                 | Action::FontSizeResetAll
+                | Action::TabColor(TabColorChoice::Default)
                 | Action::QuitQuickTerminal
                 | Action::CopyMove(_)
                 | Action::CopySelect(_)
@@ -1629,4 +1638,13 @@ fn the_entries_belong_to_the_group_of_what_they_open() {
             .iter()
             .all(|entry| entry.group == PaletteGroup::Launch)
     );
+}
+
+#[test]
+fn removing_the_tab_color_is_offered_to_a_colored_tab_only() {
+    let default = Action::TabColor(TabColorChoice::Default);
+    let mut workspace = single_pane();
+    assert!(!actions(&workspace, &context()).contains(&default));
+    workspace.set_tab_color(0, Some(TabColor::Named(NamedTabColor::Red)));
+    assert!(actions(&workspace, &context()).contains(&default));
 }

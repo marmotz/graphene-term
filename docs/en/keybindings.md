@@ -432,6 +432,9 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `reopen_closed`                          | Open the last closed tab or pane again            |
 | `new_tab`, `close_tab`                   | Open / close a tab                                |
 | `rename_tab`                             | Rename the tab (no default shortcut)              |
+| `tab_color_red`, `tab_color_green`, `tab_color_yellow`, `tab_color_blue`, `tab_color_magenta`, `tab_color_cyan` | Color the active tab (no default shortcut) |
+| `tab_color_custom`                       | Ask for a `#rrggbb` color of the active tab (no default shortcut) |
+| `tab_color_default`                      | Remove the color of the active tab (no default shortcut) |
 | `next_tab`, `previous_tab`               | Cycle through the tabs                            |
 | `move_tab_left`, `move_tab_right`        | Move the tab one place, nothing at the edge (no default shortcut) |
 | `go_to_tab_1` ... `go_to_tab_255`        | Go to a tab by its number                         |

@@ -241,6 +241,7 @@ impl<P> Workspace<P> {
                     let snapshot = TabSnapshot {
                         id: Uuid::now_v7(),
                         title: title.clone(),
+                        color: None,
                         tree: NodeSnapshot::Pane {
                             cwd: pane.cwd.clone(),
                             font_offset: pane.font_offset,

@@ -524,3 +524,17 @@ fn a_tab_dropped_on_the_bar_goes_between_the_tabs_under_it() {
     assert_eq!(at(2.9), 3);
     assert_eq!(at(10.0), 3);
 }
+
+#[test]
+fn a_tab_keeps_its_color_when_laid_out_again() {
+    let red = Rgb { r: 200, g: 0, b: 0 };
+    let mut bar = bar_at(TabBarPosition::Top, 3);
+    bar.set_colors(&[Some(red), None, None]);
+    let colors = |bar: &TabBarLayout| bar.tabs.iter().map(|tab| tab.color).collect::<Vec<_>>();
+    assert_eq!(colors(&bar), [Some(red), None, None]);
+    bar.set_badges(&[1, 0, 0]);
+    assert_eq!(colors(&bar), [Some(red), None, None]);
+    // Dragged to the end, the color follows its tab.
+    bar.dragged(0, 10_000.0);
+    assert_eq!(colors(&bar), [None, None, Some(red)]);
+}

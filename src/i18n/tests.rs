@@ -5,6 +5,7 @@ use crate::help::tips::Tip;
 use crate::i18n::{ActionMsg, DurationMsg, SettingsMsg, TerminalMsg};
 use crate::input::Action;
 use crate::theme::ColorGroup;
+use crate::theme::tab_color::{NamedTabColor, TabColorChoice};
 use crate::timeline::export::Format;
 use crate::update::changelog::ChangeType;
 
@@ -449,6 +450,12 @@ fn every_selector_value_has_its_own_text() {
         ColorGroup::ALL
             .map(|value| Msg::Settings(SettingsMsg::ThemeColorGroup(value)))
             .to_vec(),
+        actions::tests::tab_color_choices()
+            .map(|v| Msg::Action(ActionMsg::TabColor(v)))
+            .to_vec(),
+        actions::tests::tab_color_choices()
+            .map(|v| Msg::Action(ActionMsg::TabColorName(v)))
+            .to_vec(),
         ActionGroup::ALL
             .map(|v| Msg::Action(ActionMsg::ActionGroup(v)))
             .to_vec(),
@@ -571,6 +578,13 @@ fn texts_differ_between_languages() {
         Msg::Settings(SettingsMsg::Choice(ChoiceMsg::AiAuth(AiAuth::Bearer))),
         Msg::Settings(SettingsMsg::Choice(ChoiceMsg::AiAuth(AiAuth::XApiKey))),
         Msg::Action(ActionMsg::LayoutTag),
+        // Color names French spells the same way.
+        Msg::Action(ActionMsg::TabColorName(TabColorChoice::Named(
+            NamedTabColor::Magenta,
+        ))),
+        Msg::Action(ActionMsg::TabColorName(TabColorChoice::Named(
+            NamedTabColor::Cyan,
+        ))),
         Msg::Action(ActionMsg::PaletteSnippets),
         Msg::Action(ActionMsg::PaletteModes),
         Msg::Settings(SettingsMsg::ModesTitle),

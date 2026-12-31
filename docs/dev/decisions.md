@@ -1857,3 +1857,10 @@ first become a detached window: a failure after that leaves them recoverable, an
 window takes them with `--attach` as any other. A direct dialogue between windows was
 rejected (a second IPC channel), and so was an internal `graphene ctl` (subject to the
 remote control settings).
+
+## Tab colors: the ANSI colors of the theme
+
+The six named colors of a tab are the ANSI colors 1 to 6 of the window's theme, so every
+theme, imported ones included, has them without a new key. A key per tab color in the themes
+was rejected: every theme would have to be completed. The title keeps the theme's text color,
+and the tint behind it is weakened until it stays readable, whatever the free color chosen.

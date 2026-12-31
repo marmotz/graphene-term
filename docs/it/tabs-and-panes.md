@@ -36,7 +36,7 @@ Tutte le scorciatoie qui sotto sono quelle predefinite; vedi
 | Staccare la scheda in una nuova finestra | Trascinare la scheda fuori dalla finestra        |
 | Rinominare la scheda                   | Doppio clic sulla scheda, **Rinomina la scheda** nel suo menu o nella tavolozza dei comandi |
 | Spostare la scheda in un'altra finestra | **Sposta scheda** nel suo menu, o la tavolozza dei comandi ([finestre](#finestre)) |
-| Menu della scheda (nuova scheda, chiudi, rinomina, sposta, impostazioni, temi) | Clic destro su una scheda |
+| Menu della scheda (nuova scheda, chiudi, rinomina, colore, sposta, impostazioni, temi) | Clic destro su una scheda |
 
 La barra delle schede è sempre visibile. Il suo primo posto, un'icona a cursori, non è una scheda: apre la
 [finestra delle impostazioni](configuration.md#finestra-delle-impostazioni).
@@ -51,6 +51,24 @@ della finestra lo segue. Un nome vuoto torna al titolo automatico. Le barre del 
 dei riquadri mantengono i propri titoli, e un riquadro spostato in una nuova scheda
 parte con il titolo automatico. La casella si modifica con i
 [tasti di un campo di testo](keybindings.md#campi-di-testo).
+
+### Colori delle schede
+
+Dai un colore a una scheda per ritrovarla tra le altre: clic destro sulla scheda, poi
+**Colore**.
+
+- **Rosso**, **Verde**, **Giallo**, **Blu**, **Magenta** e **Ciano** sono quelli del
+  [tema](themes.md): la scheda segue un cambio di tema.
+- **Altro...** chiede un colore libero, scritto `#rrggbb`. Un campo vuoto toglie il colore.
+- **Predefinito** toglie il colore.
+
+Il colore tinge lo sfondo della scheda, con più forza nella scheda mostrata, e lascia il
+titolo com'è: la tinta si attenua quando il titolo diventerebbe difficile da leggere. Il
+colore resta con la sua scheda quando viene spostata, anche in un'altra finestra, e viene
+ripristinato con la sessione. I [layout](profiles-and-layouts.md) non lo conservano.
+
+La [tavolozza dei comandi](#tavolozza-dei-comandi) colora la scheda attiva, e a ognuna di
+queste azioni si può dare una [scorciatoia](keybindings.md): nessuna ne ha una predefinita.
 
 ## Finestre
 

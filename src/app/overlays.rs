@@ -2,7 +2,9 @@
 
 use super::panes::PaneStart;
 use crate::i18n::ActionMsg;
+use crate::renderer::chrome::context_menu::TabColors;
 use crate::settings::OpenRequest;
+use crate::theme::tab_color::TabColor;
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -311,6 +313,22 @@ impl Session {
         self.open_name_box(NameBox::new(pane, &title));
     }
 
+    /// Opens the box asking for the `#rrggbb` color of the tab `index`, prefilled with
+    /// the free color it has.
+    pub(super) fn open_tab_color(&mut self, index: usize) {
+        let Some(tab) = self.workspace.tabs().get(index) else {
+            return;
+        };
+        self.open_name_box(NameBox::tab_color(tab.active, tab.color));
+    }
+
+    /// Gives the tab `index` the color `color`, `None` for the default look.
+    pub(super) fn set_tab_color(&mut self, index: usize, color: Option<TabColor>) {
+        if self.workspace.set_tab_color(index, color) {
+            self.window.request_redraw();
+        }
+    }
+
     /// Opens the box naming the bookmark of block `block` of the active pane, prefilled
     /// with its name.
     pub(super) fn open_name_bookmark(&mut self, block: BlockId) {
@@ -339,6 +357,11 @@ impl Session {
             NameOutcome::Rename { pane, title } => {
                 if let Some(index) = self.workspace.tab_of(pane) {
                     self.rename_tab(index, &title);
+                }
+            }
+            NameOutcome::TabColor { pane, color } => {
+                if let Some(index) = self.workspace.tab_of(pane) {
+                    self.set_tab_color(index, color);
                 }
             }
             NameOutcome::SaveLayout { name } => self.save_layout(&name),
@@ -497,6 +520,10 @@ impl Session {
         let moves = self.move_targets(index);
         let items = context_menu::tab_menu(index, &context, &moves, &self.keybindings, self.lang);
         self.open_menu(items);
+        let colors = TabColors::new(&self.palette, self.workspace.tabs()[index].color);
+        if let Some(Overlay::Menu(menu)) = &mut self.overlay {
+            menu.set_tab_colors(colors);
+        }
     }
 
     pub(super) fn open_menu(&mut self, items: Vec<context_menu::Item>) {
@@ -548,6 +575,8 @@ impl Session {
                 }
             }
             MenuCommand::RenameTab(index) => self.open_rename_tab(index),
+            MenuCommand::SetTabColor { tab, color } => self.set_tab_color(tab, color),
+            MenuCommand::CustomTabColor(index) => self.open_tab_color(index),
             MenuCommand::MoveTab { tab, to } => self.move_tab_away(tab, to, None, event_loop),
             MenuCommand::BlockCopy(target, part) => {
                 let text = self.workspace.active_pane().and_then(|pane| match target {

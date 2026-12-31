@@ -14,6 +14,7 @@
 //! actions, then each [`PaletteGroup`].
 
 use crate::i18n::ActionMsg;
+use crate::theme::tab_color::TabColorChoice;
 use std::cell::Cell;
 use std::cmp::Reverse;
 use std::ffi::OsString;
@@ -350,6 +351,10 @@ pub fn available<P>(
         Action::AssistantFix => context.assistant && pane.assistant_fix,
         Action::AssistantSuggest => context.assistant && context.pane.is_some(),
         Action::RenameTab => workspace.active_tab().is_some(),
+        Action::TabColor(TabColorChoice::Default) => workspace
+            .active_tab()
+            .is_some_and(|tab| tab.color.is_some()),
+        Action::TabColor(_) => workspace.active_tab().is_some(),
         Action::GoToTab(number) => usize::from(number) <= workspace.tabs().len(),
         Action::SplitRight => workspace.can_split(Axis::Horizontal, geometry),
         Action::SplitDown => workspace.can_split(Axis::Vertical, geometry),

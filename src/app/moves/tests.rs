@@ -51,6 +51,7 @@ fn tab(title: &str) -> TabSnapshot {
         active: 0,
         zoomed: false,
         title: Some(title.into()),
+        color: None,
     }
 }
 

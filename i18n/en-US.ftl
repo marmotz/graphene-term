@@ -169,6 +169,34 @@ split-horizontal = Split horizontally
 equalise-panes = Equalise panes
 detach-pane = Move pane to a new tab
 rename-tab = Rename the tab
+# Palette entry coloring the active tab. $color: red, green, yellow, blue, magenta, cyan,
+# custom or default.
+tab-color = { $color ->
+    [red] Color the tab red
+    [green] Color the tab green
+    [yellow] Color the tab yellow
+    [blue] Color the tab blue
+    [magenta] Color the tab magenta
+    [cyan] Color the tab cyan
+    [custom] Color the tab with a custom color...
+   *[default] Remove the tab color
+}
+# Submenu of the tab menu, and its entries.
+tab-color-menu = Color
+tab-color-name = { $color ->
+    [red] Red
+    [green] Green
+    [yellow] Yellow
+    [blue] Blue
+    [magenta] Magenta
+    [cyan] Cyan
+    [custom] Other...
+   *[default] Default
+}
+# Box asking for a color of a tab: its heading, its help line and its refusal.
+tab-color-heading = Tab color
+tab-color-hint = Type a color as #rrggbb, or leave empty for the default.
+tab-color-invalid = This is not a color: type # and six hexadecimal digits.
 themes = Themes
 more-themes = More...
 command-palette = Command palette
@@ -675,6 +703,14 @@ action-description = { $action ->
     [new-tab] Opens a tab after the last one, with a new shell.
     [close-tab] Closes the tab and its panes, asking first if a program runs.
     [rename-tab] Gives the tab a name of your own instead of its title.
+    [tab-color-red] Tints the tab with the red of the theme.
+    [tab-color-green] Tints the tab with the green of the theme.
+    [tab-color-yellow] Tints the tab with the yellow of the theme.
+    [tab-color-blue] Tints the tab with the blue of the theme.
+    [tab-color-magenta] Tints the tab with the magenta of the theme.
+    [tab-color-cyan] Tints the tab with the cyan of the theme.
+    [tab-color-custom] Tints the tab with the #rrggbb value you type.
+    [tab-color-default] Gives the tab its default look back.
     [close-pane] Closes the pane, asking first if a program runs.
     [split-right] Splits the pane in two, the new one on the right.
     [split-down] Splits the pane in two, the new one below.

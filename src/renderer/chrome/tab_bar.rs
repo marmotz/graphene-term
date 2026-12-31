@@ -8,6 +8,8 @@
 //! high each, in a bar as wide as that maximum. Titles are truncated by the interface
 //! text.
 
+use alacritty_terminal::vte::ansi::Rgb;
+
 use super::badge::{Pill, lock_before};
 use crate::terminal::layout::Rect;
 use crate::terminal::progress::{self, ProgressBar, ProgressColors, ProgressView};
@@ -107,6 +109,8 @@ pub struct TabSlot {
     pub tmux_icon: Option<Rect>,
     /// The lock before the title of a tab holding a private pane.
     pub private: Option<Rect>,
+    /// The color of the tab, tinting its background.
+    pub color: Option<Rgb>,
 }
 
 impl TabSlot {
@@ -330,6 +334,13 @@ impl TabBarLayout {
         }
     }
 
+    /// Gives each tab, in order, its color from `colors` (`None`: the default look).
+    pub fn set_colors(&mut self, colors: &[Option<Rgb>]) {
+        for (tab, color) in self.tabs.iter_mut().zip(colors) {
+            tab.color = *color;
+        }
+    }
+
     /// Shows on each tab, in order, its progress from `progress` (`None`: no bar), on
     /// its bottom edge, along a horizontal bar as along a side one.
     pub fn set_progress(&mut self, progress: &[Option<ProgressView>], colors: ProgressColors) {
@@ -346,7 +357,11 @@ impl TabBarLayout {
         let progress = tab
             .progress
             .map(|bar| ProgressBar::along_bottom(slot.rect, bar.rect.height, bar.view, bar.colors));
-        let mut slot = TabSlot { progress, ..slot };
+        let mut slot = TabSlot {
+            progress,
+            color: tab.color,
+            ..slot
+        };
         if tab.tmux_icon.is_some() {
             slot.add_tmux_icon(self.metrics);
         }
@@ -392,6 +407,7 @@ impl TabBarLayout {
             progress: None,
             tmux_icon: None,
             private: None,
+            color: None,
         }
     }
 

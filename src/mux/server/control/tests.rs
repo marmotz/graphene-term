@@ -30,6 +30,7 @@ fn layout() -> Layout {
     let tab = |id, title: Option<&str>, tree, active| TabSnapshot {
         id: Uuid::from_u128(id),
         title: title.map(str::to_owned),
+        color: None,
         tree,
         active,
         zoomed: false,

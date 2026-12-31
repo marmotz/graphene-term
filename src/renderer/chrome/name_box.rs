@@ -9,6 +9,8 @@ use crate::i18n::Msg;
 use crate::input::line_edit::LineEdit;
 use crate::input::platform::Platform;
 use crate::terminal::PaneId;
+use crate::theme::parse_color;
+use crate::theme::tab_color::TabColor;
 use crate::timeline::BlockId;
 
 /// What a key asks of the open box.
@@ -17,6 +19,12 @@ pub enum NameOutcome {
     /// Close the box and give the tab holding the pane `pane` this title, trimmed; an
     /// empty one goes back to the automatic title.
     Rename { pane: PaneId, title: String },
+    /// Close the box and give the tab holding the pane `pane` this color; `None` goes
+    /// back to the default look.
+    TabColor {
+        pane: PaneId,
+        color: Option<TabColor>,
+    },
     /// Close the box and save the window as the layout `name`, trimmed.
     SaveLayout { name: String },
     /// Close the box and mark block `block` of the pane `pane` under `name`, trimmed; an
@@ -36,6 +44,8 @@ pub enum NameOutcome {
 pub struct NameBox {
     target: Target,
     field: LineEdit,
+    /// The last `Enter` was refused and the field not edited since.
+    refused: bool,
 }
 
 /// What the box names.
@@ -43,6 +53,8 @@ pub struct NameBox {
 enum Target {
     /// The tab holding this pane.
     Tab(PaneId),
+    /// The free color of the tab holding this pane.
+    TabColor(PaneId),
     /// The bookmark of a block of a pane.
     Bookmark { pane: PaneId, block: BlockId },
     /// The window, saved as a layout.
@@ -55,6 +67,21 @@ impl NameBox {
         Self {
             target: Target::Tab(pane),
             field: LineEdit::with_selected(title),
+            refused: false,
+        }
+    }
+
+    /// A box asking the free color of the tab holding `pane`, its field holding the one
+    /// it has, all selected.
+    pub fn tab_color(pane: PaneId, current: Option<TabColor>) -> Self {
+        let text = match current {
+            Some(color @ TabColor::Custom(_)) => color.to_string(),
+            _ => String::new(),
+        };
+        Self {
+            target: Target::TabColor(pane),
+            field: LineEdit::with_selected(&text),
+            refused: false,
         }
     }
 
@@ -64,6 +91,7 @@ impl NameBox {
         Self {
             target: Target::Bookmark { pane, block },
             field: LineEdit::with_selected(name),
+            refused: false,
         }
     }
 
@@ -72,6 +100,7 @@ impl NameBox {
         Self {
             target: Target::Layout,
             field: LineEdit::default(),
+            refused: false,
         }
     }
 
@@ -83,8 +112,29 @@ impl NameBox {
     pub fn heading(&self) -> Msg {
         Msg::Action(match self.target {
             Target::Tab(_) => ActionMsg::RenameTab,
+            Target::TabColor(_) => ActionMsg::TabColorHeading,
             Target::Bookmark { .. } => ActionMsg::NameBookmark,
             Target::Layout => ActionMsg::SaveAsLayout,
+        })
+    }
+
+    /// What the empty field shows.
+    pub fn placeholder(&self) -> &'static str {
+        match self.target {
+            Target::TabColor(_) => "#rrggbb",
+            Target::Tab(_) | Target::Bookmark { .. } | Target::Layout => "",
+        }
+    }
+
+    /// The line under the field, and whether it reports a refused text.
+    pub fn hint(&self) -> Option<(Msg, bool)> {
+        matches!(self.target, Target::TabColor(_)).then(|| {
+            let msg = if self.refused {
+                ActionMsg::TabColorInvalid
+            } else {
+                ActionMsg::TabColorHint
+            };
+            (Msg::Action(msg), self.refused)
         })
     }
 
@@ -102,6 +152,14 @@ impl NameBox {
                 let text = self.field.text().trim().to_owned();
                 Some(match self.target {
                     Target::Tab(pane) => NameOutcome::Rename { pane, title: text },
+                    Target::TabColor(pane) => {
+                        let color = parse_color(&text).map(TabColor::Custom);
+                        if color.is_none() && !text.is_empty() {
+                            self.refused = true;
+                            return None;
+                        }
+                        NameOutcome::TabColor { pane, color }
+                    }
                     Target::Bookmark { pane, block } => NameOutcome::NameBookmark {
                         pane,
                         block,
@@ -111,7 +169,9 @@ impl NameBox {
                 })
             }
             _ => {
+                let before = self.field.text().to_owned();
                 self.field.key(key, text, mods, Platform::current());
+                self.refused &= self.field.text() == before;
                 None
             }
         }
@@ -119,7 +179,9 @@ impl NameBox {
 
     /// Edits the field with `edit`.
     pub fn edit(&mut self, edit: impl FnOnce(&mut LineEdit) -> bool) {
-        edit(&mut self.field);
+        if edit(&mut self.field) {
+            self.refused = false;
+        }
     }
 }
 

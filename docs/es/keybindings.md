@@ -448,6 +448,9 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 | `reopen_closed`                          | Reabrir la última pestaña o panel cerrado |
 | `new_tab`, `close_tab`                   | Abrir / cerrar una pestaña                        |
 | `rename_tab`                             | Renombrar la pestaña (sin atajo por defecto)      |
+| `tab_color_red`, `tab_color_green`, `tab_color_yellow`, `tab_color_blue`, `tab_color_magenta`, `tab_color_cyan` | Colorear la pestaña activa (sin atajo por defecto) |
+| `tab_color_custom`                       | Pedir un color `#rrggbb` para la pestaña activa (sin atajo por defecto) |
+| `tab_color_default`                      | Quitar el color de la pestaña activa (sin atajo por defecto) |
 | `next_tab`, `previous_tab`               | Recorrer las pestañas                             |
 | `move_tab_left`, `move_tab_right`        | Mover la pestaña un puesto, sin efecto en el extremo (sin atajo por defecto) |
 | `go_to_tab_1` ... `go_to_tab_255`        | Ir a una pestaña por su número                    |

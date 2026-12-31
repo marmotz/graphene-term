@@ -20,6 +20,7 @@ use crate::state::session::{NodeSnapshot, TabSnapshot};
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
 use crate::terminal::progress::Progress;
+use crate::theme::tab_color::TabColor;
 use drop::DropTarget;
 use tmux::TabOrigin;
 use tree::{Axis, Branch, Geometry, Layout, Node};
@@ -104,6 +105,8 @@ pub struct Tab {
     /// Title given by the user, shown instead of the automatic one; `None` for the
     /// automatic title. For a tmux tab, the name of its window.
     pub custom_title: Option<String>,
+    /// Color given by the user; `None` for the default look.
+    pub color: Option<TabColor>,
     pub origin: TabOrigin,
 }
 
@@ -116,6 +119,7 @@ impl Tab {
             zoomed: false,
             broadcast: BTreeSet::new(),
             custom_title: None,
+            color: None,
             origin: TabOrigin::Local,
         }
     }
@@ -401,6 +405,7 @@ impl<P> Workspace<P> {
                 zoomed,
                 broadcast: BTreeSet::new(),
                 custom_title: saved.title.clone(),
+                color: saved.color,
                 origin: TabOrigin::Local,
             });
         }
@@ -542,6 +547,18 @@ impl<P> Workspace<P> {
         }
     }
 
+    /// Gives tab `index` the color `color`, `None` for the default look. `false` when
+    /// nothing changes.
+    pub fn set_tab_color(&mut self, index: usize, color: Option<TabColor>) -> bool {
+        match self.tabs.get_mut(index) {
+            Some(tab) if tab.color != color => {
+                tab.color = color;
+                true
+            }
+            _ => false,
+        }
+    }
+
     /// Gives tab `index` the title `title`, trimmed; an empty one goes back to the
     /// automatic title. `false` when the index is out of range.
     pub fn rename_tab(&mut self, index: usize, title: &str) -> bool {
@@ -612,6 +629,7 @@ impl<P> Workspace<P> {
         };
         let broadcast = std::mem::take(&mut self.tabs[index].broadcast);
         let custom_title = self.tabs[index].custom_title.take();
+        let color = self.tabs[index].color;
         self.tabs[index] = Tab {
             id: self.tabs[index].id,
             tree,
@@ -619,6 +637,7 @@ impl<P> Workspace<P> {
             zoomed: false,
             broadcast,
             custom_title,
+            color,
             origin: TabOrigin::Local,
         };
         if source != index {
@@ -1116,6 +1135,7 @@ impl<P: TitleSource + FontOffsetSource + ProfileSource> Workspace<P> {
         TabSnapshot {
             id: tab.id,
             title: tab.custom_title.clone(),
+            color: tab.color,
             tree: self.node_snapshot(&tab.tree),
             active: tab
                 .tree

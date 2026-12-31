@@ -1,6 +1,7 @@
 //! The names of the actions, and the entries of the menus and of the command palette.
 
 use crate::terminal::copy_mode::{CopyArrow, CopyMotion, CopySelect};
+use crate::theme::tab_color::TabColorChoice;
 use fluent_bundle::FluentArgs;
 
 use super::{Direction, action_group_key};
@@ -134,6 +135,16 @@ messages! {
         DetachPane => "detach-pane",
         /// The rename action, the tab menu entry and the heading of the rename box.
         RenameTab => "rename-tab",
+        /// The palette entry coloring the active tab.
+        TabColor(choice: TabColorChoice) => tab_color_id,
+        /// The submenu of the tab menu coloring the tab.
+        TabColorMenu => "tab-color-menu",
+        /// An entry of that submenu.
+        TabColorName(choice: TabColorChoice) => tab_color_name_id,
+        /// Heading, help line and refusal of the box asking for a `#rrggbb` color.
+        TabColorHeading => "tab-color-heading",
+        TabColorHint => "tab-color-hint",
+        TabColorInvalid => "tab-color-invalid",
         /// Heading of the box naming the layout the window is saved as.
         SaveAsLayout => "save-as-layout",
         /// Name of what opens a layout or a pane of a profile.
@@ -191,6 +202,16 @@ messages! {
         /// which takes the detached windows back.
         Reopen => "reopen",
     }
+}
+
+fn tab_color_id<'a>(choice: &TabColorChoice, args: &mut FluentArgs<'a>) -> &'static str {
+    args.set("color", choice.name());
+    "tab-color"
+}
+
+fn tab_color_name_id<'a>(choice: &TabColorChoice, args: &mut FluentArgs<'a>) -> &'static str {
+    args.set("color", choice.name());
+    "tab-color-name"
 }
 
 fn focus_pane_id<'a>(direction: &Direction, args: &mut FluentArgs<'a>) -> &'static str {

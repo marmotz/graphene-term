@@ -11,6 +11,7 @@ pub mod physical_keys;
 pub mod platform;
 
 use crate::i18n::ActionMsg;
+use crate::theme::tab_color::{NamedTabColor, TabColorChoice};
 use alacritty_terminal::term::TermMode;
 
 use crate::i18n::{AssistantMsg, Direction, Msg, TerminalMsg};
@@ -124,6 +125,8 @@ pub enum Action {
     DetachPane,
     /// Opens a box renaming the active tab; no default key.
     RenameTab,
+    /// Colors the active tab, or gives it its default look back; no default key.
+    TabColor(TabColorChoice),
     /// Opens a tab after the last one.
     NewTab,
     CloseTab,
@@ -181,10 +184,18 @@ pub enum Action {
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 95] = [
+    pub const ALL: [Action; 103] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
+        Action::TabColor(TabColorChoice::Named(NamedTabColor::Red)),
+        Action::TabColor(TabColorChoice::Named(NamedTabColor::Green)),
+        Action::TabColor(TabColorChoice::Named(NamedTabColor::Yellow)),
+        Action::TabColor(TabColorChoice::Named(NamedTabColor::Blue)),
+        Action::TabColor(TabColorChoice::Named(NamedTabColor::Magenta)),
+        Action::TabColor(TabColorChoice::Named(NamedTabColor::Cyan)),
+        Action::TabColor(TabColorChoice::Custom),
+        Action::TabColor(TabColorChoice::Default),
         Action::ClosePane,
         Action::SplitRight,
         Action::SplitDown,
@@ -337,6 +348,7 @@ impl Action {
             Action::EqualisePanes => "equalise_panes",
             Action::DetachPane => "detach_pane",
             Action::RenameTab => "rename_tab",
+            Action::TabColor(choice) => return format!("tab_color_{}", choice.name()),
             Action::NewTab => "new_tab",
             Action::CloseTab => "close_tab",
             Action::NextTab => "next_tab",
@@ -434,6 +446,7 @@ impl Action {
             Action::EqualisePanes => Msg::Action(ActionMsg::EqualisePanes),
             Action::DetachPane => Msg::Action(ActionMsg::DetachPane),
             Action::RenameTab => Msg::Action(ActionMsg::RenameTab),
+            Action::TabColor(choice) => Msg::Action(ActionMsg::TabColor(choice)),
             Action::NewTab => Msg::Action(ActionMsg::NewTab),
             Action::CloseTab => Msg::Action(ActionMsg::CloseTab),
             Action::NextTab => Msg::Action(ActionMsg::NextTab),
@@ -528,6 +541,7 @@ impl Action {
             Action::NewTab
             | Action::CloseTab
             | Action::RenameTab
+            | Action::TabColor(_)
             | Action::NextTab
             | Action::PreviousTab
             | Action::MoveTabLeft

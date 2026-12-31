@@ -36,7 +36,7 @@ sie zu ändern.
 | Den Tab in ein neues Fenster lösen     | Den Tab aus dem Fenster ziehen                   |
 | Den Tab umbenennen                     | Doppelklick auf den Tab, **Tab umbenennen** in seinem Menü oder in der Befehlspalette |
 | Den Tab in ein anderes Fenster verschieben | **Tab verschieben** in seinem Menü oder die Befehlspalette ([Fenster](#fenster)) |
-| Tab-Menü (neuer Tab, schließen, umbenennen, verschieben, Einstellungen, Designs) | Rechtsklick auf einen Tab |
+| Tab-Menü (neuer Tab, schließen, umbenennen, Farbe, verschieben, Einstellungen, Designs) | Rechtsklick auf einen Tab |
 
 Die Tableiste wird immer angezeigt. Ihr erster Platz, ein Schieberegler-Symbol, ist kein Tab: Er öffnet das
 [Einstellungsfenster](configuration.md#einstellungsfenster).
@@ -51,6 +51,25 @@ verschoben wird, und der Fenstertitel folgt ihm. Ein leerer Name kehrt zum
 automatischen Titel zurück. Die Titelleisten der Bereiche behalten ihre eigenen Titel,
 und ein in einen neuen Tab verschobener Bereich beginnt mit dem automatischen Titel.
 Das Feld wird mit den [Tasten eines Textfelds](keybindings.md#textfelder) bearbeitet.
+
+### Tab-Farben
+
+Geben Sie einem Tab eine Farbe, um ihn unter den anderen wiederzufinden: Rechtsklick auf
+den Tab, dann **Farbe**.
+
+- **Rot**, **Grün**, **Gelb**, **Blau**, **Magenta** und **Cyan** sind die des
+  [Designs](themes.md): Der Tab folgt einem Designwechsel.
+- **Andere...** fragt nach einer freien Farbe, geschrieben als `#rrggbb`. Ein leeres Feld
+  entfernt die Farbe.
+- **Standard** entfernt die Farbe.
+
+Die Farbe tönt den Hintergrund des Tabs, beim angezeigten Tab stärker, und lässt den Titel
+unverändert: Die Tönung wird abgeschwächt, wenn der Titel sonst schwer lesbar würde. Die
+Farbe bleibt beim Tab, wenn er verschoben wird, auch in ein anderes Fenster, und wird mit
+der Sitzung wiederhergestellt. [Layouts](profiles-and-layouts.md) behalten sie nicht.
+
+Die [Befehlspalette](#befehlspalette) färbt den aktiven Tab, und jede dieser Aktionen kann
+ein [Tastenkürzel](keybindings.md) erhalten: Keine hat standardmäßig eines.
 
 ## Fenster
 

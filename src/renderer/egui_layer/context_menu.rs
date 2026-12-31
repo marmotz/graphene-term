@@ -110,8 +110,15 @@ fn draw_row(painter: &Painter, row: &MenuRow, font: &FontId, colors: &Colors) {
         painter.rect_filled(rect, CornerRadius::ZERO, colors.hovered);
     }
     let middle = rect.center().y;
+    if let Some((color, square)) = row.swatch {
+        painter.rect_filled(
+            egui_rect(square),
+            CornerRadius::same(2),
+            Color32::from_rgb(color.r, color.g, color.b),
+        );
+    }
     if let Some(label) = &row.label {
-        let color = if row.active_theme {
+        let color = if row.current {
             colors.accent
         } else if row.enabled {
             colors.text

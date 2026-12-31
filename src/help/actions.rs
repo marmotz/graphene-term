@@ -15,6 +15,7 @@ pub fn section(action: Action) -> (&'static str, &'static str) {
         | Action::MoveTabLeft
         | Action::MoveTabRight
         | Action::GoToTab(_) => ("tabs-and-panes.md", "tabs"),
+        Action::TabColor(_) => ("tabs-and-panes.md", "tab-colors"),
         Action::SplitRight
         | Action::SplitDown
         | Action::ClosePane

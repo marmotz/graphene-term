@@ -457,6 +457,9 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 | `reopen_closed`                          | Den zuletzt geschlossenen Tab oder Bereich wieder öffnen |
 | `new_tab`, `close_tab`                   | Einen Tab öffnen / schließen                      |
 | `rename_tab`                             | Den Tab umbenennen (kein Standard-Tastenkürzel)   |
+| `tab_color_red`, `tab_color_green`, `tab_color_yellow`, `tab_color_blue`, `tab_color_magenta`, `tab_color_cyan` | Den aktiven Tab färben (kein Standard-Tastenkürzel) |
+| `tab_color_custom`                       | Eine `#rrggbb`-Farbe für den aktiven Tab abfragen (kein Standard-Tastenkürzel) |
+| `tab_color_default`                      | Die Farbe des aktiven Tabs entfernen (kein Standard-Tastenkürzel) |
 | `next_tab`, `previous_tab`               | Durch die Tabs wechseln                           |
 | `move_tab_left`, `move_tab_right`        | Den Tab um eine Stelle verschieben, am Rand wirkungslos (keine Standardbelegung) |
 | `go_to_tab_1` ... `go_to_tab_255`        | Über seine Nummer zu einem Tab gehen              |

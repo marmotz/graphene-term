@@ -252,3 +252,28 @@ fn a_private_tab_draws_its_lock_on_the_accent() {
             .any(|(rect, _)| *rect != lock && lock.contains_rect(*rect))
     );
 }
+
+#[test]
+fn a_colored_tab_is_tinted_more_when_shown() {
+    let color = Rgb { r: 0, g: 200, b: 0 };
+    let mut bar = bar();
+    bar.set_colors(&[Some(color), Some(color)]);
+    let shapes = draw(&bar, 1.0);
+    let fill = |index: usize| {
+        let tab = egui_rect(bar.tabs[index].rect);
+        rects(&shapes)
+            .into_iter()
+            .find(|(rect, _)| *rect == tab)
+            .map(|(_, fill)| fill)
+            .expect("tinted background")
+    };
+    // Tab 1 is the shown one.
+    let inactive = tinted(BAR, color, INACTIVE_TEXT, INACTIVE_TINT);
+    let active = tinted(ACTIVE, color, ACTIVE_TEXT, ACTIVE_TINT);
+    assert_eq!(
+        fill(0),
+        Color32::from_rgb(inactive.r, inactive.g, inactive.b)
+    );
+    assert_eq!(fill(1), Color32::from_rgb(active.r, active.g, active.b));
+    assert!(fill(1).g() > fill(0).g());
+}

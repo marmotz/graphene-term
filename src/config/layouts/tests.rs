@@ -147,6 +147,7 @@ fn capture_keeps_the_trees_and_what_a_session_saves() {
         TabSnapshot {
             id: Uuid::from_u128(1),
             title: None,
+            color: None,
             tree: pane("/a", None),
             active: 0,
             zoomed: false,
@@ -154,6 +155,7 @@ fn capture_keeps_the_trees_and_what_a_session_saves() {
         TabSnapshot {
             id: Uuid::from_u128(2),
             title: Some("api".to_owned()),
+            color: None,
             tree: NodeSnapshot::Split {
                 axis: Axis::Vertical,
                 ratio: 0.25,

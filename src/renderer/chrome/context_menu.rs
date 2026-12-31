@@ -2,6 +2,7 @@
 //! it (`renderer::egui_layer::context_menu`), in points.
 
 use crate::i18n::ActionMsg;
+use alacritty_terminal::vte::ansi::Rgb;
 use winit::keyboard::{Key, NamedKey};
 
 use super::command_palette;
@@ -13,6 +14,8 @@ use crate::input::keybindings::{Binding, Keybindings, Launch};
 use crate::mux::protocol::{OtherWindow, WindowId};
 use crate::renderer::frame;
 use crate::terminal::layout::Rect;
+use crate::theme::palette::Palette;
+use crate::theme::tab_color::{NamedTabColor, TabColor, TabColorChoice};
 use crate::timeline::BlockId;
 use crate::timeline::block_actions::Part;
 use crate::timeline::structured::Format;
@@ -25,6 +28,9 @@ const TEXT_PADDING: f32 = 12.0;
 const SHORTCUT_GAP: f32 = 16.0;
 const ARROW_GAP: f32 = 20.0;
 const SEPARATOR_HEIGHT: f32 = 9.0;
+/// Side of the color swatch of an entry, and the space after it.
+const SWATCH_SIDE: f32 = 10.0;
+const SWATCH_GAP: f32 = 8.0;
 
 /// A command selected from the context menu.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,6 +41,13 @@ pub enum Command {
     CloseTab(usize),
     /// Opens the box renaming the tab of this index.
     RenameTab(usize),
+    /// Gives the tab of this index a color, `None` for the default look.
+    SetTabColor {
+        tab: usize,
+        color: Option<TabColor>,
+    },
+    /// Opens the box asking for a `#rrggbb` color of the tab of this index.
+    CustomTabColor(usize),
     /// Moves the tab of this index to the window `to`, else to a window of its own.
     MoveTab {
         tab: usize,
@@ -85,6 +98,63 @@ pub struct MoveTargets {
     pub new_window: bool,
     /// To one of these windows.
     pub windows: Vec<OtherWindow>,
+}
+
+/// The colors of the tab whose menu is open, to mark and to preview the entries of its
+/// color submenu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TabColors {
+    /// The named colors in the theme of the window, in the order of [`NamedTabColor::ALL`].
+    pub named: [Rgb; 6],
+    /// The color the tab has.
+    pub current: Option<TabColor>,
+}
+
+impl TabColors {
+    /// The colors of a tab colored `current`, with the theme `palette`.
+    pub fn new(palette: &Palette, current: Option<TabColor>) -> Self {
+        Self {
+            named: NamedTabColor::ALL.map(|named| TabColor::Named(named).resolve(palette)),
+            current,
+        }
+    }
+
+    /// The swatch of the entry running `command`: the color it gives, or the free color
+    /// the tab has on the entry asking for one.
+    fn swatch(&self, command: &Command) -> Option<Rgb> {
+        match command {
+            Command::SetTabColor {
+                color: Some(TabColor::Named(named)),
+                ..
+            } => NamedTabColor::ALL
+                .iter()
+                .position(|name| name == named)
+                .map(|index| self.named[index]),
+            Command::CustomTabColor(_) => match self.current {
+                Some(TabColor::Custom(rgb)) => Some(rgb),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    /// Whether the entry running `command` stands for the color the tab has.
+    fn marks(&self, command: &Command) -> bool {
+        match command {
+            Command::SetTabColor { color, .. } => *color == self.current,
+            Command::CustomTabColor(_) => matches!(self.current, Some(TabColor::Custom(_))),
+            _ => false,
+        }
+    }
+}
+
+/// Whether the entry running `command` belongs to the color submenu, whose labels leave
+/// room for a swatch.
+fn is_tab_color(command: &Command) -> bool {
+    matches!(
+        command,
+        Command::SetTabColor { .. } | Command::CustomTabColor(_)
+    )
 }
 
 /// A selectable line, a submenu or a section divider.
@@ -582,10 +652,43 @@ pub fn tab_menu(
             Command::RenameTab(index),
             lang,
         ),
+        color_menu(index, lang),
     ];
     items.extend(move_menu(index, moves, lang));
     items.extend(common_tail(context, lang));
     items
+}
+
+/// The submenu coloring the tab `index`.
+fn color_menu(index: usize, lang: Lang) -> Item {
+    let set = |choice: TabColorChoice, color: Option<TabColor>| {
+        entry(
+            Msg::Action(ActionMsg::TabColorName(choice)),
+            None,
+            true,
+            Command::SetTabColor { tab: index, color },
+            lang,
+        )
+    };
+    let mut entries: Vec<Item> = NamedTabColor::ALL
+        .into_iter()
+        .map(|named| set(TabColorChoice::Named(named), Some(TabColor::Named(named))))
+        .collect();
+    entries.extend([
+        entry(
+            Msg::Action(ActionMsg::TabColorName(TabColorChoice::Custom)),
+            None,
+            true,
+            Command::CustomTabColor(index),
+            lang,
+        ),
+        Item::Separator,
+        set(TabColorChoice::Default, None),
+    ]);
+    Item::Submenu {
+        label: i18n::text(lang, &Msg::Action(ActionMsg::TabColorMenu)),
+        entries,
+    }
 }
 
 /// The submenu moving the tab `index` to one of `moves`, `None` without any.
@@ -717,6 +820,7 @@ pub struct ContextMenu {
     /// The open submenus, outermost first.
     submenus: Vec<SubmenuState>,
     active_theme: Option<String>,
+    tab_colors: Option<TabColors>,
     /// The level whose selection the pointer or the arrows moved last, so its theme is
     /// previewed: opening a submenu selects its first entry without previewing it.
     preview_level: Option<usize>,
@@ -734,10 +838,16 @@ impl ContextMenu {
             hovered: None,
             submenus: Vec::new(),
             active_theme: None,
+            tab_colors: None,
             preview_level: None,
             line_height: LINE_HEIGHT,
             layout: None,
         }
+    }
+
+    /// Sets the colors the entries of the color submenu show.
+    pub fn set_tab_colors(&mut self, colors: TabColors) {
+        self.tab_colors = Some(colors);
     }
 
     /// Sets the line height of the texts of the rows, in points.
@@ -1038,7 +1148,10 @@ pub struct MenuRow {
     pub separator: bool,
     pub enabled: bool,
     pub hovered: bool,
-    pub active_theme: bool,
+    /// The entry of the active theme, or of the color the tab has.
+    pub current: bool,
+    /// The color shown before the label, and where.
+    pub swatch: Option<(Rgb, Rect)>,
     pub submenu_arrow: bool,
 }
 
@@ -1106,7 +1219,10 @@ impl MenuLayout {
             width,
             height,
         };
-        let active_theme = menu.active_theme.as_deref();
+        let marks = Marks {
+            active_theme: menu.active_theme.as_deref(),
+            tab_colors: menu.tab_colors,
+        };
         let rows = layout_rows(
             &menu.items,
             rect,
@@ -1115,7 +1231,7 @@ impl MenuLayout {
             scale,
             &mut measure,
             menu.hovered,
-            active_theme,
+            marks,
         );
         let mut submenus: Vec<SubmenuLayout> = Vec::new();
         for (level, state) in menu.submenus.iter().enumerate() {
@@ -1159,7 +1275,7 @@ impl MenuLayout {
                 scale,
                 &mut measure,
                 state.selected,
-                active_theme,
+                marks,
             );
             // Rows past a window smaller than the page they were built for are not drawn.
             let bottom = sub_rect.y + sub_rect.height - pad + 0.5;
@@ -1215,6 +1331,7 @@ fn menu_width(items: &[Item], measure: &mut impl FnMut(&str) -> f32, scale: f32)
                 ..
             } => {
                 measure(label)
+                    + swatch_room(items, scale)
                     + hint(shortcut.as_ref(), *accelerator)
                         .map_or(0.0, |s| SHORTCUT_GAP * scale + measure(&s))
             }
@@ -1235,6 +1352,47 @@ fn menu_height(items: &[Item], row_height: f32, scale: f32) -> f32 {
         .sum()
 }
 
+/// Width the swatches take before the labels of `items`: none without a color entry.
+fn swatch_room(items: &[Item], scale: f32) -> f32 {
+    let colored = items
+        .iter()
+        .any(|item| matches!(item, Item::Entry { command, .. } if is_tab_color(command)));
+    if colored {
+        (SWATCH_SIDE + SWATCH_GAP) * scale
+    } else {
+        0.0
+    }
+}
+
+/// What tells the current entry of a menu apart.
+#[derive(Debug, Clone, Copy)]
+struct Marks<'a> {
+    active_theme: Option<&'a str>,
+    tab_colors: Option<TabColors>,
+}
+
+impl Marks<'_> {
+    fn current(self, item: &Item) -> bool {
+        match item {
+            Item::Entry {
+                command: Command::Theme(name),
+                ..
+            } => self.active_theme == Some(name.as_str()),
+            Item::Entry { command, .. } => {
+                self.tab_colors.is_some_and(|colors| colors.marks(command))
+            }
+            _ => false,
+        }
+    }
+
+    fn swatch(self, item: &Item) -> Option<Rgb> {
+        match item {
+            Item::Entry { command, .. } => self.tab_colors?.swatch(command),
+            _ => None,
+        }
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn layout_rows(
     items: &[Item],
@@ -1244,7 +1402,7 @@ fn layout_rows(
     scale: f32,
     measure: &mut impl FnMut(&str) -> f32,
     selected: Option<usize>,
-    active_theme: Option<&str>,
+    marks: Marks<'_>,
 ) -> Vec<MenuRow> {
     let mut y = rect.y + pad;
     items
@@ -1279,7 +1437,18 @@ fn layout_rows(
                 Item::Submenu { label, .. } => (Some(label.clone()), None, true, true),
                 Item::Separator => (None, None, false, false),
             };
-            let text_x = rect.x + TEXT_PADDING * scale;
+            let left = rect.x + TEXT_PADDING * scale;
+            let text_x = left + swatch_room(items, scale);
+            let side = SWATCH_SIDE * scale;
+            let swatch = marks.swatch(item).map(|color| {
+                let square = Rect {
+                    x: left,
+                    y: y + (height - side) / 2.0,
+                    width: side,
+                    height: side,
+                };
+                (color, square)
+            });
             let shortcut_position = shortcut.as_ref().map(|text| {
                 (
                     text.clone(),
@@ -1300,13 +1469,8 @@ fn layout_rows(
                 separator: matches!(item, Item::Separator),
                 enabled,
                 hovered,
-                active_theme: match item {
-                    Item::Entry {
-                        command: Command::Theme(name),
-                        ..
-                    } => active_theme == Some(name.as_str()),
-                    _ => false,
-                },
+                current: marks.current(item),
+                swatch,
                 submenu_arrow: arrow,
             };
             y += height;

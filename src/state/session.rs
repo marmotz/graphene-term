@@ -19,6 +19,7 @@ use crate::config;
 use crate::platform::atomic_file;
 use crate::platform::file_lock::lock;
 use crate::state::window_state::WindowState;
+use crate::theme::tab_color::TabColor;
 use crate::workspace::tree::Axis;
 
 /// Version of the format written; a file of another version is ignored and removed.
@@ -86,6 +87,9 @@ pub struct TabSnapshot {
     pub id: Uuid,
     /// Title given by the user; `None` for the automatic title.
     pub title: Option<String>,
+    /// Color given by the user; `None` for the default look, as in a file without it.
+    #[serde(default)]
+    pub color: Option<TabColor>,
     pub tree: NodeSnapshot,
     /// Rank of the active pane among the leaves of `tree`, depth first.
     pub active: usize,

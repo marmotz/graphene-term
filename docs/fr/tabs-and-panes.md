@@ -34,7 +34,7 @@ Tous les raccourcis ci-dessous sont ceux par défaut ; voir
 | Détacher l'onglet dans une nouvelle fenêtre | Faites glisser l'onglet hors de la fenêtre       |
 | Renommer l'onglet                      | Double-clic sur l'onglet, **Renommer l'onglet** dans son menu ou dans la palette de commandes |
 | Déplacer l'onglet vers une autre fenêtre | **Déplacer l'onglet** dans son menu, ou la palette de commandes ([fenêtres](#fenêtres)) |
-| Menu de l'onglet (nouvel onglet, fermer, renommer, déplacer, paramètres, thèmes) | Clic droit sur un onglet |
+| Menu de l'onglet (nouvel onglet, fermer, renommer, couleur, déplacer, paramètres, thèmes) | Clic droit sur un onglet |
 
 La barre d'onglets est toujours affichée. Sa première case, une icône de réglages, est
 n'est pas un onglet : elle ouvre la
@@ -51,6 +51,25 @@ de la fenêtre le reprend. Un nom vide revient au titre automatique. Les barres 
 titre des panneaux gardent leur propre titre, et un panneau déplacé dans un nouvel
 onglet commence avec le titre automatique. La boîte se modifie avec les
 [touches d'un champ de texte](keybindings.md#champs-de-texte).
+
+### Couleurs des onglets
+
+Donnez une couleur à un onglet pour le retrouver parmi les autres : clic droit sur
+l'onglet, puis **Couleur**.
+
+- **Rouge**, **Vert**, **Jaune**, **Bleu**, **Magenta** et **Cyan** sont ceux du
+  [thème](themes.md) : l'onglet suit un changement de thème.
+- **Autre...** demande une couleur libre, écrite `#rrggbb`. Un champ vide retire la
+  couleur.
+- **Par défaut** retire la couleur.
+
+La couleur teinte le fond de l'onglet, plus fortement pour l'onglet affiché, et laisse le
+titre tel quel : la teinte est atténuée quand le titre deviendrait difficile à lire. La
+couleur suit son onglet quand on le déplace, vers une autre fenêtre aussi, et elle est
+restaurée avec la session. Les [layouts](profiles-and-layouts.md) ne la gardent pas.
+
+La [palette de commandes](#palette-de-commandes) colore l'onglet actif, et chacune de ces
+actions peut recevoir un [raccourci](keybindings.md) : aucune n'en a par défaut.
 
 ## Fenêtres
 

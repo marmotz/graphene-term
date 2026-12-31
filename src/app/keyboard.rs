@@ -1,5 +1,6 @@
 //! Key presses and the actions they run.
 
+use crate::theme::tab_color::{TabColor, TabColorChoice};
 use std::time::Instant;
 
 use winit::dpi::{PhysicalPosition, PhysicalSize};
@@ -144,6 +145,16 @@ impl Session {
             Action::EqualisePanes => self.equalise(),
             Action::DetachPane => self.detach_active_pane(),
             Action::RenameTab => self.open_rename_tab(self.workspace.active_index()),
+            Action::TabColor(choice) => {
+                let index = self.workspace.active_index();
+                match choice {
+                    TabColorChoice::Named(named) => {
+                        self.set_tab_color(index, Some(TabColor::Named(named)));
+                    }
+                    TabColorChoice::Custom => self.open_tab_color(index),
+                    TabColorChoice::Default => self.set_tab_color(index, None),
+                }
+            }
             Action::NameBookmark => {
                 if let Some(block) = self
                     .workspace
@@ -1099,6 +1110,7 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::EqualisePanes
         | Action::DetachPane
         | Action::RenameTab
+        | Action::TabColor(_)
         | Action::NameBookmark
         | Action::ListBookmarks
         | Action::CreateTrigger

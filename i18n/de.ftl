@@ -166,6 +166,30 @@ split-horizontal = Horizontal teilen
 equalise-panes = Bereiche angleichen
 detach-pane = Bereich in einen neuen Tab verschieben
 rename-tab = Tab umbenennen
+tab-color = { $color ->
+    [red] Tab rot färben
+    [green] Tab grün färben
+    [yellow] Tab gelb färben
+    [blue] Tab blau färben
+    [magenta] Tab magenta färben
+    [cyan] Tab cyan färben
+    [custom] Tab mit freier Farbe färben...
+   *[default] Tab-Farbe entfernen
+}
+tab-color-menu = Farbe
+tab-color-name = { $color ->
+    [red] Rot
+    [green] Grün
+    [yellow] Gelb
+    [blue] Blau
+    [magenta] Magenta
+    [cyan] Cyan
+    [custom] Andere...
+   *[default] Standard
+}
+tab-color-heading = Tab-Farbe
+tab-color-hint = Geben Sie eine Farbe als #rrggbb ein, oder lassen Sie das Feld leer für den Standard.
+tab-color-invalid = Das ist keine Farbe: # und sechs Hexadezimalziffern eingeben.
 themes = Designs
 more-themes = Mehr...
 command-palette = Befehlspalette
@@ -657,6 +681,14 @@ action-description = { $action ->
     [new-tab] Öffnet einen Tab nach dem letzten, mit einer neuen Shell.
     [close-tab] Schließt den Tab und seine Bereiche, mit Rückfrage, wenn ein Programm läuft.
     [rename-tab] Gibt dem Tab einen eigenen Namen statt seines Titels.
+    [tab-color-red] Tönt den Tab mit dem Rot des Designs.
+    [tab-color-green] Tönt den Tab mit dem Grün des Designs.
+    [tab-color-yellow] Tönt den Tab mit dem Gelb des Designs.
+    [tab-color-blue] Tönt den Tab mit dem Blau des Designs.
+    [tab-color-magenta] Tönt den Tab mit dem Magenta des Designs.
+    [tab-color-cyan] Tönt den Tab mit dem Cyan des Designs.
+    [tab-color-custom] Tönt den Tab mit einer als #rrggbb eingegebenen Farbe.
+    [tab-color-default] Gibt dem Tab sein Standardaussehen zurück.
     [close-pane] Schließt den Bereich, mit Rückfrage, wenn ein Programm läuft.
     [split-right] Teilt den Bereich in zwei, der neue rechts.
     [split-down] Teilt den Bereich in zwei, der neue darunter.

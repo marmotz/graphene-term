@@ -33,7 +33,7 @@ them.
 | Move the tab to a new window           | Drag the tab out of the window                   |
 | Rename the tab                         | Double click on the tab, **Rename the tab** in its menu or in the command palette |
 | Move the tab to another window         | **Move tab** in its menu, or the command palette ([windows](#windows)) |
-| Tab menu (new tab, close, rename, move, settings, themes) | Right click on a tab          |
+| Tab menu (new tab, close, rename, color, move, settings, themes) | Right click on a tab          |
 
 The tab bar is always shown. Its first slot, a sliders icon, is not a tab: it opens the
 [settings window](configuration.md#settings-window).
@@ -47,6 +47,23 @@ The name stays with the tab when it is moved, and the window title follows it. A
 empty name goes back to the automatic title. The pane title bars keep their own
 titles, and a pane moved to a new tab starts with the automatic title. The box is edited
 with the [keys of a text field](keybindings.md#text-fields).
+
+### Tab colors
+
+Give a tab a color to find it among the others: right click the tab, then **Color**.
+
+- **Red**, **Green**, **Yellow**, **Blue**, **Magenta** and **Cyan** are those of the
+  [theme](themes.md): the tab follows a change of theme.
+- **Other...** asks for a free color, written `#rrggbb`. An empty field removes the color.
+- **Default** removes the color.
+
+The color tints the background of the tab, more strongly on the tab shown, and leaves the
+title as it is: the tint is weakened when the title would get hard to read on it. A color
+stays with its tab when the tab is moved, to another window too, and it is restored with
+the session. [Layouts](profiles-and-layouts.md) do not keep it.
+
+The [command palette](#command-palette) colors the active tab, and each of these actions
+can be given a [shortcut](keybindings.md): none has one by default.
 
 ## Windows
 

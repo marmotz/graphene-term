@@ -96,6 +96,13 @@ impl Session {
             })
             .collect();
         bar.set_private(&private);
+        let colors: Vec<_> = self
+            .workspace
+            .tabs()
+            .iter()
+            .map(|tab| tab.color.map(|color| color.resolve(&self.palette)))
+            .collect();
+        bar.set_colors(&colors);
         let now = Instant::now();
         let progress: Vec<_> = (0..count)
             .map(|index| {

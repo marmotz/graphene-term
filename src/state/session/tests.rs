@@ -35,6 +35,7 @@ fn snapshot() -> WindowSnapshot {
             TabSnapshot {
                 id: Uuid::from_u128(1),
                 title: Some("build".to_owned()),
+                color: None,
                 tree: NodeSnapshot::Split {
                     axis: Axis::Vertical,
                     ratio: 0.25,
@@ -57,6 +58,7 @@ fn snapshot() -> WindowSnapshot {
             TabSnapshot {
                 id: Uuid::from_u128(2),
                 title: None,
+                color: None,
                 tree: NodeSnapshot::Pane {
                     cwd: Some(PathBuf::from("/")),
                     font_offset: -2.0,
@@ -707,4 +709,24 @@ fn the_last_session_is_reopened_in_a_running_process() {
     assert_eq!(reopened.len(), 1);
     assert!(!first.exists() && !second.exists());
     assert!(!has_last(&dir.0, WindowKind::Normal, instance.file()));
+}
+
+#[test]
+fn a_tab_color_is_saved_and_a_file_without_one_still_reads() {
+    let mut saved = snapshot();
+    saved.tabs[0].color = Some("#aa3355".parse().unwrap());
+    let text = serde_json::to_string(&saved).unwrap();
+    assert!(text.contains("\"color\":\"#aa3355\""), "{text}");
+    assert_eq!(
+        serde_json::from_str::<WindowSnapshot>(&text).unwrap(),
+        saved
+    );
+    let old = serde_json::to_string(&snapshot())
+        .unwrap()
+        .replace("\"color\":null,", "");
+    assert!(!old.contains("color"), "{old}");
+    assert_eq!(
+        serde_json::from_str::<WindowSnapshot>(&old).unwrap(),
+        snapshot()
+    );
 }

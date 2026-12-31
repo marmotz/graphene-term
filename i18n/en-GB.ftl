@@ -104,3 +104,21 @@ choice-startup-mode = { $mode ->
 ## First steps window
 
 onboarding-theme-hint = Pick the colours. The terminal behind changes at once.
+
+## Tab colors
+
+# These messages override whole selectors: keep branches that match en-US.
+tab-color = { $color ->
+    [red] Colour the tab red
+    [green] Colour the tab green
+    [yellow] Colour the tab yellow
+    [blue] Colour the tab blue
+    [magenta] Colour the tab magenta
+    [cyan] Colour the tab cyan
+    [custom] Colour the tab with a custom colour...
+   *[default] Remove the tab colour
+}
+tab-color-menu = Colour
+tab-color-heading = Tab colour
+tab-color-hint = Type a colour as #rrggbb, or leave empty for the default.
+tab-color-invalid = This is not a colour: type # and six hexadecimal digits.

@@ -455,6 +455,9 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `reopen_closed`                          | Rouvrir le dernier onglet ou panneau fermé |
 | `new_tab`, `close_tab`                   | Ouvrir / fermer un onglet                         |
 | `rename_tab`                             | Renommer l'onglet (pas de raccourci par défaut)   |
+| `tab_color_red`, `tab_color_green`, `tab_color_yellow`, `tab_color_blue`, `tab_color_magenta`, `tab_color_cyan` | Colorer l'onglet actif (pas de raccourci par défaut) |
+| `tab_color_custom`                       | Demander une couleur `#rrggbb` pour l'onglet actif (pas de raccourci par défaut) |
+| `tab_color_default`                      | Retirer la couleur de l'onglet actif (pas de raccourci par défaut) |
 | `next_tab`, `previous_tab`               | Parcourir les onglets                             |
 | `move_tab_left`, `move_tab_right`        | Déplacer l'onglet d'un cran, sans effet au bord (aucun raccourci par défaut) |
 | `go_to_tab_1` ... `go_to_tab_255`        | Aller à un onglet par son numéro                  |

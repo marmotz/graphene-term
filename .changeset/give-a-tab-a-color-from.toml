@@ -1,0 +1,6 @@
+type = "feature"
+guide = "tabs-and-panes.md#tab-colors"
+
+en = """
+Give a tab a color from its menu or the command palette: six colors that follow the theme, or any #rrggbb color. The color is restored with the session.
+"""
