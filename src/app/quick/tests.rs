@@ -189,7 +189,7 @@ fn the_session_saved_after_a_reset_has_a_single_tab() {
     assert!(reset_workspace(&mut workspace, |_| Some(InDir(
         PathBuf::from("/home")
     ))));
-    let (tabs, active) = workspace.snapshot();
+    let (tabs, _, active) = workspace.snapshot();
     assert_eq!(active, 0);
     assert_eq!(tabs.len(), 1);
     assert_eq!(

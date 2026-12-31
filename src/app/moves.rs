@@ -49,6 +49,7 @@ fn one_tab_layout(
         return None;
     }
     let tab = window.tabs.swap_remove(rank);
+    window.groups.retain(|group| tab.group == Some(group.id));
     window.tabs = vec![tab];
     window.active_tab = 0;
     window.kind = WindowKind::Normal;

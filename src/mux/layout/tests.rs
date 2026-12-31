@@ -27,6 +27,7 @@ fn layout() -> Layout {
             title: Some("build".into()),
             color: None,
             icon: None,
+            group: None,
             tree: NodeSnapshot::Split {
                 axis: Axis::Horizontal,
                 ratio: 0.3,
@@ -36,6 +37,7 @@ fn layout() -> Layout {
             active: 1,
             zoomed: false,
         }],
+        groups: Vec::new(),
         active_tab: 0,
         closed_at: None,
     };

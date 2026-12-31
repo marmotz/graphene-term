@@ -170,6 +170,7 @@ pub(super) fn append_attached(
     let mut rank = 0;
     workspace.append(
         &attaching.layout.window.tabs,
+        &attaching.layout.window.groups,
         attaching.layout.window.active_tab,
         |id, restored| {
             let saved = attaching.pane(rank);

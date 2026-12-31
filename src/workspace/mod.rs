@@ -5,6 +5,7 @@
 
 pub mod closed;
 pub mod drop;
+pub mod groups;
 pub mod tmux;
 pub mod tree;
 
@@ -23,6 +24,7 @@ use crate::terminal::layout::Rect;
 use crate::terminal::progress::Progress;
 use crate::theme::tab_color::TabColor;
 use drop::DropTarget;
+use groups::TabGroup;
 use tmux::TabOrigin;
 use tree::{Axis, Branch, Geometry, Layout, Node};
 
@@ -110,6 +112,8 @@ pub struct Tab {
     pub color: Option<TabColor>,
     /// Icon given by the user; `None` for the automatic one.
     pub icon: Option<TabIcon>,
+    /// The group of the tab, one of [`Workspace::groups`].
+    pub group: Option<Uuid>,
     pub origin: TabOrigin,
 }
 
@@ -124,6 +128,7 @@ impl Tab {
             custom_title: None,
             color: None,
             icon: None,
+            group: None,
             origin: TabOrigin::Local,
         }
     }
@@ -225,6 +230,8 @@ pub struct Workspace<P> {
     tabs: Vec<Tab>,
     /// Index of the shown tab in `tabs`.
     active: usize,
+    /// The groups of the tabs, see [`groups`].
+    groups: Vec<TabGroup>,
     panes: HashMap<PaneId, P>,
     /// Revision of each pane changed at least once: see [`Workspace::revision`].
     revisions: HashMap<PaneId, u64>,
@@ -241,6 +248,7 @@ impl<P> Default for Workspace<P> {
         Self {
             tabs: Vec::new(),
             active: 0,
+            groups: Vec::new(),
             panes: HashMap::new(),
             revisions: HashMap::new(),
             last_revision: 0,
@@ -362,32 +370,37 @@ impl<P> Workspace<P> {
     }
 
     /// Rebuilds the saved `tabs`, showing the one of index `active_tab`: each split tree
-    /// with its axes and ratios, the custom titles, the active panes and the zoom.
+    /// with its axes and ratios, the custom titles, the active panes, the zoom and the
+    /// `groups` of the tabs.
     /// `spawn` creates the pane of an id from what was saved of it; a
     /// pane it cannot create is left out (its sibling takes its place), and a tab left
     /// without any pane too. An active pane left out gives the focus to the first pane of its tab,
     /// without zoom. The workspace has no tab when no pane could be created.
     pub fn restore(
         tabs: &[TabSnapshot],
+        groups: &[TabGroup],
         active_tab: usize,
         spawn: impl FnMut(PaneId, SavedPane) -> Option<P>,
     ) -> Self {
         let mut workspace = Self::new();
-        workspace.append(tabs, active_tab, spawn);
+        workspace.append(tabs, groups, active_tab, spawn);
         workspace
     }
 
     /// Opens `tabs` after the last one, their panes created by `spawn` like those of
     /// [`Workspace::restore`], and shows the tab `active_tab` of them, else their first
-    /// one. Returns `false`, nothing changed, when no pane could be created.
+    /// one. Their `groups` are opened under new ids, apart from those already there.
+    /// Returns `false`, nothing changed, when no pane could be created.
     pub fn append(
         &mut self,
         tabs: &[TabSnapshot],
+        groups: &[TabGroup],
         active_tab: usize,
         mut spawn: impl FnMut(PaneId, SavedPane) -> Option<P>,
     ) -> bool {
         let first = self.tabs.len();
         let mut shown = None;
+        let mut opened_groups = HashMap::new();
         for (index, saved) in tabs.iter().enumerate() {
             // Ids of the panes created, by rank among the saved leaves.
             let mut ranks = Vec::new();
@@ -402,6 +415,9 @@ impl<P> Workspace<P> {
             if index == active_tab {
                 shown = Some(self.tabs.len());
             }
+            let group = saved
+                .group
+                .and_then(|id| self.open_group(id, groups, &mut opened_groups));
             self.tabs.push(Tab {
                 id: saved.id,
                 tree,
@@ -411,12 +427,14 @@ impl<P> Workspace<P> {
                 custom_title: saved.title.clone(),
                 color: saved.color,
                 icon: saved.icon,
+                group,
                 origin: TabOrigin::Local,
             });
         }
         let opened = self.tabs.len() > first;
         if opened {
             self.active = shown.unwrap_or(first);
+            self.tidy_groups();
         }
         opened
     }
@@ -514,6 +532,7 @@ impl<P> Workspace<P> {
     /// still on their way cannot reach a new one.
     pub fn clear(&mut self) {
         self.tabs.clear();
+        self.groups.clear();
         self.active = 0;
         self.panes.clear();
         self.revisions.clear();
@@ -527,6 +546,7 @@ impl<P> Workspace<P> {
             self.active -= 1;
         }
         self.active = self.active.min(self.tabs.len().saturating_sub(1));
+        self.tidy_groups();
     }
 
     /// Shows tab `index`. `false` when there is no such tab.
@@ -535,6 +555,7 @@ impl<P> Workspace<P> {
             return false;
         }
         self.active = index;
+        self.reveal_active();
         true
     }
 
@@ -542,6 +563,7 @@ impl<P> Workspace<P> {
     pub fn next(&mut self) {
         if !self.tabs.is_empty() {
             self.active = (self.active + 1) % self.tabs.len();
+            self.reveal_active();
         }
     }
 
@@ -549,6 +571,7 @@ impl<P> Workspace<P> {
     pub fn previous(&mut self) {
         if !self.tabs.is_empty() {
             self.active = (self.active + self.tabs.len() - 1) % self.tabs.len();
+            self.reveal_active();
         }
     }
 
@@ -587,31 +610,18 @@ impl<P> Workspace<P> {
         true
     }
 
-    /// Moves tab `from` to index `to`; the shown tab stays shown. `false` when either
-    /// index is out of range.
+    /// Moves tab `from` to index `to`; the shown tab stays shown. The tab joins the
+    /// group it lands inside, keeps its own while next to it (or alone in it), and
+    /// leaves it otherwise. `false` when either index is out of range.
     pub fn move_tab(&mut self, from: usize, to: usize) -> bool {
         if from >= self.tabs.len() || to >= self.tabs.len() {
             return false;
         }
-        let tab = self.tabs.remove(from);
-        self.tabs.insert(to, tab);
-        if self.active == from {
-            self.active = to;
-        } else if from < self.active && self.active <= to {
-            self.active -= 1;
-        } else if to <= self.active && self.active < from {
-            self.active += 1;
-        }
+        let previous = self.tabs[from].group;
+        self.shift_tab(from, to);
+        self.tabs[to].group = self.group_after_move(to, previous);
+        self.tidy_groups();
         true
-    }
-
-    /// Moves the active tab one place toward `step` (-1 left, 1 right). `false` at the
-    /// edge, or without a tab.
-    pub fn move_active_tab(&mut self, step: isize) -> bool {
-        match self.active.checked_add_signed(step) {
-            Some(to) => self.move_tab(self.active, to),
-            None => false,
-        }
     }
 
     /// Moves the pane `id` out of its tree into a new tab right after its tab, and
@@ -624,8 +634,11 @@ impl<P> Workspace<P> {
             return false;
         }
         self.take_out(index, id);
-        self.tabs.insert(index + 1, Tab::new(id));
+        let mut tab = Tab::new(id);
+        tab.group = self.tabs[index].group;
+        self.tabs.insert(index + 1, tab);
         self.active = index + 1;
+        self.tidy_groups();
         true
     }
 
@@ -648,6 +661,7 @@ impl<P> Workspace<P> {
         let custom_title = self.tabs[index].custom_title.take();
         let color = self.tabs[index].color;
         let icon = self.tabs[index].icon;
+        let group = self.tabs[index].group;
         self.tabs[index] = Tab {
             id: self.tabs[index].id,
             tree,
@@ -657,6 +671,7 @@ impl<P> Workspace<P> {
             custom_title,
             color,
             icon,
+            group,
             origin: TabOrigin::Local,
         };
         if source != index {
@@ -670,6 +685,7 @@ impl<P> Workspace<P> {
             }
         }
         self.active = index;
+        self.tidy_groups();
         true
     }
 
@@ -757,6 +773,7 @@ impl<P> Workspace<P> {
         }
         self.tabs[index].active = a;
         self.active = index;
+        self.reveal_active();
         true
     }
 
@@ -798,13 +815,16 @@ impl<P> Workspace<P> {
         let last = self.tabs.len() - 1;
         if self.tabs[source].is_single() {
             self.tabs[source].broadcast.clear();
+            self.tabs[source].group = None;
             self.move_tab(source, last);
             self.active = last;
+            self.tidy_groups();
             return true;
         }
         self.take_out(source, id);
         self.tabs.push(Tab::new(id));
         self.active = self.tabs.len() - 1;
+        self.tidy_groups();
         true
     }
 
@@ -897,6 +917,7 @@ impl<P> Workspace<P> {
             return false;
         };
         self.active = index;
+        self.reveal_active();
         let tab = &mut self.tabs[index];
         if tab.active != id {
             tab.zoomed = false;
@@ -1127,9 +1148,10 @@ impl<P: TitleSource> Workspace<P> {
 impl<P: TitleSource + FontOffsetSource + ProfileSource> Workspace<P> {
     /// What the session saves of the tabs: each split tree with its ratios and the
     /// current directory and font offset of each pane, the custom title, the active pane by its rank
-    /// among the leaves, the zoom, the id; and the index of the shown tab. The tmux tabs
-    /// are left out, that of their control pane standing for them.
-    pub fn snapshot(&self) -> (Vec<TabSnapshot>, usize) {
+    /// among the leaves, the zoom, the id and group; the groups; and the index of the
+    /// shown tab. The tmux tabs are left out, that of their control pane standing for
+    /// them, and so are the groups holding only them.
+    pub fn snapshot(&self) -> (Vec<TabSnapshot>, Vec<TabGroup>, usize) {
         let shown = self
             .active_tab()
             .and_then(Tab::tmux_control)
@@ -1141,13 +1163,19 @@ impl<P: TitleSource + FontOffsetSource + ProfileSource> Workspace<P> {
             .take(shown)
             .filter(|tab| !tab.is_tmux())
             .count();
-        let tabs = self
+        let tabs: Vec<_> = self
             .tabs
             .iter()
             .filter(|tab| !tab.is_tmux())
             .map(|tab| self.tab_snapshot(tab))
             .collect();
-        (tabs, active)
+        let groups = self
+            .groups
+            .iter()
+            .filter(|group| tabs.iter().any(|tab| tab.group == Some(group.id)))
+            .cloned()
+            .collect();
+        (tabs, groups, active)
     }
 
     fn tab_snapshot(&self, tab: &Tab) -> TabSnapshot {
@@ -1156,6 +1184,7 @@ impl<P: TitleSource + FontOffsetSource + ProfileSource> Workspace<P> {
             title: tab.custom_title.clone(),
             color: tab.color,
             icon: tab.icon,
+            group: tab.group,
             tree: self.node_snapshot(&tab.tree),
             active: tab
                 .tree

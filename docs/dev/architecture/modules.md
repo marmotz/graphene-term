@@ -718,6 +718,9 @@ src/
                      and where it comes back (pure)
     drop.rs          drop targets of a dragged pane: edge or center of a pane, tab, new tab,
                      highlight (pure)
+    groups.rs        named tab groups (`TabGroup`) and their invariants (tabs of a group next to each
+                     other, no empty group, unique names, shown tab never hidden), moves in and out,
+                     collapse (pure)
     tmux.rs          tabs of the tmux windows: origin, rectangles from the cells of tmux, size of the
                      client, borders and the size that moves them, tabs opened, updated and
                      removed (pure)

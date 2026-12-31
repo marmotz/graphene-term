@@ -93,6 +93,7 @@ impl LayoutFile {
                     title: tab.title.clone(),
                     color: None,
                     icon: None,
+                    group: None,
                     tree,
                     active: leaves[start..]
                         .iter()

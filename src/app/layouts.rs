@@ -72,7 +72,7 @@ impl Session {
         let default = self.default_profile.as_deref();
         let added = self
             .workspace
-            .append(&opened.tabs, opened.active_tab, |id, saved| {
+            .append(&opened.tabs, &[], opened.active_tab, |id, saved| {
                 let leaf = leaves.next().unwrap_or_default();
                 let spawn = leaf_spawn(
                     config_dir.as_deref(),
@@ -237,9 +237,11 @@ impl Session {
         let old = self.workspace.active_pane_id();
         let fresh = self.fresh_pane();
         let (proxy, term_config, host) = (&self.proxy, &self.term_config, &self.host);
-        let added = self
-            .workspace
-            .append(&snapshot.tabs, snapshot.active_tab, |id, saved| {
+        let added = self.workspace.append(
+            &snapshot.tabs,
+            &snapshot.groups,
+            snapshot.active_tab,
+            |id, saved| {
                 restored_pane(
                     host,
                     EventProxy::new(proxy.clone(), id),
@@ -249,7 +251,8 @@ impl Session {
                     id,
                     saved,
                 )
-            });
+            },
+        );
         if added {
             self.focus_changed(old);
             self.close_fresh_pane(fresh);
@@ -293,7 +296,7 @@ impl Session {
             self.show_config_error(layout_error(dir.join(layouts::LAYOUTS_DIR), detail));
             return;
         };
-        let (tabs, active_tab) = self.workspace.snapshot();
+        let (tabs, _, active_tab) = self.workspace.snapshot();
         let layout = LayoutFile::capture(&tabs, active_tab);
         let home = std::env::var_os("HOME").map(PathBuf::from);
         if let Err(error) = layouts::save(&file, &layout, home.as_deref()) {

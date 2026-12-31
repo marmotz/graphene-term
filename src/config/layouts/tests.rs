@@ -149,6 +149,7 @@ fn capture_keeps_the_trees_and_what_a_session_saves() {
             title: None,
             color: None,
             icon: None,
+            group: None,
             tree: pane("/a", None),
             active: 0,
             zoomed: false,
@@ -158,6 +159,7 @@ fn capture_keeps_the_trees_and_what_a_session_saves() {
             title: Some("api".to_owned()),
             color: None,
             icon: None,
+            group: None,
             tree: NodeSnapshot::Split {
                 axis: Axis::Vertical,
                 ratio: 0.25,

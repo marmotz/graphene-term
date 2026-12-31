@@ -4,6 +4,9 @@ use super::*;
 use crate::mux::protocol::ServerPaneId;
 use crate::state::session::{NodeSnapshot, Placement, SESSION_VERSION, TabSnapshot};
 use crate::state::window_state::WindowState;
+use crate::theme::tab_color::{NamedTabColor, TabColor};
+use crate::workspace::groups::TabGroup;
+use uuid::Uuid;
 
 fn facts() -> TabFacts {
     TabFacts {
@@ -53,6 +56,7 @@ fn tab(title: &str) -> TabSnapshot {
         title: Some(title.into()),
         color: None,
         icon: None,
+        group: None,
     }
 }
 
@@ -71,6 +75,7 @@ fn window() -> WindowSnapshot {
             monitor: None,
         }),
         tabs: vec![tab("a"), tab("b"), tab("c")],
+        groups: Vec::new(),
         active_tab: 2,
         closed_at: None,
     }
@@ -84,6 +89,21 @@ fn the_moved_layout_holds_the_tab_alone_and_no_position() {
     assert_eq!(layout.window.placement, None);
     assert_eq!(layout.panes, [None]);
     assert!(one_tab_layout(window(), 3, Vec::new()).is_none());
+}
+
+#[test]
+fn the_moved_tab_takes_its_group_and_no_other() {
+    let group = |id, name: &str| TabGroup {
+        id: Uuid::from_u128(id),
+        name: name.to_owned(),
+        color: TabColor::Named(NamedTabColor::Red),
+        collapsed: false,
+    };
+    let mut window = window();
+    window.groups = vec![group(1, "a"), group(2, "b")];
+    window.tabs[1].group = Some(Uuid::from_u128(2));
+    let layout = one_tab_layout(window, 1, vec![None]).unwrap();
+    assert_eq!(layout.window.groups, [group(2, "b")]);
 }
 
 #[test]

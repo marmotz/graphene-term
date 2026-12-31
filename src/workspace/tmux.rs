@@ -519,6 +519,9 @@ impl<P> Workspace<P> {
             window,
             placement: Placement::default(),
         };
+        let group_at = |index: usize| self.tabs.get(index).and_then(|tab| tab.group);
+        // Between two tabs of a group, the new one joins it.
+        tab.group = group_at(before).filter(|&group| group_at(index) == Some(group));
         self.tabs.insert(index, tab);
         if index <= self.active {
             self.active += 1;
@@ -596,6 +599,7 @@ impl<P> Workspace<P> {
                 .find(|&index| same(index));
             if let Some(next) = beside.or_else(|| self.tab_of(control)) {
                 self.active = next;
+                self.reveal_active();
             }
         }
         true

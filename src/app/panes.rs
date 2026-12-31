@@ -274,7 +274,7 @@ impl Session {
     /// clean exit. The placement is `None` where the platform does not give the
     /// position (Wayland).
     pub(super) fn window_snapshot(&self, closed_at: Option<u64>) -> WindowSnapshot {
-        let (tabs, active_tab) = self.workspace.snapshot();
+        let (tabs, groups, active_tab) = self.workspace.snapshot();
         let placement = self.window.outer_position().ok().map(|position| Placement {
             x: position.x,
             y: position.y,
@@ -293,6 +293,7 @@ impl Session {
             window: self.window_state(),
             placement,
             tabs,
+            groups,
             active_tab,
             closed_at,
         }

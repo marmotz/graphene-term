@@ -940,17 +940,22 @@ impl App {
         layout: GridLayout,
     ) -> Workspace<Pane> {
         let home = std::env::var_os("HOME").map(PathBuf::from);
-        let workspace = Workspace::restore(&snapshot.tabs, snapshot.active_tab, |id, saved| {
-            restored_pane(
-                host,
-                EventProxy::new(self.proxy.clone(), id),
-                layout,
-                self.config.term_config(),
-                home.clone(),
-                id,
-                saved,
-            )
-        });
+        let workspace = Workspace::restore(
+            &snapshot.tabs,
+            &snapshot.groups,
+            snapshot.active_tab,
+            |id, saved| {
+                restored_pane(
+                    host,
+                    EventProxy::new(self.proxy.clone(), id),
+                    layout,
+                    self.config.term_config(),
+                    home.clone(),
+                    id,
+                    saved,
+                )
+            },
+        );
         perf::mark("session restored");
         workspace
     }

@@ -1,5 +1,7 @@
 use super::*;
 use crate::renderer::chrome::tab_icon::TabIcon;
+use crate::theme::tab_color::NamedTabColor;
+use crate::workspace::groups::TabGroup;
 
 struct TempDir(PathBuf);
 
@@ -38,6 +40,7 @@ fn snapshot() -> WindowSnapshot {
                 title: Some("build".to_owned()),
                 color: None,
                 icon: None,
+                group: None,
                 tree: NodeSnapshot::Split {
                     axis: Axis::Vertical,
                     ratio: 0.25,
@@ -62,6 +65,7 @@ fn snapshot() -> WindowSnapshot {
                 title: None,
                 color: None,
                 icon: None,
+                group: None,
                 tree: NodeSnapshot::Pane {
                     cwd: Some(PathBuf::from("/")),
                     font_offset: -2.0,
@@ -72,6 +76,7 @@ fn snapshot() -> WindowSnapshot {
                 zoomed: false,
             },
         ],
+        groups: Vec::new(),
         active_tab: 1,
         closed_at: Some(1_700_000_000),
     }
@@ -151,6 +156,29 @@ fn font_offset_is_left_out_of_the_file_at_zero() {
         pane(1.5),
         serde_json::json!({ "Pane": { "cwd": null, "font_offset": 1.5 } })
     );
+}
+
+#[test]
+fn groups_are_read_back_and_absent_from_older_files() {
+    let mut saved = snapshot();
+    saved.groups = vec![TabGroup {
+        id: Uuid::from_u128(7),
+        name: "api".to_owned(),
+        color: TabColor::Named(NamedTabColor::Green),
+        collapsed: true,
+    }];
+    saved.tabs[0].group = Some(Uuid::from_u128(7));
+    let mut json = serde_json::to_value(&saved).unwrap();
+    assert_eq!(json["groups"][0]["color"], "green");
+    assert_eq!(
+        serde_json::from_value::<WindowSnapshot>(json.clone()).unwrap(),
+        saved
+    );
+    let object = json.as_object_mut().unwrap();
+    object.remove("groups");
+    object["tabs"][0].as_object_mut().unwrap().remove("group");
+    let old: WindowSnapshot = serde_json::from_value(json).unwrap();
+    assert_eq!(old, snapshot());
 }
 
 #[test]

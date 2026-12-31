@@ -204,7 +204,7 @@ fn a_snapshot_leaves_the_tmux_tabs_out() {
     let all = ids(&ws);
     for (shown, saved) in [(0, 0), (1, 1), (2, 1), (3, 1), (4, 2)] {
         ws.select(shown);
-        let (tabs, active) = ws.snapshot();
+        let (tabs, _, active) = ws.snapshot();
         let kept: Vec<_> = tabs.iter().map(|tab| tab.id).collect();
         assert_eq!(kept, [all[0], all[1], all[4]]);
         assert_eq!(active, saved, "tab {shown} shown");
@@ -808,7 +808,7 @@ fn snapshot_keeps_trees_titles_focus_and_directories() {
     assert!(ws.rename_tab(0, "build"));
     ws.select(1);
 
-    let (tabs, active_tab) = ws.snapshot();
+    let (tabs, _, active_tab) = ws.snapshot();
     assert_eq!(active_tab, 1);
     assert_eq!(tabs.len(), 2);
     assert_eq!(tabs[0].title.as_deref(), Some("build"));
@@ -851,6 +851,7 @@ fn snapshot_keeps_trees_titles_focus_and_directories() {
             title: None,
             color: None,
             icon: None,
+            group: None,
             tree: NodeSnapshot::Pane {
                 cwd: None,
                 font_offset: 0.0,
@@ -867,7 +868,7 @@ fn snapshot_keeps_trees_titles_focus_and_directories() {
 /// except the ones of the leaves of rank (in creation order) listed in `failing`.
 fn restore_fakes(tabs: &[TabSnapshot], active_tab: usize, failing: &[usize]) -> Workspace<Fake> {
     let mut rank = 0;
-    Workspace::restore(tabs, active_tab, |_, saved| {
+    Workspace::restore(tabs, &[], active_tab, |_, saved| {
         rank += 1;
         (!failing.contains(&(rank - 1))).then(|| Fake {
             cwd: saved.cwd,
@@ -912,10 +913,10 @@ fn restore_rebuilds_what_snapshot_saved() {
     assert!(ws.rename_tab(0, "build"));
     assert!(ws.set_divider(&[], 500.0, geometry()));
     ws.select(1);
-    let (tabs, active_tab) = ws.snapshot();
+    let (tabs, _, active_tab) = ws.snapshot();
 
     let restored = restore_fakes(&tabs, active_tab, &[]);
-    assert_eq!(restored.snapshot(), (tabs, 1));
+    assert_eq!(restored.snapshot(), (tabs, Vec::new(), 1));
     assert_eq!(restored.tabs().len(), 3);
     let tab = &restored.tabs()[0];
     assert_eq!(tab.custom_title.as_deref(), Some("build"));
@@ -937,7 +938,7 @@ fn a_pane_that_fails_to_start_leaves_its_place_to_its_sibling() {
     let leaves = ws.tabs()[0].tree.leaves();
     assert!(ws.focus(leaves[2]));
     assert!(ws.toggle_zoom());
-    let (tabs, _) = ws.snapshot();
+    let (tabs, _, _) = ws.snapshot();
 
     let restored = restore_fakes(&tabs, 0, &[1]);
     let tab = &restored.tabs()[0];
@@ -954,13 +955,13 @@ fn a_pane_that_fails_to_start_leaves_its_place_to_its_sibling() {
 
 #[test]
 fn append_adds_the_tabs_after_the_open_ones() {
-    let (tabs, _) = workspace(&[2, 1]).snapshot();
+    let (tabs, _, _) = workspace(&[2, 1]).snapshot();
     let mut ws = workspace(&[1, 1]);
     let before = ws.tabs()[..]
         .iter()
         .map(|tab| tab.active)
         .collect::<Vec<_>>();
-    assert!(ws.append(&tabs, 1, |_, _| Some(Fake::default())));
+    assert!(ws.append(&tabs, &[], 1, |_, _| Some(Fake::default())));
     assert_eq!(ws.tabs().len(), 4);
     assert_eq!(ws.active_index(), 3);
     assert_eq!(ws.panes().count(), 5);
@@ -969,7 +970,7 @@ fn append_adds_the_tabs_after_the_open_ones() {
     // The asked tab cannot open: the first appended one is shown.
     let mut rank = 0;
     ws.select(0);
-    assert!(ws.append(&tabs, 1, |_, _| {
+    assert!(ws.append(&tabs, &[], 1, |_, _| {
         rank += 1;
         (rank < 3).then(Fake::default)
     }));
@@ -977,14 +978,14 @@ fn append_adds_the_tabs_after_the_open_ones() {
 
     // Nothing opens: nothing changes.
     ws.select(1);
-    assert!(!ws.append(&tabs, 0, |_, _| None));
+    assert!(!ws.append(&tabs, &[], 0, |_, _| None));
     assert_eq!((ws.tabs().len(), ws.active_index()), (5, 1));
 }
 
 #[test]
 fn a_tab_without_any_pane_is_left_out() {
     let ws = workspace(&[1, 2, 1]);
-    let (tabs, _) = ws.snapshot();
+    let (tabs, _, _) = ws.snapshot();
 
     // The shown tab is left out: the first one is shown.
     let restored = restore_fakes(&tabs, 1, &[1, 2]);
@@ -1006,7 +1007,7 @@ fn a_tab_without_any_pane_is_left_out() {
 #[test]
 fn snapshot_of_an_empty_workspace_has_no_tab() {
     let ws: Workspace<Fake> = Workspace::new();
-    assert_eq!(ws.snapshot(), (Vec::new(), 0));
+    assert_eq!(ws.snapshot(), (Vec::new(), Vec::new(), 0));
 }
 
 #[test]
@@ -1343,13 +1344,13 @@ fn a_private_pane_is_saved_and_restored_as_such() {
     let mut ws = workspace(&[1]);
     let id = ws.tabs()[0].active;
     ws.pane_mut(id).unwrap().private = true;
-    let (tabs, _) = ws.snapshot();
+    let (tabs, _, _) = ws.snapshot();
     assert!(matches!(
         tabs[0].tree,
         NodeSnapshot::Pane { private: true, .. }
     ));
     let mut spawned = Vec::new();
-    ws.append(&tabs, 0, |_, saved| {
+    ws.append(&tabs, &[], 0, |_, saved| {
         spawned.push(saved.private);
         Some(Fake::default())
     });
@@ -1363,10 +1364,10 @@ fn the_color_of_a_tab_is_saved_and_restored_with_it() {
     assert!(ws.set_tab_color(1, Some(color)));
     assert!(!ws.set_tab_color(1, Some(color)), "nothing changes");
     assert!(!ws.set_tab_color(2, Some(color)), "no such tab");
-    let (tabs, active) = ws.snapshot();
+    let (tabs, _, active) = ws.snapshot();
     let colors: Vec<_> = tabs.iter().map(|tab| tab.color).collect();
     assert_eq!(colors, [None, Some(color)]);
-    let restored = Workspace::restore(&tabs, active, |_, _| Some(Fake::default()));
+    let restored = Workspace::restore(&tabs, &[], active, |_, _| Some(Fake::default()));
     assert_eq!(restored.tabs()[1].color, Some(color));
     assert!(ws.set_tab_color(1, None));
     assert_eq!(ws.tabs()[1].color, None);
@@ -1379,10 +1380,10 @@ fn the_icon_of_a_tab_is_saved_and_restored_with_it() {
     assert!(ws.set_tab_icon(1, Some(icon)));
     assert!(!ws.set_tab_icon(1, Some(icon)), "nothing changes");
     assert!(!ws.set_tab_icon(2, Some(icon)), "no such tab");
-    let (tabs, active) = ws.snapshot();
+    let (tabs, _, active) = ws.snapshot();
     let icons: Vec<_> = tabs.iter().map(|tab| tab.icon).collect();
     assert_eq!(icons, [None, Some(icon)]);
-    let restored = Workspace::restore(&tabs, active, |_, _| Some(Fake::default()));
+    let restored = Workspace::restore(&tabs, &[], active, |_, _| Some(Fake::default()));
     assert_eq!(restored.tabs()[1].icon, Some(icon));
     assert!(ws.set_tab_icon(1, None));
     assert_eq!(ws.tabs()[1].icon, None);
