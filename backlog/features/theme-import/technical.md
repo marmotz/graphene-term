@@ -34,7 +34,7 @@ nom du fichier sans extension, sans point initial. Fichier limité à 1 Mio.
 | Kitty | contenu `clé valeur` | `foreground`, `background`, `cursor`, `cursor_text_color`, `selection_*`, `color0..15` |
 | Ghostty | contenu `clé = valeur` | `palette = N=couleur`, `foreground`, `background`, `cursor-color`, `cursor-text`, `selection-*` |
 
-- Couleurs acceptées : hexadécimal (`#rrggbb`, `rrggbb`, `#rgb`). Les noms X11 et autres
+- Couleurs acceptées : hexadécimal (`#rrggbb`, `rrggbb`, `0xrrggbb`, `#rgb`). Les noms X11 et autres
   syntaxes (OKLCH) donnent un avertissement et la couleur est traitée comme absente.
   Écarté : embarquer la table X11, rare dans les fichiers de thème.
 - Valeurs spéciales (`none`, `CellForeground`, `cell-foreground`…) : absentes. Pour

@@ -1,7 +1,7 @@
 //! Edits of the user theme files (`<config_dir>/themes/<name>.toml`) made by the theme
-//! editor of the settings window. Every write goes through [`ConfigEdit`], so comments,
-//! whitespace and the keys left alone are kept, and lands atomically, so the watcher sees
-//! one change.
+//! editor of the settings window and by the theme import. The changes to a file go
+//! through [`ConfigEdit`], so comments, whitespace and the keys left alone are kept.
+//! Every write lands atomically, so the watcher sees one change.
 //!
 //! These functions only touch theme files; the matching `config.toml` changes (a renamed
 //! or deleted theme that was selected) are computed by the settings model.
@@ -14,9 +14,105 @@ use alacritty_terminal::vte::ansi::Rgb;
 
 use crate::config::edit::ConfigEdit;
 use crate::config::{self, ConfigError, ConfigErrorKind};
-use crate::i18n::ConfigMsg;
+use crate::i18n::{ConfigMsg, Lang};
 use crate::platform::atomic_file;
-use crate::theme::{self, ColorKey};
+use crate::theme::palette::Palette;
+use crate::theme::{self, ColorKey, NameError};
+
+/// What already holds the name of a theme to create.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Conflict {
+    /// A file of the themes directory, which can be replaced.
+    User,
+    /// A built-in or hidden theme: another name is needed.
+    BuiltIn,
+}
+
+/// Why [`create`] wrote nothing.
+#[derive(Debug)]
+pub enum CreateError {
+    /// The name is empty or would point outside the themes directory.
+    Name(NameError),
+    /// The name is taken, and a replacement was not asked or is not possible.
+    Taken(Conflict),
+    Write(ConfigError),
+}
+
+impl std::fmt::Display for CreateError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Name(error) => error.fmt(f),
+            Self::Taken(Conflict::User) => f.write_str("a theme with this name already exists"),
+            Self::Taken(Conflict::BuiltIn) => f.write_str("this is the name of a built-in theme"),
+            Self::Write(error) => f.write_str(&error.text(Lang::EnUs)),
+        }
+    }
+}
+
+impl std::error::Error for CreateError {}
+
+/// What already holds the name `name`, if anything. A user file named after a built-in
+/// theme is a user theme.
+pub fn conflict(config_dir: &Path, name: &str) -> Option<Conflict> {
+    if theme::user_file(config_dir, name).is_some_and(|file| file.exists()) {
+        Some(Conflict::User)
+    } else if theme::built_in(name).is_some() {
+        Some(Conflict::BuiltIn)
+    } else {
+        None
+    }
+}
+
+/// Writes `palette` as the complete user theme `name`, and returns its file. A user
+/// theme of this name is only overwritten with `replace`; the name of a built-in theme
+/// is always refused, unless a user file has it already.
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "used by the command line and the theme editor")
+)]
+pub fn create(
+    config_dir: &Path,
+    name: &str,
+    palette: &Palette,
+    replace: bool,
+) -> Result<PathBuf, CreateError> {
+    if name.is_empty() {
+        return Err(CreateError::Name(NameError::Empty));
+    }
+    let Some(file) = theme::user_file(config_dir, name) else {
+        return Err(CreateError::Name(NameError::Invalid));
+    };
+    match conflict(config_dir, name) {
+        Some(Conflict::User) if replace => {}
+        Some(taken) => return Err(CreateError::Taken(taken)),
+        None => {}
+    }
+    let write_error =
+        |error: io::Error| CreateError::Write(config::edit::write_error(&file, &error));
+    if let Some(parent) = file.parent() {
+        fs::create_dir_all(parent).map_err(write_error)?;
+    }
+    atomic_file::write_atomic(&file, theme_text(palette)).map_err(write_error)?;
+    Ok(file)
+}
+
+/// A theme file setting every color of `palette`.
+fn theme_text(palette: &Palette) -> String {
+    let mut text = String::from("# Imported into Graphene Term.\n");
+    let mut table = String::new();
+    for key in ColorKey::ALL {
+        if let Some((name, path)) = key.path().split_last() {
+            let path = path.join(".");
+            if path != table {
+                text.push_str(&format!("\n[{path}]\n"));
+                table = path;
+            }
+            let color = color_value(key.get(palette));
+            text.push_str(&format!("{name} = \"{color}\"\n"));
+        }
+    }
+    text
+}
 
 /// Sets `key` of the user theme `name` to `color` (`None` writes `""`, which only means
 /// something for the selection foreground). Only that key changes; a missing theme file

@@ -270,3 +270,77 @@ fn delete_removes_the_file() {
     );
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn create_writes_every_color_in_a_new_themes_folder() {
+    let dir = temp_dir("create");
+    fs::remove_dir_all(dir.join(theme::THEMES_DIR)).unwrap();
+    let mut palette = theme::default_palette().clone();
+    palette.selection_foreground = Some(rgb(0x010203));
+
+    let file = create(&dir, "mine", &palette, false).unwrap();
+
+    assert_eq!(Some(&file), theme::user_file(&dir, "mine").as_ref());
+    let text = fs::read_to_string(&file).unwrap();
+    assert!(text.starts_with("# Imported into Graphene Term.\n\n[colors]\n"));
+    assert_eq!(text.matches(" = ").count(), ColorKey::ALL.len());
+    let (read, errors) = theme::load("mine", Some(&dir));
+    assert!(errors.is_empty(), "{errors:?}");
+    assert_eq!(read, palette);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn create_only_replaces_a_user_theme_when_asked() {
+    let dir = temp_dir("create-replace");
+    let file = write_theme(&dir, "mine", PARTIAL);
+    let palette = theme::default_palette();
+
+    let result = create(&dir, "mine", palette, false);
+    assert!(
+        matches!(result, Err(CreateError::Taken(Conflict::User))),
+        "{result:?}"
+    );
+    assert_eq!(fs::read_to_string(&file).unwrap(), PARTIAL);
+
+    create(&dir, "mine", palette, true).unwrap();
+    assert_ne!(fs::read_to_string(&file).unwrap(), PARTIAL);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn create_refuses_the_name_of_a_built_in_or_hidden_theme() {
+    let dir = temp_dir("create-built-in");
+    let palette = theme::default_palette();
+    for name in ["graphene-day", theme::HIDDEN[0].0] {
+        let result = create(&dir, name, palette, true);
+        assert!(
+            matches!(result, Err(CreateError::Taken(Conflict::BuiltIn))),
+            "{result:?}"
+        );
+        assert!(!theme::user_file(&dir, name).unwrap().exists());
+    }
+    // A user file of that name already hides the built-in theme: it can be replaced.
+    write_theme(&dir, "graphene-day", PARTIAL);
+    assert_eq!(conflict(&dir, "graphene-day"), Some(Conflict::User));
+    create(&dir, "graphene-day", palette, true).unwrap();
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn create_refuses_an_empty_name_or_one_leaving_the_themes_folder() {
+    let dir = temp_dir("create-name");
+    let palette = theme::default_palette();
+    for (name, expected) in [
+        ("", NameError::Empty),
+        ("../out", NameError::Invalid),
+        (".hidden", NameError::Invalid),
+    ] {
+        let result = create(&dir, name, palette, true);
+        assert!(
+            matches!(result, Err(CreateError::Name(error)) if error == expected),
+            "{name}"
+        );
+    }
+    fs::remove_dir_all(dir).unwrap();
+}

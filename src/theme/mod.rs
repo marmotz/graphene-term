@@ -8,6 +8,7 @@
 pub mod appearance;
 pub mod contrast;
 pub mod edit;
+pub mod import;
 pub mod palette;
 pub mod tab_color;
 
