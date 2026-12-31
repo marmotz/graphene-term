@@ -124,9 +124,10 @@ fn reason_index(reason: &ValueError) -> usize {
         ValueError::HeaderList => 34,
         ValueError::NumberRange { .. } => 37,
         ValueError::FontStyle(_) => 38,
+        ValueError::NotATabColor(_) => 39,
     }
 }
-const REASON_COUNT: usize = 39;
+const REASON_COUNT: usize = 40;
 
 /// Every reason of a rejected value.
 pub(in crate::i18n) fn reasons() -> Vec<ValueError> {
@@ -176,6 +177,7 @@ pub(in crate::i18n) fn reasons() -> Vec<ValueError> {
         ValueError::UnknownAction("fly".into()),
         ValueError::ColorNotString,
         ValueError::NotAColor("#12".into()),
+        ValueError::NotATabColor("pink".into()),
         ValueError::VariableName,
         ValueError::FontSize {
             min: 6.0,

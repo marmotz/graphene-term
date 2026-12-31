@@ -60,7 +60,9 @@ Dai un colore a una scheda per ritrovarla tra le altre: clic destro sulla scheda
 - **Rosso**, **Verde**, **Giallo**, **Blu**, **Magenta** e **Ciano** sono quelli del
   [tema](themes.md): la scheda segue un cambio di tema.
 - **Altro...** chiede un colore libero, scritto `#rrggbb`. Un campo vuoto toglie il colore.
-- **Predefinito** toglie il colore.
+- **Predefinito** toglie il colore che hai dato: la scheda prende quello del
+  [profilo del suo riquadro attivo](profiles-and-layouts.md#colore-della-scheda-di-un-profilo),
+  se ne ha uno.
 
 Il colore tinge lo sfondo della scheda, con più forza nella scheda mostrata, e lascia il
 titolo com'è: la tinta si attenua quando il titolo diventerebbe difficile da leggere. Il

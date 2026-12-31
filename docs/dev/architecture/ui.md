@@ -126,8 +126,9 @@ Part of the [architecture](../architecture.md).
   shapes, the window keeps the pointer, and the hover and the drag come with the layout
   (`Session::frame_tab_bar`). Its pixels are turned into points with the window's scale,
   so egui's zoom shortcuts are turned off.
-- A tab's color (`Tab::color`, a `theme::tab_color::TabColor`) is resolved with the window's
-  palette in `Session::tab_bar`, carried by `TabSlot::color`, and drawn as a tint of the
+- A tab's color is `Tab::color` (a `theme::tab_color::TabColor`), else the `tab_color` of
+  the appearance of its active pane (profile and matching rules, `Appearances::tab_color`).
+  It is resolved with the window's palette in `Session::tab_bar`, carried by `TabSlot::color`, and drawn as a tint of the
   tab's background, weakened until the title stays readable.
 
 - The tab bar is always shown, even for a single tab: its first slot, a sliders icon

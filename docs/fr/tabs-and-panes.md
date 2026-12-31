@@ -61,7 +61,9 @@ l'onglet, puis **Couleur**.
   [thème](themes.md) : l'onglet suit un changement de thème.
 - **Autre...** demande une couleur libre, écrite `#rrggbb`. Un champ vide retire la
   couleur.
-- **Par défaut** retire la couleur.
+- **Par défaut** retire la couleur que vous avez donnée : l'onglet prend celle du
+  [profil de son panneau actif](profiles-and-layouts.md#couleur-donglet-dun-profil), s'il
+  en a une.
 
 La couleur teinte le fond de l'onglet, plus fortement pour l'onglet affiché, et laisse le
 titre tel quel : la teinte est atténuée quand le titre deviendrait difficile à lire. La

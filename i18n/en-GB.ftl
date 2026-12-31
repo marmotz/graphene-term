@@ -75,6 +75,7 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [mode-name] a mode name only has unaccented letters, digits and "_"
     [color-not-string] expected a "#rrggbb" string
     [not-a-color] `{ $text }` is not a "#rrggbb" colour
+    [not-a-tab-color] `{ $text }` is not red, green, yellow, blue, magenta, cyan or a "#rrggbb" colour
     [variable-name] not a variable name
     [header-name] not an HTTP header name
     [header-reserved] Graphene writes this header itself

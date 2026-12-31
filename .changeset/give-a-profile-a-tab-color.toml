@@ -1,0 +1,6 @@
+type = "feature"
+guide = "profiles-and-layouts.md#tab-color-of-a-profile"
+
+en = """
+Give a profile a tab color with the tab_color key, or in the Profiles section of the settings: a tab takes the color of the profile of its active pane, automatic switching rules included, unless a color was given to the tab.
+"""

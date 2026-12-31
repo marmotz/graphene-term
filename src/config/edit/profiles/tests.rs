@@ -48,6 +48,11 @@ fn profile_files_are_created_edited_copied_and_deleted() {
         set("work", &["font", "size"], Some(ProfileValue::Float(14.0))),
         set(
             "work",
+            &["tab_color"],
+            Some(ProfileValue::Text("cyan".into())),
+        ),
+        set(
+            "work",
             &["colors", "normal", "red"],
             Some(ProfileValue::Text("#ff0000".into())),
         ),
@@ -58,6 +63,10 @@ fn profile_files_are_created_edited_copied_and_deleted() {
     assert!(text.starts_with("# mine\ntheme = \"b\" # kept\n"), "{text}");
     let (profile, errors) = profiles::parse(&text, &file, None);
     assert_eq!(errors, []);
+    assert_eq!(
+        profile.tab_color.map(|color| color.to_string()).as_deref(),
+        Some("cyan")
+    );
     assert_eq!(profile.command, Some(vec!["ssh".into(), "prod".into()]));
     assert_eq!(profile.env, [("A".to_owned(), "1".to_owned())]);
     assert_eq!(profile.colors.len(), 1);

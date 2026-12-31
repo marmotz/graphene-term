@@ -61,7 +61,9 @@ den Tab, dann **Farbe**.
   [Designs](themes.md): Der Tab folgt einem Designwechsel.
 - **Andere...** fragt nach einer freien Farbe, geschrieben als `#rrggbb`. Ein leeres Feld
   entfernt die Farbe.
-- **Standard** entfernt die Farbe.
+- **Standard** entfernt die von Ihnen gegebene Farbe: Der Tab übernimmt die des
+  [Profils seines aktiven Bereichs](profiles-and-layouts.md#tab-farbe-eines-profils), falls
+  vorhanden.
 
 Die Farbe tönt den Hintergrund des Tabs, beim angezeigten Tab stärker, und lässt den Titel
 unverändert: Die Tönung wird abgeschwächt, wenn der Titel sonst schwer lesbar würde. Die

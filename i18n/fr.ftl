@@ -1123,6 +1123,7 @@ config-invalid-value = valeur invalide pour `{ $path }` : { $reason ->
     [mode-name] un nom de mode ne contient que des lettres sans accent, des chiffres et « _ »
     [color-not-string] texte "#rrggbb" attendu
     [not-a-color] `{ $text }` n'est pas une couleur "#rrggbb"
+    [not-a-tab-color] `{ $text }` n'est ni red, green, yellow, blue, magenta, cyan ni une couleur "#rrggbb"
     [variable-name] n'est pas un nom de variable
     [header-name] ce n’est pas un nom d’en-tête HTTP
     [header-reserved] Graphene écrit lui-même cet en-tête
@@ -1372,6 +1373,9 @@ profile-editor = { $label ->
     [size-invalid] Saisissez une taille de 6 à 72, ou un écart comme +2 ou -1
     [colors] Couleurs
     [add-color] Ajouter une couleur
+    [tab-color] Couleur d'onglet
+    [no-tab-color] Aucune couleur
+    [tab-color-hint] Teinte les onglets dont le panneau actif utilise ce profil. Une couleur donnée à l'onglet l'emporte.
     [remove] Retirer
     [add] Ajouter
     [new] Nouveau profil

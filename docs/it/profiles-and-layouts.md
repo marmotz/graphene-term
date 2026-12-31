@@ -13,6 +13,7 @@ Un **layout** è una disposizione con un nome di schede e divisioni, con ciò ch
 - [Chiavi di un profilo](#chiavi-di-un-profilo)
 - [Colori di un riquadro](#colori-di-un-riquadro)
 - [Carattere di un riquadro](#carattere-di-un-riquadro)
+- [Colore della scheda di un profilo](#colore-della-scheda-di-un-profilo)
 - [Profilo predefinito](#profilo-predefinito)
 - [Cambio automatico](#cambio-automatico)
 - [Modifica nelle impostazioni](#modifica-nelle-impostazioni)
@@ -55,6 +56,7 @@ background = "#3b0000"
 | `cwd` | Cartella di partenza, `~` per la cartella personale. Senza, la cartella del riquadro attivo. Una cartella che non esiste più dà la superiore più vicina. |
 | `[env]` | Variabili aggiunte all'ambiente del programma. |
 | `theme` | Tema del riquadro, per nome: vedi [colori di un riquadro](#colori-di-un-riquadro). |
+| `tab_color` | Colore delle schede il cui riquadro attivo ha questo profilo: `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` o `#rrggbb`. Vedi [colore della scheda di un profilo](#colore-della-scheda-di-un-profilo). |
 | `[font]` | `family`, `size` (punti da 6 a 72, oppure `"+2"` / `"-1"` rispetto a `font.size`), `line_height`, `letter_spacing`, `fallback`, e famiglia e stile `bold_*`, `italic_*` e `bold_italic_*`. Vedi [carattere di un riquadro](#carattere-di-un-riquadro). |
 | `[colors]`, `[ui]` | Colori che sostituiscono quelli del tema, con le chiavi di un [file di tema](themes.md). |
 
@@ -100,6 +102,18 @@ e il resto dell'interfaccia mantengono il proprio.
 - Legature e `font.features` sono quelli di `config.toml` per tutti i riquadri.
 
 Salvare il profilo o la configurazione cambia subito il carattere dei riquadri aperti.
+
+## Colore della scheda di un profilo
+
+`tab_color` colora la scheda finché un riquadro del profilo è il suo riquadro attivo: la
+scheda della tua shell di produzione diventa rossa e torna al suo aspetto normale quando
+passi a un altro riquadro.
+
+- I colori con nome sono quelli del tema della finestra, non quelli del profilo.
+- Un [colore dato alla scheda](tabs-and-panes.md#colori-delle-schede) prevale su quello del
+  profilo.
+- Le regole del [cambio automatico](#cambio-automatico) lo cambiano come il resto
+  dell'aspetto.
 
 ## Profilo predefinito
 
@@ -150,7 +164,7 @@ when = 'dir ~ "~/slides/**" && !(command == "vim")'
   rovesciata.
 - Un test su un valore che il riquadro non ha è falso, `!=` e `!~` compresi:
   `host != "prod"` è falso sul proprio computer, `!(host == "prod")` è vero.
-- Si applica solo l'aspetto del profilo: tema, colori e carattere. Un programma già avviato
+- Si applica solo l'aspetto del profilo: tema, colori, carattere e colore della scheda. Un programma già avviato
   mantiene comando, cartella e variabili.
 - Quando più regole corrispondono, si sommano nell'ordine del file: la prima che imposta un
   valore lo mantiene, le successive impostano il resto, e il profilo del riquadro viene per

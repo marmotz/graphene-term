@@ -246,6 +246,8 @@ pub enum ValueError {
     ColorNotString,
     /// A string that is not a `#rrggbb` color.
     NotAColor(String),
+    /// Neither the name of a tab color nor `#rrggbb`.
+    NotATabColor(String),
     /// A name that cannot be an environment variable.
     VariableName,
     /// A name that cannot be an HTTP header.
@@ -632,6 +634,10 @@ fn reason_fluent<'a>(reason: &'a ValueError, args: &mut FluentArgs<'a>) -> &'sta
         ValueError::NotAColor(text) => {
             args.set("text", text.as_str());
             "not-a-color"
+        }
+        ValueError::NotATabColor(text) => {
+            args.set("text", text.as_str());
+            "not-a-tab-color"
         }
         ValueError::VariableName => "variable-name",
         ValueError::HeaderName => "header-name",

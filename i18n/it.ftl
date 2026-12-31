@@ -1123,6 +1123,7 @@ config-invalid-value = valore non valido per `{ $path }`: { $reason ->
     [mode-name] il nome di una modalità contiene solo lettere senza accenti, cifre e "_"
     [color-not-string] atteso un testo "#rrggbb"
     [not-a-color] `{ $text }` non è un colore "#rrggbb"
+    [not-a-tab-color] `{ $text }` non è red, green, yellow, blue, magenta, cyan né un colore "#rrggbb"
     [variable-name] non è un nome di variabile
     [header-name] non è un nome di intestazione HTTP
     [header-reserved] Graphene scrive da sé questa intestazione
@@ -1372,6 +1373,9 @@ profile-editor = { $label ->
     [size-invalid] Inserisci una dimensione da 6 a 72, o una variazione come +2 o -1
     [colors] Colori
     [add-color] Aggiungi un colore
+    [tab-color] Colore della scheda
+    [no-tab-color] Nessun colore
+    [tab-color-hint] Tinge le schede il cui riquadro attivo usa questo profilo. Un colore dato alla scheda ha la precedenza.
     [remove] Rimuovi
     [add] Aggiungi
     [new] Nuovo profilo

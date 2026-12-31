@@ -55,7 +55,8 @@ Give a tab a color to find it among the others: right click the tab, then **Colo
 - **Red**, **Green**, **Yellow**, **Blue**, **Magenta** and **Cyan** are those of the
   [theme](themes.md): the tab follows a change of theme.
 - **Other...** asks for a free color, written `#rrggbb`. An empty field removes the color.
-- **Default** removes the color.
+- **Default** removes the color you gave: the tab takes that of the
+  [profile of its active pane](profiles-and-layouts.md#tab-color-of-a-profile), if any.
 
 The color tints the background of the tab, more strongly on the tab shown, and leaves the
 title as it is: the tint is weakened when the title would get hard to read on it. A color

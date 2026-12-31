@@ -8,6 +8,7 @@ use egui::{Button, ComboBox, Grid, Popup, Response, Shape, Stroke, TextEdit, Tex
 
 use super::font_list::font_list;
 use super::naming::{Choice, naming_row, remembered_field};
+use super::trigger_editor::{color32, swatch};
 use super::{
     Edits, FIELD_WIDTH, HEX_CHARS, HINT_GAP, ROW_GAP, View, error_label, group, parse_hex,
     square_button,
@@ -20,11 +21,12 @@ use crate::config::{
     MIN_FONT_SIZE, MIN_LETTER_SPACING, MIN_LINE_HEIGHT,
 };
 use crate::i18n::{
-    self, ConfigMsg, Lang, Msg, ProfileMsg, SettingsField as Field, SettingsGroup, SettingsMsg,
-    TerminalMsg, UiText,
+    self, ActionMsg, ConfigMsg, Lang, Msg, ProfileMsg, SettingsField as Field, SettingsGroup,
+    SettingsMsg, TerminalMsg, UiText,
 };
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings::model::{self, SettingsModel};
+use crate::theme::tab_color::{NamedTabColor, TabColor, TabColorChoice};
 use crate::theme::{ColorKey, NameError, format_color};
 
 /// Width of the list of profiles, beside the fields of the selected one.
@@ -59,8 +61,36 @@ pub(super) struct ProfilesUi {
     new_variable: (String, String),
     /// The rule being added.
     new_rule: RuleEntry,
-    /// The color picker open: its profile, key and color, written when it closes.
-    picking: Option<(String, ColorKey, Rgb)>,
+    /// The color picker open: its profile, target and color, written when it closes.
+    picking: Option<(String, ColorTarget, Rgb)>,
+}
+
+/// What a color field of a profile writes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+enum ColorTarget {
+    /// A color of the theme it replaces.
+    Theme(ColorKey),
+    TabColor,
+}
+
+impl ColorTarget {
+    /// The id of the text field of its code.
+    fn id(self) -> String {
+        match self {
+            Self::Theme(key) => format!("color.{}", key.path().join(".")),
+            Self::TabColor => "tab_color".to_owned(),
+        }
+    }
+
+    /// The change writing `color` to the profile `name`, `None` removing it.
+    fn op(self, name: String, color: Option<Rgb>) -> ProfileOp {
+        let value = color.map(|color| ProfileValue::Text(format_color(color)));
+        let path: &[&str] = match self {
+            Self::Theme(key) => key.path(),
+            Self::TabColor => &["tab_color"],
+        };
+        set(&name, path, value)
+    }
 }
 
 #[derive(Debug)]
@@ -131,8 +161,8 @@ impl ProfilesUi {
 impl View {
     /// Closes the open color picker of a profile; returns its color to write.
     pub fn finish_profile_color(&mut self) -> Option<ProfileOp> {
-        let (name, key, color) = self.profiles.picking.take()?;
-        Some(set_color(name, key, Some(color)))
+        let (name, target, color) = self.profiles.picking.take()?;
+        Some(target.op(name, Some(color)))
     }
 
     pub(super) fn profiles_section(
@@ -332,6 +362,11 @@ impl View {
                 self.marks
                     .label(ui, self.marks.text(label(ProfileMsg::Theme)));
                 theme_list(ui, lang, model, name, profile, ops);
+                ui.end_row();
+
+                self.marks
+                    .label(ui, self.marks.text(label(ProfileMsg::TabColor)));
+                ui.vertical(|ui| self.tab_color(ui, lang, model, name, profile, ops));
                 ui.end_row();
 
                 self.marks
@@ -555,6 +590,77 @@ impl View {
         }
     }
 
+    /// The color given to the tabs: none, a named one or a free one, then what it does.
+    fn tab_color(
+        &mut self,
+        ui: &mut Ui,
+        lang: Lang,
+        model: &SettingsModel,
+        name: &str,
+        profile: &Profile,
+        ops: &mut Vec<ProfileOp>,
+    ) {
+        let label =
+            |msg: ProfileMsg| i18n::text(lang, &Msg::Settings(SettingsMsg::ProfileEditor(msg)));
+        let entry = |color: Option<TabColor>| match color {
+            None => label(ProfileMsg::NoTabColor),
+            Some(color) => {
+                let choice = match color {
+                    TabColor::Named(named) => TabColorChoice::Named(named),
+                    TabColor::Custom(_) => TabColorChoice::Custom,
+                };
+                i18n::text(lang, &Msg::Action(ActionMsg::TabColorName(choice)))
+            }
+        };
+        let current = profile.tab_color;
+        let palette = model.active_palette();
+        // A free color starts from the one shown, else from the red of the theme.
+        let start = current
+            .unwrap_or(TabColor::Named(NamedTabColor::Red))
+            .resolve(&palette);
+        let custom = match current {
+            Some(TabColor::Custom(rgb)) => rgb,
+            _ => start,
+        };
+        let choices = std::iter::once(None)
+            .chain(NamedTabColor::ALL.map(|named| Some(TabColor::Named(named))))
+            .chain([Some(TabColor::Custom(custom))]);
+        ui.horizontal(|ui| {
+            let mut picked = current;
+            ComboBox::from_id_salt("profile_tab_color")
+                .width(FIELD_WIDTH)
+                .selected_text(entry(current))
+                .show_ui(ui, |ui| {
+                    for choice in choices {
+                        ui.horizontal(|ui| {
+                            let fill = choice.map(|color| color32(color.resolve(&palette)));
+                            swatch(ui, fill.unwrap_or_default());
+                            if ui
+                                .show_selectable(choice == current, entry(choice))
+                                .clicked()
+                            {
+                                picked = choice;
+                            }
+                        });
+                    }
+                });
+            if picked != current {
+                self.profiles.texts.remove(&ColorTarget::TabColor.id());
+                let value = picked.map(|color| ProfileValue::Text(color.to_string()));
+                ops.push(set(name, &["tab_color"], value));
+            }
+            match current {
+                Some(TabColor::Custom(rgb)) => {
+                    self.color(ui, name, ColorTarget::TabColor, rgb, ops);
+                }
+                Some(named) => swatch(ui, color32(named.resolve(&palette))),
+                None => {}
+            }
+        });
+        let hint = self.marks.text(label(ProfileMsg::TabColorHint));
+        self.marks.label(ui, hint.weak().small());
+    }
+
     /// The colors replacing those of the theme, then the list adding one.
     fn colors(
         &mut self,
@@ -578,13 +684,14 @@ impl View {
                     ));
                     ui.push_id(key, |ui| {
                         ui.horizontal(|ui| {
-                            self.color(ui, name, key, color, ops);
+                            self.color(ui, name, ColorTarget::Theme(key), color, ops);
                             if square_button(ui, REMOVE)
                                 .on_hover_text(label(ProfileMsg::RemoveValue))
                                 .clicked()
                             {
-                                self.profiles.texts.remove(&color_id(key));
-                                ops.push(set_color(name.to_owned(), key, None));
+                                let target = ColorTarget::Theme(key);
+                                self.profiles.texts.remove(&target.id());
+                                ops.push(target.op(name.to_owned(), None));
                             }
                         });
                     });
@@ -610,7 +717,7 @@ impl View {
             // It starts from the color of the window, to be changed.
             let palette = model.active_palette();
             let color = key.get(&palette).unwrap_or(palette.foreground);
-            ops.push(set_color(name.to_owned(), key, Some(color)));
+            ops.push(ColorTarget::Theme(key).op(name.to_owned(), Some(color)));
         }
     }
 
@@ -619,7 +726,7 @@ impl View {
         &mut self,
         ui: &mut Ui,
         name: &str,
-        key: ColorKey,
+        target: ColorTarget,
         saved: Rgb,
         ops: &mut Vec<ProfileOp>,
     ) {
@@ -628,7 +735,7 @@ impl View {
             state
                 .picking
                 .as_ref()
-                .filter(|(profile, picked, _)| profile == name && *picked == key)
+                .filter(|(profile, picked, _)| profile == name && *picked == target)
                 .map(|&(_, _, color)| color)
         };
         let shown = picking(state).unwrap_or(saved);
@@ -640,25 +747,25 @@ impl View {
         let color = Rgb { r, g, b };
         if Popup::is_id_open(ui.ctx(), popup) {
             if picking(state).is_none()
-                && let Some((other, key, color)) = state.picking.take()
+                && let Some((other, other_target, color)) = state.picking.take()
             {
-                ops.push(set_color(other, key, Some(color)));
+                ops.push(other_target.op(other, Some(color)));
             }
-            state.texts.remove(&color_id(key));
-            state.picking = Some((name.to_owned(), key, color));
+            state.texts.remove(&target.id());
+            state.picking = Some((name.to_owned(), target, color));
         } else if picking(state).is_some() {
             state.picking = None;
             if color != saved {
-                ops.push(set_color(name.to_owned(), key, Some(color)));
+                ops.push(target.op(name.to_owned(), Some(color)));
             }
         }
         let font = TextStyle::Monospace.resolve(ui.style());
         let width = HEX_CHARS * ui.fonts_mut(|fonts| fonts.glyph_width(&font, '0'));
         let code = format_color(picking(state).unwrap_or(saved));
-        let id = color_id(key);
+        let id = target.id();
         if let Some(typed) = state.text(ui, &id, &code, UiText::default(), width) {
             match parse_hex(&typed) {
-                Some(color) => ops.push(set_color(name.to_owned(), key, Some(color))),
+                Some(color) => ops.push(target.op(name.to_owned(), Some(color))),
                 // An invalid code is dropped: the field shows the color again.
                 None => {
                     state.texts.remove(&id);
@@ -1078,18 +1185,6 @@ fn set(name: &str, path: &[&str], value: Option<ProfileValue>) -> ProfileOp {
         path: path.iter().map(|key| (*key).to_owned()).collect(),
         value,
     }
-}
-
-fn set_color(name: String, key: ColorKey, color: Option<Rgb>) -> ProfileOp {
-    set(
-        &name,
-        key.path(),
-        color.map(|color| ProfileValue::Text(format_color(color))),
-    )
-}
-
-fn color_id(key: ColorKey) -> String {
-    format!("color.{}", key.path().join("."))
 }
 
 /// A number of `[font]` a profile can change, besides the size.

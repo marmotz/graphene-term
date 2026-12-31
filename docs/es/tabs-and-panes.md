@@ -61,7 +61,9 @@ después **Color**.
 - **Rojo**, **Verde**, **Amarillo**, **Azul**, **Magenta** y **Cian** son los del
   [tema](themes.md): la pestaña sigue un cambio de tema.
 - **Otro...** pide un color libre, escrito `#rrggbb`. Un campo vacío quita el color.
-- **Predeterminado** quita el color.
+- **Predeterminado** quita el color que dio: la pestaña toma el del
+  [perfil de su panel activo](profiles-and-layouts.md#color-de-pestaña-de-un-perfil), si
+  lo tiene.
 
 El color tiñe el fondo de la pestaña, con más fuerza en la pestaña mostrada, y deja el
 título como está: el tinte se atenúa cuando el título resultaría difícil de leer. El color

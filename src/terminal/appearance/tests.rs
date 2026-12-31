@@ -1,5 +1,6 @@
 use super::*;
 use crate::config::{FaceStyle, FontFace};
+use crate::theme::tab_color::NamedTabColor;
 use std::path::Path;
 
 const RED: Rgb = Rgb { r: 200, g: 0, b: 0 };
@@ -211,4 +212,32 @@ fn the_bold_and_italic_keys_of_profiles_are_merged_key_by_key() {
     assert_eq!(styled[FontFace::Bold].style, FaceStyle::parse("Black"));
     assert_eq!(appearances.of(None).font.faces().styled, None);
     std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn the_tab_color_is_the_manual_one_then_that_of_the_rules_then_of_the_profile() {
+    let dir = temp_dir("tab-color");
+    write_profile(&dir, "base", "tab_color = \"green\"\n");
+    write_profile(&dir, "danger", "tab_color = \"#c80000\"\n");
+    write_profile(&dir, "plain", "cwd = \"/tmp\"\n");
+    let appearances = appearances(&dir);
+    let green = Some(TabColor::Named(NamedTabColor::Green));
+    let red = Some(TabColor::Custom(RED));
+    let blue = Some(TabColor::Named(NamedTabColor::Blue));
+    let rules = |names: &[&str]| -> Vec<String> { names.iter().map(|&n| n.to_owned()).collect() };
+
+    assert_eq!(appearances.tab_color(None, &[], None), None);
+    assert_eq!(appearances.tab_color(None, &[], Some("plain")), None);
+    assert_eq!(appearances.tab_color(None, &[], Some("base")), green);
+    assert_eq!(appearances.tab_color(blue, &[], Some("base")), blue);
+    let danger = rules(&["danger"]);
+    assert_eq!(appearances.tab_color(None, &danger, Some("base")), red);
+    assert_eq!(appearances.tab_color(blue, &danger, Some("base")), blue);
+    // A matching rule without a tab color leaves that of the profile of the pane.
+    let plain = rules(&["plain"]);
+    assert_eq!(appearances.tab_color(None, &plain, Some("base")), green);
+    // The first matching rule with a color keeps it.
+    let both = rules(&["plain", "danger", "base"]);
+    assert_eq!(appearances.tab_color(None, &both, None), red);
+    let _ignored = std::fs::remove_dir_all(dir);
 }

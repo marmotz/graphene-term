@@ -912,6 +912,9 @@ pub enum ProfileMsg {
     LetterSpacingInvalid,
     Colors,
     AddColor,
+    TabColor,
+    NoTabColor,
+    TabColorHint,
     RemoveValue,
     Add,
     New,
@@ -929,7 +932,7 @@ pub enum ProfileMsg {
 
 impl ProfileMsg {
     #[cfg(test)]
-    pub const ALL: [ProfileMsg; 39] = [
+    pub const ALL: [ProfileMsg; 42] = [
         ProfileMsg::Command,
         ProfileMsg::CommandExample,
         ProfileMsg::CommandUnterminated,
@@ -956,6 +959,9 @@ impl ProfileMsg {
         ProfileMsg::LetterSpacingInvalid,
         ProfileMsg::Colors,
         ProfileMsg::AddColor,
+        ProfileMsg::TabColor,
+        ProfileMsg::NoTabColor,
+        ProfileMsg::TabColorHint,
         ProfileMsg::RemoveValue,
         ProfileMsg::Add,
         ProfileMsg::New,
@@ -999,6 +1005,9 @@ impl ProfileMsg {
             Self::LetterSpacingInvalid => "letter-spacing-invalid",
             Self::Colors => "colors",
             Self::AddColor => "add-color",
+            Self::TabColor => "tab-color",
+            Self::NoTabColor => "no-tab-color",
+            Self::TabColorHint => "tab-color-hint",
             Self::RemoveValue => "remove",
             Self::Add => "add",
             Self::New => "new",

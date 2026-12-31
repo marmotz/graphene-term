@@ -13,6 +13,7 @@ Ein **Layout** ist eine benannte Anordnung von Tabs und Teilungen, mit dem, was 
 - [Schlüssel eines Profils](#schlüssel-eines-profils)
 - [Farben eines Bereichs](#farben-eines-bereichs)
 - [Schrift eines Bereichs](#schrift-eines-bereichs)
+- [Tab-Farbe eines Profils](#tab-farbe-eines-profils)
 - [Standardprofil](#standardprofil)
 - [Automatischer Wechsel](#automatischer-wechsel)
 - [In den Einstellungen bearbeiten](#in-den-einstellungen-bearbeiten)
@@ -55,6 +56,7 @@ background = "#3b0000"
 | `cwd` | Startverzeichnis, `~` für Ihren persönlichen Ordner. Ohne diesen Schlüssel das Verzeichnis des aktiven Bereichs. Ein nicht mehr vorhandenes Verzeichnis ergibt das nächste übergeordnete. |
 | `[env]` | Variablen, die der Umgebung des Programms hinzugefügt werden. |
 | `theme` | Design des Bereichs, nach Name: siehe [Farben eines Bereichs](#farben-eines-bereichs). |
+| `tab_color` | Farbe der Tabs, deren aktiver Bereich dieses Profil hat: `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` oder `#rrggbb`. Siehe [Tab-Farbe eines Profils](#tab-farbe-eines-profils). |
 | `[font]` | `family`, `size` (Punkte von 6 bis 72 oder `"+2"` / `"-1"` relativ zu `font.size`), `line_height`, `letter_spacing`, `fallback` sowie Familie und Stil `bold_*`, `italic_*` und `bold_italic_*`. Siehe [Schrift eines Bereichs](#schrift-eines-bereichs). |
 | `[colors]`, `[ui]` | Farben, die die des Designs ersetzen, mit den Schlüsseln einer [Designdatei](themes.md). |
 
@@ -101,6 +103,18 @@ Bereiche sofort neu eingefärbt.
 - Ligaturen und `font.features` gelten aus `config.toml` für alle Bereiche.
 
 Das Speichern des Profils oder der Konfiguration ändert die Schrift offener Bereiche sofort.
+
+## Tab-Farbe eines Profils
+
+`tab_color` färbt den Tab, solange ein Bereich des Profils sein aktiver Bereich ist: Der
+Tab Ihrer Produktions-Shell wird rot und erhält wieder sein gewöhnliches Aussehen, wenn Sie
+zu einem anderen Bereich wechseln.
+
+- Die benannten Farben sind die des Designs des Fensters, nicht die des Profils.
+- Eine [dem Tab gegebene Farbe](tabs-and-panes.md#tab-farben) hat Vorrang vor der des
+  Profils.
+- Die Regeln des [automatischen Wechsels](#automatischer-wechsel) ändern sie wie das
+  übrige Aussehen.
 
 ## Standardprofil
 
@@ -150,7 +164,7 @@ when = 'dir ~ "~/slides/**" && !(command == "vim")'
   und einen umgekehrten Schrägstrich.
 - Ein Test auf einen Wert, den der Bereich nicht hat, ist falsch, auch `!=` und `!~`:
   `host != "prod"` ist auf Ihrem Rechner falsch, `!(host == "prod")` ist wahr.
-- Nur das Aussehen des Profils gilt: Design, Farben und Schrift. Ein laufendes Programm
+- Nur das Aussehen des Profils gilt: Design, Farben, Schrift und Tab-Farbe. Ein laufendes Programm
   behält Befehl, Verzeichnis und Variablen.
 - Treffen mehrere Regeln zu, addieren sie sich in der Reihenfolge der Datei: Die erste, die
   einen Wert setzt, behält ihn, die folgenden setzen den Rest, und das Profil des Bereichs

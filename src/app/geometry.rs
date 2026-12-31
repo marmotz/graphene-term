@@ -100,7 +100,15 @@ impl Session {
             .workspace
             .tabs()
             .iter()
-            .map(|tab| tab.color.map(|color| color.resolve(&self.palette)))
+            .map(|tab| {
+                let pane = self.workspace.pane(tab.active);
+                let color = self.appearances.tab_color(
+                    tab.color,
+                    pane.map_or(&[][..], |pane| &pane.rule_profiles),
+                    pane.and_then(|pane| pane.profile.as_deref()),
+                );
+                color.map(|color| color.resolve(&self.palette))
+            })
             .collect();
         bar.set_colors(&colors);
         let now = Instant::now();

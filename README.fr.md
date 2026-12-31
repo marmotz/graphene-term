@@ -88,7 +88,8 @@ panneaux.
   [diffusion](docs/fr/tabs-and-panes.md#diffusion).
 - **Couleurs des onglets** : donnez à un onglet une couleur du thème, ou n'importe quel
   `#rrggbb`, pour le retrouver d'un coup d'œil :
-  [couleurs des onglets](docs/fr/tabs-and-panes.md#couleurs-des-onglets).
+  [couleurs des onglets](docs/fr/tabs-and-panes.md#couleurs-des-onglets). Un profil peut la fixer
+  pour le panneau actif : [couleur d'onglet d'un profil](docs/fr/profiles-and-layouts.md#couleur-donglet-dun-profil).
 - **Nouvelle fenêtre** par un raccourci ou la palette de commandes, dans le dossier du panneau
   actif : [fenêtres](docs/fr/tabs-and-panes.md#fenêtres).
 - **Déplacer un onglet vers une autre fenêtre**, ou vers une nouvelle, depuis son menu ou la palette
@@ -100,10 +101,10 @@ panneaux.
   disposition, dossiers et nom compris, avec des shells neufs, et leur sortie précédente
   quand l'historique des blocs est activé :
   [réouverture](docs/fr/tabs-and-panes.md#rouvrir-les-onglets-et-panneaux-fermés).
-- **Profils** : des jeux nommés (commande, répertoire, environnement, thème, couleurs, police) pour un panneau,
+- **Profils** : des jeux nommés (commande, répertoire, environnement, thème, couleurs, police, couleur d'onglet) pour un panneau,
   avec un profil par défaut : [profils](docs/fr/profiles-and-layouts.md). Eux et leurs règles se
   [modifient dans les réglages](docs/fr/profiles-and-layouts.md#modifier-dans-les-réglages).
-- **Changement de profil automatique** : un panneau change de couleurs et de police selon des règles sur
+- **Changement de profil automatique** : un panneau change de couleurs, de police et de couleur d'onglet selon des règles sur
   l'utilisateur, l'hôte ssh, le répertoire ou la commande :
   [changement automatique](docs/fr/profiles-and-layouts.md#changement-automatique).
 - **Layouts** : onglets, splits et ce que lance chaque panneau, décrits dans un fichier ou capturés depuis la fenêtre :

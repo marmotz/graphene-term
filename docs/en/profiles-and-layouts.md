@@ -11,6 +11,7 @@ A **layout** is a named arrangement of tabs and splits, with what each of its pa
 - [Keys of a profile](#keys-of-a-profile)
 - [Colors of a pane](#colors-of-a-pane)
 - [Font of a pane](#font-of-a-pane)
+- [Tab color of a profile](#tab-color-of-a-profile)
 - [Default profile](#default-profile)
 - [Automatic switching](#automatic-switching)
 - [Editing in the settings](#editing-in-the-settings)
@@ -53,6 +54,7 @@ background = "#3b0000"
 | `cwd` | Starting directory, `~` for your home folder. Without it, the directory of the active pane. A directory that no longer exists gives its nearest parent. |
 | `[env]` | Variables added to the environment of the program. |
 | `theme` | Theme of the pane, by name: see [colors of a pane](#colors-of-a-pane). |
+| `tab_color` | Color of the tabs whose active pane has this profile: `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` or `#rrggbb`. See [tab color of a profile](#tab-color-of-a-profile). |
 | `[font]` | `family`, `size` (points from 6 to 72, or `"+2"` / `"-1"` relative to `font.size`), `line_height`, `letter_spacing`, `fallback`, and the `bold_*`, `italic_*` and `bold_italic_*` family and style. See [font of a pane](#font-of-a-pane). |
 | `[colors]`, `[ui]` | Colors replacing those of the theme, with the keys of a [theme file](themes.md). |
 
@@ -96,6 +98,15 @@ rest of the interface keep their font.
 - Ligatures and `font.features` are those of `config.toml` for every pane.
 
 Saving the profile or the configuration changes the font of the open panes at once.
+
+## Tab color of a profile
+
+`tab_color` colors the tab while a pane of the profile is its active one: the tab of your
+production shell turns red, and goes back to its plain look when you focus another pane.
+
+- The named colors are those of the theme of the window, not of the profile.
+- A [color given to the tab](tabs-and-panes.md#tab-colors) wins over the profile's.
+- [Automatic switching](#automatic-switching) rules change it like the rest of the look.
 
 ## Default profile
 
@@ -143,7 +154,7 @@ when = 'dir ~ "~/slides/**" && !(command == "vim")'
   between double quotes, `\"` and `\\` standing for a quote and a backslash.
 - A test on a value the pane does not have is false, `!=` and `!~` included:
   `host != "prod"` is false on your machine, `!(host == "prod")` is true.
-- Only the appearance of the profile applies: theme, colors and font. A program that
+- Only the appearance of the profile applies: theme, colors, font and tab color. A program that
   already runs keeps its command, directory and variables.
 - When several rules match, they add up in the order of the file: the first one setting a
   value keeps it, the next ones set what is left, and the profile of the pane comes last.

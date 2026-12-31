@@ -7,7 +7,7 @@ use super::Session;
 use super::application::earliest;
 use crate::config::rules::{self, Rule};
 use crate::terminal::PaneId;
-use crate::terminal::appearance::Appearances;
+use crate::terminal::appearance::{Appearance, Appearances};
 use crate::terminal::context::RuleContext;
 use crate::terminal::pane::Pane;
 
@@ -70,6 +70,7 @@ impl Session {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Change {
     None,
+    /// The window has to be redrawn: colors of the pane or of its tab.
     Colors,
     /// The grid has to be laid out again.
     Font,
@@ -90,11 +91,19 @@ fn apply(
     let before = appearances.of_layers(&pane.rule_profiles, pane.profile.as_deref());
     let after = appearances.of_layers(&matching, pane.profile.as_deref());
     pane.rule_profiles = matching;
+    change(&before, &after)
+}
+
+/// What differs from `before` to `after`.
+fn change(before: &Appearance, after: &Appearance) -> Change {
     if before.font != after.font {
         Change::Font
-    } else if before.palette != after.palette {
+    } else if before.palette != after.palette || before.tab_color != after.tab_color {
         Change::Colors
     } else {
         Change::None
     }
 }
+
+#[cfg(test)]
+mod tests;

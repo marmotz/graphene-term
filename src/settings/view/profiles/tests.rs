@@ -188,6 +188,7 @@ fn the_section_shows_the_default_profile_the_list_the_fields_and_the_rules() {
         ProfileMsg::Directory,
         ProfileMsg::Environment,
         ProfileMsg::Theme,
+        ProfileMsg::TabColor,
         ProfileMsg::FontFamily,
         ProfileMsg::FontSize,
         ProfileMsg::Colors,
@@ -297,11 +298,12 @@ fn a_color_picker_left_open_is_written() {
     let dir = directory("color");
     let mut window = Window::open(model(&dir));
     let red = Rgb { r: 255, g: 0, b: 0 };
-    window.view.profiles.picking = Some(("prod".into(), ColorKey::Background, red));
+    window.view.profiles.picking =
+        Some(("prod".into(), ColorTarget::Theme(ColorKey::Background), red));
     window.view.section = SettingsSection::Font;
     assert_eq!(
         window.frame(Vec::new()),
-        [set_color("prod".into(), ColorKey::Background, Some(red))]
+        [ColorTarget::Theme(ColorKey::Background).op("prod".into(), Some(red))]
     );
     std::fs::remove_dir_all(dir).unwrap();
 }
@@ -459,4 +461,62 @@ fn the_bold_and_italic_lists_follow_the_spacing_and_write_their_key() {
 
 fn set_text(name: &str, path: &[&str], value: &str) -> ProfileOp {
     set(name, path, Some(ProfileValue::Text(value.to_owned())))
+}
+
+#[test]
+fn the_tab_color_of_a_profile_is_picked_from_a_list_with_its_hint_below() {
+    let dir = directory("tab-color");
+    let mut window = Window::open(model(&dir));
+    let label = window.label(ProfileMsg::TabColor);
+    let field = window.rect("No color");
+    let hint = i18n::text(
+        Lang::EnUs,
+        &Msg::Settings(SettingsMsg::ProfileEditor(ProfileMsg::TabColorHint)),
+    )
+    .into_string();
+    let hint = window
+        .texts
+        .iter()
+        .find(|(text, _)| text.replace('\n', " ").starts_with(&hint[..20]))
+        .map(|(_, rect)| *rect)
+        .expect("the hint");
+    assert!(label.right() < field.left(), "{label:?} vs {field:?}");
+    assert!(field.bottom() <= hint.top(), "{field:?} vs {hint:?}");
+    assert!(hint.bottom() < window.label(ProfileMsg::FontFamily).top());
+    assert!(hint.right() < 1000.0, "{hint:?}");
+
+    window.click("No color");
+    let ops = window.click("Green");
+    assert_eq!(
+        ops,
+        [set(
+            "prod",
+            &["tab_color"],
+            Some(ProfileValue::Text("green".into()))
+        )]
+    );
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn a_free_tab_color_shows_its_code_and_is_written_by_its_picker() {
+    let dir = directory("tab-color-custom");
+    std::fs::write(dir.join("profiles/prod.toml"), "tab_color = \"#102030\"\n").unwrap();
+    let mut window = Window::open(model(&dir));
+    let field = window.rect("Other...");
+    let code = window.rect("#102030");
+    assert!(field.right() < code.left(), "{field:?} vs {code:?}");
+
+    let red = Rgb { r: 255, g: 0, b: 0 };
+    window.view.profiles.picking = Some(("prod".into(), ColorTarget::TabColor, red));
+    window.view.section = SettingsSection::Font;
+    assert_eq!(
+        window.frame(Vec::new()),
+        [set(
+            "prod",
+            &["tab_color"],
+            Some(ProfileValue::Text("#ff0000".into()))
+        )]
+    );
+    std::fs::remove_dir_all(dir).unwrap();
 }

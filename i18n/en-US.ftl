@@ -1187,6 +1187,7 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [mode-name] a mode name only has unaccented letters, digits and "_"
     [color-not-string] expected a "#rrggbb" string
     [not-a-color] `{ $text }` is not a "#rrggbb" color
+    [not-a-tab-color] `{ $text }` is not red, green, yellow, blue, magenta, cyan or a "#rrggbb" color
     [variable-name] not a variable name
     [header-name] not an HTTP header name
     [header-reserved] Graphene writes this header itself
@@ -1439,6 +1440,9 @@ profile-editor = { $label ->
     [size-invalid] Enter a size from 6 to 72, or a change such as +2 or -1
     [colors] Colors
     [add-color] Add a color
+    [tab-color] Tab color
+    [no-tab-color] No color
+    [tab-color-hint] Tints the tabs whose active pane uses this profile. A color given to the tab wins.
     [remove] Remove
     [add] Add
     [new] New profile

@@ -1501,6 +1501,8 @@ impl SettingsModel {
                         ProfileMsg::Directory,
                         ProfileMsg::Environment,
                         ProfileMsg::Theme,
+                        ProfileMsg::TabColor,
+                        ProfileMsg::TabColorHint,
                         ProfileMsg::FontFamily,
                         ProfileMsg::FontSize,
                         ProfileMsg::LineHeight,

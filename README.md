@@ -82,7 +82,8 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   panes at once: [tabs and panes](docs/en/tabs-and-panes.md),
   [broadcast](docs/en/tabs-and-panes.md#broadcast).
 - **Tab colors**: give a tab a color of the theme, or any `#rrggbb`, to find it at a glance:
-  [tab colors](docs/en/tabs-and-panes.md#tab-colors).
+  [tab colors](docs/en/tabs-and-panes.md#tab-colors). A profile can set it for the pane in
+  focus: [tab color of a profile](docs/en/profiles-and-layouts.md#tab-color-of-a-profile).
 - **New window** from a shortcut or the command palette, in the folder of the active pane:
   [windows](docs/en/tabs-and-panes.md#windows).
 - **Move a tab to another window**, or to a new one, from its menu or the command palette, or
@@ -93,10 +94,10 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   directories and name included, with new shells, and their previous output when the block
   history is on:
   [reopening](docs/en/tabs-and-panes.md#reopening-closed-tabs-and-panes).
-- **Profiles**: named sets of command, directory, environment, theme, colors and font for a pane, with a
+- **Profiles**: named sets of command, directory, environment, theme, colors, font and tab color for a pane, with a
   default one: [profiles](docs/en/profiles-and-layouts.md). They and their rules are
   [edited in the settings](docs/en/profiles-and-layouts.md#editing-in-the-settings).
-- **Automatic profile switching**: a pane changes colors and font by rules on the user, the ssh host, the
+- **Automatic profile switching**: a pane changes colors, font and tab color by rules on the user, the ssh host, the
   directory or the running command: [automatic switching](docs/en/profiles-and-layouts.md#automatic-switching).
 - **Layouts**: tabs, splits and what each pane starts, described in a file or captured from the window:
   [layouts](docs/en/profiles-and-layouts.md#layout-files). Edit them

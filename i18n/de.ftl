@@ -1123,6 +1123,7 @@ config-invalid-value = ungültiger Wert für `{ $path }`: { $reason ->
     [mode-name] ein Modusname enthält nur Buchstaben ohne Akzente, Ziffern und „_“
     [color-not-string] Text "#rrggbb" erwartet
     [not-a-color] `{ $text }` ist keine Farbe "#rrggbb"
+    [not-a-tab-color] `{ $text }` ist weder red, green, yellow, blue, magenta, cyan noch eine Farbe "#rrggbb"
     [variable-name] kein Variablenname
     [header-name] kein Name eines HTTP-Headers
     [header-reserved] Graphene schreibt diesen Header selbst
@@ -1372,6 +1373,9 @@ profile-editor = { $label ->
     [size-invalid] Geben Sie eine Größe von 6 bis 72 oder eine Änderung wie +2 oder -1 ein
     [colors] Farben
     [add-color] Farbe hinzufügen
+    [tab-color] Tab-Farbe
+    [no-tab-color] Keine Farbe
+    [tab-color-hint] Tönt die Tabs, deren aktiver Bereich dieses Profil verwendet. Eine dem Tab gegebene Farbe hat Vorrang.
     [remove] Entfernen
     [add] Hinzufügen
     [new] Neues Profil

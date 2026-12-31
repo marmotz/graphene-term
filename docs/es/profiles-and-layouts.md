@@ -13,6 +13,7 @@ Una **disposición** es una organización con nombre de pestañas y divisiones, 
 - [Claves de un perfil](#claves-de-un-perfil)
 - [Colores de un panel](#colores-de-un-panel)
 - [Fuente de un panel](#fuente-de-un-panel)
+- [Color de pestaña de un perfil](#color-de-pestaña-de-un-perfil)
 - [Perfil predeterminado](#perfil-predeterminado)
 - [Cambio automático](#cambio-automático)
 - [Editar en los ajustes](#editar-en-los-ajustes)
@@ -55,6 +56,7 @@ background = "#3b0000"
 | `cwd` | Directorio inicial, `~` para su carpeta personal. Sin ella, el directorio del panel activo. Un directorio que ya no existe da su antecesor más cercano. |
 | `[env]` | Variables añadidas al entorno del programa. |
 | `theme` | Tema del panel, por su nombre: véase [colores de un panel](#colores-de-un-panel). |
+| `tab_color` | Color de las pestañas cuyo panel activo tiene este perfil: `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` o `#rrggbb`. Véase [color de pestaña de un perfil](#color-de-pestaña-de-un-perfil). |
 | `[font]` | `family`, `size` (puntos de 6 a 72, o `"+2"` / `"-1"` respecto a `font.size`), `line_height`, `letter_spacing`, `fallback`, y la familia y el estilo `bold_*`, `italic_*` y `bold_italic_*`. Véase [fuente de un panel](#fuente-de-un-panel). |
 | `[colors]`, `[ui]` | Colores que sustituyen a los del tema, con las claves de un [archivo de tema](themes.md). |
 
@@ -98,6 +100,17 @@ el resto de la interfaz conservan la suya.
 - Las ligaduras y `font.features` son los de `config.toml` en todos los paneles.
 
 Guardar el perfil o la configuración cambia al momento la fuente de los paneles abiertos.
+
+## Color de pestaña de un perfil
+
+`tab_color` colorea la pestaña mientras un panel del perfil es su panel activo: la pestaña
+de su shell de producción se pone roja y recupera su aspecto normal al pasar a otro panel.
+
+- Los colores con nombre son los del tema de la ventana, no los del perfil.
+- Un [color dado a la pestaña](tabs-and-panes.md#colores-de-las-pestañas) tiene prioridad
+  sobre el del perfil.
+- Las reglas de [cambio automático](#cambio-automático) lo cambian como el resto del
+  aspecto.
 
 ## Perfil predeterminado
 
@@ -148,7 +161,7 @@ when = 'dir ~ "~/slides/**" && !(command == "vim")'
   invertida.
 - Una prueba sobre un valor que el panel no tiene es falsa, incluidas `!=` y `!~`:
   `host != "prod"` es falsa en su máquina, `!(host == "prod")` es verdadera.
-- Solo se aplica el aspecto del perfil: tema, colores y fuente. Un programa ya iniciado
+- Solo se aplica el aspecto del perfil: tema, colores, fuente y color de pestaña. Un programa ya iniciado
   conserva su orden, su directorio y sus variables.
 - Cuando varias reglas coinciden, se suman en el orden del archivo: la primera que fija un
   valor lo conserva, las siguientes fijan el resto, y el perfil del panel va al final.

@@ -11,6 +11,7 @@ Un **layout** est une disposition nommée d'onglets et de splits, avec ce que ch
 - [Clés d'un profil](#clés-dun-profil)
 - [Couleurs d'un panneau](#couleurs-dun-panneau)
 - [Police d'un panneau](#police-dun-panneau)
+- [Couleur d'onglet d'un profil](#couleur-donglet-dun-profil)
 - [Profil par défaut](#profil-par-défaut)
 - [Changement automatique](#changement-automatique)
 - [Modifier dans les réglages](#modifier-dans-les-réglages)
@@ -53,6 +54,7 @@ background = "#3b0000"
 | `cwd` | Répertoire de départ, `~` pour votre dossier personnel. Sans elle, le répertoire du panneau actif. Un répertoire disparu donne son parent le plus proche. |
 | `[env]` | Variables ajoutées à l'environnement du programme. |
 | `theme` | Thème du panneau, par son nom : voir [couleurs d'un panneau](#couleurs-dun-panneau). |
+| `tab_color` | Couleur des onglets dont le panneau actif a ce profil : `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` ou `#rrggbb`. Voir [couleur d'onglet d'un profil](#couleur-donglet-dun-profil). |
 | `[font]` | `family`, `size` (des points de 6 à 72, ou `"+2"` / `"-1"` par rapport à `font.size`), `line_height`, `letter_spacing`, `fallback`, et la famille et le style `bold_*`, `italic_*` et `bold_italic_*`. Voir [police d'un panneau](#police-dun-panneau). |
 | `[colors]`, `[ui]` | Couleurs remplaçant celles du thème, avec les clés d'un [fichier de thème](themes.md). |
 
@@ -97,6 +99,18 @@ reste de l'interface gardent la leur.
 - Les ligatures et `font.features` sont ceux de `config.toml` pour tous les panneaux.
 
 Enregistrer le profil ou la configuration change aussitôt la police des panneaux ouverts.
+
+## Couleur d'onglet d'un profil
+
+`tab_color` colore l'onglet tant qu'un panneau du profil est son panneau actif : l'onglet de
+votre shell de production passe au rouge, et reprend son aspect ordinaire quand vous
+passez à un autre panneau.
+
+- Les couleurs nommées sont celles du thème de la fenêtre, pas de celui du profil.
+- Une [couleur donnée à l'onglet](tabs-and-panes.md#couleurs-des-onglets) l'emporte sur
+  celle du profil.
+- Les règles de [changement automatique](#changement-automatique) la changent comme le
+  reste de l'apparence.
 
 ## Profil par défaut
 
@@ -148,7 +162,7 @@ when = 'dir ~ "~/slides/**" && !(command == "vim")'
   oblique inverse.
 - Un test sur une valeur que le panneau n'a pas est faux, `!=` et `!~` compris :
   `host != "prod"` est faux sur votre machine, `!(host == "prod")` est vrai.
-- Seule l'apparence du profil s'applique : thème, couleurs et police. Un programme déjà
+- Seule l'apparence du profil s'applique : thème, couleurs, police et couleur d'onglet. Un programme déjà
   lancé garde sa commande, son répertoire et ses variables.
 - Quand plusieurs règles correspondent, elles se cumulent dans l'ordre du fichier : la
   première qui fixe une valeur la garde, les suivantes fixent le reste, et le profil du

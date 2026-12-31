@@ -245,3 +245,26 @@ fn a_profile_reads_the_bold_and_italic_keys_and_ignores_an_unreadable_style() {
         FaceStyle::parse("Black Italic")
     );
 }
+
+#[test]
+fn a_tab_color_is_a_name_or_a_hex_color() {
+    let (profile, errors) = parse_text("tab_color = \"red\"\n");
+    assert_eq!(errors, []);
+    assert_eq!(
+        profile.tab_color.map(|color| color.to_string()).as_deref(),
+        Some("red")
+    );
+    let (profile, errors) = parse_text("tab_color = \"#102030\"\n");
+    assert_eq!(errors, []);
+    assert_eq!(
+        profile.tab_color.map(|color| color.to_string()).as_deref(),
+        Some("#102030")
+    );
+    let (profile, errors) = parse_text("tab_color = \"\"\n");
+    assert_eq!((profile.tab_color, errors), (None, Vec::new()));
+    for text in ["tab_color = \"pink\"\n", "tab_color = 3\n"] {
+        let (profile, errors) = parse_text(text);
+        assert_eq!(profile.tab_color, None, "{text}");
+        assert_eq!(keys(&errors), ["tab_color"], "{text}");
+    }
+}
