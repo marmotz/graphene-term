@@ -700,7 +700,8 @@ fn run_with_fake_cargo(sandbox: &Sandbox, exit_code: i32) -> (Output, String) {
     fs::write(
         &cargo,
         format!(
-            "#!/bin/sh\necho \"$PWD $*\" > '{}'\nexit {exit_code}\n",
+            "#!/bin/sh\necho \"$PWD $*\" \"$CARGO_PROFILE_RELEASE_LTO\" \
+             \"$CARGO_PROFILE_RELEASE_CODEGEN_UNITS\" \"$CARGO_PROFILE_RELEASE_INCREMENTAL\" > '{}'\nexit {exit_code}\n",
             log.display()
         ),
     )
@@ -740,7 +741,7 @@ fn run_builds_graphene_in_release_mode_and_aborts_without_a_binary() {
         assert_eq!(
             logged.trim(),
             format!(
-                "{} build --release --bin graphene",
+                "{} build --release --bin graphene fat 1 false",
                 manifest_dir().display()
             )
         );

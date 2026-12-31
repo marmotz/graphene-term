@@ -18,12 +18,17 @@ name = "graphene"
 path = "src/main.rs"
 bench = false
 
-# What every package and download is built with (`cargo bench` inherits it). Stripping
-# the symbols too would leave error traces without function names.
+# Rebuilt in seconds after a change: the release workflow adds full LTO to what it
+# publishes. Stripping the symbols too would leave error traces without function names.
 [profile.release]
+incremental = true
+strip = "debuginfo"
+
+# `cargo bench` measures the program as published.
+[profile.bench]
 lto = "fat"
 codegen-units = 1
-strip = "debuginfo"
+incremental = false
 
 [dependencies]
 alacritty_terminal = "0.26.0"

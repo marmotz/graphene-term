@@ -354,15 +354,15 @@ Tests may panic and print: `clippy.toml` exempts the `#[test]` functions and the
 `cfg(test)`, and the files of `tests/` that need it list it in their `#![allow(...)]`. The
 library is also compiled without `cfg(test)`, so its production code stays checked.
 
-### Release profile: whole program, function names kept
+### Release profile: whole program for what is published only
 
-Release builds use fat LTO and one codegen unit: a binary about a fifth smaller and a
-little less memory, for a build about twice as long
-([figures](performance.md#release-profile)). `strip` stops at `debuginfo`: removing the
-symbols too would save a few more MB but leave the backtraces of a crash report without
-function names. The packages strip nothing themselves, so this profile is the only place
-deciding what a shipped binary keeps. Release builds are made by the release workflow and
-by CI on pushes, so pull requests do not pay the longer build.
+The published binaries are built with fat LTO and one codegen unit: a binary about a fifth
+smaller and a little less memory. `Cargo.toml` does not set them, as they make each rebuild
+after a change take almost five minutes against fifteen seconds
+([figures](performance.md#release-profile)): `release.yml` adds them by environment
+variables, so a build from the source is not optimized that far. `strip` stops at
+`debuginfo`: removing the symbols too would save a few more MB but leave the backtraces of
+a crash report without function names. The packages strip nothing themselves.
 
 ### Explicit imports
 

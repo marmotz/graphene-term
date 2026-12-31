@@ -84,6 +84,11 @@ jobs:
         run: cargo test --locked
 
       - name: Release build
+        # Too slow for a local build, so not in Cargo.toml: see docs/dev/performance.md.
+        env:
+          CARGO_PROFILE_RELEASE_LTO: fat
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 1
+          CARGO_PROFILE_RELEASE_INCREMENTAL: false
         run: cargo build --release --locked
 
       - name: Cache packaging tools
@@ -160,6 +165,11 @@ jobs:
         run: cargo test --locked
 
       - name: Release build
+        # Too slow for a local build, so not in Cargo.toml: see docs/dev/performance.md.
+        env:
+          CARGO_PROFILE_RELEASE_LTO: fat
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 1
+          CARGO_PROFILE_RELEASE_INCREMENTAL: false
         run: cargo build --release --locked --target "${{ matrix.target }}"
 
       - name: Package macOS release
