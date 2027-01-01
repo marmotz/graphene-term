@@ -1576,3 +1576,42 @@ fn replaying_a_journal_twice_records_each_command_once() {
     commands.sort();
     assert_eq!(commands, ["ls", "pwd"]);
 }
+
+#[test]
+fn a_reattached_window_does_not_get_the_replaced_runs_of_a_watch_back() {
+    let mut window = Recorded::window(Journal::new(), false);
+    let command = |name: &str| format!("{}$ {name}\r\n{}", prompt(), start(name));
+    let result = |text: &str| format!("{text}\r\n{}", end(0));
+    window.read(format!("{}{}", command("make"), result("origin")).as_bytes());
+    lock(&window.output.timeline).watch = Some(crate::terminal::watch::State::new(
+        crate::timeline::BlockId(0),
+        "make".to_owned(),
+        None,
+        "/work".into(),
+        crate::timeline::Status::Success,
+    ));
+    for text in ["first", "second", "third"] {
+        let mut timeline = lock(&window.output.timeline);
+        let watch = timeline.watch.as_mut().expect("a watch");
+        watch.changed();
+        watch.requested(Instant::now());
+        drop(timeline);
+        // The signals and the output in separate reads, as a program writes them.
+        window.read(command("make").as_bytes());
+        window.read(result(text).as_bytes());
+    }
+    window.read(format!("{}$ ", prompt()).as_bytes());
+    let opened = window.opened();
+    assert_eq!(opened.len(), 2);
+
+    let replayed = Recorded::window(window.journal.clone(), false);
+
+    assert_eq!(replayed.opened(), opened);
+    let timeline = lock(&replayed.output.timeline);
+    let outputs: Vec<String> = timeline
+        .blocks()
+        .iter()
+        .map(|block| texts(&block.output).join("\n"))
+        .collect();
+    assert_eq!(outputs, ["origin", "third"]);
+}

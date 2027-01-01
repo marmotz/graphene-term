@@ -31,14 +31,14 @@ _tâches créées, voir [technical.md](features/block-diff/technical.md)_ — 0/
 
 ## Relancer un bloc ·  [overview](features/block-rerun/overview.md)
 
-_tâches créées, voir [technical.md](features/block-rerun/technical.md)_ — 3/4 tasks done
+_terminé, voir [technical.md](features/block-rerun/technical.md)_ — 4/4 tasks done
 
 | Done | Issue                                                       | Title                                               | Blocked by |
 |------|-------------------------------------------------------------|-----------------------------------------------------|------------|
 | [x]  | [#684](https://github.com/marmotz/graphene-term/issues/684) | Rerun a block from its menu, palette and header bar | #599       |
 | [x]  | [#685](https://github.com/marmotz/graphene-term/issues/685) | Rerun a block in its original directory             | #684       |
 | [x]  | [#686](https://github.com/marmotz/graphene-term/issues/686) | Rerun a block on each file change                   | #685, #593 |
-| [ ]  | [#687](https://github.com/marmotz/graphene-term/issues/687) | Keep a single block while rerunning on file changes | #686       |
+| [x]  | [#687](https://github.com/marmotz/graphene-term/issues/687) | Keep a single block while rerunning on file changes | #686       |
 
 ## Runbooks : des blocs rejouables en Markdown ·  [overview](features/runbooks/overview.md)
 

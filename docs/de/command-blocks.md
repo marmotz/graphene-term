@@ -331,7 +331,13 @@ Ein Dialog fragt nach:
 danach bei jeder Änderung, sobald die Dateien eine Fünftelsekunde lang unverändert sind. Änderungen
 während eines Laufs ergeben danach genau einen weiteren. Jeder Lauf findet im Verzeichnis des Blocks
 statt, wie bei [**Ursprüngliches Verzeichnis**](#im-verzeichnis-des-blocks), und ist ein Befehl wie
-jeder andere: Er hat seinen eigenen Block und landet im Verlauf der Shell.
+jeder andere: Er landet im Verlauf der Shell.
+
+Unter dem Ausgangsblock, der bleibt, gibt es für die Läufe nur einen einzigen Block: Jeder ersetzt
+den Block des vorherigen Laufs, sobald er startet, und bleibt eingeklappt, wenn jener es war. Ein
+Lauf mit [Lesezeichen](#lesezeichen) bleibt erhalten. Die ersetzten Läufe kommen nicht zurück, wenn
+das Fenster abgetrennt und wiederhergestellt wird; der [Blockverlauf](#blockverlauf) zeichnet jedoch
+jeden von ihnen auf, wenn er eingeschaltet ist.
 
 Von den `.gitignore`-Dateien ausgeschlossene Dateien werden ignoriert, ebenso alles in `.git`.
 

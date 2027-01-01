@@ -101,3 +101,15 @@ fn without_a_known_result_before_nothing_is_told() {
 fn each_watch_has_its_own_id() {
     assert_ne!(state(Status::Success).id(), state(Status::Success).id());
 }
+
+#[test]
+fn each_run_replaces_the_one_before_never_the_watched_block() {
+    let now = Instant::now();
+    let mut watch = state(Status::Success);
+    watch.requested(now);
+    assert_eq!(watch.started(BlockId(1)), None);
+    watch.ended(Status::Success);
+    assert_eq!(watch.started(BlockId(9)), None, "not requested");
+    watch.requested(now);
+    assert_eq!(watch.started(BlockId(2)), Some(BlockId(1)));
+}

@@ -28,7 +28,7 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   select one or several with their checkboxes, clicks or the right-click menu, copy or export them
   from the selection bar, fold and unfold them, or use the buttons of the block
   under the pointer to run its command again (in its own directory when you moved since), copy its command or its output and open its menu; run a
-  block again on each file change, `.gitignore` respected; a failed one
+  block again on each file change, each run replacing the one before, `.gitignore` respected; a failed one
   also has a dashed stripe, told apart without colors:
   [command blocks](docs/en/command-blocks.md).
 - **Failures explained**: under a command that was not found, was refused, missed a file,

@@ -226,7 +226,12 @@ Part of the [architecture](../architecture.md).
   and ends the watch on a screen clear or a change of host (`Timeline::take_watch_end`).
   User input ends it in `Pane` (`type_bytes`, `send_paste`, `execute_command`, …), not in
   `Terminal::write`, which also carries the answers to the programs. Nothing of it is
-  saved. The indicator is the `Watching` text of `frame::HeaderBar` and
+  saved. When the `start` of a run arrives, the timeline removes the block of the run
+  before (`Timeline::replace_run`), never the watched block nor a bookmarked one, and
+  moves every offset after it (blocks, current block, trim, private stretches).
+  `OutputReader` then takes the range (`Timeline::take_cut`) and patches it out of the
+  journal of the pane with an `OutputPatch` of no bytes, so a replay does not bring it
+  back; the ranges to keep are sent again, the server not moving them. The indicator is the `Watching` text of `frame::HeaderBar` and
   `BarButton::StopWatch`, kept on the card by `frame::offer_stop_watch`.
 - The checkbox selecting a block (`frame::Checkbox`, on `frame::Card::checkbox`) takes
   the last `BUTTON_COLUMNS` of the bar, the buttons left of it. Its columns are kept on every bar

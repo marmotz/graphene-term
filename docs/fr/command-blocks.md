@@ -327,7 +327,13 @@ Une boîte demande :
 suite, puis après chaque changement, une fois les fichiers stables pendant un cinquième de seconde.
 Les changements faits pendant son exécution donnent une seule relance après elle. Chaque exécution a
 lieu dans le répertoire du bloc, comme avec [**Répertoire d'origine**](#dans-le-répertoire-du-bloc),
-et c'est une commande comme une autre : elle a son propre bloc et entre dans l'historique du shell.
+et c'est une commande comme une autre : elle entre dans l'historique du shell.
+
+Sous le bloc de départ, qui reste, les exécutions n'ont qu'un seul bloc : chacune remplace le bloc
+de la précédente dès qu'elle démarre, et reste repliée si celle-ci l'était. Une exécution qui porte
+un [signet](#signets) est conservée. Les exécutions remplacées ne reviennent pas quand la fenêtre
+est détachée puis restaurée, mais l'[historique des blocs](#historique-des-blocs) enregistre
+chacune d'elles quand il est activé.
 
 Les fichiers exclus par les `.gitignore` sont ignorés, comme tout le contenu de `.git`.
 

@@ -318,8 +318,14 @@ A box asks for:
 `Tab` goes from one field to the other, `Enter` starts and `Esc` cancels. The command runs at once,
 then after each change, once the files have been still for a fifth of a second. Changes made while
 it runs give one more run after it. Each run happens in the directory of the block, as with
-[**Original directory**](#in-the-directory-of-the-block), and is a command like any other: it has
-its own block and goes into the history of the shell.
+[**Original directory**](#in-the-directory-of-the-block), and is a command like any other: it goes
+into the history of the shell.
+
+Below the block you started from, which stays, there is a single block for the runs: each one
+replaces the block of the run before as soon as it starts, and stays folded if that one was. A run
+with a [bookmark](#bookmarks) is kept. The replaced runs do not come back when the window is
+detached then restored, but the [block history](#block-history) records each of them when it is
+on.
 
 The files the `.gitignore` files exclude are ignored, as is everything in `.git`.
 

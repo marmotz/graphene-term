@@ -33,6 +33,7 @@ pub mod view;
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::mem;
+use std::ops::Range;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime};
@@ -428,8 +429,14 @@ pub struct Timeline {
     tail: u64,
     /// See [`Timeline::freeze_view`].
     frozen_view: Option<Box<FrozenView>>,
-    /// Number of evictions, so that the view knows blocks may be gone from anywhere.
+    /// Number of evictions and of runs replaced, so that the view knows blocks may be
+    /// gone from anywhere.
     evictions: u64,
+    /// The range of the pane's output of the run a watch just replaced, until it is
+    /// taken (see [`Timeline::take_cut`]).
+    cut: Option<Range<u64>>,
+    /// The block last sent to the history, and its fingerprint.
+    last_record: Option<(BlockId, Fingerprint)>,
     /// Bookmarks to give back to the blocks of a replay, by the offset they opened at.
     restoring: HashMap<u64, Bookmark>,
     /// The ranges of [`Timeline::take_keep`] may have changed since it was last taken.
@@ -502,6 +509,8 @@ impl Timeline {
             tail: 0,
             frozen_view: None,
             evictions: 0,
+            cut: None,
+            last_record: None,
             restoring: HashMap::new(),
             keep_changed: false,
             notices: Vec::new(),
@@ -640,7 +649,9 @@ impl Timeline {
             if self.fingerprints.len() == FINGERPRINTS_MAX {
                 self.fingerprints.pop_front();
             }
-            self.fingerprints.push_back(finished.fingerprint());
+            let fingerprint = finished.fingerprint();
+            self.fingerprints.push_back(fingerprint);
+            self.last_record = Some((block.id, fingerprint));
             history.send(finished);
         }
     }
@@ -771,6 +782,62 @@ impl Timeline {
         self.trim.take()
     }
 
+    /// The range of the pane's output to remove, once a watch replaced a run: the
+    /// offsets of the timeline already count without it.
+    pub fn take_cut(&mut self) -> Option<Range<u64>> {
+        self.cut.take()
+    }
+
+    /// Removes block `id`, the run of a watch which the command just started replaces,
+    /// unless it has a bookmark. Its output leaves the pane too, for a replay not to
+    /// bring it back, and the new run takes its fold.
+    fn replace_run(&mut self, id: BlockId) {
+        let Some(index) = self
+            .blocks
+            .iter()
+            .position(|block| block.id == id && block.bookmark.is_none())
+        else {
+            return;
+        };
+        let Some(block) = self.blocks.remove(index) else {
+            return;
+        };
+        self.current.folded = block.folded;
+        self.evictions += 1;
+        // A pane reopened from the history must not bring the run back either.
+        if let Some((_, fingerprint)) = self.last_record.filter(|(recorded, _)| *recorded == id)
+            && let Some(index) = self.fingerprints.iter().rposition(|f| *f == fingerprint)
+        {
+            self.fingerprints.remove(index);
+        }
+        self.remove_output(block.opened..block.closed);
+    }
+
+    /// Moves every offset for the `removed` range of the pane's output being gone.
+    fn remove_output(&mut self, removed: Range<u64>) {
+        let length = removed.end - removed.start;
+        let moved = |offset: u64| {
+            if offset >= removed.end {
+                offset - length
+            } else {
+                offset.min(removed.start)
+            }
+        };
+        for block in &mut self.blocks {
+            block.opened = moved(block.opened);
+            block.closed = moved(block.closed);
+        }
+        self.current.opened = moved(self.current.opened);
+        self.current.ran_from = moved(self.current.ran_from);
+        self.offset = moved(self.offset);
+        self.tail = moved(self.tail);
+        self.trim = self.trim.map(moved);
+        self.privacy.shift(moved);
+        // The server does not move the ranges it keeps.
+        self.keep_changed = true;
+        self.cut = Some(removed);
+    }
+
     /// Folds the blocks, finished or current, that opened at one of `offsets`: the
     /// folds of a window detached then reattached, whose blocks were replayed.
     pub fn fold_opened(&mut self, offsets: &[u64]) {
@@ -795,7 +862,7 @@ impl Timeline {
             .collect()
     }
 
-    /// Number of evictions so far, see [`view::follow`].
+    /// Number of evictions and of runs replaced so far, see [`view::follow`].
     pub fn evictions(&self) -> u64 {
         self.evictions
     }
@@ -1369,15 +1436,21 @@ impl Timeline {
                 self.current.started = Some(now);
                 self.current.ran_from = offset;
                 self.current.replayed = replayed;
-                if let Some(watch) = &mut self.watch {
-                    watch.started(self.current.id);
-                }
+                let replaced = self
+                    .watch
+                    .as_mut()
+                    .and_then(|watch| watch.started(self.current.id));
                 // Without a `time` signal, Graphene's clock, which says nothing about a
                 // replayed command.
                 self.current.started_at = self
                     .current
                     .started_at
                     .or_else(|| (!replayed).then(SystemTime::now));
+                if let Some(id) = replaced
+                    && !replayed
+                {
+                    self.replace_run(id);
+                }
             }
             (Signal::Duration { duration }, Phase::Running) => {
                 self.current.duration = Some(duration);

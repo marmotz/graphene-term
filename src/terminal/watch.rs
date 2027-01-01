@@ -52,6 +52,8 @@ pub struct State {
     root: PathBuf,
     /// The block carrying the indicator: the watched one, then the last run.
     shown: BlockId,
+    /// The block of the last run, which the next one replaces; never the watched block.
+    last_run: Option<BlockId>,
     phase: Phase,
     /// Files changed since the last run was requested.
     pending: bool,
@@ -75,6 +77,7 @@ impl State {
             directory,
             root,
             shown: origin,
+            last_run: None,
             phase: Phase::Idle,
             pending: true,
             succeeded: succeeded(status),
@@ -123,12 +126,15 @@ impl State {
         self.pending = false;
     }
 
-    /// A command started in block `block`: the requested run when there is one.
-    pub fn started(&mut self, block: BlockId) {
-        if matches!(self.phase, Phase::Requested(_)) {
-            self.phase = Phase::Running;
-            self.shown = block;
+    /// A command started in block `block`: the requested run when there is one. Returns
+    /// the block of the run before, which this one replaces.
+    pub fn started(&mut self, block: BlockId) -> Option<BlockId> {
+        if !matches!(self.phase, Phase::Requested(_)) {
+            return None;
         }
+        self.phase = Phase::Running;
+        self.shown = block;
+        self.last_run.replace(block)
     }
 
     /// The running command ended with `status`. `None` when it was not a run of the

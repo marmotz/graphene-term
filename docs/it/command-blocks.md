@@ -326,7 +326,13 @@ Una finestra chiede:
 poi dopo ogni modifica, quando i file sono fermi da un quinto di secondo. Le modifiche fatte mentre è
 in esecuzione danno una sola esecuzione in più dopo. Ogni esecuzione avviene nella directory del
 blocco, come con [**Directory originale**](#nella-directory-del-blocco), ed è un comando come gli
-altri: ha il suo blocco ed entra nella cronologia della shell.
+altri: entra nella cronologia della shell.
+
+Sotto il blocco di partenza, che resta, le esecuzioni hanno un solo blocco: ognuna sostituisce il
+blocco della precedente appena parte, e resta compressa se quello lo era. Un'esecuzione con un
+[segnalibro](#segnalibri) viene conservata. Le esecuzioni sostituite non tornano quando la finestra
+viene staccata e poi ripristinata, ma la [cronologia dei blocchi](#cronologia-dei-blocchi) registra
+ognuna di esse quando è attiva.
 
 I file esclusi dai `.gitignore` sono ignorati, come tutto il contenuto di `.git`.
 

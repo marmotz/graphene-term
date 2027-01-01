@@ -1931,3 +1931,6 @@ narrower than the dragged tab, which could then not reach the places around it.
   filtered there.
 - The watched command runs in the shell, like a single rerun, rather than in a process of
   its own: its output is a block and it has the environment of the user.
+- A single block is shown for the runs by removing the run before, its bytes included in
+  the journal, rather than writing the new output into the old block: a finished block is
+  frozen in a terminal of its own, and the journal could not replay such a rewrite.

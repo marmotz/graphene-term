@@ -1730,3 +1730,126 @@ fn a_change_of_host_ends_the_watch() {
         Some(watch::End::HostChanged)
     );
 }
+
+/// Runs the due command of the watch of `session` on the offsets `opened..closed` of
+/// the output, the command starting at `ran`.
+fn watched_run_at(session: &mut Session, ran: u64, closed: u64) {
+    let now = session.now;
+    let watch = session.timeline.watch.as_mut().expect("a watch");
+    watch.changed();
+    watch.requested(now);
+    session.timeline.set_offset(ran);
+    session.feed(&format!("$ make\r\n{}", start("make")));
+    // The start may have removed the run before.
+    let removed = session
+        .timeline
+        .take_cut()
+        .map_or(0, |cut| cut.end - cut.start);
+    session.timeline.set_offset(closed - removed);
+    session.feed(&format!("built\r\n{}", end(0)));
+}
+
+fn ids(session: &Session) -> Vec<BlockId> {
+    session
+        .timeline
+        .blocks()
+        .iter()
+        .map(|block| block.id)
+        .collect()
+}
+
+fn ranges(session: &Session) -> Vec<(u64, u64)> {
+    let blocks = session.timeline.blocks().iter();
+    blocks.map(|block| (block.opened, block.closed)).collect()
+}
+
+/// [`watched`], the watched block ending at offset 100.
+fn watched_at_100() -> Session {
+    let mut session = Session::new(100);
+    session.timeline.set_offset(100);
+    session.command("make", &["ok"], 0);
+    session.timeline.watch = Some(watch::State::new(
+        BlockId(0),
+        "make".to_owned(),
+        None,
+        "/work".into(),
+        Status::Success,
+    ));
+    session
+}
+
+#[test]
+fn a_watched_run_replaces_the_one_before_and_moves_the_offsets() {
+    let mut session = watched_at_100();
+    watched_run_at(&mut session, 150, 200);
+    let evictions = session.timeline.evictions();
+    assert_eq!(ids(&session), [BlockId(0), BlockId(1)]);
+
+    watched_run_at(&mut session, 250, 310);
+
+    assert_eq!(
+        ids(&session),
+        [BlockId(0), BlockId(2)],
+        "the watched block stays"
+    );
+    assert_eq!(ranges(&session), [(0, 100), (100, 210)]);
+    assert_eq!(session.timeline.current().opened, 210);
+    assert_eq!(session.timeline.evictions(), evictions + 1);
+    assert!(session.timeline.watches(BlockId(2)));
+    assert!(!session.timeline.contains(BlockId(1)));
+}
+
+#[test]
+fn a_bookmarked_run_is_not_replaced() {
+    let mut session = watched_at_100();
+    watched_run_at(&mut session, 150, 200);
+    session.timeline.add_bookmark(BlockId(1));
+
+    watched_run_at(&mut session, 250, 300);
+    watched_run_at(&mut session, 350, 400);
+
+    assert_eq!(ids(&session), [BlockId(0), BlockId(1), BlockId(3)]);
+    assert_eq!(ranges(&session), [(0, 100), (100, 200), (200, 300)]);
+    assert_eq!(session.timeline.take_keep(), Some(vec![(100, 200)]));
+}
+
+#[test]
+fn a_new_run_takes_the_fold_of_the_one_it_replaces() {
+    let mut session = watched_at_100();
+    watched_run_at(&mut session, 150, 200);
+    session.timeline.toggle_fold(BlockId(1));
+
+    watched_run_at(&mut session, 250, 300);
+
+    assert!(session.timeline.is_folded(BlockId(2)));
+    assert!(!session.timeline.is_folded(BlockId(0)));
+}
+
+#[test]
+fn a_command_which_is_not_a_run_replaces_nothing() {
+    let mut session = watched_at_100();
+    watched_run_at(&mut session, 150, 200);
+
+    session.command("ls", &[], 0);
+
+    assert_eq!(ids(&session), [BlockId(0), BlockId(1), BlockId(2)]);
+    assert_eq!(session.timeline.take_cut(), None);
+}
+
+#[test]
+fn the_private_stretches_move_with_the_output() {
+    let mut session = watched_at_100();
+    watched_run_at(&mut session, 150, 200);
+    session.timeline.set_offset(200);
+    session.timeline.set_private(true);
+
+    watched_run_at(&mut session, 250, 300);
+
+    assert_eq!(
+        session.timeline.saved_private(),
+        [PrivateSpan {
+            from: 100,
+            to: None
+        }]
+    );
+}

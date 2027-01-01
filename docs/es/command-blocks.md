@@ -325,7 +325,13 @@ Un cuadro pide:
 después con cada cambio, cuando los archivos llevan quietos una quinta parte de segundo. Los cambios
 hechos mientras se ejecuta dan una sola ejecución más después. Cada ejecución tiene lugar en el
 directorio del bloque, como con [**Directorio original**](#en-el-directorio-del-bloque), y es un
-comando como cualquier otro: tiene su propio bloque y entra en el historial del shell.
+comando como cualquier otro: entra en el historial del shell.
+
+Debajo del bloque de partida, que se conserva, las ejecuciones tienen un solo bloque: cada una
+sustituye al bloque de la anterior en cuanto empieza, y sigue plegada si aquel lo estaba. Una
+ejecución con un [marcador](#marcadores) se conserva. Las ejecuciones sustituidas no vuelven cuando
+la ventana se separa y después se restaura, pero el [historial de bloques](#historial-de-bloques)
+registra cada una de ellas cuando está activado.
 
 Los archivos que excluyen los `.gitignore` se ignoran, igual que todo lo que hay en `.git`.
 
