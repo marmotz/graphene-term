@@ -19,10 +19,10 @@ use serde_json::Value;
 use ureq::http::Uri;
 use uuid::Uuid;
 
-use crate::assistant::secrets::Masker;
 use crate::assistant::{Message, Role};
 use crate::config::{AiAuth, AiPreview, AiProvider, AiProviderType, is_auth_header, is_local_host};
 use crate::platform::keychain::{Keychain, KeychainError, Secret, SystemKeychain, header_account};
+use crate::timeline::secrets::Masker;
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 /// Longest silence of a server. No limit on the whole request, which would cut a long

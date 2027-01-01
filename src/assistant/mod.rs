@@ -9,7 +9,6 @@ pub mod image;
 pub mod panel;
 pub mod prompt;
 pub mod provider;
-pub mod secrets;
 pub mod worker;
 
 use std::collections::BTreeSet;
@@ -17,7 +16,7 @@ use std::collections::BTreeSet;
 use crate::assistant::context::Context;
 use crate::assistant::image::{Image, ImageError};
 use crate::assistant::provider::Failure;
-use crate::assistant::secrets::Masker;
+use crate::timeline::secrets::Masker;
 
 /// What the user asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

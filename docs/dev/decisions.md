@@ -597,7 +597,7 @@ matched exactly against the `user@host` announced by the `ssh` wrapper; there is
 excluded hosts. A leading `~` of an excluded directory is the home of this computer: the
 timeline does not keep the home of a remote block.
 
-Secrets are masked with the `Masker` of the assistant, a new one per block, so that the
+Secrets are masked with the `Masker` of `timeline::secrets`, a new one per block, so that the
 numbers say nothing about other blocks. It reads the text of the command, header and
 output (a private key spans several lines), twice, so that a value recognised in one place
 is masked in the others, and the ranges are then replaced in the styled lines. Rejected:

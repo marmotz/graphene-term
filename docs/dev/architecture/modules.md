@@ -7,7 +7,7 @@ its family is its `mod.rs` (`terminal::Terminal` is in `src/terminal/mod.rs`).
 
 | Family      | Role                                                                          |
 |-------------|-------------------------------------------------------------------------------|
-| `assistant` | Assistant: conversation of a pane, request context, secret masking, prompts, providers   |
+| `assistant` | Assistant: conversation of a pane, request context, prompts, providers                 |
 | `config`    | Configuration files: parsing, text-preserving edits, hot reload               |
 | `input`     | Keys, shortcuts, input method and mouse turned into actions or terminal bytes |
 | `platform`  | System and desktop: files, CLI output, window identifier, clipboard, notifications, keychain |
@@ -17,7 +17,7 @@ its family is its `mod.rs` (`terminal::Terminal` is in `src/terminal/mod.rs`).
 | `state`     | State kept between two launches: saved session, window size, help, block history |
 | `terminal`  | A shell and its pane: PTY, processes, progress, grid geometry, links, hints   |
 | `theme`     | Theme files, palette, system appearance                                       |
-| `timeline`  | Command blocks: block signals, shell integration, view rows, block actions    |
+| `timeline`  | Command blocks: block signals, shell integration, view rows, block actions, secret detection |
 
 The other modules each stand for a whole part of the application: `app` (windows and
 events), `workspace` (tabs and splits), `mux` (multiplexing server and its client),
@@ -163,7 +163,6 @@ src/
     context.rs       which block or selection an action is about, context of a block, a
                      selection or a description, long texts cut (pure)
     prompt.rs        system prompt and text of each action (pure)
-    secrets.rs       secret detection and masking, one number per value (pure)
     provider/        what answers a request
       mod.rs         `Provider`, `Request`, `Event`, `Failure`, `Locality`; `Api`: the HTTP call,
                      its key, its timeouts, and whether a local server serves a remote model
@@ -585,7 +584,7 @@ src/
                        listed hosts, the exclusions and, for a replayed one, its date on the
                        writer thread (pure)
       mask.rs          secrets of the command, header and output replaced before they are
-                       written (`assistant::secrets::Masker`, one per block; pure)
+                       written (`timeline::secrets::Masker`, one per block; pure)
       reader.rs        the `history-reader` thread of the history window: listings and previews
       replay.rs        the stored SGR text replayed into a terminal, for the previews and the
                        exported picture (pure)
@@ -707,6 +706,8 @@ src/
                      later blocks ignored by view.rs (pure)
     run.rs           command run for the user (**Execute** of the assistant, rerun): the typed line put
                      aside by the shell, the command and the restore written after its answers (pure)
+    secrets.rs       secret detection and masking, one number per value, shared by the
+                     assistant, the block history and the export (pure)
     shell_integration.rs  zsh / bash / fish integration: scripts written at startup, injection env
     ssh.rs           remote sessions: levels pushed by the ssh signals, events for the UI thread (pure)
     stopwatch.rs     live duration of the running command: the second shown and when the next
