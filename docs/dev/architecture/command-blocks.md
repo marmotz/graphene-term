@@ -354,10 +354,15 @@ Part of the [architecture](../architecture.md).
   `UserEvent::ExportPath`, which carries the id of the export window so a closed or
   reopened one ignores it. The file is written with `write_atomic`. A quick terminal does
   not hide on focus loss while the dialog is open.
-- Block picture (`renderer/export`): `Frame::export` lays each block of the `Document` out
-  as the command, the output rows of the block (reflowed to the pane's width), the status
-  and a card, without cursor, selection, fold, scroll or host label, with the images of
-  the output. It is captured with the `Document`. `Renderer::export_png` draws it on the
+- Block picture (`renderer/export`): with the `Document`, `CapturedBlocks::capture`
+  (`renderer/frame/export`) copies the output rows of each block, reflowed to the pane's
+  width and grouped by logical line (`WRAPLINE`), with the same line indices as the
+  document. `Frame::export` builds the picture from that copy: the command, the output
+  rows, the status and a card, without cursor, selection, fold, scroll or host label,
+  with the images of the output, looked up in the pane's `ImageStore` the window keeps.
+  Given the marks of `timeline/export/redact`, it replaces the marked parts and wraps
+  those lines again, the others being drawn as captured, so the frame can be built again
+  without the timeline. `Renderer::export_png` draws it on the
   window's device with layers of its own in `Rgba8UnormSrgb` (the window's follow its
   surface format) and fonts copied from the window's (`Glyphs::detached`), reads it back
   through `OffscreenTarget` and encodes it. A side over

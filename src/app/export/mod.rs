@@ -5,8 +5,8 @@
 pub mod view;
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 use std::thread;
 
 use alacritty_terminal::term::cell::Flags;
@@ -22,13 +22,14 @@ use crate::platform::clipboard;
 use crate::renderer::GridFont;
 use crate::renderer::chrome::context_menu::BlockTarget;
 use crate::renderer::export::ExportError;
-use crate::renderer::frame::Frame;
+use crate::renderer::frame::{CapturedBlocks, Frame};
 use crate::renderer::graphics::{self, ImageStore};
 use crate::state::export::{self as export_state, ExportState};
 use crate::state::history::replay;
 use crate::terminal::{UserEvent, pane};
 use crate::theme::palette::Palette;
 use crate::timeline::block_actions;
+use crate::timeline::export::redact::BlockMarks;
 use crate::timeline::export::{Document, ExportBlock, Format, Span, ansi, html, markdown};
 
 use self::view::{Piece, Preview, Request};
@@ -51,13 +52,24 @@ enum Payload {
 /// asked.
 static NEXT_WINDOW: AtomicU64 = AtomicU64::new(0);
 
+/// What the picture is built from.
+struct PictureSource {
+    /// The rows of the blocks, copied when the window opened.
+    blocks: CapturedBlocks,
+    /// The images of the pane of the blocks.
+    images: Arc<Mutex<ImageStore>>,
+    failure_dashes: bool,
+}
+
 /// The open export window.
 pub(super) struct ExportWindow {
     document: Document,
     palette: Arc<Palette>,
     /// Colors the program changed.
     overrides: Colors,
-    /// What the picture is drawn from: `None` when it has too many lines to fit one.
+    /// `None` when the blocks have too many lines to fit a picture.
+    source: Option<PictureSource>,
+    /// What the picture is drawn from, built from `source`.
     frame: Option<Frame>,
     font: GridFont,
     /// Longest side of a picture, in pixels.
@@ -79,15 +91,17 @@ impl ExportWindow {
         document: Document,
         palette: Arc<Palette>,
         overrides: Colors,
-        frame: Option<Frame>,
+        source: Option<PictureSource>,
         font: GridFont,
         max_side: u32,
+        lang: Lang,
     ) -> Self {
-        ExportWindow {
+        let mut window = ExportWindow {
             document,
             palette,
             overrides,
-            frame,
+            source,
+            frame: None,
             font,
             max_side,
             format: Format::default(),
@@ -96,7 +110,27 @@ impl ExportWindow {
             error: None,
             id: NEXT_WINDOW.fetch_add(1, Ordering::Relaxed),
             saving: None,
-        }
+        };
+        window.build_frame(&[], lang);
+        window
+    }
+
+    /// Builds the frame of the picture with `marks` applied, and forgets the picture
+    /// drawn from the previous one.
+    fn build_frame(&mut self, marks: &[BlockMarks], lang: Lang) {
+        self.picture = None;
+        self.frame = self.source.as_ref().map(|source| {
+            let mut frame = Frame::export(
+                &source.blocks,
+                marks,
+                &self.palette,
+                &self.overrides,
+                lang,
+                &graphics::lock(&source.images),
+            );
+            frame.failure_dashes = source.failure_dashes;
+            frame
+        });
     }
 
     /// Shows `format`, drawing the picture with `draw` the first time it is needed.
@@ -419,20 +453,16 @@ impl Session {
             let overrides = *term.colors();
             // Wrapping only adds rows: more lines than rows of a picture never fit.
             let fits = document.line_count() as f32 * cell_height <= max_side as f32;
-            let frame = fits.then(|| {
-                let mut frame = Frame::export(
+            let source = fits.then(|| PictureSource {
+                blocks: CapturedBlocks::capture(
                     &mut *timeline,
                     &document,
-                    &palette,
-                    &overrides,
                     alacritty_terminal::grid::Dimensions::columns(&*term),
-                    lang,
-                    &graphics::lock(&pane.terminal.images),
-                );
-                frame.failure_dashes = self.blocks.failure_dashes;
-                frame
+                ),
+                images: Arc::clone(&pane.terminal.images),
+                failure_dashes: self.blocks.failure_dashes,
             });
-            ExportWindow::new(document, palette, overrides, frame, font, max_side)
+            ExportWindow::new(document, palette, overrides, source, font, max_side, lang)
         };
         self.show_export(window);
     }
@@ -462,21 +492,20 @@ impl Session {
         let document = Document {
             blocks: vec![block],
         };
-        let frame = (document.line_count() as f32 * cell_height <= max_side as f32).then(|| {
-            let mut frame = Frame::export(
+        let fits = document.line_count() as f32 * cell_height <= max_side as f32;
+        let source = fits.then(|| PictureSource {
+            blocks: CapturedBlocks::capture(
                 &mut replay::screen(output, columns),
                 &document,
-                &palette,
-                &overrides,
                 columns,
-                self.lang,
-                // The history records no image.
-                &ImageStore::default(),
-            );
-            frame.failure_dashes = self.blocks.failure_dashes;
-            frame
+            ),
+            // The history records no image.
+            images: Arc::default(),
+            failure_dashes: self.blocks.failure_dashes,
         });
-        let window = ExportWindow::new(document, palette, overrides, frame, font, max_side);
+        let window = ExportWindow::new(
+            document, palette, overrides, source, font, max_side, self.lang,
+        );
         self.show_export(window);
     }
 

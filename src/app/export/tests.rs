@@ -3,29 +3,25 @@ use alacritty_terminal::term::color::Colors;
 use super::*;
 use crate::i18n::TerminalMsg;
 use crate::renderer::GridSize;
+use crate::timeline::export::redact::{Identity, Redaction, redact};
 use crate::timeline::export::testing::document;
 use crate::timeline::testing::Session as Shell;
 
 fn window(session: &mut Shell, fits: bool) -> ExportWindow {
     let document = document(session);
-    let frame = fits.then(|| {
-        Frame::export(
-            &mut session.timeline,
-            &document,
-            &Palette::default(),
-            &Colors::default(),
-            40,
-            Lang::EnUs,
-            &graphics::ImageStore::default(),
-        )
+    let source = fits.then(|| PictureSource {
+        blocks: CapturedBlocks::capture(&mut session.timeline, &document, 40),
+        images: Arc::default(),
+        failure_dashes: false,
     });
     ExportWindow::new(
         document,
         Arc::new(Palette::default()),
         Colors::default(),
-        frame,
+        source,
         GridSize::new(14.0).into(),
         8192,
+        Lang::EnUs,
     )
 }
 
@@ -192,4 +188,22 @@ fn a_failed_write_shows_in_the_window() {
     assert_eq!(window.start_saving(), Some(Format::Markdown));
     assert!(window.error.is_none());
     std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn building_the_frame_again_forgets_the_picture() {
+    let mut window = window(&mut shell(), true);
+    window.select(Format::Png, Lang::EnUs, |_, _| Ok(png()));
+    assert!(window.picture.is_some());
+    let plain = window.frame.clone();
+
+    let redaction = Redaction {
+        added: ["red".to_owned()].into(),
+        ..Redaction::default()
+    };
+    let marks = redact(&window.document, &Identity::default(), &redaction).marks;
+    window.build_frame(&marks, Lang::EnUs);
+
+    assert!(window.picture.is_none());
+    assert_ne!(window.frame, plain);
 }

@@ -356,6 +356,8 @@ src/
       window.rs        window effect: the two textures of the scene, the effect over its
                        zones and the copy to the window (copy.wgsl)
     frame.rs         snapshot of the visible grid with resolved colors and block marks
+    frame/export.rs  frame of exported blocks: their rows captured, then drawn as they are
+                     or masked (pure)
     frame_cache.rs   frame of each shown pane, drawn again while its key is unchanged
     glyphs.rs        font system, cell metrics, glyph cache (char, bold, italic, ui) -> atlas slot,
                      interface font shaping

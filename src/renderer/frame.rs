@@ -8,8 +8,8 @@ use std::ops::{Range, RangeInclusive};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-use alacritty_terminal::event::{EventListener, VoidListener};
-use alacritty_terminal::grid::{Dimensions, Grid, Row};
+use alacritty_terminal::event::EventListener;
+use alacritty_terminal::grid::{Dimensions, Row};
 use alacritty_terminal::index::{Column, Line, Point};
 use alacritty_terminal::selection::SelectionRange;
 use alacritty_terminal::term::Term;
@@ -31,11 +31,14 @@ use crate::theme::contrast::readable_on;
 use crate::theme::palette::{Palette, UiColors};
 use crate::timeline::block_selection::BlockSelection;
 use crate::timeline::explanation::{ButtonKind, CommandRow};
-use crate::timeline::export::{Document, ExportBlock};
 use crate::timeline::structured::{Detection, Format, WARN_SIZE};
 use crate::timeline::triggers::highlights::Highlight;
 use crate::timeline::view::{self, RowSource, ViewRow};
 use crate::timeline::{BlockId, Phase, Status, Timeline};
+
+mod export;
+
+pub use export::{CapturedBlocks, ExportOutputs};
 
 /// A single cell ready to be drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -999,83 +1002,6 @@ impl Frame {
         }
     }
 
-    /// The blocks of `document` as a picture: for each, the command after a bare `$`,
-    /// the whole output and the status, in a card of its own, `columns` wide. No cursor,
-    /// selection, fold nor host. Their output comes from `outputs` at this width, the
-    /// images of their output from `images`.
-    pub fn export(
-        outputs: &mut dyn ExportOutputs,
-        document: &Document,
-        palette: &Palette,
-        overrides: &Colors,
-        columns: usize,
-        lang: Lang,
-        images: &ImageStore,
-    ) -> Self {
-        let background = palette.resolve(Color::Named(NamedColor::Background), overrides);
-        let foreground = palette.resolve(Color::Named(NamedColor::Foreground), overrides);
-        let block_colors = BlockColors::resolve(palette, overrides);
-        let blank = FrameCell::blank(foreground, background);
-        let style = RowStyle {
-            columns,
-            palette,
-            overrides,
-            blank,
-        };
-        let mut rows = Vec::new();
-        let mut row_tops = Vec::new();
-        let mut cards = Vec::new();
-        for exported in &document.blocks {
-            let output = outputs.output(exported.id, columns);
-            let block_rows = export_rows(output, exported, &style);
-            if block_rows.is_empty() {
-                continue;
-            }
-            let start = rows.len();
-            // Half a line between two cards.
-            let gaps = cards.len();
-            rows.extend(block_rows);
-            row_tops.extend((start..rows.len()).map(|row| (2 * row + gaps) as u32));
-            cards.push(Card {
-                rows: start..rows.len(),
-                clipped_top: false,
-                bar: None,
-                buttons: None,
-                checkbox: None,
-                status: Some(exported.status),
-                chevron: None,
-                bookmark: None,
-                assistant: None,
-                fold_progress: 1.0,
-                selected: false,
-                status_bar_hovered: false,
-                scroll: None,
-                progress: None,
-                host: None,
-            });
-        }
-        let mut frame = Self {
-            badges: Vec::new(),
-            decorations: vec![RowDecoration::default(); rows.len()],
-            rows,
-            cards,
-            explanations: Vec::new(),
-            row_tops,
-            block_colors,
-            cursor: None,
-            ligature_break: None,
-            anchor: None,
-            background,
-            lang,
-            images: Vec::new(),
-            progress_colors: ProgressColors::resolve(palette, overrides),
-            progress_thickness: 0.0,
-            failure_dashes: false,
-        };
-        frame.attach_images(images);
-        frame
-    }
-
     /// Line of the baked block cursor, and its cells with the cursor shown at
     /// `opacity`: from the colors the cell had (0) to the cursor colors (1). `None`
     /// without a baked block.
@@ -1147,50 +1073,6 @@ impl Frame {
             });
         }
     }
-}
-
-/// Where the picture of an export reads the output of its blocks.
-pub trait ExportOutputs {
-    /// The output of block `id` at `columns`, `None` when it has none.
-    fn output(&mut self, id: BlockId, columns: usize) -> Option<&Grid<Cell>>;
-}
-
-impl ExportOutputs for Timeline {
-    fn output(&mut self, id: BlockId, columns: usize) -> Option<&Grid<Cell>> {
-        self.reflow(id, columns);
-        self.block(id)
-            .filter(|block| !block.output_is_empty())
-            .map(|block| block.output.grid())
-    }
-}
-
-/// The output of a single block replayed at the width of the picture.
-impl ExportOutputs for Term<VoidListener> {
-    fn output(&mut self, _: BlockId, _: usize) -> Option<&Grid<Cell>> {
-        Some(self.grid())
-    }
-}
-
-/// Rows of one exported block: its command and its output.
-fn export_rows(
-    output: Option<&Grid<Cell>>,
-    exported: &ExportBlock,
-    style: &RowStyle<'_>,
-) -> Vec<Vec<FrameCell>> {
-    let mut rows = Vec::new();
-    if let Some(command) = exported.prompted_command() {
-        rows.extend(text_rows(&command, style.blank, style.columns));
-    }
-    if let Some(grid) = output {
-        let start = rows.len();
-        for line in 0..grid.screen_lines() as i32 {
-            rows.push(style.row(&grid[Line(line)], Line(line), None));
-        }
-        let shows = |row: &Vec<FrameCell>| row.iter().any(|cell| *cell != style.blank);
-        let end = rows.iter().rposition(shows).map_or(0, |last| last + 1);
-        rows.truncate(end.max(start));
-    }
-    rows
 }
 
 /// `text` as rows of `columns` cells drawn like `blank`, cut by the width and at its

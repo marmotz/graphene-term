@@ -167,11 +167,10 @@ fn an_export_carries_the_images_of_the_output() {
     );
     let document = crate::timeline::export::testing::document(&session);
     let frame = Frame::export(
-        &mut session.timeline,
-        &document,
+        &CapturedBlocks::capture(&mut session.timeline, &document, COLUMNS),
+        &[],
         &Palette::default(),
         &Colors::default(),
-        COLUMNS,
         Lang::EnUs,
         &store,
     );

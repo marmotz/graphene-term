@@ -391,7 +391,7 @@ fn line_marks(
 }
 
 /// `line` with the text of each of its `marks` in place of the characters it takes.
-fn replaced(line: &str, marks: &[Mark]) -> String {
+pub(crate) fn replaced(line: &str, marks: &[Mark]) -> String {
     let mut chars = line.chars();
     let mut masked = String::with_capacity(line.len());
     let mut at = 0;
