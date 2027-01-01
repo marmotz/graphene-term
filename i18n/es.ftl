@@ -649,6 +649,18 @@ add-shortcut-hint = Añadir un atajo
 change-shortcut = Cambiar
 remove-shortcut = Quitar este atajo
 no-shortcut = Sin atajo
+# $value: the default value of the setting, as its control shows it.
+reset-to-default = Restablecer el valor predeterminado ({ $value })
+modified-only = Solo modificados
+no-modified-settings = Ningún ajuste difiere de su valor predeterminado.
+no-modified-shown = No hay ajustes modificados que mostrar en esta sección.
+reset-section = Restablecer la sección…
+# $names: the names of the modified settings of the section, separated by commas.
+confirm-reset-section = ¿Restablecer el valor predeterminado de estos ajustes: { $names }?
+reset-section-confirm = Restablecer
+default-on = activado
+default-off = desactivado
+default-empty = vacío
 press-shortcut = Pulse un atajo · Esc para cancelar
 press-keys = Pulse las teclas · Intro para confirmar · Esc para cancelar
 already-used-by = { $shortcut }: ya lo usa { $action }

@@ -10,6 +10,7 @@ use draft::ThemeDraft;
 use crate::i18n::ActionMsg;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::LazyLock;
 
 use alacritty_terminal::vte::ansi::Rgb;
 use cosmic_text::fontdb;
@@ -846,6 +847,23 @@ fn same(current: &Value, new: &Value) -> bool {
     }
 }
 
+/// The configuration without any file, which the modified settings are compared to.
+static DEFAULTS: LazyLock<Config> = LazyLock::new(Config::default);
+
+/// The value of `field` in `config`.
+fn value_in(config: &Config, field: Field) -> Value {
+    // The appearance toggle is the only field without an option.
+    let Some(option) = options::spec(field) else {
+        return Value::Bool(config.theme.follows_appearance());
+    };
+    match (option.get)(config) {
+        Scalar::Bool(value) => Value::Bool(value),
+        Scalar::Integer(value) => Value::Integer(value),
+        Scalar::Float(value) => Value::Float(value),
+        Scalar::Text(value) => Value::Text(value),
+    }
+}
+
 /// The settings window's state.
 #[derive(Debug, Clone)]
 pub struct SettingsModel {
@@ -1591,22 +1609,60 @@ impl SettingsModel {
 
     /// Current value of a field.
     fn value(&self, field: Field) -> Value {
-        // The appearance toggle is the only field without an option.
-        let Some(option) = options::spec(field) else {
-            return Value::Bool(self.config.theme.follows_appearance());
-        };
-        match (option.get)(&self.config) {
-            Scalar::Bool(value) => Value::Bool(value),
-            Scalar::Integer(value) => Value::Integer(value),
-            Scalar::Float(value) => Value::Float(value),
-            Scalar::Text(value) => Value::Text(value),
+        value_in(&self.config, field)
+    }
+
+    /// Value of `field` without any key in the file.
+    pub fn default_value(&self, field: Field) -> Value {
+        value_in(&DEFAULTS, field)
+    }
+
+    /// Whether the value of `field` differs from its default: a key written with the
+    /// default value does not count. The appearance toggle stands for `theme.light` and
+    /// `theme.dark`, which have no mark of their own.
+    pub fn is_modified(&self, field: Field) -> bool {
+        match field {
+            Field::ThemeFollow => {
+                self.config.theme.light.is_some() || self.config.theme.dark.is_some()
+            }
+            Field::ThemeLight | Field::ThemeDark => false,
+            _ => self.value(field) != self.default_value(field),
         }
+    }
+
+    /// The changes giving `field` its default back, by removing its key from the file,
+    /// so that it follows the defaults of the next versions. Empty when not modified.
+    pub fn reset(&self, field: Field) -> Vec<Change> {
+        if !self.is_modified(field) {
+            return Vec::new();
+        }
+        if field == Field::ThemeFollow {
+            return self.follow_appearance(false);
+        }
+        path(field)
+            .map(|path| Change::Remove(owned(path)))
+            .into_iter()
+            .collect()
+    }
+
+    /// The modified fields of `section`, hidden ones included, in display order.
+    pub fn modified_fields(&self, section: Section) -> Vec<Field> {
+        section_fields(section)
+            .iter()
+            .copied()
+            .filter(|&field| self.is_modified(field))
+            .collect()
     }
 
     /// Text of a choice, text or number field. A number is written in the language
     /// of the model ([`SettingsModel::set_lang`]); the file keeps the point.
     pub fn text(&self, field: Field) -> String {
-        match self.value(field) {
+        self.value_text(self.value(field))
+    }
+
+    /// `value` as a field shows it, empty for a switch and a list.
+    pub fn value_text(&self, value: Value) -> String {
+        match value {
             Value::Text(text) => text,
             Value::Integer(n) => i18n::format_number(self.lang, n as f64),
             // At the precision the configuration keeps it, in its shortest digits.

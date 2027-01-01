@@ -148,6 +148,13 @@ loro posto. Il campo ha la tastiera all'apertura della finestra, e `Ctrl+Shift+F
 La croce del campo o `Escape` cancella la ricerca; quando il campo è vuoto, `Escape` chiude
 la finestra.
 
+**Solo modificate**, sotto il campo di ricerca, riduce la finestra alle impostazioni il cui
+valore differisce da quello predefinito. La barra laterale elenca solo le sezioni che ne
+contengono una, e una pagina mostra solo quelle impostazioni: niente elenchi, editor dei temi
+né scorciatoie. Con anche una ricerca, restano solo le impostazioni modificate che trova.
+Un'impostazione ripristinata mentre il filtro è attivo lascia la pagina. Quando nessuna è
+modificata, la pagina lo dice.
+
 La ricerca copre anche la sezione **Tastiera**: i nomi delle azioni, dei loro gruppi e delle
 [modalità](keybindings.md#modalità), i tasti delle modalità e ciò che eseguono, ma non le
 scorciatoie delle azioni. Quando trova delle azioni, l'elenco delle scorciatoie tiene solo
@@ -183,6 +190,20 @@ prima.
   attivare, disattivare o eliminare.
 - **Snippet**: l'interruttore delle cartelle di progetto, le cartelle che aggiungi e un
   editor dei file degli snippet. Vedi [Modificare gli snippet](snippets.md#modificare-gli-snippet).
+- Un'impostazione il cui valore differisce da quello predefinito ha un punto davanti alla
+  sua etichetta e, dopo il suo controllo, un pulsante **Ripristina il valore predefinito**,
+  il cui suggerimento indica quel valore. Il pulsante toglie la chiave dal file,
+  conservando i commenti attorno, così che l'impostazione segua i valori predefiniti delle
+  versioni successive. Una chiave scritta con il valore predefinito non è contrassegnata.
+  **Segui l'aspetto del sistema** toglie sia il tema chiaro sia quello scuro.
+  Un'impostazione disattivata perché non si applica può essere ripristinata solo quando si
+  applica. Gli elenchi (regole di apertura, motivi degli hint, trigger, host SSH) non hanno
+  contrassegni, e le scorciatoie da tastiera mantengono il proprio pulsante **Ripristina**.
+- Quando una sezione contiene impostazioni modificate, un pulsante **Ripristina la
+  sezione…**, a destra del suo titolo, le ripristina tutte, dopo una conferma che le
+  elenca. Vengono ripristinate anche le impostazioni nascoste in quel momento, e
+  **Effetti** comprende anche gli effetti mostrati in **Cursore** e **Finestra**. Gli
+  elenchi, i file dei tuoi temi e le scorciatoie da tastiera restano invariati.
 - I numeri sono mostrati nel formato della lingua dell'interfaccia (`1,280` in inglese,
   `1 280` in francese). Digitali con il suo separatore decimale o con un punto; i
   separatori delle migliaia vengono ignorati, e il file mantiene sempre il punto.

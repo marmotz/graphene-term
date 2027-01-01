@@ -149,6 +149,13 @@ quand seule la clé du paramètre contient le texte. Les autres paramètres rest
 Le champ a le clavier à l'ouverture de la fenêtre, et `Ctrl+Shift+F` le lui redonne. La croix
 du champ ou `Échap` efface la recherche ; une fois le champ vide, `Échap` ferme la fenêtre.
 
+**Modifiés seulement**, sous le champ de recherche, réduit la fenêtre aux paramètres dont la
+valeur diffère du défaut. La barre latérale ne liste que les sections qui en contiennent un,
+et une page n'affiche que ces paramètres : ni listes, ni éditeur de thème, ni raccourcis.
+Avec une recherche en plus, seuls restent les paramètres modifiés qu'elle trouve. Un
+paramètre rétabli pendant que le filtre est actif quitte la page. Quand aucun n'est modifié,
+la page le dit.
+
 La recherche couvre aussi la section **Clavier** : les noms des actions, de leurs groupes et
 des [modes](keybindings.md#modes), les touches des modes et ce qu'elles lancent, mais pas
 les raccourcis des actions. Quand elle trouve des actions, la liste des raccourcis ne garde
@@ -184,6 +191,20 @@ et les dossiers repliés avant.
   désactiver ou supprimer.
 - **Snippets** : l'interrupteur des dossiers de projet, les dossiers que vous ajoutez et un
   éditeur des fichiers de snippets. Voir [Modifier les snippets](snippets.md#modifier-les-snippets).
+- Un paramètre dont la valeur diffère du défaut porte un point devant son libellé et, après
+  son contrôle, un bouton **Rétablir la valeur par défaut**, dont l'infobulle nomme ce
+  défaut. Le bouton retire la clé du fichier, en gardant les commentaires autour d'elle : le
+  paramètre suit alors les valeurs par défaut des versions suivantes. Une clé écrite avec la
+  valeur par défaut n'est pas marquée. **Suivre l'apparence du système** retire à la fois
+  le thème clair et le thème sombre. Un paramètre grisé parce qu'il ne s'applique pas ne peut
+  être rétabli que lorsqu'il s'applique. Les listes (règles d'ouverture, motifs des hints,
+  triggers, hôtes SSH) n'ont pas de marque, et les raccourcis clavier gardent leur propre
+  bouton **Rétablir**.
+- Quand une section contient des paramètres modifiés, un bouton **Rétablir la section…**, à
+  droite de son titre, les rétablit tous, après une confirmation qui les nomme. Les
+  paramètres masqués à ce moment sont rétablis aussi, et **Effets** couvre aussi les effets
+  affichés dans **Curseur** et **Fenêtre**. Les listes, vos fichiers de thème et les
+  raccourcis clavier restent tels quels.
 - Les nombres s'affichent au format de la langue de l'interface (`1,280` en anglais,
   `1 280` en français). Saisissez-les avec son séparateur décimal ou un point ; les
   séparateurs de milliers sont ignorés, et le fichier garde toujours le point.

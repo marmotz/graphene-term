@@ -139,6 +139,12 @@ when only the key of the setting holds the text. The other settings stay in plac
 has the keyboard when the window opens, and `Ctrl+Shift+F` gives it back. The cross in the
 field or `Escape` clears the search; once it is empty, `Escape` closes the window.
 
+**Modified only**, under the search field, narrows the window to the settings whose value
+differs from the default. The sidebar only lists the sections holding one, and a page only
+shows those settings: no list, no theme editor and no shortcuts. With a search too, only the
+modified settings it finds stay. A setting reset while the filter is on leaves the page.
+When none is modified, the page says so.
+
 The search also covers the **Keyboard** section: the names of the actions, of their groups
 and of the [modes](keybindings.md#modes), the keys of the modes and what they run, but not
 the shortcuts of the actions. When it finds actions, the shortcuts list only keeps them, as
@@ -170,6 +176,18 @@ clearing the search gives back the location and the folders closed before.
   ones, to add, edit with a live preview, turn on, off or delete.
 - **Snippets**: the switch for the project folders, the folders you add, and an editor
   for the snippet files. See [Editing snippets](snippets.md#editing-snippets).
+- A setting whose value differs from its default has a dot before its label and a
+  **Reset to default** button after its control, whose tooltip names the default. The
+  button removes the key from the file, keeping the comments around it, so that the setting
+  follows the defaults of the next versions. A key written with the default value is not
+  marked. **Follow the system appearance** removes both the light and the dark theme. A
+  setting greyed out because it does not apply cannot be reset until it does. The lists
+  (open rules, hint patterns, triggers, SSH hosts) have no mark, and the keyboard shortcuts
+  keep their own **Restore** button.
+- When a section holds modified settings, a **Reset section…** button on the right of its
+  title resets them all, after a confirmation naming them. The settings hidden at the moment
+  are reset too, and **Effects** also covers the effects shown in **Cursor** and **Window**.
+  The lists, your theme files and the keyboard shortcuts are left as they are.
 - Numbers are shown in the format of the interface language (`1,280` in English,
   `1 280` in French). Type them with its decimal separator or a point; group separators
   are ignored, and the file always keeps the point.

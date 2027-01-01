@@ -844,7 +844,7 @@ impl View {
         }
         ui.add_space(4.0);
         // The default layout governs what opens at launch: above the list.
-        self.field_groups(ui, lang, model, &mut edits.changes, &mut edits.help);
+        self.field_groups(ui, lang, model, None, &mut edits.changes, &mut edits.help);
         self.marks.title(ui, lang, SettingsGroup::LayoutList);
         group(ui, None, |ui| {
             self.layouts.body(ui, lang, model, &self.marks, edits);

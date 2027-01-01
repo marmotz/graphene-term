@@ -146,6 +146,13 @@ solo la clave del ajuste contiene el texto. Los demás ajustes siguen en su siti
 tiene el teclado al abrir la ventana, y `Ctrl+Shift+F` se lo devuelve. La cruz del campo o
 `Escape` borra la búsqueda; con el campo vacío, `Escape` cierra la ventana.
 
+**Solo modificados**, bajo el campo de búsqueda, reduce la ventana a los ajustes cuyo valor
+difiere del predeterminado. La barra lateral solo muestra las secciones que contienen alguno,
+y una página solo muestra esos ajustes: ni listas, ni editor de temas, ni atajos. Con una
+búsqueda además, solo quedan los ajustes modificados que encuentra. Un ajuste restablecido
+con el filtro activo desaparece de la página. Cuando no hay ninguno modificado, la página lo
+indica.
+
 La búsqueda abarca también la sección **Teclado**: los nombres de las acciones, de sus
 grupos y de los [modos](keybindings.md#modos), las teclas de los modos y lo que ejecutan,
 pero no los atajos de las acciones. Cuando encuentra acciones, la lista de atajos solo
@@ -180,6 +187,20 @@ la ubicación y las carpetas plegadas antes.
   desactivar o eliminar.
 - **Snippets**: el interruptor de las carpetas de proyecto, las carpetas que añade y un
   editor de los archivos de snippets. Consulte [Editar los snippets](snippets.md#editar-los-snippets).
+- Un ajuste cuyo valor difiere del predeterminado lleva un punto delante de su etiqueta y,
+  después de su control, un botón **Restablecer el valor predeterminado**, cuya descripción
+  emergente indica ese valor. El botón quita la clave del archivo, conservando los
+  comentarios que la rodean, de modo que el ajuste sigue los valores predeterminados de las
+  versiones siguientes. Una clave escrita con el valor predeterminado no se marca. **Seguir
+  la apariencia del sistema** quita a la vez el tema claro y el oscuro. Un ajuste atenuado
+  porque no se aplica no se puede restablecer hasta que se aplique. Las listas (reglas de
+  apertura, patrones de hints, triggers, hosts SSH) no tienen marca, y los atajos de teclado
+  conservan su propio botón **Restablecer**.
+- Cuando una sección contiene ajustes modificados, un botón **Restablecer la sección…**, a
+  la derecha de su título, los restablece todos, tras una confirmación que los nombra. Los
+  ajustes ocultos en ese momento también se restablecen, y **Efectos** abarca además los
+  efectos que se muestran en **Cursor** y **Ventana**. Las listas, sus archivos de tema y
+  los atajos de teclado quedan como están.
 - Los números se muestran en el formato del idioma de la interfaz (`1,280` en inglés,
   `1 280` en francés). Escríbalos con su separador decimal o con un punto; los
   separadores de miles se ignoran, y el archivo siempre conserva el punto.

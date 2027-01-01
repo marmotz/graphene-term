@@ -674,6 +674,18 @@ add-shortcut-hint = Add shortcut
 change-shortcut = Change
 remove-shortcut = Remove this shortcut
 no-shortcut = No shortcut
+# $value: the default value of the setting, as its control shows it.
+reset-to-default = Reset to default ({ $value })
+modified-only = Modified only
+no-modified-settings = No setting differs from its default.
+no-modified-shown = No modified setting to show in this section.
+reset-section = Reset section…
+# $names: the names of the modified settings of the section, separated by commas.
+confirm-reset-section = Reset these settings to their default values: { $names }?
+reset-section-confirm = Reset
+default-on = on
+default-off = off
+default-empty = empty
 press-shortcut = Press a shortcut · Esc to cancel
 press-keys = Press the keys · Enter to confirm · Esc to cancel
 # $shortcut: key names of the captured shortcut, $action: label of the other action.

@@ -178,6 +178,72 @@ fn remove_drops_a_key_and_an_emptied_keybindings_table() {
 }
 
 #[test]
+fn remove_keeps_the_comments_above_the_key() {
+    for (original, path, expected) in [
+        // Above the next key, with the commented options of the neighbours.
+        (
+            "[font]\n# family = \"Iosevka\"\n## Size in points.\nsize = 12.0 # mine\n\
+             ligatures = false\n",
+            &["font", "size"][..],
+            "[font]\n# family = \"Iosevka\"\n## Size in points.\nligatures = false\n",
+        ),
+        // At the end of the table, before the next one.
+        (
+            "[font]\nfamily = \"Iosevka\"\n# size = 12.0\nsize = 14.0\n\n[window]\npadding = 4\n",
+            &["font", "size"],
+            "[font]\nfamily = \"Iosevka\"\n# size = 12.0\n\n[window]\npadding = 4\n",
+        ),
+        // At the end of the file.
+        (
+            "[font]\n# Fonts.\nsize = 14.0\n",
+            &["font", "size"],
+            "[font]\n# Fonts.\n",
+        ),
+        // A root key, before the first table.
+        (
+            "# language = \"en\"\nlanguage = \"fr\"\n\n[font]\nsize = 14.0\n",
+            &["language"],
+            "# language = \"en\"\n\n[font]\nsize = 14.0\n",
+        ),
+        // A dotted key and a value on several lines.
+        (
+            "# Programs.\nshell.args = [\n  \"-l\",\n]\nshell.program = \"fish\"\n",
+            &["shell", "args"],
+            "# Programs.\nshell.program = \"fish\"\n",
+        ),
+        // The emptied shortcuts table goes, not the comments of its last entry.
+        (
+            "[keybindings]\n# \"Ctrl+T\" = \"new_tab\"\n\"Ctrl+X\" = \"copy\"\n",
+            &["keybindings", "Ctrl+X"],
+            "# \"Ctrl+T\" = \"new_tab\"\n",
+        ),
+        // An inline table has no line to keep.
+        (
+            "# Fonts.\nfont = { size = 14.0, family = \"Iosevka\" }\n",
+            &["font", "size"],
+            "# Fonts.\nfont = { family = \"Iosevka\" }\n",
+        ),
+    ] {
+        let mut config = edit(original);
+        config.remove(path);
+        assert_eq!(config.to_string(), expected, "{original}");
+    }
+}
+
+#[test]
+fn removing_a_set_key_from_the_default_file_restores_its_comments() {
+    let defaults = default_file_text();
+    let mut config = edit(&defaults);
+    config.set(&["font", "size"], 16.0).unwrap();
+    config.remove(&["font", "size"]);
+    let text = config.to_string();
+
+    for line in defaults.lines() {
+        assert!(text.contains(line), "{line}");
+    }
+}
+
+#[test]
 fn parse_rejects_invalid_toml() {
     let error = ConfigEdit::parse("[font]\nsize = = 1\n", Path::new("config.toml")).unwrap_err();
     assert_eq!(error.kind, ConfigErrorKind::Syntax);

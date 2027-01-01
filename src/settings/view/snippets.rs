@@ -14,14 +14,14 @@ use egui::{
 };
 
 use super::marks::Marks;
-use super::{BOX_MARGIN, Edits, FIELD_WIDTH, View, error_label, field_hint, warn_label};
+use super::{BOX_MARGIN, Edits, FIELD_WIDTH, View, error_label, warn_label};
 use crate::i18n::{
     self, Lang, Msg, SettingsField as Field, SettingsMsg, SnippetHint, SnippetLabel, TerminalMsg,
     UiText,
 };
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings::link::{SNIPPET_EDITOR_GUIDE, SNIPPET_FORM_GUIDE};
-use crate::settings::model::{Input, SettingsModel};
+use crate::settings::model::SettingsModel;
 use crate::settings::search::Query;
 use crate::settings::snippets::{
     Category, Draft, FolderError, NameProblem, ParamDraft, Root, RootKind, RootLabel, SnippetOp,
@@ -1039,14 +1039,7 @@ impl View {
         edits: &mut Edits,
     ) {
         let field = Field::SnippetsProject;
-        let mut on = model.on(field);
-        let text = self.marks.field(lang, field).strong();
-        if self.marks.checkbox(ui, &mut on, text).changed() {
-            self.write_input(model, field, Input::Toggle(on), &mut edits.changes);
-        }
-        ui.indent("snippets_project_hint", |ui| {
-            field_hint(ui, &self.marks, lang, field, Some(&mut edits.help))
-        });
+        self.switch(ui, lang, model, field, &mut edits.changes, &mut edits.help);
         ui.add_space(12.0);
         self.snippets.location(ui, lang, model, &self.marks, edits);
     }

@@ -1,0 +1,5 @@
+type = "fix"
+
+en = """
+Keep the comments above a setting when the application removes it from the configuration file.
+"""

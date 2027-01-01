@@ -236,7 +236,7 @@ panneaux.
   [quick terminal](docs/fr/quick-terminal.md).
 - **Fenêtre des paramètres** indépendante, à placer à côté du terminal ou sur un autre
   écran pour voir chaque changement en direct, avec un champ de recherche, chaque paramètre expliqué avec un
-  lien vers son aide, rechargement à chaud de la configuration, paramètres inconnus supprimés en un clic,
+  lien vers son aide, les paramètres modifiés marqués, filtrés et rétablis un par un ou par section, rechargement à chaud de la configuration, paramètres inconnus supprimés en un clic,
   taille de fenêtre mémorisée, notification de
   mise à jour, redémarrage sur la version qui vient d'être installée en gardant onglets
   et programmes, ou à la demande avec `graphene --restart` ou la palette de commandes :

@@ -149,6 +149,13 @@ hervorgehoben. Die anderen Einstellungen bleiben stehen. Das Feld hat beim Öffn
 die Tastatur, und `Ctrl+Shift+F` gibt sie ihm zurück. Das Kreuz im Feld oder `Escape` löscht
 die Suche; ist das Feld leer, schließt `Escape` das Fenster.
 
+**Nur geänderte**, unter dem Suchfeld, beschränkt das Fenster auf die Einstellungen, deren
+Wert vom Standard abweicht. Die Seitenleiste listet nur die Abschnitte auf, die eine solche
+enthalten, und eine Seite zeigt nur diese Einstellungen: keine Listen, keinen Theme-Editor
+und keine Tastenkürzel. Mit einer Suche dazu bleiben nur die geänderten Einstellungen, die
+sie findet. Eine bei aktivem Filter zurückgesetzte Einstellung verschwindet von der Seite.
+Ist keine geändert, sagt die Seite das.
+
 Die Suche umfasst auch den Abschnitt **Tastatur**: die Namen der Aktionen, ihrer Gruppen und
 der [Modi](keybindings.md#modi), die Tasten der Modi und was sie ausführen, aber nicht die
 Tastenkürzel der Aktionen. Findet sie Aktionen, behält die Liste der Tastenkürzel nur diese,
@@ -184,6 +191,21 @@ Speicherort und die vorher eingeklappten Ordner wieder her.
   Ein-, Ausschalten oder Löschen.
 - **Snippets**: der Schalter für die Projektordner, die Ordner, die Sie hinzufügen, und ein
   Editor für die Snippet-Dateien. Siehe [Snippets bearbeiten](snippets.md#snippets-bearbeiten).
+- Eine Einstellung, deren Wert vom Standard abweicht, hat einen Punkt vor ihrer
+  Beschriftung und hinter ihrem Steuerelement eine Schaltfläche **Auf Standard
+  zurücksetzen**, deren Tooltip den Standard nennt. Die Schaltfläche entfernt den Schlüssel
+  aus der Datei und behält die Kommentare darum, sodass die Einstellung den Standardwerten
+  künftiger Versionen folgt. Ein Schlüssel, der mit dem Standardwert geschrieben ist, wird
+  nicht markiert. **Dem Erscheinungsbild des Systems folgen** entfernt sowohl das helle als
+  auch das dunkle Theme. Eine ausgegraute Einstellung, die nicht gilt, lässt sich erst
+  zurücksetzen, wenn sie gilt. Die Listen (Öffnungsregeln, Hint-Muster, Trigger, SSH-Hosts)
+  haben keine Markierung, und die Tastenkürzel behalten ihre eigene Schaltfläche
+  **Wiederherstellen**.
+- Enthält ein Abschnitt geänderte Einstellungen, setzt die Schaltfläche **Abschnitt
+  zurücksetzen…** rechts neben seinem Titel sie alle zurück, nach einer Bestätigung, die
+  sie nennt. Gerade ausgeblendete Einstellungen werden ebenfalls zurückgesetzt, und
+  **Effekte** umfasst auch die unter **Cursor** und **Fenster** gezeigten Effekte. Die
+  Listen, Ihre Theme-Dateien und die Tastenkürzel bleiben, wie sie sind.
 - Zahlen werden im Format der Sprache der Oberfläche angezeigt (`1,280` auf Englisch,
   `1 280` auf Französisch). Geben Sie sie mit deren Dezimaltrennzeichen oder einem Punkt
   ein; Tausendertrennzeichen werden ignoriert, und die Datei behält immer den Punkt.

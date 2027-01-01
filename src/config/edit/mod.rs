@@ -327,14 +327,17 @@ impl ConfigEdit {
         table.iter().map(|(key, _)| key.to_owned()).collect()
     }
 
-    /// Removes the key at `path`, if present. An emptied `[keybindings]` table that holds
-    /// no comment is removed too.
+    /// Removes the key at `path`, if present, and keeps the comments above it. An emptied
+    /// `[keybindings]` table that holds no comment is removed too.
     pub(crate) fn remove(&mut self, path: &[&str]) {
         #[expect(
             clippy::expect_used,
             reason = "the callers give the path of a key, never an empty one"
         )]
         let (key, parents) = path.split_last().expect("a key path is never empty");
+        if let Some(document) = without_key_lines(&self.document.to_string(), parents, key) {
+            self.document = document;
+        }
         let mut table: &mut dyn toml_edit::TableLike = self.document.as_table_mut();
         for parent in parents {
             match table
@@ -370,6 +373,41 @@ impl ConfigEdit {
             self.document.remove("keybindings");
         }
     }
+}
+
+/// `text` without the lines of the key `key` of the table at `parents`, when comments are
+/// above it: dropping the key from the document would lose them, as they belong to it.
+/// Left in place, they end up above the next key, or at the end of the table. `None` when
+/// there is no such comment or the key does not have its lines to itself (inline table).
+fn without_key_lines(text: &str, parents: &[&str], key: &str) -> Option<DocumentMut> {
+    // `None` leaves the removal to the caller, which reports nothing either.
+    let document = toml_edit::Document::parse(text).ok()?;
+    let mut table: &dyn toml_edit::TableLike = document.as_table();
+    for parent in parents {
+        table = table.get(parent)?.as_table_like()?;
+    }
+    let (key, item) = table.get_key_value(key)?;
+    let above = key.leaf_decor().prefix()?.span()?;
+    if !item.is_value() || !text.get(above)?.contains('#') {
+        return None;
+    }
+    let (start, end) = (key.span()?.start, item.span()?.end);
+    let line_start = text[..start].rfind('\n').map_or(0, |index| index + 1);
+    let line_end = text[end..]
+        .find('\n')
+        .map_or(text.len(), |index| end + index + 1);
+    // Only indentation or the first segments of a dotted key before, only a comment after.
+    let before = text[line_start..start].trim();
+    let after = text[end..line_end].trim();
+    if !(before.is_empty() || before.ends_with('.'))
+        || !(after.is_empty() || after.starts_with('#'))
+    {
+        return None;
+    }
+    [&text[..line_start], &text[line_end..]]
+        .concat()
+        .parse()
+        .ok()
 }
 
 impl std::fmt::Display for ConfigEdit {

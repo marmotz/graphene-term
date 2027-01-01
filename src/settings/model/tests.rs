@@ -2258,3 +2258,122 @@ fn the_styles_of_the_fonts_are_read_from_their_faces() {
         Some(&vec![FaceStyle::parse("Regular").unwrap()])
     );
 }
+
+/// A value of `field` which is not its default, as written in the file.
+fn other_values(field: Field) -> Vec<toml_edit::Value> {
+    let default = model("").default_value(field);
+    let texts = [
+        "Other",
+        "Ctrl+Alt+Z",
+        "Bold Italic",
+        "last-used",
+        "glow",
+        "graphene-day",
+        "/tmp/effect.wgsl",
+        "primary",
+    ];
+    match widget(field) {
+        Widget::Toggle => vec![(default != Value::Bool(true)).into()],
+        Widget::Number(range) => {
+            let bounds = [range.min, range.max.unwrap_or(range.min + 7.0)];
+            bounds
+                .into_iter()
+                .map(|bound| {
+                    if range.integer {
+                        (bound as i64).into()
+                    } else {
+                        bound.into()
+                    }
+                })
+                .collect()
+        }
+        Widget::Slider { min, max, .. } => vec![min.into(), max.into()],
+        Widget::Choice | Widget::Text | Widget::Shortcut => {
+            let fixed = options::spec(field).and_then(|option| match option.control {
+                Control::Choice(Choices::Fixed(values)) => Some(values()),
+                _ => None,
+            });
+            let names = fixed.map_or_else(Vec::new, |values| {
+                values.into_iter().map(|(name, _)| name).collect()
+            });
+            names.into_iter().chain(texts).map(Into::into).collect()
+        }
+    }
+}
+
+/// `value` written at the key `path`.
+fn with_key(path: &[&str], value: &toml_edit::Value) -> String {
+    format!("{} = {value}\n", path.join("."))
+}
+
+#[test]
+fn nothing_is_modified_without_a_key() {
+    let model = model("");
+    for field in Field::ALL {
+        assert!(!model.is_modified(field), "{field:?}");
+        assert_eq!(model.reset(field), vec![], "{field:?}");
+    }
+}
+
+#[test]
+fn a_field_is_modified_when_its_value_differs_from_the_default_and_reset_removes_its_key() {
+    for field in Field::ALL {
+        let appearance = matches!(field, Field::ThemeLight | Field::ThemeDark);
+        let Some(path) = path(field).filter(|_| !appearance) else {
+            continue;
+        };
+        let modified = other_values(field)
+            .iter()
+            .map(|value| model(&with_key(path, value)))
+            .find(|model| model.is_modified(field));
+        let modified = modified.unwrap_or_else(|| panic!("no other value for {field:?}"));
+        assert_eq!(modified.reset(field), vec![Change::Remove(owned(path))]);
+        // The key written with the default value is not marked.
+        let default = match modified.default_value(field) {
+            Value::Bool(on) => on.into(),
+            Value::Integer(n) => n.into(),
+            Value::Float(n) => n.into(),
+            Value::Text(text) if !text.is_empty() => text.into(),
+            _ => continue,
+        };
+        let written = model(&with_key(path, &default));
+        assert!(!written.is_modified(field), "{field:?}: {default}");
+    }
+}
+
+#[test]
+fn the_appearance_toggle_carries_the_mark_of_the_light_and_dark_themes() {
+    let removal = vec![
+        Change::Remove(owned(&["theme", "light"])),
+        Change::Remove(owned(&["theme", "dark"])),
+    ];
+    for toml in [
+        "theme.light = \"graphene-day\"\ntheme.dark = \"graphene-night\"\n",
+        "theme.light = \"graphene-day\"\n",
+        "theme.dark = \"graphene-night\"\n",
+    ] {
+        let model = model(toml);
+        assert!(model.is_modified(Field::ThemeFollow), "{toml}");
+        assert!(!model.is_modified(Field::ThemeLight), "{toml}");
+        assert!(!model.is_modified(Field::ThemeDark), "{toml}");
+        assert_eq!(model.reset(Field::ThemeFollow), removal, "{toml}");
+        assert_eq!(model.reset(Field::ThemeLight), vec![], "{toml}");
+    }
+}
+
+#[test]
+fn the_modified_fields_of_a_section_include_the_hidden_ones() {
+    let model = model(concat!(
+        "theme.light = \"graphene-day\"\n",
+        "theme.dark = \"graphene-night\"\n",
+        "theme.name = \"gruvbox-dark\"\n",
+        "font.size = 20\n",
+    ));
+    assert!(!model.visible(Field::ThemeName));
+    assert_eq!(
+        model.modified_fields(Section::Theme),
+        vec![Field::ThemeFollow, Field::ThemeName]
+    );
+    assert_eq!(model.modified_fields(Section::Font), vec![Field::FontSize]);
+    assert_eq!(model.modified_fields(Section::Window), vec![]);
+}

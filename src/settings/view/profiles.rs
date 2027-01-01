@@ -183,7 +183,7 @@ impl View {
             profile_ops,
             ..
         } = edits;
-        self.field_groups(ui, lang, model, changes, help);
+        self.field_groups(ui, lang, model, None, changes, help);
         for message in model.profile_errors() {
             error_label(ui, message);
         }
