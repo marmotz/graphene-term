@@ -227,6 +227,8 @@ messages! {
         ExitMode => "exit-mode",
         /// The action opening the export window, and its menu entry.
         ExportBlock => "export-block",
+        /// The action comparing the outputs of two selected blocks.
+        CompareBlocks => "compare-blocks",
         /// Menu and palette entry exporting several selected blocks.
         ExportBlocks { count: usize } => "export-blocks",
         /// Name of a group of actions in the shortcuts list.

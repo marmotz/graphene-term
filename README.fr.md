@@ -61,6 +61,9 @@ panneaux.
   nom d'utilisateur, votre machine et votre dossier personnel, et vous laisse les rétablir ou en
   masquer d'autres :
   [exporter des blocs](docs/fr/command-blocks.md#exporter-des-blocs).
+- **Comparaison de blocs** : sélectionnez deux blocs et comparez leurs sorties dans un onglet
+  à part, avec les caractères modifiés surlignés et les lignes identiques repliées :
+  [comparer des blocs](docs/fr/command-blocks.md#comparer-des-blocs).
 - **Recherche dans l'historique** avec `Ctrl+Shift+F` : toutes les occurrences
   surlignées, bascules casse, regex et mot entier, filtres commande / sortie et code de
   retour : [recherche dans l'historique](docs/fr/command-blocks.md#rechercher-dans-lhistorique).

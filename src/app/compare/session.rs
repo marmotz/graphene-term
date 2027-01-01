@@ -1,0 +1,177 @@
+//! What a session does with its comparison tabs: opening, showing and closing them,
+//! their keys, and the thread computing them.
+
+use winit::event::KeyEvent;
+use winit::event_loop::{ActiveEventLoop, EventLoopProxy};
+use winit::keyboard::{Key, NamedKey};
+
+use crate::input::platform::event_shortcut_key;
+use crate::terminal::UserEvent;
+use crate::terminal::pane;
+use crate::timeline::compare::{Comparison, compare};
+
+use super::super::Session;
+use super::Scroll;
+
+/// The scroll a key asks of the comparison, when no shortcut takes it.
+fn scroll_of(key: &Key) -> Option<Scroll> {
+    match key {
+        Key::Named(NamedKey::ArrowUp) => Some(Scroll::Lines(-1)),
+        Key::Named(NamedKey::ArrowDown) => Some(Scroll::Lines(1)),
+        Key::Named(NamedKey::ArrowLeft) => Some(Scroll::Sideways(-8)),
+        Key::Named(NamedKey::ArrowRight) => Some(Scroll::Sideways(8)),
+        Key::Named(NamedKey::PageUp) => Some(Scroll::Pages(-1)),
+        Key::Named(NamedKey::PageDown) => Some(Scroll::Pages(1)),
+        Key::Named(NamedKey::Home) => Some(Scroll::Top),
+        Key::Named(NamedKey::End) => Some(Scroll::Bottom),
+        _ => None,
+    }
+}
+
+/// Computes the comparison of the tab `id` on a thread of its own, which sends it back.
+fn spawn(id: u64, old: Vec<String>, new: Vec<String>, proxy: EventLoopProxy<UserEvent>) {
+    let thread = std::thread::Builder::new()
+        .name("compare".to_owned())
+        .spawn(move || {
+            let comparison = compare(&old, &new);
+            // Only fails once the window is closed.
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "nobody is left to show the comparison"
+            )]
+            let _ = proxy.send_event(UserEvent::Compared(id, comparison));
+        });
+    if let Err(error) = thread {
+        log::warn!("cannot start the comparison thread: {error}");
+    }
+}
+
+impl Session {
+    /// Whether a comparison covers the panes.
+    pub(in crate::app) fn comparing(&self) -> bool {
+        self.compares.shown().is_some()
+    }
+
+    /// Opens the comparison of the two blocks selected in the active pane.
+    pub(in crate::app) fn compare_selected_blocks(&mut self) {
+        let Some(id) = self.workspace.active_pane_id() else {
+            return;
+        };
+        let Some(sides) = self.workspace.pane(id).and_then(|pane| {
+            let timeline = pane::lock(&pane.terminal.timeline);
+            let ids = pane.block_selection.present(&timeline);
+            super::sides(&timeline, id, &ids)
+        }) else {
+            return;
+        };
+        let lines = (sides[0].lines.clone(), sides[1].lines.clone());
+        self.cover_panes();
+        if let Some(tab) = self.compares.open(sides, Some(id)) {
+            spawn(tab, lines.0, lines.1, self.proxy.clone());
+        }
+        self.comparison_changed();
+    }
+
+    /// Shows the comparison tab `index`.
+    pub(in crate::app) fn show_comparison(&mut self, index: usize) {
+        self.cover_panes();
+        let active = self.workspace.active_pane_id();
+        self.compares.show(index, active);
+        self.comparison_changed();
+    }
+
+    /// Gives the panes their place back, when a comparison covers them.
+    pub(in crate::app) fn leave_comparison(&mut self) {
+        if self.comparing() {
+            self.compares.leave();
+            self.comparison_changed();
+        }
+    }
+
+    /// Closes the comparison tab `index`: nothing is lost, so nothing is asked.
+    pub(in crate::app) fn close_comparison(&mut self, index: usize) {
+        self.compares.close(index);
+        self.comparison_changed();
+    }
+
+    /// Takes the result of a comparison thread.
+    pub(in crate::app) fn compared(&mut self, id: u64, comparison: Comparison) {
+        self.compares.set_comparison(id, comparison);
+        self.window.request_redraw();
+    }
+
+    /// Leaves the comparison once another pane became active.
+    pub(in crate::app) fn follow_comparison(&mut self) {
+        let active = self.workspace.active_pane_id();
+        let workspace = &self.workspace;
+        self.compares
+            .follow(active, |id| workspace.pane(id).is_some());
+    }
+
+    /// Ends what is in progress on the panes before they are covered.
+    fn cover_panes(&mut self) {
+        self.close_hints();
+        self.close_copy_mode();
+        self.reset_keys();
+        self.clear_composition();
+    }
+
+    /// Brings the window up to date once a comparison was shown, left or closed.
+    fn comparison_changed(&mut self) {
+        self.release_egui_views();
+        self.update_hover(false);
+        self.update_pointer();
+        self.window.request_redraw();
+    }
+
+    /// Goes to the next tab of the bar, or to the previous one, comparisons included,
+    /// wrapping around.
+    pub(in crate::app) fn cycle_tabs(&mut self, forward: bool) {
+        let bar = self.tab_bar();
+        let shown: Vec<usize> = bar.tabs.iter().map(|tab| tab.index).collect();
+        let Some(current) = bar.tabs.iter().position(|tab| tab.active) else {
+            return;
+        };
+        let step = if forward { 1 } else { shown.len() - 1 };
+        let index = shown[(current + step) % shown.len()];
+        self.go_to_tab(index);
+    }
+
+    /// Shows the tab `index` of the bar, the comparisons following those of the
+    /// workspace.
+    pub(in crate::app) fn go_to_tab(&mut self, index: usize) {
+        match index.checked_sub(self.workspace.tabs().len()) {
+            Some(comparison) => self.show_comparison(comparison),
+            None => {
+                self.leave_comparison();
+                self.change_tab(|workspace| workspace.select(index));
+            }
+        }
+    }
+
+    /// A key while a comparison covers the panes: sequences, modes and shortcuts run as
+    /// usual, the arrows and the paging keys scroll it. Nothing reaches a program.
+    pub(in crate::app) fn comparison_key(
+        &mut self,
+        event: &KeyEvent,
+        event_loop: &ActiveEventLoop,
+    ) {
+        if self.route_key(event, event_loop) {
+            return;
+        }
+        let modifiers = self.modifiers;
+        let key = event_shortcut_key(event, modifiers);
+        if let Some(binding) = self
+            .keybindings
+            .binding(&key, event.physical_key, modifiers)
+            .cloned()
+        {
+            self.run_binding(binding, event_loop);
+        } else if let Some(scroll) = scroll_of(&event.logical_key)
+            && let Some(tab) = self.compares.shown_mut()
+        {
+            tab.scroll = Some(scroll);
+            self.window.request_redraw();
+        }
+    }
+}

@@ -546,6 +546,8 @@ fn entries_list_actions_then_tabs_and_their_panes() {
 /// font size.
 fn context() -> Context {
     Context {
+        comparisons: 0,
+        comparing: false,
         pane: Some(PaneContext::default()),
         paste: false,
         font_size: 12.0,
@@ -809,6 +811,7 @@ fn the_export_entry_counts_the_selected_blocks() {
 fn pane_and_clipboard_actions_follow_the_context() {
     let ws = single_pane();
     let everything = PaneContext {
+        compare: true,
         stop_watch: true,
         watch_block: true,
         assistant_explain: true,
@@ -1776,4 +1779,43 @@ fn the_palette_offers_to_rerun_only_what_the_shell_can_run_now() {
     assert!(!read(&session));
     session.feed(&format!("\x1b[?2004h\x1b]6973;{TOKEN};prompt;run\x07$ "));
     assert!(read(&session));
+}
+
+#[test]
+fn comparing_is_offered_for_two_selected_blocks_only() {
+    let with = |compare| Context {
+        pane: Some(PaneContext {
+            compare,
+            ..PaneContext::default()
+        }),
+        ..context()
+    };
+    let ws = single_pane();
+
+    assert!(actions(&ws, &with(true)).contains(&Action::CompareBlocks));
+    assert!(!actions(&ws, &with(false)).contains(&Action::CompareBlocks));
+}
+
+#[test]
+fn a_comparison_leaves_the_actions_on_the_tabs_and_the_window() {
+    let comparing = Context {
+        comparing: true,
+        comparisons: 1,
+        pane: Some(PaneContext {
+            compare: true,
+            copy: true,
+            ..PaneContext::default()
+        }),
+        ..context()
+    };
+    let ws = single_pane();
+
+    let shown = actions(&ws, &comparing);
+
+    for action in [Action::CloseTab, Action::NextTab, Action::PreviousTab] {
+        assert!(shown.contains(&action), "{action:?}");
+    }
+    for action in [Action::SplitRight, Action::Copy, Action::CompareBlocks] {
+        assert!(!shown.contains(&action), "{action:?}");
+    }
 }

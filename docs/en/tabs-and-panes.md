@@ -41,6 +41,11 @@ The tab bar's edge is set by `position` in the
 `[tabs]` section of the [configuration](configuration.md#tabs): `"top"` (default),
 `"bottom"`, `"left"` or `"right"`. On the left or right, the tabs are stacked.
 
+[Comparison tabs](command-blocks.md#comparing-blocks) come after the other tabs. They are
+clicked, closed and reached with the tab shortcuts as the others, but cannot be moved,
+renamed or grouped, and have no tab menu. While one is shown, the panes are hidden and the
+shortcuts acting on them do nothing.
+
 A tab shows the title of its focused pane. Renaming it opens a box holding that title,
 all selected: type the new one and press `Enter`, or `Escape` to leave it unchanged.
 The name stays with the tab when it is moved, and the window title follows it. An

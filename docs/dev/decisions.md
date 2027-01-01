@@ -1953,3 +1953,11 @@ narrower than the dragged tab, which could then not reach the places around it.
   the comparison is approximate instead of blocking.
 - Replaced lines are paired in order, without searching the closest one: a pair whose
   similarity is below 0.4 is shown as a removal and an addition.
+
+## Comparison tabs outside the workspace
+
+- A comparison is a view of the window (`app::compare`), not a tab of the `Workspace`: a
+  `Tab` is a tree of panes, and one without a PTY would have reached the saved session, the
+  multiplexing server and tmux, for tabs which are not reopened. The bar draws them after
+  the others and reports them apart (`TabBarHit::Comparison`).
+- A comparison copies both blocks when it opens, so it does not depend on their pane.

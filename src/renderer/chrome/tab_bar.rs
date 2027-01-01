@@ -86,6 +86,9 @@ pub enum TabBarHit {
     /// The tab of this index in the workspace.
     Tab(usize),
     Close(usize),
+    /// The comparison tab of this index, after those of the workspace.
+    Comparison(usize),
+    CloseComparison(usize),
     /// The label of a group of tabs.
     Group(Uuid),
     NewTab,
@@ -202,7 +205,8 @@ pub struct TabBarLayout {
     /// Height of every tab.
     pub tab_height: f32,
     position: TabBarPosition,
-    /// Number of tabs, hidden ones included.
+    /// Number of tabs of the workspace, hidden ones included: the slots after them are
+    /// comparisons, which are not moved.
     count: usize,
     metrics: UiMetrics,
 }
@@ -285,6 +289,12 @@ impl TabBarLayout {
         layout
     }
 
+    /// Makes the last `comparisons` slots comparison tabs. To call right after
+    /// [`TabBarLayout::new`].
+    pub fn set_comparisons(&mut self, comparisons: usize) {
+        self.count = self.count.saturating_sub(comparisons);
+    }
+
     /// Puts the `+` button of `size` at `start` along the bar, then the chevron,
     /// `chevron` long.
     fn place_buttons(&mut self, start: f32, size: (f32, f32), chevron: f32) {
@@ -317,6 +327,11 @@ impl TabBarLayout {
     /// The tab of index `index` in the workspace, `None` when it is hidden.
     pub fn tab(&self, index: usize) -> Option<&TabSlot> {
         self.tabs.iter().find(|tab| tab.index == index)
+    }
+
+    /// The slot of the comparison tab `index`.
+    pub fn comparison(&self, index: usize) -> Option<&TabSlot> {
+        self.tab(self.count + index)
     }
 
     /// [`Self::tab`], to change it.
@@ -518,10 +533,11 @@ impl TabBarLayout {
             return Some(TabBarHit::Group(group.id));
         }
         self.tabs.iter().find_map(|tab| {
+            let comparison = tab.index.checked_sub(self.count);
             if tab.close.contains(x, y) {
-                Some(TabBarHit::Close(tab.index))
+                Some(comparison.map_or(TabBarHit::Close(tab.index), TabBarHit::CloseComparison))
             } else if tab.rect.contains(x, y) {
-                Some(TabBarHit::Tab(tab.index))
+                Some(comparison.map_or(TabBarHit::Tab(tab.index), TabBarHit::Comparison))
             } else {
                 None
             }

@@ -427,6 +427,7 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 | `watch_block`, `stop_watch`              | Volver a ejecutar un bloque con cada cambio de archivos / detener (sin atajo predeterminado) |
 | `copy_command`, `copy_output`            | Copiar el comando / la salida de un bloque        |
 | `export_block`                           | Abrir la ventana de exportación                   |
+| `compare_blocks`                         | Comparar las salidas de los dos bloques seleccionados (sin atajo por defecto) |
 | `toggle_fold`, `toggle_fold_all`         | Plegar un bloque / todos los bloques              |
 | `toggle_structured_view` | Mostrar la salida de un bloque como datos estructurados o como texto |
 | `toggle_filter` | Filtrar la salida de un bloque o mostrarla como texto |

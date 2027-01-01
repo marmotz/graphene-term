@@ -413,6 +413,7 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `watch_block`, `stop_watch`              | Run a block again on each file change / stop (no default shortcut) |
 | `copy_command`, `copy_output`            | Copy a block's command / output                   |
 | `export_block`                           | Open the export window                            |
+| `compare_blocks`                         | Compare the outputs of the two selected blocks (no default shortcut) |
 | `toggle_fold`, `toggle_fold_all`         | Fold a block / all blocks                         |
 | `toggle_structured_view` | Show a block output as structured data, or as text |
 | `toggle_filter` | Filter a block output, or show it as text |

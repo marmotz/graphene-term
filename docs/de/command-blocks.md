@@ -427,6 +427,33 @@ korrigieren: Korrigieren Sie in einem Textformat und wählen Sie dann **PNG-Bild
 Die Erkennung findet nicht alles: Prüfen Sie die Vorschau vor dem Teilen. Das Kopieren eines
 Befehls oder seiner Ausgabe außerhalb dieses Fensters verbirgt nichts.
 
+## Blöcke vergleichen
+
+Um zu sehen, was sich zwischen zwei Ausführungen geändert hat, etwa zwischen zwei Testläufen
+oder zwei Plänen, wählen Sie die beiden Blöcke aus (`Ctrl` + Klick auf ihre Kopfzeilen, `Cmd`
+unter macOS) und dann **Ausgaben vergleichen** im Untermenü **Block** des Kontextmenüs oder in
+der Befehlspalette. Nur zwei beendete Befehle desselben Bereichs lassen sich vergleichen. Die
+Aktion hat kein Standardkürzel: Weisen Sie `compare_blocks` eines zu (siehe
+[Tastenkürzel](keybindings.md)).
+
+Der Vergleich öffnet sich in einem eigenen Tab namens `Diff:` mit dem Befehl. Der ältere Block
+steht links in der Kopfzeile, der neuere rechts, jeweils mit Befehl, Verzeichnis, Host,
+Startzeit, Exit-Status und Laufzeit. Darunter zeigt der Zähler die hinzugefügten (`+`) und
+entfernten (`−`) Zeilen, danach folgt der Unterschied der beiden Ausgaben:
+
+- Eine entfernte Zeile beginnt mit `-`, eine hinzugefügte mit `+`; in einer geänderten Zeile
+  sind die geänderten Zeichen hervorgehoben.
+- Gleiche Abschnitte sind eingeklappt, bis auf drei Zeilen um jeden Unterschied: Klicken Sie
+  auf „n identische Zeilen“, um einen auszuklappen.
+- Nur die Ausgaben werden verglichen, ohne ihre Farben und ihre Leerzeichen am Zeilenende.
+  Zeilen werden nicht umbrochen: Scrollen Sie seitwärts oder nutzen Sie die Pfeiltasten,
+  `PageUp`, `PageDown`, `Home` und `End`.
+
+Dieselben zwei Blöcke erneut zu vergleichen, zeigt ihren Tab. Ein Vergleich behält eine Kopie
+beider Blöcke, das Schließen ihres Bereichs ändert ihn also nicht. Schließen Sie ihn wie jeden
+Tab, mit seinem `×`, einem Mittelklick oder dem Kürzel zum Schließen eines Tabs; er wird nicht
+mit dem Fenster wieder geöffnet.
+
 ## Einklappen
 
 Ein eingeklappter Block verbirgt seine Ausgabe hinter einer einzigen Zeile

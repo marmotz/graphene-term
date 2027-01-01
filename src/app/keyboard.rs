@@ -46,13 +46,21 @@ impl Session {
                 _ => {}
             }
         }
+        if self.comparing() && !action.acts_while_comparing() {
+            return;
+        }
         match action {
             Action::NewWindow => self.new_window(),
+            Action::CompareBlocks => self.compare_selected_blocks(),
             Action::ToggleFullscreen => self.toggle_fullscreen(),
             Action::ReopenClosed => self.reopen_closed(),
             Action::NewTab => self.new_tab(),
             Action::CloseTab => {
-                if let Some(target) = Target::tab(&self.workspace, self.workspace.active_index()) {
+                if let Some(shown) = self.compares.shown() {
+                    self.close_comparison(shown);
+                } else if let Some(target) =
+                    Target::tab(&self.workspace, self.workspace.active_index())
+                {
                     self.request_close(target, event_loop);
                 }
             }
@@ -81,6 +89,8 @@ impl Session {
             Action::ShowWelcome => self.show_welcome(),
             Action::ShowOnboarding => self.open_onboarding(),
             Action::Changelog => self.show_changelog(None),
+            Action::NextTab if !self.compares.tabs().is_empty() => self.cycle_tabs(true),
+            Action::PreviousTab if !self.compares.tabs().is_empty() => self.cycle_tabs(false),
             Action::NextTab => self.change_tab(|workspace| {
                 workspace.next();
                 true
@@ -96,8 +106,7 @@ impl Session {
             }
             Action::MoveTabToWindow => self.open_move_list(),
             Action::GoToTab(number) => {
-                let index = usize::from(number).saturating_sub(1);
-                self.change_tab(|workspace| workspace.select(index));
+                self.go_to_tab(usize::from(number).saturating_sub(1));
             }
             Action::SplitRight => self.split(Axis::Horizontal),
             Action::SplitDown => self.split(Axis::Vertical),
@@ -395,6 +404,11 @@ impl Session {
             }
             return;
         }
+        // Nothing of the panes is reached under a comparison.
+        if self.comparing() {
+            self.comparison_key(event, event_loop);
+            return;
+        }
         // `-E`: once the program ended, any key but a modifier alone closes the pane,
         // shortcuts included.
         if let Some(id) = self.workspace.active_pane_id()
@@ -462,7 +476,7 @@ impl Session {
     }
 
     /// Gives the key to the sequences and the modes. Returns whether they took it.
-    fn route_key(&mut self, event: &KeyEvent, event_loop: &ActiveEventLoop) -> bool {
+    pub(super) fn route_key(&mut self, event: &KeyEvent, event_loop: &ActiveEventLoop) -> bool {
         let before = self.keys.clone();
         let key = event_shortcut_key(event, self.modifiers);
         let routed = self.keys.route(
@@ -501,7 +515,7 @@ impl Session {
         self.window.request_redraw();
     }
 
-    fn run_binding(&mut self, binding: Binding, event_loop: &ActiveEventLoop) {
+    pub(super) fn run_binding(&mut self, binding: Binding, event_loop: &ActiveEventLoop) {
         match binding {
             Binding::Action(action) => {
                 self.tips.shortcut_used(action);
@@ -589,7 +603,7 @@ impl Session {
             Some(_) => return ImeTarget::Other,
             None => {}
         }
-        if self.assistant.panel.focused {
+        if self.assistant.panel.focused || self.comparing() {
             return ImeTarget::Other;
         }
         match self.workspace.active_pane_id() {
@@ -723,6 +737,7 @@ impl Session {
         }
         // A sequence or a mode takes the keys: what the input method commits is dropped.
         if self.overlay.is_some()
+            || self.comparing()
             || self.pane_dragging()
             || (!self.keys.is_normal() && !self.copy_search_focused())
         {
@@ -1248,6 +1263,7 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::CopyCommand
         | Action::CopyOutput
         | Action::ExportBlock
+        | Action::CompareBlocks
         | Action::RerunBlock
         | Action::WatchBlock
         | Action::StopWatch

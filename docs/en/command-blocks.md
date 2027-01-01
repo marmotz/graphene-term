@@ -405,6 +405,30 @@ make it from a text format, then choose **PNG image**.
 The detection does not find everything: check the preview before sharing. Copying a command or
 its output outside this window hides nothing.
 
+## Comparing blocks
+
+To see what changed between two runs, such as two test runs or two plans, select the two
+blocks (`Ctrl` + click their header lines, `Cmd` on macOS), then choose **Compare outputs**
+in the **Block** submenu of the right-click menu, or in the command palette. Only two
+finished commands of the same pane can be compared. The action has no default shortcut:
+bind one as `compare_blocks` (see [Keybindings](keybindings.md)).
+
+The comparison opens in a tab of its own, named `Diff:` and the command. The older block is
+on the left of the header and the newer one on the right, each with its command, folder,
+host, start time, exit status and run time. Below, the counter shows the lines added (`+`)
+and removed (`−`), then the difference of the two outputs:
+
+- A removed line starts with `-`, an added one with `+`; in a line which changed, the
+  changed characters are highlighted.
+- Identical stretches are folded, but three lines around each difference: click
+  "n identical lines" to unfold one.
+- Only the outputs are compared, without their colors or their trailing blanks. Lines are
+  not wrapped: scroll sideways, or with the arrows, `PageUp`, `PageDown`, `Home` and `End`.
+
+Comparing the same two blocks again shows their tab. A comparison holds a copy of both
+blocks, so closing their pane does not change it. Close it as any tab, with its `×`, a
+middle click or the close tab shortcut; it is not reopened with the window.
+
 ## Folding
 
 A folded block hides its output behind a single "n lines hidden" line.

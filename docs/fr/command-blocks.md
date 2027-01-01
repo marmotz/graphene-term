@@ -418,6 +418,34 @@ faites la correction depuis un format texte, puis choisissez **Image PNG**.
 La détection ne trouve pas tout : vérifiez l'aperçu avant de partager. Copier une commande ou sa
 sortie hors de cette fenêtre ne masque rien.
 
+## Comparer des blocs
+
+Pour voir ce qui a changé entre deux exécutions, deux lancements de tests ou deux plans par
+exemple, sélectionnez les deux blocs (`Ctrl` + clic sur leur ligne d'en-tête, `Cmd` sur
+macOS), puis choisissez **Comparer les sorties** dans le sous-menu **Bloc** du menu du clic
+droit, ou dans la palette de commandes. Seules deux commandes terminées du même panneau se
+comparent. L'action n'a pas de raccourci par défaut : attribuez-en un à `compare_blocks`
+(voir [Raccourcis clavier](keybindings.md)).
+
+La comparaison s'ouvre dans son propre onglet, nommé `Diff :` suivi de la commande. Le bloc
+le plus ancien est à gauche de l'en-tête et le plus récent à droite, chacun avec sa commande,
+son dossier, son hôte, son heure de lancement, son code de retour et sa durée. En dessous, le
+compteur indique les lignes ajoutées (`+`) et retirées (`−`), puis vient la différence des
+deux sorties :
+
+- Une ligne retirée commence par `-`, une ligne ajoutée par `+` ; dans une ligne modifiée,
+  les caractères changés sont surlignés.
+- Les passages identiques sont repliés, sauf trois lignes autour de chaque écart : cliquez
+  sur « n lignes identiques » pour en déplier un.
+- Seules les sorties sont comparées, sans leurs couleurs ni leurs espaces de fin. Les lignes
+  ne sont pas coupées : faites défiler sur le côté, ou utilisez les flèches, `PageUp`,
+  `PageDown`, `Home` et `End`.
+
+Comparer de nouveau les deux mêmes blocs affiche leur onglet. Une comparaison garde une copie
+des deux blocs : fermer leur panneau ne la change pas. Fermez-la comme un onglet, avec son
+`×`, un clic du milieu ou le raccourci de fermeture d'onglet ; elle ne revient pas à la
+réouverture de la fenêtre.
+
 ## Replier
 
 Un bloc replié cache sa sortie derrière une seule ligne « n lignes masquées ».

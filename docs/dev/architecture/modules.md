@@ -77,6 +77,10 @@ src/
                      close, focus, type, read), the window described with the ids of its tabs and panes,
                      its events told while `graphene ctl watch` runs
     copy_mode.rs     the copy mode of the pane with the keyboard, following the active key mode
+    compare/         comparison tabs, shown over the panes and outside the workspace
+      mod.rs         the tabs, one per pair of blocks, and the copy each side holds (pure)
+      session.rs     opening, showing and closing them, their keys, the `compare` thread
+      view.rs        egui drawing: the two sides, the counter, the unified difference
     copy_paste.rs    clipboard and primary selection, paste fan-out to the broadcast targets,
                      paste held for the user's answer
     effects.rs       Effects: what the cursor effect paints and when its next frame is due
@@ -701,8 +705,8 @@ src/
     pane_text.rs     text of a pane read by a program: screen, history, one block, plain or with
                      its SGR sequences (pure)
     compare/         comparison of the outputs of two blocks (pure)
-      mod.rs         line diff (`similar` crate, 2 s at most): rows, replaced lines paired and
-                     their changed characters, differences and folded identical stretches
+      mod.rs         whether two blocks compare; line diff (`similar` crate, 2 s at most): rows, replaced lines paired and
+                     their changed characters, differences and folded identical stretches, unified order
     export/          exported blocks (pure)
       mod.rs         Document::capture: command and styled lines of the
                      finished blocks; unstyled text

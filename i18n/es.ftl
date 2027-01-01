@@ -914,6 +914,7 @@ action-description = { $action ->
     [copy-command] Copia el comando del bloque seleccionado, o del último.
     [copy-output] Copia la salida del bloque seleccionado, o del último.
     [export-block] Abre una ventana para copiar los bloques seleccionados, o el último, como Markdown, HTML, texto ANSI o imagen.
+    [compare-blocks] Muestra las diferencias entre las salidas de los dos bloques seleccionados, en una pestaña propia.
     [previous-block] Selecciona el bloque de comando de arriba.
     [next-block] Selecciona el bloque de comando de abajo.
     [select-all-blocks] Selecciona todos los bloques terminados y el comando en ejecución.
@@ -1212,6 +1213,19 @@ duration-hours = { $min ->
     [0] { $h } h
    *[other] { $h } h { $min } min
 }
+
+## Comparison tab
+
+compare-blocks = Comparar las salidas
+compare-tab = Diff: { $command }
+compare-tab-unnamed = Diff
+compare-older = Anterior
+compare-newer = Reciente
+compare-no-command = Sin comando
+compare-succeeded = Correcto
+compare-computing = Comparando…
+compare-identical = Las dos salidas son idénticas.
+compare-folded = { $count } líneas idénticas
 
 ## Export window
 

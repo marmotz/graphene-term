@@ -60,6 +60,9 @@ Renderer::render(pane frames, interface rects)
   answer, `UserEvent::Filtered(PaneId, BlockId, Answer)`, is ignored when they changed
   since, or when the filter was closed. The text steps of a finished block without a jq
   step apply on the UI thread. The thread ends with the window.
+- Each comparison (`app::compare`) has a `compare` thread, which diffs the two outputs and
+  ends. The result comes back as `UserEvent::Compared(id, Comparison)`, dropped when the
+  tab was closed since.
 - A pane watching files (`terminal::watch::files`) has a `watch-files` thread, started with
   the watch and stopped when its `FileWatcher` is dropped. It watches with `notify` one
   directory at a time on Linux, so that ignored trees take no inotify watch, and the whole

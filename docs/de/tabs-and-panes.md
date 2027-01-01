@@ -42,6 +42,11 @@ Den Rand der Tableiste legt `position` im Abschnitt `[tabs]` der
 [Konfiguration](configuration.md#tabs) fest: `"top"` (Standard), `"bottom"`, `"left"`
 oder `"right"`. Links oder rechts werden die Tabs gestapelt.
 
+[Vergleichs-Tabs](command-blocks.md#blöcke-vergleichen) stehen hinter den anderen Tabs. Sie
+werden wie diese angeklickt, geschlossen und mit den Tab-Kürzeln erreicht, lassen sich aber
+weder verschieben noch umbenennen oder gruppieren und haben kein Tab-Menü. Solange einer
+angezeigt wird, sind die Bereiche verdeckt, und die Kürzel, die auf sie wirken, tun nichts.
+
 Ein Tab zeigt den Titel seines fokussierten Bereichs. Beim Umbenennen öffnet sich ein
 Feld mit diesem Titel, ganz ausgewählt: Tippen Sie den neuen ein und drücken Sie
 `Enter`, oder `Escape`, um ihn unverändert zu lassen. Der Name bleibt beim Tab, wenn er

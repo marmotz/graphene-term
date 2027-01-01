@@ -42,6 +42,12 @@ Il bordo della barra delle schede è fissato da `position` nella sezione
 `[tabs]` della [configurazione](configuration.md#tabs): `"top"` (predefinito),
 `"bottom"`, `"left"` o `"right"`. A sinistra o a destra, le schede sono impilate.
 
+Le [schede di confronto](command-blocks.md#confrontare-i-blocchi) vengono dopo le altre
+schede. Si cliccano, si chiudono e si raggiungono con le scorciatoie delle schede come le
+altre, ma non si possono spostare, rinominare o raggruppare e non hanno un menu della scheda.
+Finché ne è mostrata una, i riquadri sono nascosti e le scorciatoie che agiscono su di essi
+non fanno nulla.
+
 Una scheda mostra il titolo del suo riquadro con il focus. Rinominarla apre una casella
 con quel titolo, tutto selezionato: digita il nuovo e premi `Enter`, o `Escape` per
 lasciarlo invariato. Il nome resta con la scheda quando viene spostata, e il titolo

@@ -319,6 +319,15 @@ impl TabBarLayout {
         }
     }
 
+    /// [`elements`] without the comparisons, which are last and stay where they are.
+    fn movable_elements(&self) -> Vec<Element> {
+        let mut elements = elements(&self.tabs, &self.groups);
+        elements.retain(
+            |&element| !matches!(element, Element::Tab(place) if self.tabs[place].index >= self.count),
+        );
+        elements
+    }
+
     /// Size of `element` along the bar.
     fn length(&self, element: Element) -> f32 {
         match element {
@@ -383,7 +392,7 @@ impl TabBarLayout {
         if alone {
             self.groups.retain(|group| Some(group.id) != own);
         }
-        let others = elements(&self.tabs, &self.groups);
+        let others = self.movable_elements();
         let starts = self.starts(&others);
         let start = start.clamp(self.start(), starts.last().copied().unwrap_or(0.0));
         let mut candidates: Vec<(f32, (usize, Option<Uuid>))> = starts
@@ -494,12 +503,13 @@ impl TabBarLayout {
             .find(|group| group.id == id)?
             .tabs
             .clone();
-        let (block, others): (Vec<_>, Vec<_>) = elements(&self.tabs, &self.groups)
-            .into_iter()
-            .partition(|&element| match element {
-                Element::Label(place) => self.groups[place].id == id,
-                Element::Tab(place) => range.contains(&self.tabs[place].index),
-            });
+        let (block, others): (Vec<_>, Vec<_>) =
+            self.movable_elements()
+                .into_iter()
+                .partition(|&element| match element {
+                    Element::Label(place) => self.groups[place].id == id,
+                    Element::Tab(place) => range.contains(&self.tabs[place].index),
+                });
         let starts = self.starts(&others);
         let length: f32 = block.iter().map(|&element| self.length(element)).sum();
         let start = start.clamp(self.start(), starts.last().copied().unwrap_or(0.0));
@@ -538,7 +548,7 @@ impl TabBarLayout {
     // Used where a tab can be dropped on another window: X11.
     #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     pub fn gaps(&self) -> Vec<(f32, usize)> {
-        let elements = elements(&self.tabs, &self.groups);
+        let elements = self.movable_elements();
         let starts = self.starts(&elements);
         let mut gaps: Vec<_> = elements
             .iter()

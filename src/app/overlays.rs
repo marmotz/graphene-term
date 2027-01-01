@@ -229,6 +229,8 @@ impl Session {
             .map_or(self.font_size, |id| self.base_font_size(id));
         let moves = self.move_targets(self.workspace.active_index());
         let context = command_palette::Context {
+            comparisons: self.compares.tabs().len(),
+            comparing: self.comparing(),
             pane: self.workspace.active_pane().map(Pane::palette_context),
             paste: self
                 .clipboard
@@ -695,6 +697,7 @@ impl Session {
                 }
             }
             MenuCommand::BlockNameBookmark(block) => self.open_name_bookmark(block),
+            MenuCommand::BlockCompare => self.compare_selected_blocks(),
             MenuCommand::BlockStructured(block) => {
                 if let Some(pane) = self.workspace.active_pane_mut() {
                     pane.toggle_structured_view_of(block);
@@ -1018,7 +1021,14 @@ impl Session {
             (mouse::Button::Left, TabBarHit::Settings) => {
                 self.settings_requested = Some(OpenRequest::default());
             }
+            (mouse::Button::Left, TabBarHit::Comparison(index)) => self.show_comparison(index),
+            (mouse::Button::Left, TabBarHit::CloseComparison(index))
+            | (
+                mouse::Button::Middle,
+                TabBarHit::Comparison(index) | TabBarHit::CloseComparison(index),
+            ) => self.close_comparison(index),
             (mouse::Button::Left, TabBarHit::Tab(index)) => {
+                self.leave_comparison();
                 self.change_tab(|workspace| workspace.select(index));
                 if tab_bar::opens_rename(self.tab_bar_clicks.click(index, Instant::now())) {
                     self.drag = None;

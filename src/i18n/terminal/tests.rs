@@ -102,6 +102,17 @@ pub(in crate::i18n) fn all_messages() -> Vec<TerminalMsg> {
             path: "/work".into(),
         },
         TerminalMsg::BlocksSelected { count: 2 },
+        TerminalMsg::CompareTab {
+            command: "ls".to_owned(),
+        },
+        TerminalMsg::CompareTabUnnamed,
+        TerminalMsg::CompareOlder,
+        TerminalMsg::CompareNewer,
+        TerminalMsg::CompareNoCommand,
+        TerminalMsg::CompareSucceeded,
+        TerminalMsg::CompareComputing,
+        TerminalMsg::CompareIdentical,
+        TerminalMsg::CompareFolded { count: 2 },
         TerminalMsg::SelectionExport,
         TerminalMsg::BlockStatusBar {
             modifier: "Ctrl".into(),

@@ -1,10 +1,13 @@
 //! Comparison of the outputs of two blocks: the rows of their line diff, the differences
 //! to move between and the identical stretches to fold. Pure: the lines are plain text.
 
+use std::collections::BTreeSet;
 use std::ops::Range;
 use std::time::{Duration, Instant};
 
 use similar::{DiffOp, TextDiff, TextDiffConfig};
+
+use crate::timeline::{BlockId, Timeline, export};
 
 /// Identical lines kept around a difference.
 const CONTEXT: usize = 3;
@@ -14,6 +17,11 @@ const MIN_FOLD: usize = 2;
 const TIMEOUT: Duration = Duration::from_secs(2);
 /// Below this similarity, two lines are a removal and an addition, not a modification.
 const MIN_RATIO: f32 = 0.4;
+
+/// Whether the blocks `ids` can be compared: two finished commands.
+pub fn comparable(timeline: &Timeline, ids: &[BlockId]) -> bool {
+    ids.len() == 2 && export::exportable_count(timeline, ids) == 2
+}
 
 /// One row of a comparison. `old` and `new` index the lines of each side.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -47,11 +55,80 @@ pub struct Comparison {
     pub folds: Vec<Range<usize>>,
 }
 
+/// One line of the unified view of a comparison. `row` indexes [`Comparison::rows`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Line {
+    Equal {
+        old: usize,
+        new: usize,
+    },
+    Removed {
+        old: usize,
+        row: usize,
+    },
+    Added {
+        new: usize,
+        row: usize,
+    },
+    /// The folded stretch of this index in [`Comparison::folds`].
+    Fold(usize),
+}
+
+impl Comparison {
+    /// The numbers of lines added and removed, a modified line being one of each.
+    pub fn counts(&self) -> (usize, usize) {
+        self.rows
+            .iter()
+            .fold((0, 0), |(added, removed), row| match row {
+                Row::Equal { .. } => (added, removed),
+                Row::Removed { .. } => (added, removed + 1),
+                Row::Added { .. } => (added + 1, removed),
+                Row::Modified { .. } => (added + 1, removed + 1),
+            })
+    }
+
+    /// The lines in unified order, as `diff -u` writes them: every removed line of a
+    /// difference, then its added ones. The folds not in `unfolded` take one line.
+    pub fn unified(&self, unfolded: &BTreeSet<usize>) -> Vec<Line> {
+        let mut lines = Vec::new();
+        let mut added = Vec::new();
+        let mut folds = self.folds.iter().enumerate().peekable();
+        let mut index = 0;
+        while let Some(row) = self.rows.get(index) {
+            if !matches!(row, Row::Equal { .. }) {
+                match *row {
+                    Row::Removed { old } => lines.push(Line::Removed { old, row: index }),
+                    Row::Added { new } => added.push(Line::Added { new, row: index }),
+                    Row::Modified { old, new, .. } => {
+                        lines.push(Line::Removed { old, row: index });
+                        added.push(Line::Added { new, row: index });
+                    }
+                    Row::Equal { .. } => {}
+                }
+                index += 1;
+                continue;
+            }
+            lines.append(&mut added);
+            while folds.next_if(|(_, fold)| fold.end <= index).is_some() {}
+            if let Some(&(fold, range)) = folds.peek()
+                && range.start == index
+                && !unfolded.contains(&fold)
+            {
+                lines.push(Line::Fold(fold));
+                index = range.end;
+                continue;
+            }
+            if let Row::Equal { old, new } = *row {
+                lines.push(Line::Equal { old, new });
+            }
+            index += 1;
+        }
+        lines.append(&mut added);
+        lines
+    }
+}
+
 /// Compares the lines of two outputs, their trailing blanks left out.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "called by the comparison tab, not written yet")
-)]
 pub fn compare<S: AsRef<str>>(old: &[S], new: &[S]) -> Comparison {
     compare_until(old, new, Instant::now() + TIMEOUT)
 }

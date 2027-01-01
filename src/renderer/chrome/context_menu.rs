@@ -106,6 +106,8 @@ pub enum Command {
     BlockNameBookmark(BlockId),
     /// Opens or closes the structured view of the block.
     BlockStructured(BlockId),
+    /// Compares the two selected blocks.
+    BlockCompare,
     /// Opens or closes the filter of the output of this block.
     BlockFilter(BlockId),
     /// Copies from the open filter of this block.
@@ -279,6 +281,8 @@ pub struct BlockState {
     pub folded: bool,
     /// Finished commands to export among the targets.
     pub exportable: usize,
+    /// The targets are two finished commands, whose outputs can be compared.
+    pub comparable: bool,
     /// The clicked block is finished; the running command only has the bookmark entry.
     pub finished: bool,
     /// A target can be marked or is.
@@ -676,6 +680,15 @@ fn block_entries(
             Command::BlockExport(block.target),
             lang,
         ));
+        if block.comparable {
+            actions.push(entry(
+                Msg::Action(ActionMsg::CompareBlocks),
+                keybindings.label(Action::CompareBlocks),
+                true,
+                Command::BlockCompare,
+                lang,
+            ));
+        }
         actions.push(entry(
             if block.folded {
                 Msg::Action(ActionMsg::UnfoldBlock)

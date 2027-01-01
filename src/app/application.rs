@@ -624,6 +624,7 @@ impl App {
         let lang = self.config.language.resolve(Lang::detect);
 
         let mut session = Session {
+            compares: super::compare::Compares::default(),
             #[cfg(target_os = "linux")]
             wayland_drop,
             window,
@@ -1352,6 +1353,7 @@ impl ApplicationHandler<UserEvent> for App {
             | UserEvent::StructuredLive(..)
             | UserEvent::StructuredCopy(_)
             | UserEvent::Filtered(..)
+            | UserEvent::Compared(..)
             | UserEvent::Update(_)
             | UserEvent::NotificationClicked(_)
             | UserEvent::FilesDropped { .. }
@@ -1416,6 +1418,7 @@ impl ApplicationHandler<UserEvent> for App {
                 }
             }
             UserEvent::Filtered(pane, block, answer) => session.set_filtered(pane, block, answer),
+            UserEvent::Compared(id, comparison) => session.compared(id, comparison),
             UserEvent::ConfigChanged
             | UserEvent::Appearance(_)
             | UserEvent::Quick(_)

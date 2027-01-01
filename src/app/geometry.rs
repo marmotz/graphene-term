@@ -64,6 +64,16 @@ impl Session {
                     .tab_title(index)
                     .unwrap_or_else(|| special_days::titled(self.today.as_ref(), DEFAULT_TITLE))
             })
+            .chain(self.compares.tabs().iter().map(|tab| {
+                // The command of the newer side, on one line.
+                let command = tab.new.command.as_ref().or(tab.old.command.as_ref());
+                let msg = command.map_or(TerminalMsg::CompareTabUnnamed, |command| {
+                    TerminalMsg::CompareTab {
+                        command: command.replace('\n', " "),
+                    }
+                });
+                i18n::text(self.lang, &Msg::Terminal(msg)).into_string()
+            }))
             .collect();
         let badges: Vec<u32> = self
             .workspace
@@ -82,9 +92,12 @@ impl Session {
             self.chrome_area(),
             self.tab_position,
             &titles,
-            self.workspace.active_index(),
+            self.compares
+                .shown()
+                .map_or(self.workspace.active_index(), |shown| count + shown),
             self.ui_metrics(UiFont::Chrome),
         );
+        bar.set_comparisons(self.compares.tabs().len());
         bar.set_groups(self.bar_groups(&badges));
         bar.set_badges(&badges);
         let tmux: Vec<_> = self.workspace.tabs().iter().map(Tab::is_tmux).collect();
@@ -329,8 +342,16 @@ impl Session {
         }))
     }
 
-    /// Layout of the shown tab.
+    /// Whether the pixel `(x, y)` is on the comparison covering the panes.
+    pub(super) fn over_comparison(&self, x: f32, y: f32) -> bool {
+        self.comparing() && self.geometry().area.contains(x, y)
+    }
+
+    /// Layout of the shown tab: no pane while a comparison covers them.
     pub(super) fn shown_layout(&self) -> Layout {
+        if self.comparing() {
+            return Layout::default();
+        }
         let index = self.workspace.active_index();
         self.workspace.layout(index, self.tab_geometry(index))
     }

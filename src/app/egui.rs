@@ -130,7 +130,10 @@ impl Session {
 
     /// Whether an egui view besides the tab bar is shown.
     pub(super) fn egui_view_shown(&self) -> bool {
-        self.help.is_open() || self.assistant.panel.is_open() || self.egui_overlay_open()
+        self.help.is_open()
+            || self.assistant.panel.is_open()
+            || self.egui_overlay_open()
+            || self.comparing()
     }
 
     /// The egui layer of the window, which lives as long as the window: the tab bar is
@@ -249,7 +252,7 @@ impl Session {
         let state = EguiState {
             overlay: self.egui_overlay_open() && !self.modal_open(),
             modal,
-            over_egui: driven || self.over_side(x, y),
+            over_egui: driven || self.over_side(x, y) || self.over_comparison(x, y),
             keyboard: driven
                 || self.help.focused
                 || self.assistant.panel.focused

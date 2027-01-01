@@ -179,8 +179,8 @@ impl Session {
                 })
             })
             .collect();
-        // A frame without its panes waits for them.
-        if panes.is_empty() {
+        // A frame without its panes waits for them, unless a comparison covers them.
+        if panes.is_empty() && !self.comparing() {
             drop(panes);
             self.restore_chat(assistant);
             return;
@@ -204,6 +204,7 @@ impl Session {
             .as_deref_mut()
             .map(|layer| {
                 let widgets = Widgets {
+                    comparison: self.compares.shown_mut(),
                     help: &mut self.help,
                     assistant: &mut self.assistant.panel,
                     overlay: &mut self.overlay,

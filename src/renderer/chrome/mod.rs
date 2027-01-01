@@ -47,6 +47,11 @@ pub fn button_at(
 ) -> Option<ChromeButton> {
     match tab_bar.and_then(|bar| bar.hit(x, y)) {
         Some(TabBarHit::Close(index)) => return Some(ChromeButton::TabClose(index)),
+        Some(TabBarHit::CloseComparison(index)) => {
+            return tab_bar
+                .and_then(|bar| bar.comparison(index))
+                .map(|tab| ChromeButton::TabClose(tab.index));
+        }
         Some(TabBarHit::NewTab) => return Some(ChromeButton::NewTab),
         Some(TabBarHit::NewTabMenu) => return Some(ChromeButton::NewTabMenu),
         Some(TabBarHit::Settings) => return Some(ChromeButton::Settings),

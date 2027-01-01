@@ -418,6 +418,34 @@ correcciones: hágalas desde un formato de texto y elija después **Imagen PNG**
 La detección no lo encuentra todo: revise la vista previa antes de compartir. Copiar un comando o
 su salida fuera de esta ventana no oculta nada.
 
+## Comparar bloques
+
+Para ver qué ha cambiado entre dos ejecuciones, por ejemplo dos ejecuciones de pruebas o dos
+planes, seleccione los dos bloques (`Ctrl` + clic en sus líneas de cabecera, `Cmd` en macOS)
+y elija **Comparar las salidas** en el submenú **Bloque** del menú del clic derecho, o en la
+paleta de comandos. Solo se comparan dos comandos terminados del mismo panel. La acción no
+tiene atajo por defecto: asigne uno a `compare_blocks` (consulte
+[Atajos de teclado](keybindings.md)).
+
+La comparación se abre en una pestaña propia, llamada `Diff:` y el comando. El bloque más
+antiguo está a la izquierda de la cabecera y el más reciente a la derecha, cada uno con su
+comando, carpeta, host, hora de inicio, código de salida y duración. Debajo, el contador
+muestra las líneas añadidas (`+`) y quitadas (`−`), y después la diferencia de las dos
+salidas:
+
+- Una línea quitada empieza por `-` y una añadida por `+`; en una línea modificada, los
+  caracteres cambiados se resaltan.
+- Los tramos idénticos se pliegan, salvo tres líneas alrededor de cada diferencia: haga clic
+  en «n líneas idénticas» para desplegar uno.
+- Solo se comparan las salidas, sin sus colores ni sus espacios finales. Las líneas no se
+  parten: desplácese hacia los lados, o use las flechas, `PageUp`, `PageDown`, `Home` y
+  `End`.
+
+Comparar de nuevo los mismos dos bloques muestra su pestaña. Una comparación conserva una
+copia de ambos bloques, así que cerrar su panel no la cambia. Ciérrela como cualquier
+pestaña, con su `×`, un clic central o el atajo de cerrar pestaña; no se vuelve a abrir con
+la ventana.
+
 ## Plegado
 
 Un bloque plegado oculta su salida tras una sola línea "n líneas ocultas".

@@ -134,6 +134,18 @@ messages! {
         RerunDirectoryFailed { path: String } => "rerun-directory-failed",
         /// Count of the selection bar.
         BlocksSelected { count: usize } => "blocks-selected",
+        /// Title of a comparison tab, and that of one whose blocks have no command.
+        CompareTab { command: String } => "compare-tab",
+        CompareTabUnnamed => "compare-tab-unnamed",
+        /// The sides of a comparison.
+        CompareOlder => "compare-older",
+        CompareNewer => "compare-newer",
+        CompareNoCommand => "compare-no-command",
+        CompareSucceeded => "compare-succeeded",
+        CompareComputing => "compare-computing",
+        CompareIdentical => "compare-identical",
+        /// A folded stretch of a comparison.
+        CompareFolded { count: usize } => "compare-folded",
         /// Button of the selection bar opening the export window.
         SelectionExport => "selection-export",
         /// Tooltip of the status bar of a block. `modifier`: `Ctrl`, or `Cmd` on macOS.

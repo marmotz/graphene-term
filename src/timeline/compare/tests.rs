@@ -1,6 +1,7 @@
+use std::collections::BTreeSet;
 use std::time::Instant;
 
-use super::{Comparison, Row, compare, compare_until};
+use super::{Comparison, Line, Row, compare, compare_until};
 
 fn numbered(count: usize) -> Vec<String> {
     (0..count).map(|i| format!("line {i}")).collect()
@@ -179,4 +180,50 @@ fn past_the_deadline_every_line_is_still_reported() {
     }
     assert_eq!(seen_old, (0..200).collect::<Vec<_>>());
     assert_eq!(seen_new, (0..200).collect::<Vec<_>>());
+}
+
+#[test]
+fn a_modified_line_counts_as_one_addition_and_one_removal() {
+    let comparison = compare(
+        &["kept", "value 1", "gone for good"],
+        &["kept", "value 2", "zzz", "yyy"],
+    );
+
+    assert_eq!(comparison.counts(), (3, 2));
+    assert_eq!(compare(&["a"], &["a"]).counts(), (0, 0));
+}
+
+#[test]
+fn the_unified_view_lists_the_removals_of_a_difference_before_its_additions() {
+    let comparison = compare(
+        &["value 1", "value 2", "kept"],
+        &["value 3", "value 4", "kept"],
+    );
+
+    assert_eq!(
+        comparison.unified(&BTreeSet::new()),
+        [
+            Line::Removed { old: 0, row: 0 },
+            Line::Removed { old: 1, row: 1 },
+            Line::Added { new: 0, row: 0 },
+            Line::Added { new: 1, row: 1 },
+            Line::Equal { old: 2, new: 2 },
+        ]
+    );
+}
+
+#[test]
+fn a_folded_stretch_is_one_line_until_it_is_unfolded() {
+    let mut old: Vec<String> = (0..10).map(|i| format!("line {i}")).collect();
+    let new = old.clone();
+    old.push("only before".to_owned());
+    let comparison = compare(&old, &new);
+
+    let folded = comparison.unified(&BTreeSet::new());
+    let unfolded = comparison.unified(&BTreeSet::from([0]));
+
+    assert_eq!(folded[0], Line::Fold(0));
+    assert_eq!(folded.len(), 1 + 3 + 1);
+    assert_eq!(unfolded.len(), 11);
+    assert_eq!(unfolded[0], Line::Equal { old: 0, new: 0 });
 }

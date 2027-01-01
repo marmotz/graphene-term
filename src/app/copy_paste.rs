@@ -107,6 +107,8 @@ impl Session {
 
     /// Pastes `text`, a snippet, into `targets`, unless it holds hidden characters.
     pub(super) fn insert_untyped(&mut self, text: &str, targets: &[PaneId]) {
+        // What is inserted is shown.
+        self.leave_comparison();
         if self.accept_untyped(text) {
             self.send_paste_to(text, targets);
         }

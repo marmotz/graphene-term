@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#comparing-blocks"
+
+en = """
+Compare the outputs of two selected blocks in a tab of their own, with the changed characters highlighted and the identical lines folded.
+"""

@@ -36,6 +36,7 @@ use egui::epaint::ClippedShape;
 use std::path::PathBuf;
 use winit::event_loop::ActiveEventLoop;
 
+use super::super::compare::{self, CompareTab};
 use super::super::egui::egui_area;
 use super::super::{Overlay, Session};
 use super::collect::Boxes;
@@ -62,6 +63,8 @@ pub(super) struct Areas {
     help: Option<Rect>,
     assistant: Option<Rect>,
     tabs: Option<Rect>,
+    /// The comparison covering the panes.
+    comparison: Option<Rect>,
     front: Side,
     /// The area of the egui texture: that of all of the above.
     area: Rect,
@@ -69,6 +72,8 @@ pub(super) struct Areas {
 
 /// The state the egui panels change.
 pub(super) struct Widgets<'a> {
+    /// The comparison covering the panes.
+    pub(super) comparison: Option<&'a mut CompareTab>,
     pub(super) help: &'a mut HelpPanel,
     pub(super) assistant: &'a mut AssistantPanel,
     pub(super) overlay: &'a mut Option<Overlay>,
@@ -147,11 +152,14 @@ impl Session {
             let size = self.window.inner_size();
             Rect::from_size(size.width, size.height)
         });
-        let area = overlay.unwrap_or_else(|| egui_area(&[sides.help, sides.assistant, sides.tabs]));
+        let comparison = self.comparing().then(|| self.geometry().area);
+        let area = overlay
+            .unwrap_or_else(|| egui_area(&[sides.help, sides.assistant, sides.tabs, comparison]));
         Areas {
             help: sides.help,
             assistant: sides.assistant,
             tabs: sides.tabs,
+            comparison,
             front: self.assistant.front,
             area,
         }
@@ -414,6 +422,7 @@ pub(super) fn show_widgets(
     scale: f32,
 ) -> Asked {
     let Widgets {
+        mut comparison,
         help,
         assistant,
         overlay,
@@ -454,6 +463,9 @@ pub(super) fn show_widgets(
         }
     };
     asked.links = layer.prepare(gpu, areas.area, chrome.views, base, |ui| {
+        if let Some((rect, tab)) = areas.comparison.zip(comparison.as_deref_mut()) {
+            compare::show(ui, rect_in_points(rect, scale), tab, lang, palette);
+        }
         if let Some(rect) = areas.tabs {
             let rect = rect_in_points(rect, scale);
             asked.picked = asked

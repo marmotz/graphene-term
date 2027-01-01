@@ -17,12 +17,12 @@ _tâches créées, voir [technical.md](features/bidi-text/technical.md)_ — 0/6
 
 ## Comparer deux blocs ·  [overview](features/block-diff/overview.md)
 
-_tâches créées, voir [technical.md](features/block-diff/technical.md)_ — 1/7 tasks done
+_tâches créées, voir [technical.md](features/block-diff/technical.md)_ — 2/7 tasks done
 
 | Done | Issue                                                       | Title                                                                   | Blocked by       |
 |------|-------------------------------------------------------------|-------------------------------------------------------------------------|------------------|
 | [x]  | [#721](https://github.com/marmotz/graphene-term/issues/721) | Add the block comparison engine                                         | —                |
-| [ ]  | [#722](https://github.com/marmotz/graphene-term/issues/722) | Compare two selected blocks in a comparison tab                         | #721, #595       |
+| [x]  | [#722](https://github.com/marmotz/graphene-term/issues/722) | Compare two selected blocks in a comparison tab                         | #721, #595       |
 | [ ]  | [#723](https://github.com/marmotz/graphene-term/issues/723) | Side-by-side view, swap and difference navigation in the comparison tab | #722             |
 | [ ]  | [#724](https://github.com/marmotz/graphene-term/issues/724) | Ignore dates, durations and identifiers in a block comparison           | #722             |
 | [ ]  | [#725](https://github.com/marmotz/graphene-term/issues/725) | Copy a block comparison as a unified diff                               | #722             |

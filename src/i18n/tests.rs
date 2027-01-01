@@ -600,6 +600,8 @@ fn texts_differ_between_languages() {
             group: ActionGroup::Application,
             count: 8,
         }),
+        // The word developers use in French too.
+        Msg::Terminal(TerminalMsg::CompareTabUnnamed),
         // Unit symbols, and numbers too small to be grouped.
         Msg::Duration(DurationMsg::Seconds { s: 42 }),
         Msg::Duration(DurationMsg::Minutes { min: 2, s: 13 }),

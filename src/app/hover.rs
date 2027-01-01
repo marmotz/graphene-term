@@ -188,7 +188,10 @@ impl Session {
             return;
         }
         if self.overlay.is_none()
-            && (self.over_side(x, y) || self.help.resizing() || self.assistant.panel.resizing())
+            && (self.over_side(x, y)
+                || self.over_comparison(x, y)
+                || self.help.resizing()
+                || self.assistant.panel.resizing())
         {
             if let Some(icon) = self.egui.as_ref().and_then(EguiLayer::pointer) {
                 self.set_pointer(icon);

@@ -10,7 +10,8 @@ use crate::input::hidden;
 /// What has a say in where a dropped file goes.
 #[derive(Debug, Clone, Copy, Default)]
 struct DropContext {
-    /// An overlay is open: a dialog, a menu, the palette, a name box, the export window.
+    /// An overlay is open (a dialog, a menu, the palette, a name box, the export window),
+    /// or a comparison covers the panes.
     overlay: bool,
     /// The search bar or the filter of a view of the active pane has the keyboard.
     pane_field: bool,
@@ -88,7 +89,7 @@ impl Session {
     /// Takes a file or a folder dropped on the window, one call per path.
     pub(super) fn drop_file(&mut self, path: &Path) {
         let context = DropContext {
-            overlay: self.overlay.is_some(),
+            overlay: self.overlay.is_some() || self.comparing(),
             pane_field: self
                 .workspace
                 .active_pane()

@@ -419,6 +419,32 @@ fai la correzione da un formato di testo, poi scegli **Immagine PNG**.
 Il rilevamento non trova tutto: controlla l'anteprima prima di condividere. Copiare un comando o
 il suo output fuori da questa finestra non nasconde nulla.
 
+## Confrontare i blocchi
+
+Per vedere che cosa è cambiato tra due esecuzioni, per esempio due lanci di test o due piani,
+seleziona i due blocchi (`Ctrl` + clic sulle loro righe di intestazione, `Cmd` su macOS), poi
+scegli **Confronta gli output** nel sottomenu **Blocco** del menu del clic destro, o nella
+tavolozza dei comandi. Si possono confrontare solo due comandi terminati dello stesso
+riquadro. L'azione non ha una scorciatoia predefinita: assegnane una a `compare_blocks` (vedi
+[Scorciatoie da tastiera](keybindings.md)).
+
+Il confronto si apre in una scheda propria, chiamata `Diff:` seguito dal comando. Il blocco
+più vecchio è a sinistra dell'intestazione e il più recente a destra, ognuno con comando,
+cartella, host, ora di avvio, codice di uscita e durata. Sotto, il contatore mostra le righe
+aggiunte (`+`) e rimosse (`−`), poi la differenza tra i due output:
+
+- Una riga rimossa inizia con `-`, una aggiunta con `+`; in una riga modificata i caratteri
+  cambiati sono evidenziati.
+- I tratti identici sono compressi, tranne tre righe attorno a ogni differenza: fai clic su
+  "n righe identiche" per espanderne uno.
+- Si confrontano solo gli output, senza i colori né gli spazi finali. Le righe non vanno a
+  capo: scorri di lato, o usa le frecce, `PageUp`, `PageDown`, `Home` e `End`.
+
+Confrontare di nuovo gli stessi due blocchi mostra la loro scheda. Un confronto conserva una
+copia dei due blocchi, quindi chiudere il loro riquadro non lo cambia. Chiudilo come una
+scheda, con la sua `×`, un clic centrale o la scorciatoia di chiusura scheda; non viene
+riaperto con la finestra.
+
 ## Compressione
 
 Un blocco compresso nasconde il suo output dietro un'unica riga "n righe nascoste".
