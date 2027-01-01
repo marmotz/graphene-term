@@ -1772,6 +1772,9 @@ mod shells {
     /// A command runs in another directory: nothing shows but the command, its status
     /// and what is typed are kept, and the shell comes back, `OLDPWD` included.
     fn check_directory(shell: &str, home: &Path) {
+        // Shells report physical directories, and the temporary one of macOS is behind a
+        // symbolic link.
+        let home = &fs::canonicalize(home).unwrap();
         let original = home.join(ORIGINAL);
         let other = home.join("other");
         fs::create_dir_all(&original).unwrap();
