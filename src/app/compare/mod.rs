@@ -179,6 +179,17 @@ impl CompareTab {
         if self.swapped { &self.old } else { &self.new }
     }
 
+    /// The text of an identical line, that of the newer side: the two may differ by what
+    /// the comparison leaves out.
+    fn equal_text(&self, old: usize, new: usize) -> Option<&str> {
+        let (lines, index) = if self.swapped {
+            (&self.old.lines, old)
+        } else {
+            (&self.new.lines, new)
+        };
+        lines.get(index).map(String::as_str)
+    }
+
     /// The computation of its sides as they are now.
     fn job(&self) -> Job {
         Job {

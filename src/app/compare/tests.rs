@@ -522,6 +522,19 @@ fn lines_differing_by_noise_show_the_newer_text_and_say_it_is_ignored() {
 }
 
 #[test]
+fn swapped_sides_still_show_the_newer_text_of_the_lines_differing_by_noise() {
+    let mut tab = tab(&["done in 2s"], &["done in 1s"]);
+    tab.swapped = true;
+    tab.ignore_noise = true;
+    tab.comparison = Some(compare(&["done in 2s"], &["done in 1s"], true));
+
+    let texts = draw(&egui::Context::default(), &mut tab, Vec::new());
+
+    place(&texts, "done in 2s");
+    assert!(!texts.iter().any(|(text, _)| text == "done in 1s"));
+}
+
+#[test]
 fn changing_the_noise_choice_computes_every_comparison_again() {
     let mut compares = Compares::default();
     let first = compares.open(pair(1, 2), None).expect("new tab");

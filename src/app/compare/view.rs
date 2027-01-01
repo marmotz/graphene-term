@@ -528,7 +528,7 @@ fn line_row(
             Some(old),
             Some(new),
             ' ',
-            tab.new.lines.get(new),
+            tab.equal_text(old, new),
             &[][..],
             None,
         ),
@@ -536,7 +536,7 @@ fn line_row(
             Some(old),
             None,
             '-',
-            tab.old.lines.get(old),
+            tab.old.lines.get(old).map(String::as_str),
             changes(comparison, row, true),
             Some(colors.removed),
         ),
@@ -544,7 +544,7 @@ fn line_row(
             None,
             Some(new),
             '+',
-            tab.new.lines.get(new),
+            tab.new.lines.get(new).map(String::as_str),
             changes(comparison, row, false),
             Some(colors.added),
         ),
@@ -562,7 +562,7 @@ fn line_row(
     }
     let text = Text {
         sign,
-        source: source.map(String::as_str),
+        source,
         changed,
         color,
     };
