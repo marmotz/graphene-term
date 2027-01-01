@@ -9,8 +9,8 @@ use super::{action_group_key, language_id, name_error_key};
 use crate::config::options::{self, Control, Scalar};
 use crate::config::{
     AiAuth, AiPreview, AiProviderType, BuiltinEffect, Config, CursorShape, Language,
-    MinimumContrast, OnClose, OpenMode, ProgramWrite, QuickTerminalEdge, SshMode, StartupMode,
-    TabPosition, UpdateInterval, WindowScope, WindowStartup,
+    MinimumContrast, OnClose, OpenMode, ProgramWrite, QuickTerminalEdge, SecretCheck, SshMode,
+    StartupMode, TabPosition, UpdateInterval, WindowScope, WindowStartup,
 };
 use crate::input::ActionGroup;
 use crate::theme::{ColorGroup, ColorKey, NameError};
@@ -326,6 +326,15 @@ messages! {
         OpenRuleNeedsCommand => "open-rule-needs-command",
         OpenRuleOpenQuote => "open-rule-open-quote",
         HintPatternsHint => "hint-patterns-hint",
+        SecretRulesHint => "secret-rules-hint",
+        SecretRuleAdd => "secret-rule-add",
+        SecretRuleRemove => "secret-rule-remove",
+        SecretRuleReset => "secret-rule-reset",
+        SecretRuleNeedsName => "secret-rule-needs-name",
+        SecretRuleNameTaken => "secret-rule-name-taken",
+        SecretRuleNeedsRegex => "secret-rule-needs-regex",
+        SecretRuleInvalid => "secret-rule-invalid",
+        SecretRuleMatchesEmpty => "secret-rule-matches-empty",
         HintPatternsEmpty => "hint-patterns-empty",
         HintPatternName => "hint-pattern-name",
         HintPatternRegex => "hint-pattern-regex",
@@ -389,6 +398,7 @@ pub enum SettingsSection {
     Selection,
     Links,
     Hints,
+    Secrets,
     Notifications,
     Keyboard,
     Snippets,
@@ -417,7 +427,7 @@ impl SettingsSection {
     }
 
     /// Every section, in sidebar order.
-    pub const ALL: [SettingsSection; 24] = [
+    pub const ALL: [SettingsSection; 25] = [
         SettingsSection::Theme,
         SettingsSection::Font,
         SettingsSection::Cursor,
@@ -430,6 +440,7 @@ impl SettingsSection {
         SettingsSection::Selection,
         SettingsSection::Links,
         SettingsSection::Hints,
+        SettingsSection::Secrets,
         SettingsSection::Notifications,
         SettingsSection::Keyboard,
         SettingsSection::Snippets,
@@ -483,6 +494,7 @@ impl SidebarGroup {
                 SettingsSection::Selection,
                 SettingsSection::Links,
                 SettingsSection::Hints,
+                SettingsSection::Secrets,
                 SettingsSection::Notifications,
             ],
             SidebarGroup::Automation => &[
@@ -649,6 +661,7 @@ pub enum SettingsGroup {
     HistoryDirectories,
     OpenRules,
     HintPatterns,
+    SecretRules,
     FontFaces,
     FontFallback,
     ProfileList,
@@ -662,7 +675,7 @@ pub enum SettingsGroup {
 
 impl SettingsGroup {
     #[cfg(test)]
-    pub const ALL: [SettingsGroup; 26] = [
+    pub const ALL: [SettingsGroup; 27] = [
         SettingsGroup::Startup,
         SettingsGroup::Appearance,
         SettingsGroup::Effects,
@@ -680,6 +693,7 @@ impl SettingsGroup {
         SettingsGroup::HistoryDirectories,
         SettingsGroup::OpenRules,
         SettingsGroup::HintPatterns,
+        SettingsGroup::SecretRules,
         SettingsGroup::FontFaces,
         SettingsGroup::FontFallback,
         SettingsGroup::ProfileList,
@@ -1203,6 +1217,7 @@ pub enum ChoiceMsg {
     ProgramWrite(ProgramWrite),
     SshMode(SshMode),
     OpenMode(OpenMode),
+    SecretCheck(SecretCheck),
     /// A built-in effect, `None` for no effect.
     Effect(Option<BuiltinEffect>),
     WindowScope(WindowScope),
@@ -1233,6 +1248,7 @@ choice_from!(
     ProgramWrite,
     SshMode,
     OpenMode,
+    SecretCheck,
     WindowScope,
     AiProviderType,
     AiPreview,
@@ -1460,6 +1476,10 @@ fn choice_fluent(choice: ChoiceMsg, args: &mut FluentArgs) -> &'static str {
             args.set("mode", name);
             "choice-open-mode"
         }
+        ChoiceMsg::SecretCheck(check) => {
+            args.set("check", check.name());
+            "choice-secret-check"
+        }
         ChoiceMsg::OnClose(choice) => {
             args.set(
                 "choice",
@@ -1555,6 +1575,7 @@ fn group_key(group: SettingsGroup) -> &'static str {
         SettingsGroup::HistoryDirectories => "history-directories",
         SettingsGroup::OpenRules => "open-rules",
         SettingsGroup::HintPatterns => "hint-patterns",
+        SettingsGroup::SecretRules => "secret-rules",
         SettingsGroup::FontFaces => "font-faces",
         SettingsGroup::FontFallback => "font-fallback",
         SettingsGroup::ProfileList => "profile-list",
@@ -1591,6 +1612,7 @@ fn section_key(section: SettingsSection) -> &'static str {
         SettingsSection::Selection => "selection",
         SettingsSection::Links => "links",
         SettingsSection::Hints => "hints",
+        SettingsSection::Secrets => "secrets",
         SettingsSection::Tabs => "tabs",
         SettingsSection::Theme => "theme",
         SettingsSection::Profiles => "profiles",

@@ -13,9 +13,10 @@ use toml::de::{DeTable, DeValue, ValueDeserializer};
 use super::error::{ConfigError, ConfigErrorKind, key_path};
 use super::options;
 use super::rules::Rule;
+use super::secrets::{SecretCheck, SecretRegexError, SecretRule, check_secret_regex};
 use super::values::{EffectSource, HintPattern, HistoryConfig, OpenMode, OpenRule};
 use super::{Config, SshMode};
-use crate::i18n::{ConfigMsg, HintPatternError, OpenRuleError, ValueError};
+use crate::i18n::{ConfigMsg, HintPatternError, OpenRuleError, SecretRuleError, ValueError};
 use crate::input::keybindings;
 use crate::input::keybindings::ModeTables;
 
@@ -277,6 +278,9 @@ impl Reader<'_> {
             }
             ("hints", "patterns") => {
                 self.read_hint_patterns(value, &mut config.hints.patterns, &previous.hints.patterns)
+            }
+            ("secrets", "rules") => {
+                self.read_secret_rules(value, &mut config.secrets.rules, &previous.secrets.rules);
             }
             ("ai", "providers") => {
                 self.read_ai_providers(value, &mut config.ai.providers, &previous.ai.providers);
@@ -630,6 +634,122 @@ impl Reader<'_> {
                 None
             }
         }
+    }
+
+    /// Reads `[[secrets.rules]]` over the built-in rules already in `rules`: an entry
+    /// changes the rule of its name or adds one. An invalid entry is reported and
+    /// ignored; anything but an array keeps `previous`.
+    fn read_secret_rules(
+        &mut self,
+        value: &Spanned<DeValue<'_>>,
+        rules: &mut Vec<SecretRule>,
+        previous: &[SecretRule],
+    ) {
+        if !self.table_list(value, "secrets.rules", |reader, entry| {
+            if let Some(rule) = reader.read_secret_rule(entry, rules) {
+                match rules.iter_mut().find(|known| known.name == rule.name) {
+                    Some(known) => *known = rule,
+                    None => rules.push(rule),
+                }
+            }
+        }) {
+            rules.clear();
+            rules.extend_from_slice(previous);
+        }
+    }
+
+    fn read_secret_rule(
+        &mut self,
+        entry: &ListEntry<'_, '_>,
+        rules: &[SecretRule],
+    ) -> Option<SecretRule> {
+        let mut name = None;
+        let mut regex = None;
+        let mut check = None;
+        let mut enabled = None;
+        for (key, value) in entry.table.iter() {
+            match key.get_ref().as_ref() {
+                "name" => name = Some(value),
+                "regex" => regex = Some(value),
+                "check" => check = Some(value),
+                "enabled" => enabled = Some(value),
+                // Not listed in `unknown_keys`: `--prune-config` cannot edit an array.
+                other => {
+                    let key_path = format!("{}.{}", entry.path, key_path(&[other]));
+                    self.error(
+                        Some(key.span()),
+                        Some(key_path.clone()),
+                        ConfigErrorKind::UnknownKey,
+                        ConfigMsg::UnknownKey(key_path),
+                    );
+                }
+            }
+        }
+        let mut reject = |key: &str, span: Range<usize>, reason: SecretRuleError| {
+            let path = match key {
+                "" => entry.path.clone(),
+                key => format!("{}.{key}", entry.path),
+            };
+            self.error(
+                Some(span),
+                Some(path.clone()),
+                ConfigErrorKind::InvalidValue,
+                ConfigMsg::InvalidSecretRule { path, reason },
+            );
+            None
+        };
+        let Some(name) = name else {
+            let reason = SecretRuleError::MissingKey("name".to_owned());
+            return reject("", entry.span.clone(), reason);
+        };
+        let name = match name.get_ref() {
+            DeValue::String(text) if !text.trim().is_empty() => text.trim().to_owned(),
+            _ => return reject("name", name.span(), SecretRuleError::Name),
+        };
+        let mut rule = match rules.iter().find(|known| known.name == name) {
+            Some(known) => known.clone(),
+            None if regex.is_none() => {
+                let reason = SecretRuleError::MissingKey("regex".to_owned());
+                return reject("", entry.span.clone(), reason);
+            }
+            None => SecretRule {
+                name,
+                regex: String::new(),
+                check: SecretCheck::Any,
+                enabled: true,
+            },
+        };
+        if let Some(value) = regex {
+            let DeValue::String(text) = value.get_ref() else {
+                return reject("regex", value.span(), SecretRuleError::Regex);
+            };
+            match check_secret_regex(text) {
+                Ok(()) => rule.regex = text.to_string(),
+                Err(SecretRegexError::Invalid) => {
+                    return reject("regex", value.span(), SecretRuleError::Regex);
+                }
+                Err(SecretRegexError::MatchesEmpty) => {
+                    return reject("regex", value.span(), SecretRuleError::MatchesEmpty);
+                }
+            }
+        }
+        if let Some(value) = check {
+            let known = match value.get_ref() {
+                DeValue::String(text) => SecretCheck::from_name(text),
+                _ => None,
+            };
+            let Some(known) = known else {
+                return reject("check", value.span(), SecretRuleError::Check);
+            };
+            rule.check = known;
+        }
+        if let Some(value) = enabled {
+            let DeValue::Boolean(on) = value.get_ref() else {
+                return reject("enabled", value.span(), SecretRuleError::Enabled);
+            };
+            rule.enabled = *on;
+        }
+        Some(rule)
     }
 
     /// Reads the list `name` of `[history]`, the blank entries left out and the others

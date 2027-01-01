@@ -117,6 +117,7 @@ for private keys, the tokens of GitHub, GitLab, AWS, Slack, Stripe, OpenAI, Anth
 Google, npm and Hugging Face, JWTs, `Authorization` headers, passwords in a URL or given to
 `curl -u`, values assigned to a name such as `API_KEY` or `DB_PASS`, and the value after an
 option such as `--password` or `--token`.
+These are the built-in rules: you can change them and add yours in [`[secrets]`](configuration.md#secrets).
 
 You can send one in clear, for that request only, when it was recognized by mistake.
 Detection does not find every secret: read the preview.

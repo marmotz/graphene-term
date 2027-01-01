@@ -388,7 +388,7 @@ gráfica no se dibuja: exporte menos bloques o elija un formato de texto.
 de los comandos y de su salida por `[secret 1]`, `[secret 2]`…, con el mismo número para el mismo
 valor. Se aplica a la vista previa y a todos los formatos, la imagen incluida, y la ventana
 recuerda su elección como el formato. El contenido de las imágenes mostradas en una salida no se
-oculta.
+oculta. Las [reglas](configuration.md#secrets) que reconocen los secretos se pueden modificar y completar.
 
 **Ocultar mi identidad**, desmarcada la primera vez y recordada del mismo modo, sustituye su
 nombre de usuario por `[user]`, el nombre de la máquina por `[host]` y su carpeta personal por

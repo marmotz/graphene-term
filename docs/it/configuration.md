@@ -132,7 +132,7 @@ La barra laterale presenta le sezioni per gruppi:
 | Gruppo | Sezioni |
 |---|---|
 | Aspetto | **Tema**, **Carattere**, **Cursore**, **Effetti**, **Finestra**, **Schede** |
-| Terminale | **Cronologia**, **Blocchi**, **Cronologia dei blocchi**, **Selezione**, **Collegamenti**, **Hints**, **Notifiche** |
+| Terminale | **Cronologia**, **Blocchi**, **Cronologia dei blocchi**, **Selezione**, **Collegamenti**, **Hints**, **Segreti**, **Notifiche** |
 | Tastiera e automazione | **Tastiera**, **Snippet**, **Trigger**, **Quick terminal** |
 | Sessioni | **Profili**, **Layout**, **SSH** |
 | Applicazione | **Lingua**, **Aggiornamenti**, **Aiuto** |
@@ -590,6 +590,35 @@ patterns = [
 ```
 
 I modelli si possono modificare anche nella sezione **Hints** delle impostazioni, in una tabella con una riga per modello. Una riga viene scritta appena ha un nome e un’espressione valida. Modificare la tabella riscrive l’elenco: i commenti al suo interno e i modelli ignorati perché non validi vengono rimossi.
+
+### `[secrets]`
+
+`rules` modifica e completa le regole che riconoscono i segreti, usate dalla [finestra di esportazione](command-blocks.md#nascondere-i-segreti), dalla [cronologia dei blocchi](command-blocks.md#cronologia-dei-blocchi) e dall'[assistente](assistant.md#cosa-viene-inviato). Le regole integrate sono distribuite con Graphene, quindi un aggiornamento porta quelle nuove: il tuo file contiene solo le tue modifiche.
+
+| Chiave | Valori |
+|---|---|
+| `name` | Obbligatoria. Il nome di una regola integrata la modifica; un altro nome aggiunge una regola. |
+| `regex` | L'espressione, obbligatoria per le tue regole. Il segreto è il gruppo chiamato `v`, `d`, `s`, `od` o `os`, altrimenti l'intera corrispondenza. |
+| `check` | Le corrispondenze escluse, `any` per impostazione predefinita. |
+| `enabled` | `false` disattiva la regola. |
+
+| `check` | Nascosto |
+|---|---|
+| `any` | Ogni corrispondenza. |
+| `digit` | Una corrispondenza che contiene una cifra. |
+| `literal` | Né una variabile né un segnaposto (`$NAME`, `<name>`, `***`). |
+| `long_literal` | Lo stesso, da 8 caratteri in su. |
+| `assigned` | Come `literal`, e né un numero né `true`, `false`, `null`, `none`, `nil`, `undefined`. |
+
+```toml
+[secrets]
+rules = [
+  { name = "jwt", enabled = false },
+  { name = "my-token", regex = "MYT-[0-9a-f]{32}" },
+]
+```
+
+Le regole integrate sono `private-key`, `github-token`, `github-fine-grained-token`, `gitlab-token`, `aws-access-key`, `slack-token`, `stripe-key`, `openai-anthropic-key`, `google-api-key`, `npm-token`, `hugging-face-token`, `jwt`, `authorization-header`, `url-password`, `assignment`, `pass-assignment`, `secret-option` e `curl-user`. La sezione **Segreti** delle impostazioni le elenca tutte, con una casella per disattivare ciascuna, un pulsante per ripristinare una regola modificata e uno per aggiungere le tue. Una regola non valida viene segnalata e ignorata.
 
 ### `[ai]`
 

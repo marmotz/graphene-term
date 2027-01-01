@@ -586,6 +586,7 @@ when = 'user == "root"'
     assert_eq!(
         config,
         Config {
+            secrets: SecretsConfig::default(),
             language: Language::Fr,
             font: FontConfig {
                 family: Some("JetBrains Mono".to_owned()),

@@ -409,6 +409,7 @@ settings-section = { $section ->
     [layouts] Layouts
     [links] Liens
     [hints] Hints
+    [secrets] Secrets
    *[updates] Mises à jour
     [assistant] Assistant IA
 }
@@ -526,6 +527,7 @@ settings-group = { $group ->
     [history-directories] Dossiers exclus
     [open-rules] Règles d’ouverture
     [hint-patterns] Motifs personnalisés
+    [secret-rules] Règles de détection
    *[behavior] Comportement
     [providers] Fournisseurs
     [failed-blocks] Blocs en échec
@@ -1490,6 +1492,22 @@ hint-pattern-needs-name = Donnez un nom au motif.
 hint-pattern-needs-regex = Donnez une expression régulière au motif.
 hint-pattern-invalid = Expression régulière non valide.
 hint-pattern-matches-empty = Cette expression accepte un texte vide.
+secret-rules-hint = Ce que ces règles reconnaissent est masqué dans les exports, dans l'historique et dans ce qui est envoyé à l'assistant. Le secret est le groupe nommé v, d, s, od ou os, sinon toute la correspondance. Aucune règle ne trouve tout.
+secret-rule-add = Ajouter une règle
+secret-rule-remove = Supprimer la règle
+secret-rule-reset = Rétablir
+secret-rule-needs-name = Donnez un nom à la règle.
+secret-rule-name-taken = Une autre règle porte ce nom.
+secret-rule-needs-regex = Donnez une expression régulière à la règle.
+secret-rule-invalid = Expression régulière non valide.
+secret-rule-matches-empty = Cette expression correspond à un texte vide.
+choice-secret-check = { $check ->
+    [digit] Seulement avec un chiffre
+    [literal] Ni variable ni emplacement
+    [long_literal] Littérale, 8 caractères ou plus
+    [assigned] Littérale, ni nombre ni mot-clé
+   *[any] Toute correspondance
+}
 choice-open-mode = { $mode ->
     [pane] Dans un panneau
     [external] Hors de Graphene
@@ -1525,6 +1543,12 @@ config-hint-pattern-missing-key = { $path } : le motif n’a pas de « { $key } 
 config-hint-pattern-name = `{ $path }` : un nom est attendu ; le motif est ignoré
 config-hint-pattern-regex = `{ $path }` : expression régulière non valide ; le motif est ignoré
 config-hint-pattern-empty = `{ $path }` : l’expression régulière accepte un texte vide ; le motif est ignoré
+config-secret-rule-missing-key = { $path } : la règle de secret n'a pas de « { $key } » et est ignorée
+config-secret-rule-name = `{ $path }` : un nom est attendu ; la règle de secret est ignorée
+config-secret-rule-regex = `{ $path }` : expression régulière non valide ; la règle de secret est ignorée
+config-secret-rule-empty = `{ $path }` : l'expression régulière correspond à un texte vide ; la règle de secret est ignorée
+config-secret-rule-check = `{ $path }` : « any », « digit », « literal », « long_literal » ou « assigned » est attendu ; la règle de secret est ignorée
+config-secret-rule-enabled = `{ $path }` : true ou false est attendu ; la règle de secret est ignorée
 config-unknown-provider = `ai.provider` : aucun fournisseur nommé « { $name } »
 config-provider-missing-key = `{ $path }` : le fournisseur n'a pas de « { $key } » et est ignoré
 config-provider-unused-key = `{ $path }` : un fournisseur de type « { $type } » n'utilise pas cette clé ; elle est ignorée

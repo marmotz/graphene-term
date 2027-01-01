@@ -1,3 +1,4 @@
+use crate::config::SecretCheck;
 use std::collections::BTreeSet;
 
 use crate::config::{
@@ -45,6 +46,7 @@ pub(in crate::i18n) fn choice_lists() -> Vec<Vec<ChoiceMsg>> {
         list(&AiPreview::VALUES),
         list(&AiAuth::VALUES),
         list(&MinimumContrast::VALUES),
+        list(&SecretCheck::VALUES),
     ];
     for (i, choices) in lists.iter().enumerate() {
         let index = match choices[0] {
@@ -65,6 +67,7 @@ pub(in crate::i18n) fn choice_lists() -> Vec<Vec<ChoiceMsg>> {
             ChoiceMsg::AiPreview(_) => 14,
             ChoiceMsg::AiAuth(_) => 15,
             ChoiceMsg::MinimumContrast(_) => 16,
+            ChoiceMsg::SecretCheck(_) => 17,
         };
         assert_eq!(index, i);
     }
@@ -77,6 +80,15 @@ pub(in crate::i18n) fn choice_lists() -> Vec<Vec<ChoiceMsg>> {
 pub(in crate::i18n) fn all_messages() -> Vec<SettingsMsg> {
     let mut messages = vec![
         SettingsMsg::NoLayout,
+        SettingsMsg::SecretRulesHint,
+        SettingsMsg::SecretRuleAdd,
+        SettingsMsg::SecretRuleRemove,
+        SettingsMsg::SecretRuleReset,
+        SettingsMsg::SecretRuleNeedsName,
+        SettingsMsg::SecretRuleNameTaken,
+        SettingsMsg::SecretRuleNeedsRegex,
+        SettingsMsg::SecretRuleInvalid,
+        SettingsMsg::SecretRuleMatchesEmpty,
         SettingsMsg::Add,
         SettingsMsg::Remove,
         SettingsMsg::SnippetsGlobalRoot,

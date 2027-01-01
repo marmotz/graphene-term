@@ -432,6 +432,7 @@ settings-section = { $section ->
     [layouts] Layouts
     [links] Links
     [hints] Hints
+    [secrets] Secrets
    *[updates] Updates
     [assistant] Assistant
 }
@@ -549,6 +550,7 @@ settings-group = { $group ->
     [history-directories] Excluded folders
     [open-rules] Open rules
     [hint-patterns] Custom patterns
+    [secret-rules] Detection rules
    *[behavior] Behavior
     [providers] Providers
     [failed-blocks] Failed blocks
@@ -1565,6 +1567,22 @@ hint-pattern-needs-name = Give the pattern a name.
 hint-pattern-needs-regex = Give the pattern a regular expression.
 hint-pattern-invalid = Invalid regular expression.
 hint-pattern-matches-empty = This expression matches an empty text.
+secret-rules-hint = What these rules match is masked in exports, in the history and in what is sent to the assistant. The secret is the group named v, d, s, od or os, else the whole match. No rule finds everything.
+secret-rule-add = Add rule
+secret-rule-remove = Remove rule
+secret-rule-reset = Reset
+secret-rule-needs-name = Give the rule a name.
+secret-rule-name-taken = Another rule has this name.
+secret-rule-needs-regex = Give the rule a regular expression.
+secret-rule-invalid = Invalid regular expression.
+secret-rule-matches-empty = This expression matches an empty text.
+choice-secret-check = { $check ->
+    [digit] Only with a digit
+    [literal] Not a variable or placeholder
+    [long_literal] Literal, 8 characters or more
+    [assigned] Literal, not a number or keyword
+   *[any] Every match
+}
 choice-open-mode = { $mode ->
     [pane] In a split pane
     [external] Outside Graphene
@@ -1600,6 +1618,12 @@ config-hint-pattern-missing-key = { $path }: the pattern has no "{ $key }" and i
 config-hint-pattern-name = `{ $path }`: expected a name; the pattern is ignored
 config-hint-pattern-regex = `{ $path }`: invalid regular expression; the pattern is ignored
 config-hint-pattern-empty = `{ $path }`: the regular expression matches an empty text; the pattern is ignored
+config-secret-rule-missing-key = { $path }: the secret rule has no "{ $key }" and is ignored
+config-secret-rule-name = `{ $path }`: expected a name; the secret rule is ignored
+config-secret-rule-regex = `{ $path }`: invalid regular expression; the secret rule is ignored
+config-secret-rule-empty = `{ $path }`: the regular expression matches an empty text; the secret rule is ignored
+config-secret-rule-check = `{ $path }`: expected "any", "digit", "literal", "long_literal" or "assigned"; the secret rule is ignored
+config-secret-rule-enabled = `{ $path }`: expected true or false; the secret rule is ignored
 config-unknown-provider = `ai.provider`: no provider named "{ $name }"
 config-provider-missing-key = `{ $path }`: the provider has no "{ $key }" and is ignored
 config-provider-unused-key = `{ $path }`: a provider of type "{ $type }" does not use this key; it is ignored

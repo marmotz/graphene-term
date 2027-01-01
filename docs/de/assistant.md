@@ -122,6 +122,7 @@ Graphene sucht nach privaten Schlüsseln, den Token von GitHub, GitLab, AWS, Sla
 OpenAI, Anthropic, Google, npm und Hugging Face, JWTs, `Authorization`-Headern, Passwörtern
 in einer URL oder für `curl -u`, Werten, die einem Namen wie `API_KEY` oder `DB_PASS`
 zugewiesen werden, und dem Wert nach einer Option wie `--password` oder `--token`.
+Das sind die eingebauten Regeln: Du kannst sie in [`[secrets]`](configuration.md#secrets) ändern und eigene hinzufügen.
 
 Wurde eines irrtümlich erkannt, kannst du es nur für diese Anfrage im Klartext senden. Die
 Erkennung findet nicht jedes Geheimnis: Lies die Vorschau.

@@ -122,6 +122,7 @@ Graphene cherche les clés privées, les jetons de GitHub, GitLab, AWS, Slack, S
 Anthropic, Google, npm et Hugging Face, les JWT, les en-têtes `Authorization`, les mots de
 passe d'une URL ou donnés à `curl -u`, les valeurs affectées à un nom comme `API_KEY` ou
 `DB_PASS`, et la valeur qui suit une option comme `--password` ou `--token`.
+Ce sont les règles fournies : vous pouvez les modifier et ajouter les vôtres dans [`[secrets]`](configuration.md#secrets).
 
 Vous pouvez en envoyer un en clair, pour cette demande seulement, quand il a été reconnu à
 tort. La détection ne repère pas tous les secrets : relisez l'aperçu.

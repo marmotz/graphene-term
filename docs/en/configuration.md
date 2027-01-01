@@ -125,7 +125,7 @@ The sidebar lists the sections in groups:
 | Group | Sections |
 |---|---|
 | Appearance | **Theme**, **Font**, **Cursor**, **Effects**, **Window**, **Tabs** |
-| Terminal | **Scrollback**, **Blocks**, **Block history**, **Selection**, **Links**, **Hints**, **Notifications** |
+| Terminal | **Scrollback**, **Blocks**, **Block history**, **Selection**, **Links**, **Hints**, **Secrets**, **Notifications** |
 | Keyboard and automation | **Keyboard**, **Snippets**, **Triggers**, **Quick terminal** |
 | Sessions | **Profiles**, **Layouts**, **SSH** |
 | Application | **Language**, **Updates**, **Help** |
@@ -564,6 +564,35 @@ patterns = [
 ```
 
 The patterns can also be edited in the **Hints** section of the settings, in a table with one row per pattern. A row is written once it has a name and a valid regex. Editing the table rewrites the list: comments inside it and patterns ignored as invalid are removed.
+
+### `[secrets]`
+
+`rules` changes and completes the rules recognizing secrets, used by the [export window](command-blocks.md#hiding-secrets), the [block history](command-blocks.md#block-history) and the [assistant](assistant.md#what-is-sent). The built-in rules ship with Graphene, so an update brings the new ones: your file only holds your changes.
+
+| Key | Values |
+|---|---|
+| `name` | Required. The name of a built-in rule changes it; another name adds a rule. |
+| `regex` | The expression, required for your own rules. The secret is the group named `v`, `d`, `s`, `od` or `os`, else the whole match. |
+| `check` | Which matches are left out, `any` by default. |
+| `enabled` | `false` turns the rule off. |
+
+| `check` | Masked |
+|---|---|
+| `any` | Every match. |
+| `digit` | A match holding a digit. |
+| `literal` | Not a variable or a placeholder (`$NAME`, `<name>`, `***`). |
+| `long_literal` | The same, 8 characters or more. |
+| `assigned` | The same as `literal`, and neither a number nor `true`, `false`, `null`, `none`, `nil`, `undefined`. |
+
+```toml
+[secrets]
+rules = [
+  { name = "jwt", enabled = false },
+  { name = "my-token", regex = "MYT-[0-9a-f]{32}" },
+]
+```
+
+The built-in rules are `private-key`, `github-token`, `github-fine-grained-token`, `gitlab-token`, `aws-access-key`, `slack-token`, `stripe-key`, `openai-anthropic-key`, `google-api-key`, `npm-token`, `hugging-face-token`, `jwt`, `authorization-header`, `url-password`, `assignment`, `pass-assignment`, `secret-option` and `curl-user`. The **Secrets** section of the settings lists them all, with a box to turn each one off, a button to reset a changed one, and one to add yours. An invalid rule is reported and ignored.
 
 ### `[ai]`
 

@@ -409,6 +409,7 @@ settings-section = { $section ->
     [layouts] Layout
     [links] Collegamenti
     [hints] Hints
+    [secrets] Segreti
    *[updates] Aggiornamenti
     [assistant] Assistente IA
 }
@@ -525,6 +526,7 @@ settings-group = { $group ->
     [history-directories] Cartelle escluse
     [open-rules] Regole di apertura
     [hint-patterns] Modelli personalizzati
+    [secret-rules] Regole di rilevamento
    *[behavior] Comportamento
     [providers] Fornitori
     [failed-blocks] Blocchi falliti
@@ -1489,6 +1491,22 @@ hint-pattern-needs-name = Dai un nome al modello.
 hint-pattern-needs-regex = Dai al modello un’espressione regolare.
 hint-pattern-invalid = Espressione regolare non valida.
 hint-pattern-matches-empty = Questa espressione accetta un testo vuoto.
+secret-rules-hint = Ciò che queste regole riconoscono viene nascosto nelle esportazioni, nella cronologia e in quello che viene inviato all'assistente. Il segreto è il gruppo chiamato v, d, s, od o os, altrimenti l'intera corrispondenza. Nessuna regola trova tutto.
+secret-rule-add = Aggiungi regola
+secret-rule-remove = Rimuovi regola
+secret-rule-reset = Ripristina
+secret-rule-needs-name = Dai un nome alla regola.
+secret-rule-name-taken = Un'altra regola ha questo nome.
+secret-rule-needs-regex = Dai un'espressione regolare alla regola.
+secret-rule-invalid = Espressione regolare non valida.
+secret-rule-matches-empty = Questa espressione corrisponde a un testo vuoto.
+choice-secret-check = { $check ->
+    [digit] Solo con una cifra
+    [literal] Né variabile né segnaposto
+    [long_literal] Letterale, 8 caratteri o più
+    [assigned] Letterale, né numero né parola chiave
+   *[any] Ogni corrispondenza
+}
 choice-open-mode = { $mode ->
     [pane] In un pannello diviso
     [external] Fuori da Graphene
@@ -1524,6 +1542,12 @@ config-hint-pattern-missing-key = { $path }: il modello non ha «{ $key }» ed �
 config-hint-pattern-name = `{ $path }`: è previsto un nome; il modello è ignorato
 config-hint-pattern-regex = `{ $path }`: espressione regolare non valida; il modello è ignorato
 config-hint-pattern-empty = `{ $path }`: l’espressione regolare accetta un testo vuoto; il modello è ignorato
+config-secret-rule-missing-key = { $path }: la regola per i segreti non ha «{ $key }» ed è ignorata
+config-secret-rule-name = `{ $path }`: è richiesto un nome; la regola per i segreti è ignorata
+config-secret-rule-regex = `{ $path }`: espressione regolare non valida; la regola per i segreti è ignorata
+config-secret-rule-empty = `{ $path }`: l'espressione regolare corrisponde a un testo vuoto; la regola per i segreti è ignorata
+config-secret-rule-check = `{ $path }`: è richiesto «any», «digit», «literal», «long_literal» o «assigned»; la regola per i segreti è ignorata
+config-secret-rule-enabled = `{ $path }`: è richiesto true o false; la regola per i segreti è ignorata
 config-unknown-provider = `ai.provider`: nessun provider chiamato «{ $name }»
 config-provider-missing-key = `{ $path }`: il provider non ha «{ $key }» ed è ignorato
 config-provider-unused-key = `{ $path }`: un provider di tipo «{ $type }» non usa questa chiave; è ignorata

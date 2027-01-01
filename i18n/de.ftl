@@ -409,6 +409,7 @@ settings-section = { $section ->
     [layouts] Layouts
     [links] Links
     [hints] Hints
+    [secrets] Geheimnisse
    *[updates] Aktualisierungen
     [assistant] KI-Assistent
 }
@@ -525,6 +526,7 @@ settings-group = { $group ->
     [history-directories] Ausgeschlossene Ordner
     [open-rules] Öffnungsregeln
     [hint-patterns] Eigene Muster
+    [secret-rules] Erkennungsregeln
    *[behavior] Verhalten
     [providers] Anbieter
     [failed-blocks] Fehlgeschlagene Blöcke
@@ -1489,6 +1491,22 @@ hint-pattern-needs-name = Geben Sie dem Muster einen Namen.
 hint-pattern-needs-regex = Geben Sie dem Muster einen regulären Ausdruck.
 hint-pattern-invalid = Ungültiger regulärer Ausdruck.
 hint-pattern-matches-empty = Dieser Ausdruck passt auf leeren Text.
+secret-rules-hint = Was diese Regeln erkennen, wird in Exporten, im Verlauf und in dem, was an den Assistenten gesendet wird, unkenntlich gemacht. Das Geheimnis ist die Gruppe namens v, d, s, od oder os, sonst der ganze Treffer. Keine Regel findet alles.
+secret-rule-add = Regel hinzufügen
+secret-rule-remove = Regel entfernen
+secret-rule-reset = Zurücksetzen
+secret-rule-needs-name = Gib der Regel einen Namen.
+secret-rule-name-taken = Eine andere Regel hat diesen Namen.
+secret-rule-needs-regex = Gib der Regel einen regulären Ausdruck.
+secret-rule-invalid = Ungültiger regulärer Ausdruck.
+secret-rule-matches-empty = Dieser Ausdruck trifft auf einen leeren Text zu.
+choice-secret-check = { $check ->
+    [digit] Nur mit einer Ziffer
+    [literal] Keine Variable, kein Platzhalter
+    [long_literal] Wörtlich, ab 8 Zeichen
+    [assigned] Wörtlich, keine Zahl, kein Schlüsselwort
+   *[any] Jeder Treffer
+}
 choice-open-mode = { $mode ->
     [pane] In einem geteilten Bereich
     [external] Außerhalb von Graphene
@@ -1524,6 +1542,12 @@ config-hint-pattern-missing-key = { $path }: dem Muster fehlt „{ $key }“, es
 config-hint-pattern-name = `{ $path }`: ein Name wird erwartet; das Muster wird ignoriert
 config-hint-pattern-regex = `{ $path }`: ungültiger regulärer Ausdruck; das Muster wird ignoriert
 config-hint-pattern-empty = `{ $path }`: der reguläre Ausdruck passt auf leeren Text; das Muster wird ignoriert
+config-secret-rule-missing-key = { $path }: Die Geheimnisregel hat kein „{ $key }“ und wird ignoriert
+config-secret-rule-name = `{ $path }`: Ein Name wird erwartet; die Geheimnisregel wird ignoriert
+config-secret-rule-regex = `{ $path }`: Ungültiger regulärer Ausdruck; die Geheimnisregel wird ignoriert
+config-secret-rule-empty = `{ $path }`: Der reguläre Ausdruck trifft auf einen leeren Text zu; die Geheimnisregel wird ignoriert
+config-secret-rule-check = `{ $path }`: „any“, „digit“, „literal“, „long_literal“ oder „assigned“ wird erwartet; die Geheimnisregel wird ignoriert
+config-secret-rule-enabled = `{ $path }`: true oder false wird erwartet; die Geheimnisregel wird ignoriert
 config-unknown-provider = `ai.provider`: kein Anbieter namens „{ $name }“
 config-provider-missing-key = `{ $path }`: dem Anbieter fehlt „{ $key }“, er wird ignoriert
 config-provider-unused-key = `{ $path }`: ein Anbieter vom Typ „{ $type }“ verwendet diesen Schlüssel nicht; er wird ignoriert

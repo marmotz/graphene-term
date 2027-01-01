@@ -409,6 +409,7 @@ settings-section = { $section ->
     [layouts] Diseños
     [links] Enlaces
     [hints] Hints
+    [secrets] Secretos
    *[updates] Actualizaciones
     [assistant] Asistente de IA
 }
@@ -525,6 +526,7 @@ settings-group = { $group ->
     [history-directories] Carpetas excluidas
     [open-rules] Reglas de apertura
     [hint-patterns] Patrones propios
+    [secret-rules] Reglas de detección
    *[behavior] Comportamiento
     [providers] Proveedores
     [failed-blocks] Bloques fallidos
@@ -1486,6 +1488,22 @@ hint-pattern-needs-name = Ponga un nombre al patrón.
 hint-pattern-needs-regex = Ponga una expresión regular al patrón.
 hint-pattern-invalid = Expresión regular no válida.
 hint-pattern-matches-empty = Esta expresión acepta un texto vacío.
+secret-rules-hint = Lo que reconocen estas reglas se oculta en las exportaciones, en el historial y en lo que se envía al asistente. El secreto es el grupo llamado v, d, s, od u os; si no, toda la coincidencia. Ninguna regla lo encuentra todo.
+secret-rule-add = Añadir regla
+secret-rule-remove = Quitar regla
+secret-rule-reset = Restablecer
+secret-rule-needs-name = Dé un nombre a la regla.
+secret-rule-name-taken = Otra regla tiene este nombre.
+secret-rule-needs-regex = Dé una expresión regular a la regla.
+secret-rule-invalid = Expresión regular no válida.
+secret-rule-matches-empty = Esta expresión coincide con un texto vacío.
+choice-secret-check = { $check ->
+    [digit] Solo con un dígito
+    [literal] Ni variable ni marcador
+    [long_literal] Literal, 8 caracteres o más
+    [assigned] Literal, ni número ni palabra clave
+   *[any] Toda coincidencia
+}
 choice-open-mode = { $mode ->
     [pane] En un panel dividido
     [external] Fuera de Graphene
@@ -1521,6 +1539,12 @@ config-hint-pattern-missing-key = { $path }: el patrón no tiene «{ $key }» y 
 config-hint-pattern-name = `{ $path }`: se esperaba un nombre; se ignora el patrón
 config-hint-pattern-regex = `{ $path }`: expresión regular no válida; se ignora el patrón
 config-hint-pattern-empty = `{ $path }`: la expresión regular acepta un texto vacío; se ignora el patrón
+config-secret-rule-missing-key = { $path }: la regla de secretos no tiene «{ $key }» y se ignora
+config-secret-rule-name = `{ $path }`: se esperaba un nombre; la regla de secretos se ignora
+config-secret-rule-regex = `{ $path }`: expresión regular no válida; la regla de secretos se ignora
+config-secret-rule-empty = `{ $path }`: la expresión regular coincide con un texto vacío; la regla de secretos se ignora
+config-secret-rule-check = `{ $path }`: se esperaba «any», «digit», «literal», «long_literal» o «assigned»; la regla de secretos se ignora
+config-secret-rule-enabled = `{ $path }`: se esperaba true o false; la regla de secretos se ignora
 config-unknown-provider = `ai.provider`: no hay ningún proveedor llamado «{ $name }»
 config-provider-missing-key = `{ $path }`: el proveedor no tiene «{ $key }» y se ignora
 config-provider-unused-key = `{ $path }`: un proveedor de tipo «{ $type }» no usa esta clave; se ignora

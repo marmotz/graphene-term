@@ -78,6 +78,11 @@ pub enum ConfigMsg {
         path: String,
         reason: HintPatternError,
     },
+    /// A rule of `secrets.rules` is ignored because of the key or table `path`.
+    InvalidSecretRule {
+        path: String,
+        reason: SecretRuleError,
+    },
     /// An entry of `triggers.toml`, or its key `path`, is ignored.
     InvalidTrigger { path: String, reason: TriggerError },
     /// The value of the key `path` is rejected: the previous value stays.
@@ -172,6 +177,19 @@ pub enum OpenRuleError {
         value: String,
         expected: String,
     },
+}
+
+/// Why a rule of `secrets.rules` is rejected ([`ConfigMsg::InvalidSecretRule`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SecretRuleError {
+    /// `name` or `regex` is absent.
+    MissingKey(String),
+    /// `name` is not a non-empty text.
+    Name,
+    Regex,
+    MatchesEmpty,
+    Check,
+    Enabled,
 }
 
 /// Why a pattern of `hints.patterns` is rejected ([`ConfigMsg::InvalidHintPattern`]).
@@ -421,6 +439,20 @@ fn config_fluent<'a>(detail: &'a ConfigMsg, args: &mut FluentArgs<'a>) -> &'stat
                 HintPatternError::Name => "config-hint-pattern-name",
                 HintPatternError::Regex => "config-hint-pattern-regex",
                 HintPatternError::MatchesEmpty => "config-hint-pattern-empty",
+            }
+        }
+        ConfigMsg::InvalidSecretRule { path, reason } => {
+            args.set("path", path.as_str());
+            match reason {
+                SecretRuleError::MissingKey(key) => {
+                    args.set("key", key.as_str());
+                    "config-secret-rule-missing-key"
+                }
+                SecretRuleError::Name => "config-secret-rule-name",
+                SecretRuleError::Regex => "config-secret-rule-regex",
+                SecretRuleError::MatchesEmpty => "config-secret-rule-empty",
+                SecretRuleError::Check => "config-secret-rule-check",
+                SecretRuleError::Enabled => "config-secret-rule-enabled",
             }
         }
         ConfigMsg::InvalidTrigger { path, reason } => {

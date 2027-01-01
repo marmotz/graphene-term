@@ -40,6 +40,7 @@ pub(crate) fn reload_from(dir: &Path, previous: &Config) -> (Config, Vec<ConfigE
     let (triggers, trigger_errors) = read_triggers_file(dir, &previous.triggers);
     config.triggers = triggers;
     errors.extend(trigger_errors);
+    crate::timeline::secrets::set_rules(&config.secrets.rules);
     (config, errors)
 }
 
@@ -98,6 +99,7 @@ pub(super) fn load_from(dir: &Path) -> (Config, Vec<ConfigError>) {
     let (triggers, trigger_errors) = read_triggers_file(dir, &[]);
     config.triggers = triggers;
     errors.extend(trigger_errors);
+    crate::timeline::secrets::set_rules(&config.secrets.rules);
     (config, errors)
 }
 

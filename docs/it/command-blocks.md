@@ -388,7 +388,7 @@ esporta meno blocchi o scegli un formato testuale.
 **Nascondi i segreti**, spuntata la prima volta, sostituisce i token, le chiavi e le password dei
 comandi e del loro output con `[secret 1]`, `[secret 2]`…, con lo stesso numero per lo stesso
 valore. Vale per l'anteprima e per tutti i formati, immagine compresa, e la finestra ricorda la
-tua scelta come il formato. Il contenuto delle immagini mostrate in un output non viene nascosto.
+tua scelta come il formato. Il contenuto delle immagini mostrate in un output non viene nascosto. Le [regole](configuration.md#secrets) che riconoscono i segreti si possono modificare e completare.
 
 **Nascondi la mia identità**, non spuntata la prima volta e ricordata allo stesso modo,
 sostituisce il tuo nome utente con `[user]`, il nome della macchina con `[host]` e la tua

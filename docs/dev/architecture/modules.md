@@ -190,6 +190,8 @@ src/
                      pane, errors of the folder
     reader.rs        reading of the tables, invalid and unknown keys reported
     rules.rs         [[profiles.rules]]: parser of `when`, globs, evaluation on a context (pure)
+    secrets.rs       the secret rules: the ones of secrets.default.toml, shipped with the
+                     application, changed and completed by [[secrets.rules]] (pure)
     ssh.rs           the [ssh] section: mode of a host, entry of [ssh.hosts] written
     triggers.rs      triggers.toml: its [[trigger]] entries read one by one (TriggerConfig)
     values.rs        values of the options that are not plain numbers or strings

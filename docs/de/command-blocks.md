@@ -396,7 +396,7 @@ wählen Sie ein Textformat.
 Befehle und ihrer Ausgabe durch `[secret 1]`, `[secret 2]`…, mit derselben Nummer für denselben
 Wert. Das gilt für die Vorschau und für alle Formate, auch für das Bild, und das Fenster merkt
 sich Ihre Wahl wie das Format. Der Inhalt der in einer Ausgabe angezeigten Bilder wird nicht
-verborgen.
+verborgen. Die [Regeln](configuration.md#secrets), die Geheimnisse erkennen, lassen sich ändern und ergänzen.
 
 **Meine Identität verbergen**, beim ersten Mal nicht angehakt und auf dieselbe Weise gemerkt,
 ersetzt Ihren Benutzernamen durch `[user]`, den Namen des Rechners durch `[host]` und Ihr

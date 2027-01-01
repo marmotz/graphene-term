@@ -376,7 +376,7 @@ too large for the graphics card is not drawn: export fewer blocks, or choose a t
 **Hide secrets**, ticked the first time, replaces tokens, keys and passwords of the commands and
 their output with `[secret 1]`, `[secret 2]`…, the same number for the same value. It applies to
 the preview and to every format, the picture included, and the window remembers your choice like
-the format. The content of the images shown in an output is not masked.
+the format. The content of the images shown in an output is not masked. The [rules](configuration.md#secrets) recognizing secrets can be changed and completed.
 
 **Hide my identity**, unticked the first time and remembered the same way, replaces your user
 name with `[user]`, the name of the machine with `[host]` and your home folder with `~`. For the

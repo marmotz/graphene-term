@@ -388,7 +388,7 @@ n'est pas dessinée : exportez moins de blocs, ou choisissez un format texte.
 passe des commandes et de leur sortie par `[secret 1]`, `[secret 2]`…, avec le même numéro pour
 la même valeur. La case vaut pour l'aperçu et pour tous les formats, image comprise, et la
 fenêtre retient votre choix comme le format. Le contenu des images affichées dans une sortie
-n'est pas masqué.
+n'est pas masqué. Les [règles](configuration.md#secrets) qui reconnaissent les secrets peuvent être modifiées et complétées.
 
 **Masquer mon identité**, décochée la première fois et retenue de la même façon, remplace votre
 nom d'utilisateur par `[user]`, le nom de la machine par `[host]` et votre dossier personnel par

@@ -49,7 +49,7 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   [bookmarks](docs/en/command-blocks.md#bookmarks).
 - **Block export**: copy the selected blocks as Markdown, HTML in colors, ANSI text or a
   PNG image, or save them to a file, from a window with a preview (`Ctrl+Shift+Alt+S`) that hides
-  the secrets it recognizes and, if asked, your user name, machine and home folder, and lets you
+  the secrets it recognizes (with rules you can change and add to) and, if asked, your user name, machine and home folder, and lets you
   restore them or hide more:
   [exporting blocks](docs/en/command-blocks.md#exporting-blocks).
 - **Structured view**: show JSON, YAML, TOML, CSV or column aligned outputs as a tree or a
