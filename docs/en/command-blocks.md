@@ -415,12 +415,17 @@ finished commands of the same pane can be selected together.
 A single finished block compares in two other ways, from the same places:
 
 - **Compare with previous run** compares it with the last run before it, in the same pane,
-  of the same command, in the same folder and on the same host. It is greyed out in the
-  menu when there is none; run from a shortcut, a message says so.
+  of the same command, in the same folder and on the same host. When the pane has none, it
+  is searched for in the [block history](#block-history), if it is on, and a message says
+  when there is none there either. Without the history, it is greyed out in the menu when
+  the pane has no previous run; run from a shortcut, a message says so.
 - **Mark for comparison** on one block, then **Compare with marked block** on another one,
   compares the two, even from another pane or tab of the window. A window holds one mark:
   marking another block replaces it, and it is gone with its block (pane closed, block out
-  of the scrollback).
+  of the scrollback, or erased from the history window).
+
+Runs of past sessions are marked and compared from the
+[history window](#history-window) too.
 
 From the command palette or a shortcut, these act on the selected block, or else on the
 last finished one. None of these actions has a default shortcut: bind them as
@@ -466,6 +471,10 @@ has no setting, and a value it does not recognize stays a difference.
 The copied diff holds the lines as they ran, with three identical lines around each
 difference, folded on screen or not. With noise ignored it holds the differences shown only,
 so `patch` cannot apply it.
+
+The [history](#block-history) masks the secrets it recognizes before writing them. When one
+side comes from it, they are masked on the other side too, so that they are not
+differences, and the tab says so.
 
 Comparing the same two blocks again shows their tab. A comparison holds a copy of both
 blocks, so closing their pane does not change it. Close it as any tab, with its `×`, a
@@ -843,6 +852,10 @@ The buttons under the list act on the selected block:
   bracketed paste; without it, its line breaks would run it, so it is refused. Commands with
   hidden or control characters are refused too. The window says why.
 - **Copy** puts the command, its output, or both, in the clipboard, as plain text.
+- **Compare** marks the block (**Mark for comparison**), or
+  [compares](#comparing-blocks) it with the marked one, of a pane or of the history
+  (**Compare with marked block**); that closes the window. The footer tells when the
+  selected block is the marked one. An interrupted command cannot be compared.
 - **Export…** opens the [export window](#exporting-blocks) on the block, drawn in the colors
   of the theme and at the width of the active pane, to copy or save it as Markdown, HTML,
   ANSI text or PNG.

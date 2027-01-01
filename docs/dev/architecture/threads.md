@@ -311,6 +311,9 @@ Renderer::render(pane frames, interface rects)
   `UserEvent::HistoryRead`, and ends when the window closes. It never creates the database.
   The window does not ask it while the history is paused, which would prompt the user to
   unlock the keychain; its **Unlock** button does.
+- **Compare with previous run** starts a `history-reader` thread too when the pane has no
+  previous run, only while the history is active: it answers one search
+  (`Request::Previous`), sends `UserEvent::History(Event::Found)` and ends.
 - An `assistant-models` thread (`settings::assistant::load_models`) asks an API for its list
   of models, on a click, and replies by the same event as the test below.
 - An `assistant-test` thread (`settings::assistant::test`) runs the test request of the

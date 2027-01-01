@@ -92,7 +92,7 @@ impl Session {
     }
 
     /// Shows the comparison of `sides`, computing it unless its tab is open already.
-    fn open_comparison(&mut self, sides: [Side; 2]) {
+    pub(super) fn open_comparison(&mut self, sides: [Side; 2]) {
         let over = self.workspace.active_pane_id();
         self.cover_panes();
         if let Some(file) = compare_state::path() {
@@ -123,19 +123,23 @@ impl Session {
         }
     }
 
-    /// Compares the block `block` of the active pane with its previous run; a toast
-    /// says there is none.
+    /// Compares the block `block` of the active pane with its previous run, of the pane
+    /// or else of the history; a toast says there is none.
     pub(in crate::app) fn compare_with_previous(&mut self, block: BlockId) {
         let Some(id) = self.workspace.active_pane_id() else {
             return;
         };
-        let sides = self.workspace.pane(id).and_then(|pane| {
+        let Some((sides, recall)) = self.workspace.pane(id).map(|pane| {
             let timeline = pane::lock(&pane.terminal.timeline);
-            super::previous_sides(&timeline, id, block)
-        });
-        match sides {
-            Some(sides) => self.open_comparison(sides),
-            None => self.show_toast(ToastNotice::NoPreviousRun),
+            let sides = super::previous_sides(&timeline, id, block);
+            (sides, super::recorded::recall(&timeline, id, block))
+        }) else {
+            return;
+        };
+        match (sides, recall.filter(|_| self.history_searchable())) {
+            (Some(sides), _) => self.open_comparison(sides),
+            (None, Some(recall)) => self.search_previous_run(recall),
+            (None, None) => self.show_toast(ToastNotice::NoPreviousRun),
         }
     }
 
@@ -164,12 +168,20 @@ impl Session {
     /// The marked block the block `block` of the pane `pane` can be compared with.
     fn marked_for(&self, pane: PaneId, block: BlockId) -> Option<Source> {
         self.compares
-            .marked_for(Source::Block { pane, block }, |marked| match marked {
-                Source::Block { pane, block } => self
-                    .workspace
-                    .pane(pane)
-                    .is_some_and(|pane| markable(&pane::lock(&pane.terminal.timeline), block)),
+            .marked_for(Source::Block { pane, block }, |marked| {
+                self.mark_exists(marked)
             })
+    }
+
+    /// Whether the marked block is still there.
+    pub(super) fn mark_exists(&self, marked: Source) -> bool {
+        match marked {
+            Source::Block { pane, block } => self
+                .workspace
+                .pane(pane)
+                .is_some_and(|pane| markable(&pane::lock(&pane.terminal.timeline), block)),
+            Source::History(fingerprint) => self.compares.recorded(fingerprint).is_some(),
+        }
     }
 
     /// Whether the block `block` of the pane `pane` can be compared with the marked one.
@@ -210,12 +222,13 @@ impl Session {
     }
 
     /// The copy of what `source` designates, when it is still there.
-    fn side_of(&self, source: Source) -> Option<Side> {
+    pub(super) fn side_of(&self, source: Source) -> Option<Side> {
         match source {
             Source::Block { pane: id, block } => {
                 let pane = self.workspace.pane(id)?;
                 super::side(&pane::lock(&pane.terminal.timeline), id, block)
             }
+            Source::History(fingerprint) => self.compares.recorded(fingerprint).cloned(),
         }
     }
 

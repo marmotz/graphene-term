@@ -143,6 +143,8 @@ messages! {
         CompareNoCommand => "compare-no-command",
         /// Toasts about a comparison with the previous run and about the mark.
         CompareNoPreviousRun => "compare-no-previous-run",
+        CompareNoRecordedRun => "compare-no-recorded-run",
+        CompareSecretsHidden => "compare-secrets-hidden",
         CompareMarked => "compare-marked",
         CompareSucceeded => "compare-succeeded",
         CompareComputing => "compare-computing",
@@ -336,6 +338,7 @@ messages! {
         HistoryWindowCopyOutput => "history-window-copy-output",
         HistoryWindowCopyBoth => "history-window-copy-both",
         HistoryWindowExport => "history-window-export",
+        HistoryWindowCompare => "history-window-compare",
         HistoryWindowEraseBlock => "history-window-erase-block",
         HistoryWindowErasePeriod => "history-window-erase-period",
         HistoryWindowEraseBlockAsk => "history-window-erase-block-ask",

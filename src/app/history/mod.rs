@@ -31,6 +31,7 @@ use crate::terminal::{UserEvent, pane};
 use crate::theme::palette::Palette;
 use crate::timeline::export::ExportBlock;
 
+use super::compare::{Side, Source};
 use super::export::view::Piece;
 use super::{Overlay, Session};
 
@@ -131,6 +132,8 @@ pub struct HistoryWindow {
     confirm: Option<Erasure>,
     /// Why the last action failed.
     message: Option<Msg>,
+    /// The block marked to be compared with another one, of a pane or of the history.
+    marked: Option<Source>,
     /// Height of what is under the list and the preview, at the last frame.
     bottom: f32,
     theme: Theme,
@@ -174,6 +177,7 @@ impl HistoryWindow {
             confirm_start_over: false,
             confirm: None,
             message: None,
+            marked: None,
             bottom: view::BOTTOM,
             theme: Theme { palette, overrides },
             reveal: false,
@@ -305,8 +309,8 @@ impl HistoryWindow {
                 }
                 Err(problem) => self.problem = Some(problem),
             },
-            // The answer to an outdated question.
-            Reply::List { .. } | Reply::Preview { .. } => {}
+            // The answer to an outdated question, or to a search the window never asks.
+            Reply::List { .. } | Reply::Preview { .. } | Reply::Previous(_) => {}
         }
     }
 
@@ -402,6 +406,20 @@ impl HistoryWindow {
             shown.preview.output.clone(),
         );
         Some((block, record))
+    }
+
+    /// The selected block as a comparison takes it, once read. `None` for an
+    /// interrupted command, which never finished.
+    fn compared_side(&self) -> Option<Side> {
+        let preview = &self.shown.as_ref()?.preview;
+        (!preview.record.interrupted).then(|| Side::recorded(preview))
+    }
+
+    /// Whether the selected block is the marked one.
+    fn selection_marked(&self) -> bool {
+        self.shown.as_ref().is_some_and(|shown| {
+            self.marked == Some(Source::History(shown.preview.record.fingerprint))
+        })
     }
 
     /// What erasing `target` takes, `None` when there is nothing to take.
@@ -559,7 +577,9 @@ impl HistoryWindow {
             | Ask::Retry
             | Ask::Copy(_)
             | Ask::Reinsert
-            | Ask::Export => {}
+            | Ask::Export
+            | Ask::Mark
+            | Ask::CompareWithMarked => {}
         }
     }
 }
@@ -597,7 +617,7 @@ impl Session {
             .inspect_err(|error| log::warn!("cannot read the history: {error}"))
             .ok()
         });
-        let window = HistoryWindow::new(
+        let mut window = HistoryWindow::new(
             reader,
             self.history.status(),
             self.history.sink().enabled(),
@@ -605,6 +625,7 @@ impl Session {
             palette,
             overrides,
         );
+        window.marked = self.marked_block();
         // Another window may have written since the thread last looked.
         self.history.refresh();
         self.open_text_box(Overlay::History(Box::new(window)));
@@ -616,6 +637,9 @@ impl Session {
         if event == Event::Restored {
             self.show_restored();
         }
+        if event == Event::Found {
+            self.show_previous_run();
+        }
         let status = self.history.status();
         let enabled = self.history.sink().enabled();
         if let Some(Overlay::History(window)) = &mut self.overlay {
@@ -624,7 +648,7 @@ impl Session {
                 Event::Erased => window.erased(status, true),
                 Event::EraseFailed => window.erased(status, false),
                 Event::Changed | Event::Activated => window.set_status(status, enabled),
-                Event::Restored => {}
+                Event::Restored | Event::Found => {}
             }
         }
         self.window.request_redraw();
@@ -637,15 +661,28 @@ impl Session {
             // `history.enabled` is written once the history can record.
             Ask::Enable => self.history.activate(),
             Ask::Unlock | Ask::Retry => self.history.retry(),
-            Ask::ConfirmStartOver => self.history.erase_all(),
+            Ask::ConfirmStartOver => {
+                self.compares.forget_recorded(None);
+                self.history.erase_all();
+            }
+            Ask::Mark => return self.mark_recorded(),
+            Ask::CompareWithMarked => return self.compare_recorded(),
             Ask::Copy(part) => return self.copy_history(part),
             Ask::Reinsert => return self.reinsert_history(),
             Ask::Export => return self.export_history(),
             Ask::ConfirmErase => {
-                if let Some(Overlay::History(window)) = &mut self.overlay
-                    && let Some(erasure) = window.confirmed()
-                {
-                    self.history.erase(erasure);
+                if let Some(Overlay::History(window)) = &mut self.overlay {
+                    // Read first: the selection leaves the erased block.
+                    let selected = window
+                        .shown
+                        .as_ref()
+                        .map(|shown| shown.preview.record.fingerprint);
+                    if let Some(erasure) = window.confirmed() {
+                        let erased = selected.filter(|_| matches!(erasure, Erasure::Block(_)));
+                        self.compares.forget_recorded(erased);
+                        window.marked = self.compares.marked();
+                        self.history.erase(erasure);
+                    }
                 }
             }
             _ => {}
@@ -670,6 +707,34 @@ impl Session {
         };
         let text = window.copy_text(part);
         if self.set_clipboard(text) {
+            self.close_history();
+        }
+    }
+
+    /// Marks the selected block to be compared with another one: the window stays, to
+    /// select it.
+    fn mark_recorded(&mut self) {
+        let Some(Overlay::History(window)) = &mut self.overlay else {
+            return;
+        };
+        let Some(side) = window.compared_side() else {
+            return;
+        };
+        window.marked = Some(side.source);
+        window.message = None;
+        self.compares.mark_recorded(side);
+        self.window.request_redraw();
+    }
+
+    /// Compares the selected block with the marked one, and closes the window.
+    fn compare_recorded(&mut self) {
+        let Some(Overlay::History(window)) = &self.overlay else {
+            return;
+        };
+        let Some(side) = window.compared_side() else {
+            return;
+        };
+        if self.compare_side_with_marked(side) {
             self.close_history();
         }
     }

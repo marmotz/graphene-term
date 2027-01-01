@@ -12,6 +12,8 @@ pub mod replay;
 pub mod store;
 pub mod writer;
 
+pub use mask::mask_text;
+
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 

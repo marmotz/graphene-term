@@ -83,6 +83,10 @@ pub(in crate::app) fn show(
         Frame::new().inner_margin(MARGIN).show(ui, |ui| {
             ui.set_min_size(ui.available_size());
             header(ui, tab, lang, colors);
+            if tab.has_recorded_side() {
+                let note = text(lang, TerminalMsg::CompareSecretsHidden);
+                ui.show_label(note.weak().small());
+            }
             ui.separator();
             asked = bar(ui, tab, shown, lang, colors);
             ui.add_space(4.0);

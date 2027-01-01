@@ -499,3 +499,40 @@ fn fetching_follows_the_fingerprints_and_leaves_out_the_missing_ones() {
 
     assert_eq!(fetched, [first, last]);
 }
+
+#[test]
+fn the_previous_run_is_the_latest_one_of_the_command_folder_and_host() {
+    let temp = TempDir::new();
+    let store = temp.open();
+    let run = |seconds, change: fn(&mut Record)| {
+        let mut run = record(seconds, "make", &format!("run {seconds}"));
+        change(&mut run);
+        assert!(store.insert(&run).unwrap());
+    };
+    run(10, |_| {});
+    run(20, |_| {});
+    run(30, |run| run.command = "make test".to_owned());
+    run(31, |run| run.directory = None);
+    run(32, |run| run.host = Some("me@box".to_owned()));
+    run(33, |run| run.interrupted = true);
+    run(40, |_| {});
+    let previous = |directory: Option<&str>, host, before| {
+        store
+            .previous("make", directory.map(Path::new), host, at(before))
+            .unwrap()
+            .map(|record| record.date)
+    };
+    let here = Some("/home/user/project");
+
+    // Not the run started at that very time: it is the block searched for.
+    assert_eq!(previous(here, None, 40), Some(at(20)));
+    assert_eq!(previous(here, None, 50), Some(at(40)));
+    assert_eq!(previous(None, None, 50), Some(at(31)));
+    assert_eq!(previous(here, Some("me@box"), 50), Some(at(32)));
+    assert_eq!(previous(here, None, 10), None);
+    assert_eq!(previous(Some("/srv"), None, 50), None);
+
+    let listed = store.list(&Filter::default(), 0, 1).unwrap();
+    store.erase(listed[0].id).unwrap();
+    assert_eq!(previous(here, None, 50), Some(at(20)));
+}

@@ -80,6 +80,8 @@ src/
     compare/         comparison tabs, shown over the panes and outside the workspace
       mod.rs         the tabs, one per pair of blocks, and the copy each side holds; swap and
                      moves between differences (pure)
+      recorded.rs    the sides which come from the block history: copy of a record, search
+                     of a previous run, secrets of the other side masked
       session.rs     opening, showing and closing them, their keys, the `compare` thread
       view.rs        egui drawing: the two sides, the bar (counter, moves, layout, swap), the
                      unified or side by side difference
@@ -596,8 +598,10 @@ src/
                        listed hosts, the exclusions and, for a replayed one, its date on the
                        writer thread (pure)
       mask.rs          secrets of the command, header and output replaced before they are
-                       written (`timeline::secrets::Masker`, one per block; pure)
-      reader.rs        the `history-reader` thread of the history window: listings and previews
+                       written (`timeline::secrets::Masker`, one per block), and the same for
+                       the live side of a comparison with the history (pure)
+      reader.rs        the `history-reader` thread: listings and previews of the history window,
+                       previous run of a command for a comparison
       replay.rs        the stored SGR text replayed into a terminal, for the previews and the
                        exported picture (pure)
       writer.rs        the `history` thread: state, activation, insertion, purge, erasure;

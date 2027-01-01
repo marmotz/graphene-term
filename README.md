@@ -53,7 +53,8 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   restore them or hide more:
   [exporting blocks](docs/en/command-blocks.md#exporting-blocks).
 - **Block comparison**: select two blocks, or compare one with the previous run of its
-  command or with a block you marked, and see their outputs in a tab of its own,
+  command (of an earlier session too, with the block history) or with a block you marked,
+  and see their outputs in a tab of its own,
   unified or side by side, with the changed characters highlighted, the identical lines
   folded, `n` / `p` to move between differences, if asked dates, durations and
   identifiers ignored, and the result copied as a unified diff:

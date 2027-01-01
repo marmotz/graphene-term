@@ -17,7 +17,7 @@ _tâches créées, voir [technical.md](features/bidi-text/technical.md)_ — 0/6
 
 ## Comparer deux blocs ·  [overview](features/block-diff/overview.md)
 
-_tâches créées, voir [technical.md](features/block-diff/technical.md)_ — 6/7 tasks done
+_terminé, voir [technical.md](features/block-diff/technical.md)_ — 7/7 tasks done
 
 | Done | Issue                                                       | Title                                                                   | Blocked by       |
 |------|-------------------------------------------------------------|-------------------------------------------------------------------------|------------------|
@@ -27,7 +27,7 @@ _tâches créées, voir [technical.md](features/block-diff/technical.md)_ — 6/
 | [x]  | [#724](https://github.com/marmotz/graphene-term/issues/724) | Ignore dates, durations and identifiers in a block comparison           | #722             |
 | [x]  | [#725](https://github.com/marmotz/graphene-term/issues/725) | Copy a block comparison as a unified diff                               | #722             |
 | [x]  | [#726](https://github.com/marmotz/graphene-term/issues/726) | Compare a block with its previous run or with a marked block            | #722             |
-| [ ]  | [#727](https://github.com/marmotz/graphene-term/issues/727) | Compare blocks with runs from the block history                         | #726, #627, #641 |
+| [x]  | [#727](https://github.com/marmotz/graphene-term/issues/727) | Compare blocks with runs from the block history                         | #726, #627, #641 |
 
 ## Runbooks : des blocs rejouables en Markdown ·  [overview](features/runbooks/overview.md)
 

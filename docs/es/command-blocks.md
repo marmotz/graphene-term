@@ -429,12 +429,18 @@ pueden seleccionar juntos.
 Un solo bloque terminado se compara de otras dos formas, desde los mismos sitios:
 
 - **Comparar con la ejecución anterior** lo compara con la última ejecución anterior, en el
-  mismo panel, del mismo comando, en la misma carpeta y en el mismo host. Aparece atenuada en
-  el menú cuando no hay ninguna; con un atajo, un mensaje lo indica.
+  mismo panel, del mismo comando, en la misma carpeta y en el mismo host. Cuando el panel no
+  tiene ninguna, se busca en el [historial de bloques](#historial-de-bloques), si está
+  activado, y un mensaje indica que tampoco hay ninguna allí. Sin el historial, aparece
+  atenuada en el menú cuando el panel no tiene ejecución anterior; con un atajo, un mensaje
+  lo indica.
 - **Marcar para comparar** en un bloque y luego **Comparar con el bloque marcado** en otro
   compara los dos, incluso desde otro panel o pestaña de la ventana. Una ventana conserva una
   sola marca: marcar otro bloque la sustituye, y desaparece con su bloque (panel cerrado,
-  bloque fuera del historial de desplazamiento).
+  bloque fuera del historial de desplazamiento o borrado desde la ventana del historial).
+
+Las ejecuciones de sesiones pasadas también se marcan y comparan desde la
+[ventana del historial](#ventana-del-historial).
 
 Desde la paleta de comandos o un atajo, estas acciones actúan sobre el bloque seleccionado o,
 si no, sobre el último terminado. Ninguna de ellas tiene atajo por defecto: asigne uno a
@@ -481,6 +487,10 @@ integrada: no tiene ajustes, y un valor que no reconoce sigue siendo una diferen
 El diff copiado contiene las líneas tal como se escribieron, con tres líneas idénticas
 alrededor de cada diferencia, estén plegadas en pantalla o no. Con el ruido ignorado, solo
 contiene las diferencias mostradas, así que `patch` no puede aplicarlo.
+
+El [historial](#historial-de-bloques) oculta los secretos que reconoce antes de
+escribirlos. Cuando un lado viene de él, se ocultan también en el otro, para que no cuenten
+como diferencias, y la pestaña lo indica.
 
 Comparar de nuevo los mismos dos bloques muestra su pestaña. Una comparación conserva una
 copia de ambos bloques, así que cerrar su panel no la cambia. Ciérrela como cualquier
@@ -874,6 +884,10 @@ Los botones bajo la lista actúan sobre el bloque seleccionado:
   ejecutarían, por lo que se rechaza. También se rechazan los comandos con caracteres ocultos
   o de control. La ventana explica por qué.
 - **Copiar** pone el comando, su salida o ambos en el portapapeles, como texto sin formato.
+- **Comparar** marca el bloque (**Marcar para comparar**), o lo
+  [compara](#comparar-bloques) con el marcado, de un panel o del historial
+  (**Comparar con el bloque marcado**), lo que cierra la ventana. El pie de la ventana indica
+  cuándo el bloque seleccionado es el marcado. Un comando interrumpido no se puede comparar.
 - **Exportar…** abre la [ventana de exportación](#exportar-bloques) con el bloque, dibujado
   con los colores del tema y el ancho del panel activo, para copiarlo o guardarlo como
   Markdown, HTML, texto ANSI o PNG.

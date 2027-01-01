@@ -175,3 +175,22 @@ fn each_block_numbers_its_secrets_from_one() {
         assert!(masked.header.is_empty() && masked.output.is_empty());
     }
 }
+
+#[test]
+fn a_live_block_is_masked_as_the_same_block_recorded() {
+    let token = github_token();
+    let command = format!("grep hunter22 {token}");
+    let lines = [format!("password=hunter22 {token}"), String::new()];
+    let mut recorded = block(&command, Vec::new(), vec![vec![plain(&lines[0])]]);
+    mask(&mut recorded);
+
+    let (masked, output) = mask_text(&command, &lines);
+
+    assert_eq!(masked, recorded.command);
+    assert_eq!(output, [recorded.output[0][0].text.clone()]);
+}
+
+#[test]
+fn a_live_block_without_output_has_none_once_masked() {
+    assert_eq!(mask_text("true", &[]), ("true".to_owned(), Vec::new()));
+}

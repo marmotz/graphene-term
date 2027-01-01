@@ -440,13 +440,18 @@ Stellen aus:
 
 - **Mit vorheriger Ausführung vergleichen** vergleicht ihn mit der letzten früheren
   Ausführung desselben Befehls im selben Bereich, im selben Ordner und auf demselben Host.
-  Gibt es keine, ist der Eintrag im Menü ausgegraut; mit einem Kürzel meldet es eine
-  Nachricht.
+  Hat der Bereich keine, wird sie im [Blockverlauf](#blockverlauf) gesucht, sofern er
+  eingeschaltet ist, und eine Nachricht meldet, wenn es auch dort keine gibt. Ohne den
+  Verlauf ist der Eintrag im Menü ausgegraut, wenn der Bereich keine vorherige Ausführung
+  hat; mit einem Kürzel meldet es eine Nachricht.
 - **Zum Vergleich markieren** auf einem Block und dann **Mit markiertem Block vergleichen**
   auf einem anderen vergleicht die beiden, auch aus einem anderen Bereich oder Tab des
   Fensters. Ein Fenster hält eine einzige Markierung: Einen anderen Block zu markieren
   ersetzt sie, und sie verschwindet mit ihrem Block (Bereich geschlossen, Block aus dem
-  Verlaufspuffer verdrängt).
+  Verlaufspuffer verdrängt oder im Verlaufsfenster gelöscht).
+
+Ausführungen früherer Sitzungen werden auch im [Verlaufsfenster](#verlaufsfenster) markiert
+und verglichen.
 
 Aus der Befehlspalette oder über ein Kürzel wirken diese Aktionen auf den ausgewählten Block,
 sonst auf den zuletzt beendeten. Keine von ihnen hat ein Standardkürzel: Weisen Sie
@@ -494,6 +499,10 @@ sie nicht erkennt, bleibt ein Unterschied.
 Der kopierte Diff enthält die Zeilen so, wie sie ausgegeben wurden, mit drei identischen Zeilen
 um jeden Unterschied, ob sie auf dem Bildschirm eingeklappt sind oder nicht. Mit ignoriertem
 Rauschen enthält er nur die angezeigten Unterschiede, `patch` kann ihn also nicht anwenden.
+
+Der [Verlauf](#blockverlauf) macht die Geheimnisse, die er erkennt, vor dem Schreiben
+unkenntlich. Stammt eine Seite aus ihm, werden sie auch auf der anderen Seite unkenntlich
+gemacht, damit sie nicht als Unterschiede zählen, und der Tab sagt es.
 
 Dieselben zwei Blöcke erneut zu vergleichen, zeigt ihren Tab. Ein Vergleich behält eine Kopie
 beider Blöcke, das Schließen ihres Bereichs ändert ihn also nicht. Schließen Sie ihn wie jeden
@@ -901,6 +910,11 @@ Die Schaltflächen unter der Liste wirken auf den ausgewählten Block:
   Das Fenster sagt warum.
 - **Kopieren** legt den Befehl, seine Ausgabe oder beides als reinen Text in die
   Zwischenablage.
+- **Vergleichen** markiert den Block (**Zum Vergleich markieren**) oder
+  [vergleicht](#blöcke-vergleichen) ihn mit dem markierten, aus einem Bereich oder dem Verlauf
+  (**Mit markiertem Block vergleichen**), was das Fenster schließt. Die Fußzeile zeigt an, wenn
+  der ausgewählte Block der markierte ist. Ein unterbrochener Befehl lässt sich nicht
+  vergleichen.
 - **Exportieren…** öffnet das [Exportfenster](#blöcke-exportieren) für den Block, gezeichnet
   in den Farben des Themes und in der Breite des aktiven Bereichs, um ihn als Markdown, HTML,
   ANSI-Text oder PNG zu kopieren oder zu speichern.

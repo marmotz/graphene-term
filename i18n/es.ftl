@@ -915,7 +915,7 @@ action-description = { $action ->
     [copy-output] Copia la salida del bloque seleccionado, o del último.
     [export-block] Abre una ventana para copiar los bloques seleccionados, o el último, como Markdown, HTML, texto ANSI o imagen.
     [compare-blocks] Muestra las diferencias entre las salidas de los dos bloques seleccionados, en una pestaña propia.
-    [compare-previous] Muestra qué ha cambiado desde la ejecución anterior del mismo comando en el bloque seleccionado (o el último).
+    [compare-previous] Muestra qué ha cambiado desde la ejecución anterior del mismo comando en el bloque seleccionado (o el último), según el historial de bloques cuando el panel no tiene ninguna.
     [mark-for-compare] Marca el bloque seleccionado (o el último) para comparar otro con él.
     [compare-with-marked] Muestra las diferencias entre el bloque marcado y el seleccionado (o el último).
     [previous-block] Selecciona el bloque de comando de arriba.
@@ -1224,6 +1224,8 @@ compare-previous-run = Comparar con la ejecución anterior
 mark-for-compare = Marcar para comparar
 compare-with-marked = Comparar con el bloque marcado
 compare-no-previous-run = No hay ninguna ejecución anterior de este comando en este panel.
+compare-no-recorded-run = No hay ninguna ejecución anterior de este comando en este panel ni en el historial de bloques.
+compare-secrets-hidden = Un lado viene del historial de bloques, que oculta los secretos: están ocultos en ambos lados.
 compare-marked = Bloque marcado para comparar.
 compare-tab = Diff: { $command }
 compare-tab-unnamed = Diff
@@ -1314,6 +1316,7 @@ history-window-copy-command = Comando
 history-window-copy-output = Salida
 history-window-copy-both = Comando y salida
 history-window-export = Exportar…
+history-window-compare = Comparar
 history-window-erase = Borrar
 history-window-erase-block = Este bloque…
 history-window-erase-period = Bloques de este periodo…

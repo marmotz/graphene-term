@@ -949,7 +949,7 @@ action-description = { $action ->
     [copy-output] Copies the output of the selected block, or of the last one.
     [export-block] Opens a window to copy the selected blocks, or the last one, as Markdown, HTML, ANSI text or an image.
     [compare-blocks] Shows what differs between the outputs of the two selected blocks, in a tab of its own.
-    [compare-previous] Shows what changed since the previous run of the same command in the selected (or last) block.
+    [compare-previous] Shows what changed since the previous run of the same command in the selected (or last) block, from the block history when the pane has none.
     [mark-for-compare] Marks the selected (or last) block, to compare another one with it.
     [compare-with-marked] Shows what differs between the marked block and the selected (or last) one.
     [previous-block] Selects the command block above.
@@ -1294,6 +1294,8 @@ compare-previous-run = Compare with previous run
 mark-for-compare = Mark for comparison
 compare-with-marked = Compare with marked block
 compare-no-previous-run = No previous run of this command in this pane.
+compare-no-recorded-run = No previous run of this command in this pane or in the block history.
+compare-secrets-hidden = One side comes from the block history, which masks secrets: they are masked on both sides.
 compare-marked = Block marked for comparison.
 # $command: command of the newer block.
 compare-tab = Diff: { $command }
@@ -1386,6 +1388,7 @@ history-window-copy-command = Command
 history-window-copy-output = Output
 history-window-copy-both = Command and output
 history-window-export = Export…
+history-window-compare = Compare
 history-window-erase = Erase
 history-window-erase-block = This block…
 history-window-erase-period = Blocks of this period…

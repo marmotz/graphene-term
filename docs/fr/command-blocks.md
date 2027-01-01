@@ -429,12 +429,19 @@ peuvent être sélectionnées ensemble.
 Un seul bloc terminé se compare de deux autres façons, depuis les mêmes endroits :
 
 - **Comparer à l'exécution précédente** le compare à la dernière exécution antérieure, dans
-  le même panneau, de la même commande, dans le même dossier et sur le même hôte. L'entrée
-  est grisée dans le menu quand il n'y en a pas ; avec un raccourci, un message l'indique.
+  le même panneau, de la même commande, dans le même dossier et sur le même hôte. Quand le
+  panneau n'en a pas, elle est cherchée dans l'[historique des blocs](#historique-des-blocs),
+  s'il est activé, et un message indique qu'il n'y en a pas là non plus. Sans l'historique,
+  l'entrée est grisée dans le menu quand le panneau n'a pas d'exécution précédente ; avec un
+  raccourci, un message l'indique.
 - **Marquer pour comparaison** sur un bloc, puis **Comparer avec le bloc marqué** sur un
   autre, compare les deux, même depuis un autre panneau ou onglet de la fenêtre. Une fenêtre
   garde une seule marque : marquer un autre bloc la remplace, et elle disparaît avec son bloc
-  (panneau fermé, bloc sorti de l'historique de défilement).
+  (panneau fermé, bloc sorti de l'historique de défilement, ou effacé depuis la fenêtre de
+  l'historique).
+
+Les exécutions des sessions passées se marquent et se comparent aussi depuis la
+[fenêtre de l'historique](#fenêtre-de-lhistorique).
 
 Depuis la palette de commandes ou un raccourci, ces actions visent le bloc sélectionné, sinon
 le dernier terminé. Aucune de ces actions n'a de raccourci par défaut : attribuez-en un à
@@ -482,6 +489,10 @@ un écart.
 Le diff copié reprend les lignes telles qu'elles ont été écrites, avec trois lignes identiques
 autour de chaque écart, repliées ou non à l'écran. Avec le bruit ignoré, il ne contient que les
 écarts affichés : `patch` ne peut pas l'appliquer.
+
+L'[historique](#historique-des-blocs) masque les secrets qu'il reconnaît avant de les
+écrire. Quand un côté en vient, ils sont aussi masqués de l'autre côté, pour ne pas compter
+comme des écarts, et l'onglet le signale.
 
 Comparer de nouveau les deux mêmes blocs affiche leur onglet. Une comparaison garde une copie
 des deux blocs : fermer leur panneau ne la change pas. Fermez-la comme un onglet, avec son
@@ -879,6 +890,10 @@ Les boutons sous la liste agissent sur le bloc sélectionné :
   l'exécuteraient, elle est donc refusée. Les commandes contenant des caractères cachés ou de
   contrôle sont refusées aussi. La fenêtre dit pourquoi.
 - **Copier** met la commande, sa sortie ou les deux dans le presse-papiers, en texte brut.
+- **Comparer** marque le bloc (**Marquer pour comparaison**), ou le
+  [compare](#comparer-des-blocs) au bloc marqué, d'un panneau ou de l'historique
+  (**Comparer avec le bloc marqué**), ce qui ferme la fenêtre. Le pied de la fenêtre indique
+  quand le bloc sélectionné est celui marqué. Une commande interrompue ne se compare pas.
 - **Exporter…** ouvre la [fenêtre d'export](#exporter-des-blocs) sur le bloc, dessiné aux
   couleurs du thème et à la largeur du panneau actif, pour le copier ou l'enregistrer en
   Markdown, HTML, texte ANSI ou PNG.

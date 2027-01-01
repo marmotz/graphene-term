@@ -647,3 +647,16 @@ fn changing_the_noise_choice_computes_every_comparison_again() {
     let opened = compares.open(pair(2, 3), None).expect("new tab");
     assert!(opened.ignore_noise);
 }
+
+#[test]
+fn a_comparison_with_the_history_says_secrets_are_masked_on_both_sides() {
+    let mut tab = tab(&["a"], &["b"]);
+    let note = "One side comes from the block history, which masks secrets: they are masked on both sides.";
+    let texts = draw(&egui::Context::default(), &mut tab, Vec::new());
+    assert!(!texts.iter().any(|(text, _)| text == note));
+
+    tab.old.source = Source::History(crate::state::history::Fingerprint([1; 32]));
+    let texts = draw(&egui::Context::default(), &mut tab, Vec::new());
+
+    assert!(place(&texts, note).top() < place(&texts, "+1").top());
+}

@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#comparing-blocks"
+
+en = """
+Compare blocks with runs of past sessions: mark and compare from the block history window, and Compare with previous run searches the block history when the pane has none.
+"""

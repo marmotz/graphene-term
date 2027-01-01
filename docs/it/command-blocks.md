@@ -431,12 +431,17 @@ Un solo blocco terminato si confronta in altri due modi, dagli stessi punti:
 
 - **Confronta con l'esecuzione precedente** lo confronta con l'ultima esecuzione precedente,
   nello stesso riquadro, dello stesso comando, nella stessa cartella e sullo stesso host.
-  Nel menu la voce è disattivata quando non ce n'è; con una scorciatoia, un messaggio lo
-  segnala.
+  Quando il riquadro non ne ha, viene cercata nella
+  [cronologia dei blocchi](#cronologia-dei-blocchi), se è attiva, e un messaggio segnala
+  quando non ce n'è nemmeno lì. Senza la cronologia, la voce del menu è disattivata quando il
+  riquadro non ha un'esecuzione precedente; con una scorciatoia, un messaggio lo segnala.
 - **Segna per il confronto** su un blocco, poi **Confronta con il blocco segnato** su un
   altro, confronta i due, anche da un altro riquadro o da un'altra scheda della finestra. Una
   finestra conserva un solo segno: segnare un altro blocco lo sostituisce, e scompare con il
-  suo blocco (riquadro chiuso, blocco uscito dalla cronologia di scorrimento).
+  suo blocco (riquadro chiuso, blocco uscito dalla cronologia di scorrimento o eliminato dalla finestra della cronologia).
+
+Le esecuzioni di sessioni passate si segnano e si confrontano anche dalla
+[finestra della cronologia](#finestra-della-cronologia).
 
 Dalla tavolozza dei comandi o da una scorciatoia, queste azioni agiscono sul blocco
 selezionato, altrimenti sull'ultimo terminato. Nessuna di esse ha una scorciatoia
@@ -483,6 +488,10 @@ differenza.
 Il diff copiato contiene le righe così come sono state scritte, con tre righe identiche intorno
 a ogni differenza, compresse o no sullo schermo. Con il rumore ignorato contiene solo le
 differenze mostrate, quindi `patch` non può applicarlo.
+
+La [cronologia](#cronologia-dei-blocchi) nasconde i segreti che riconosce prima di
+scriverli. Quando un lato viene da essa, sono nascosti anche nell'altro, perché non contino
+come differenze, e la scheda lo segnala.
 
 Confrontare di nuovo gli stessi due blocchi mostra la loro scheda. Un confronto conserva una
 copia dei due blocchi, quindi chiudere il loro riquadro non lo cambia. Chiudilo come una
@@ -875,6 +884,11 @@ I pulsanti sotto l'elenco agiscono sul blocco selezionato:
   rifiutato. Sono rifiutati anche i comandi con caratteri nascosti o di controllo. La finestra
   dice perché.
 - **Copia** mette il comando, il suo output o entrambi negli appunti, come testo semplice.
+- **Confronta** segna il blocco (**Segna per il confronto**), o lo
+  [confronta](#confrontare-i-blocchi) con quello segnato, di un riquadro o della cronologia
+  (**Confronta con il blocco segnato**), il che chiude la finestra. Il piè della finestra
+  indica quando il blocco selezionato è quello segnato. Un comando interrotto non si può
+  confrontare.
 - **Esporta…** apre la [finestra di esportazione](#esportare-blocchi) sul blocco, disegnato
   con i colori del tema e alla larghezza del riquadro attivo, per copiarlo o salvarlo come
   Markdown, HTML, testo ANSI o PNG.

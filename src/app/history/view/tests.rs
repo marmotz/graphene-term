@@ -1,12 +1,15 @@
 use egui::{Event, PointerButton, Pos2, Rect, pos2};
 
 use super::*;
+use crate::app::compare::Source;
 use crate::app::export::view::Piece;
 use crate::app::history::Shown;
 use crate::app::history::tests::{preview, row, window};
 use crate::state::history::reader::Listing;
 use crate::state::history::store::Filter;
 use crate::state::history::writer::Erasure;
+use crate::terminal::PaneId;
+use crate::timeline::BlockId;
 
 struct Drawn {
     asked: Option<Ask>,
@@ -528,4 +531,66 @@ fn the_box_cannot_be_dragged_past_the_window_or_below_its_smallest_size() {
         "{small:?}"
     );
     check_inside(&ctx, SCREEN, &mut window);
+}
+
+/// The entry `entry` of the **Compare** menu of `window`, clicked.
+fn compare_menu(window: &mut HistoryWindow, entry: &str) -> Option<Ask> {
+    let ctx = egui::Context::default();
+    let drawn = settled(&ctx, SCREEN, window);
+    let at = find(&drawn, "Compare").center();
+    click(&ctx, SCREEN, window, at);
+    let drawn = settled(&ctx, SCREEN, window);
+    let at = find(&drawn, entry).center();
+    click(&ctx, SCREEN, window, at)
+}
+
+#[test]
+fn the_compare_menu_marks_the_selected_block() {
+    let mut window = listed(2, false);
+
+    let asked = compare_menu(&mut window, "Mark for comparison");
+
+    assert_eq!(asked, Some(Ask::Mark));
+}
+
+#[test]
+fn the_selected_block_is_compared_with_another_marked_one_only() {
+    let mut window = listed(2, false);
+    assert_eq!(compare_menu(&mut window, "Compare with marked block"), None);
+
+    let mut window = listed(2, false);
+    window.marked = window.compared_side().map(|side| side.source);
+    assert_eq!(compare_menu(&mut window, "Compare with marked block"), None);
+
+    let mut window = listed(2, false);
+    window.marked = Some(Source::Block {
+        pane: PaneId(1),
+        block: BlockId(1),
+    });
+    assert_eq!(
+        compare_menu(&mut window, "Compare with marked block"),
+        Some(Ask::CompareWithMarked)
+    );
+}
+
+#[test]
+fn the_footer_tells_that_the_selected_block_is_marked() {
+    let mut window = listed(2, false);
+    let ctx = egui::Context::default();
+    let marked = "Block marked for comparison.";
+    let drawn = settled(&ctx, SCREEN, &mut window);
+    assert!(!drawn.texts.iter().any(|(text, _)| text == marked));
+
+    window.marked = window.compared_side().map(|side| side.source);
+    let drawn = settled(&ctx, SCREEN, &mut window);
+
+    find(&drawn, marked);
+}
+
+#[test]
+fn an_interrupted_command_is_not_compared() {
+    let mut window = listed(1, false);
+    window.shown.as_mut().unwrap().preview.record.interrupted = true;
+
+    assert!(window.compared_side().is_none());
 }

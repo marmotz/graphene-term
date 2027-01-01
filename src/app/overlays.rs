@@ -228,11 +228,15 @@ impl Session {
             .active_pane_id()
             .map_or(self.font_size, |id| self.base_font_size(id));
         let moves = self.move_targets(self.workspace.active_index());
+        let mut pane = self.workspace.active_pane().map(Pane::palette_context);
+        if let Some(pane) = &mut pane {
+            pane.compare_previous |= self.targeted_can_search_history();
+        }
         let context = command_palette::Context {
             comparisons: self.compares.tabs().len(),
             comparing: self.comparing(),
             compare_with_marked: self.targeted_can_compare_with_marked(),
-            pane: self.workspace.active_pane().map(Pane::palette_context),
+            pane,
             paste: self
                 .clipboard
                 .as_mut()
@@ -485,6 +489,7 @@ impl Session {
         let mut block = pane.block_at(&hit).and_then(|id| pane.block_menu_state(id));
         if let Some(block) = &mut block {
             block.compare_marked = self.can_compare_with_marked(pane_id, block.clicked);
+            block.previous_run |= self.can_search_history(pane_id, block.clicked);
         }
         let view = pane.view_menu(&hit);
         let assistant = self.assistant.enabled().then(|| {

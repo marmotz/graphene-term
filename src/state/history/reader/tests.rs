@@ -197,3 +197,46 @@ fn a_database_deleted_by_another_window_is_opened_again() {
 
     assert_eq!(count(&mut store), 0);
 }
+
+fn previous_request(command: &str) -> Request {
+    Request::Previous {
+        command: command.to_owned(),
+        directory: None,
+        host: None,
+        before: UNIX_EPOCH + Duration::from_secs(50),
+    }
+}
+
+#[test]
+fn a_previous_run_is_answered_before_the_thread_ends() {
+    let temp = TempDir::new();
+    let keychain = FakeKeychain::default();
+    database(&temp, &keychain);
+    let (requests, replies) = start(keychain, temp.history(), || {}).unwrap();
+
+    requests.send(previous_request("third")).unwrap();
+    drop(requests);
+
+    match replies.recv().unwrap() {
+        Reply::Previous(Ok(Some(preview))) => {
+            assert_eq!(preview.record.command, "third");
+            assert_eq!(preview.output.len(), 2);
+        }
+        other => panic!("not the previous run: {other:?}"),
+    }
+    assert!(replies.recv().is_err());
+}
+
+#[test]
+fn an_unknown_command_or_a_missing_database_has_no_previous_run() {
+    let temp = TempDir::new();
+    let keychain = FakeKeychain::default();
+    let nothing = |keychain: &FakeKeychain| {
+        ask(keychain, &temp.history(), previous_request("unknown")) == Reply::Previous(Ok(None))
+    };
+    assert!(nothing(&keychain));
+
+    database(&temp, &keychain);
+
+    assert!(nothing(&keychain));
+}

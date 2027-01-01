@@ -13,7 +13,7 @@ use egui::{
 use unicode_width::UnicodeWidthChar;
 
 use crate::i18n::format_start_time;
-use crate::i18n::{self, Lang, Msg, SettingsMsg, TerminalMsg, UiText};
+use crate::i18n::{self, ActionMsg, Lang, Msg, SettingsMsg, TerminalMsg, UiText};
 use crate::platform::clock::{self, LocalDate};
 use crate::platform::notifications::format_duration;
 use crate::renderer::chrome::command_palette::abbreviate;
@@ -75,6 +75,10 @@ pub enum Ask {
     Reinsert,
     /// Open the export window on the selected block.
     Export,
+    /// Mark the selected block to compare another one with it.
+    Mark,
+    /// Compare the selected block with the marked one.
+    CompareWithMarked,
     /// Erase blocks: asks to confirm it.
     Erase(EraseTarget),
     CancelErase,
@@ -734,6 +738,22 @@ fn show_actions(ui: &mut Ui, window: &HistoryWindow, lang: Lang, asked: &mut Opt
                 }
             });
         });
+        let compare = WidgetText::from(text(lang, TerminalMsg::HistoryWindowCompare));
+        let side = window.compared_side();
+        ui.add_enabled_ui(side.is_some(), |ui| {
+            ui.menu_button(compare, |ui| {
+                let action = |msg| i18n::text(lang, &Msg::Action(msg));
+                if ui.show_button(action(ActionMsg::MarkForCompare)).clicked() {
+                    *asked = Some(Ask::Mark);
+                }
+                let other = window
+                    .marked
+                    .is_some_and(|marked| side.as_ref().is_some_and(|side| side.source != marked));
+                if button(ui, other, action(ActionMsg::CompareWithMarked)).clicked() {
+                    *asked = Some(Ask::CompareWithMarked);
+                }
+            });
+        });
         let export = text(lang, TerminalMsg::HistoryWindowExport);
         if button(ui, window.shown.is_some(), export).clicked() {
             *asked = Some(Ask::Export);
@@ -790,6 +810,10 @@ fn show_footer(ui: &mut Ui, window: &HistoryWindow, lang: Lang, asked: &mut Opti
                     TerminalMsg::HistoryWindowCount { count }
                 };
                 ui.show_label(text(lang, msg).weak().small());
+                if window.selection_marked() {
+                    let marked = text(lang, TerminalMsg::CompareMarked);
+                    ui.show_label(marked.weak().small());
+                }
             });
         },
     );

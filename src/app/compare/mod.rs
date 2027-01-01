@@ -2,6 +2,7 @@
 //! two blocks differ. They stand outside the [`Workspace`](crate::workspace::Workspace),
 //! so they are neither saved nor reopened. The shown one covers the panes.
 
+mod recorded;
 mod session;
 mod view;
 
@@ -15,6 +16,7 @@ use std::time::{Duration, SystemTime};
 use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::platform::clock;
 use crate::state::compare::{CompareState, ViewMode};
+use crate::state::history::Fingerprint;
 use crate::terminal::PaneId;
 use crate::timeline::compare::{
     Comparison, Texts, comparable, markable, previous_run, unified_diff,
@@ -25,7 +27,12 @@ use crate::timeline::{BlockId, Status, Timeline};
 /// Where a side of a comparison comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Source {
-    Block { pane: PaneId, block: BlockId },
+    Block {
+        pane: PaneId,
+        block: BlockId,
+    },
+    /// A block of the history, told by what identifies its command.
+    History(Fingerprint),
 }
 
 /// One side of a comparison: a copy of a finished block, which outlives it.
@@ -206,6 +213,13 @@ pub(super) struct CompareTab {
 }
 
 impl CompareTab {
+    /// Whether one of its sides comes from the history.
+    fn has_recorded_side(&self) -> bool {
+        [&self.old, &self.new]
+            .iter()
+            .any(|side| matches!(side.source, Source::History(_)))
+    }
+
     /// Whether it compares these two blocks, whatever their order.
     fn compares(&self, a: Source, b: Source) -> bool {
         let own = [self.old.source, self.new.source];
@@ -277,6 +291,11 @@ pub(super) struct Compares {
     next_id: u64,
     /// The block marked to be compared with another one, which may be gone since.
     marked: Option<Source>,
+    /// The copy of the marked block, when it is one of the history: reading it again
+    /// would take a thread.
+    recorded: Option<Box<Side>>,
+    /// The previous run being searched in the history.
+    lookup: Option<recorded::Lookup>,
     /// The choices made in a comparison, kept for the next ones.
     remembered: CompareState,
 }
@@ -285,6 +304,36 @@ impl Compares {
     /// Marks `source` in place of the former mark of the window.
     pub fn mark(&mut self, source: Source) {
         self.marked = Some(source);
+        self.recorded = None;
+    }
+
+    /// The marked block, which may be gone since.
+    pub fn marked(&self) -> Option<Source> {
+        self.marked
+    }
+
+    /// Marks a block of the history, keeping its copy.
+    pub fn mark_recorded(&mut self, side: Side) {
+        self.marked = Some(side.source);
+        self.recorded = Some(Box::new(side));
+    }
+
+    /// The copy of the marked block of the history `fingerprint`.
+    pub fn recorded(&self, fingerprint: Fingerprint) -> Option<&Side> {
+        self.recorded
+            .as_deref()
+            .filter(|side| side.source == Source::History(fingerprint))
+    }
+
+    /// Drops the mark of a block of the history which was erased: `erased`, or any
+    /// without one.
+    pub fn forget_recorded(&mut self, erased: Option<Fingerprint>) {
+        if let Some(Source::History(marked)) = self.marked
+            && erased.is_none_or(|erased| erased == marked)
+        {
+            self.marked = None;
+            self.recorded = None;
+        }
     }
 
     /// The marked block `target` can be compared with: another one, which still
@@ -364,7 +413,9 @@ impl Compares {
 
     /// Shows the comparison of `old` and `new`: the tab of this pair when there is one,
     /// else a new one, whose computation is returned.
-    pub fn open(&mut self, [old, new]: [Side; 2], over: Option<PaneId>) -> Option<Job> {
+    pub fn open(&mut self, mut sides: [Side; 2], over: Option<PaneId>) -> Option<Job> {
+        recorded::hide_secrets(&mut sides);
+        let [old, new] = sides;
         let existing = self
             .tabs
             .iter()
