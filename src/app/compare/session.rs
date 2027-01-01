@@ -7,13 +7,14 @@ use winit::keyboard::{Key, ModifiersState, NamedKey};
 
 use crate::input::platform::event_shortcut_key;
 use crate::state::compare::{self as compare_state, CompareState};
-use crate::terminal::UserEvent;
 use crate::terminal::pane;
-use crate::timeline::compare::{Comparison, compare};
+use crate::terminal::{PaneId, UserEvent};
+use crate::timeline::compare::{Comparison, compare, markable};
+use crate::timeline::{BlockId, block_actions};
 
 use super::super::Session;
 use super::super::toast::ToastNotice;
-use super::{Ask, Job, Jump, Scroll};
+use super::{Ask, Job, Jump, Scroll, Side, Source};
 
 /// The scroll a key asks of the comparison, when no shortcut takes it.
 fn scroll_of(key: &Key) -> Option<Scroll> {
@@ -87,16 +88,135 @@ impl Session {
         }) else {
             return;
         };
+        self.open_comparison(sides);
+    }
+
+    /// Shows the comparison of `sides`, computing it unless its tab is open already.
+    fn open_comparison(&mut self, sides: [Side; 2]) {
+        let over = self.workspace.active_pane_id();
         self.cover_panes();
         if let Some(file) = compare_state::path() {
             self.compares.remember(CompareState::load(&file));
         }
         // Another window may have changed the choice.
         self.recompare();
-        if let Some(job) = self.compares.open(sides, Some(id)) {
+        if let Some(job) = self.compares.open(sides, over) {
             spawn(job, self.proxy.clone());
         }
         self.comparison_changed();
+    }
+
+    /// The block a shortcut or a palette entry acts on in the active pane: the focused
+    /// one of its selection, else its last finished one.
+    fn targeted_block(&self) -> Option<(PaneId, BlockId)> {
+        let id = self.workspace.active_pane_id()?;
+        let pane = self.workspace.pane(id)?;
+        let timeline = pane::lock(&pane.terminal.timeline);
+        let block = block_actions::focused_target(&timeline, &pane.block_selection)?;
+        Some((id, block))
+    }
+
+    /// Compares the targeted block with its previous run.
+    pub(in crate::app) fn compare_targeted_with_previous(&mut self) {
+        if let Some((_, block)) = self.targeted_block() {
+            self.compare_with_previous(block);
+        }
+    }
+
+    /// Compares the block `block` of the active pane with its previous run; a toast
+    /// says there is none.
+    pub(in crate::app) fn compare_with_previous(&mut self, block: BlockId) {
+        let Some(id) = self.workspace.active_pane_id() else {
+            return;
+        };
+        let sides = self.workspace.pane(id).and_then(|pane| {
+            let timeline = pane::lock(&pane.terminal.timeline);
+            super::previous_sides(&timeline, id, block)
+        });
+        match sides {
+            Some(sides) => self.open_comparison(sides),
+            None => self.show_toast(ToastNotice::NoPreviousRun),
+        }
+    }
+
+    /// Marks the targeted block to be compared with another one.
+    pub(in crate::app) fn mark_targeted_for_compare(&mut self) {
+        if let Some((_, block)) = self.targeted_block() {
+            self.mark_for_compare(block);
+        }
+    }
+
+    /// Marks the block `block` of the active pane, if it is a finished command.
+    pub(in crate::app) fn mark_for_compare(&mut self, block: BlockId) {
+        let Some(id) = self.workspace.active_pane_id() else {
+            return;
+        };
+        let finished = self
+            .workspace
+            .pane(id)
+            .is_some_and(|pane| markable(&pane::lock(&pane.terminal.timeline), block));
+        if finished {
+            self.compares.mark(Source::Block { pane: id, block });
+            self.show_toast(ToastNotice::MarkedForComparison);
+        }
+    }
+
+    /// The marked block the block `block` of the pane `pane` can be compared with.
+    fn marked_for(&self, pane: PaneId, block: BlockId) -> Option<Source> {
+        self.compares
+            .marked_for(Source::Block { pane, block }, |marked| match marked {
+                Source::Block { pane, block } => self
+                    .workspace
+                    .pane(pane)
+                    .is_some_and(|pane| markable(&pane::lock(&pane.terminal.timeline), block)),
+            })
+    }
+
+    /// Whether the block `block` of the pane `pane` can be compared with the marked one.
+    pub(in crate::app) fn can_compare_with_marked(&self, pane: PaneId, block: BlockId) -> bool {
+        self.marked_for(pane, block).is_some()
+            && self
+                .workspace
+                .pane(pane)
+                .is_some_and(|pane| markable(&pane::lock(&pane.terminal.timeline), block))
+    }
+
+    /// Whether the targeted block can be compared with the marked one.
+    pub(in crate::app) fn targeted_can_compare_with_marked(&self) -> bool {
+        self.targeted_block()
+            .is_some_and(|(pane, block)| self.can_compare_with_marked(pane, block))
+    }
+
+    /// Compares the targeted block with the marked one.
+    pub(in crate::app) fn compare_targeted_with_marked(&mut self) {
+        if let Some((_, block)) = self.targeted_block() {
+            self.compare_with_marked(block);
+        }
+    }
+
+    /// Compares the block `block` of the active pane with the marked one, which is on
+    /// the left when their times do not tell.
+    pub(in crate::app) fn compare_with_marked(&mut self, block: BlockId) {
+        let Some(id) = self.workspace.active_pane_id() else {
+            return;
+        };
+        let Some(marked) = self.marked_for(id, block) else {
+            return;
+        };
+        let target = Source::Block { pane: id, block };
+        if let (Some(marked), Some(target)) = (self.side_of(marked), self.side_of(target)) {
+            self.open_comparison(super::older_first([marked, target]));
+        }
+    }
+
+    /// The copy of what `source` designates, when it is still there.
+    fn side_of(&self, source: Source) -> Option<Side> {
+        match source {
+            Source::Block { pane: id, block } => {
+                let pane = self.workspace.pane(id)?;
+                super::side(&pane::lock(&pane.terminal.timeline), id, block)
+            }
+        }
     }
 
     /// Shows the comparison tab `index`.

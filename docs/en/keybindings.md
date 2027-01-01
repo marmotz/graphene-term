@@ -414,6 +414,8 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `copy_command`, `copy_output`            | Copy a block's command / output                   |
 | `export_block`                           | Open the export window                            |
 | `compare_blocks`                         | Compare the outputs of the two selected blocks (no default shortcut) |
+| `compare_previous`                       | Compare a block with the previous run of its command (no default shortcut) |
+| `mark_for_compare`, `compare_with_marked` | Mark a block / compare another one with it (no default shortcut) |
 | `toggle_fold`, `toggle_fold_all`         | Fold a block / all blocks                         |
 | `toggle_structured_view` | Show a block output as structured data, or as text |
 | `toggle_filter` | Filter a block output, or show it as text |

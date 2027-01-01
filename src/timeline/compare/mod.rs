@@ -29,6 +29,32 @@ pub fn comparable(timeline: &Timeline, ids: &[BlockId]) -> bool {
     ids.len() == 2 && export::exportable_count(timeline, ids) == 2
 }
 
+/// Whether the block `id` can be marked to be compared later: a finished command.
+pub fn markable(timeline: &Timeline, id: BlockId) -> bool {
+    export::exportable(timeline, &[id])
+}
+
+/// The previous run of the finished command `id`: the latest finished block before it
+/// with the same command, directory and host. `None` without one, or when the block has
+/// no command.
+pub fn previous_run(timeline: &Timeline, id: BlockId) -> Option<BlockId> {
+    let target = timeline
+        .block(id)
+        .filter(|block| !block.command.is_empty() && markable(timeline, id))?;
+    timeline
+        .blocks()
+        .iter()
+        .rev()
+        .skip_while(|block| block.id >= id)
+        .find(|block| {
+            block.command == target.command
+                && block.directory == target.directory
+                && block.host == target.host
+                && markable(timeline, block.id)
+        })
+        .map(|block| block.id)
+}
+
 /// One row of a comparison. `old` and `new` index the lines of each side.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Row {

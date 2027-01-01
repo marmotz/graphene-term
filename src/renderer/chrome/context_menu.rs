@@ -108,6 +108,12 @@ pub enum Command {
     BlockStructured(BlockId),
     /// Compares the two selected blocks.
     BlockCompare,
+    /// Compares the block with the previous run of its command.
+    BlockComparePrevious(BlockId),
+    /// Marks the block to be compared with another one.
+    BlockMarkForCompare(BlockId),
+    /// Compares the block with the marked one.
+    BlockCompareMarked(BlockId),
     /// Opens or closes the filter of the output of this block.
     BlockFilter(BlockId),
     /// Copies from the open filter of this block.
@@ -283,6 +289,13 @@ pub struct BlockState {
     pub exportable: usize,
     /// The targets are two finished commands, whose outputs can be compared.
     pub comparable: bool,
+    /// The clicked block is a finished command, which can be marked for comparison.
+    pub markable: bool,
+    /// The clicked block has a previous run in the pane.
+    pub previous_run: bool,
+    /// The clicked block can be compared with the marked one. Filled by the window,
+    /// which holds the mark.
+    pub compare_marked: bool,
     /// The clicked block is finished; the running command only has the bookmark entry.
     pub finished: bool,
     /// A target can be marked or is.
@@ -671,7 +684,7 @@ fn block_entries(
     keybindings: &Keybindings,
     lang: Lang,
 ) -> Vec<Item> {
-    let (rerun, actions) = if block.finished {
+    let (rerun, actions, comparisons) = if block.finished {
         let mut actions = copy_entries(block, lang);
         actions.push(entry(
             export_label(block.exportable),
@@ -680,15 +693,6 @@ fn block_entries(
             Command::BlockExport(block.target),
             lang,
         ));
-        if block.comparable {
-            actions.push(entry(
-                Msg::Action(ActionMsg::CompareBlocks),
-                keybindings.label(Action::CompareBlocks),
-                true,
-                Command::BlockCompare,
-                lang,
-            ));
-        }
         actions.push(entry(
             if block.folded {
                 Msg::Action(ActionMsg::UnfoldBlock)
@@ -700,17 +704,65 @@ fn block_entries(
             Command::BlockFold(block.target),
             lang,
         ));
-        (rerun_entries(block, keybindings, lang), actions)
+        (
+            rerun_entries(block, keybindings, lang),
+            actions,
+            compare_entries(block, keybindings, lang),
+        )
     } else {
-        (Vec::new(), Vec::new())
+        (Vec::new(), Vec::new(), Vec::new())
     };
     sections(vec![
         rerun,
         actions,
+        comparisons,
         output_entries(block, keybindings, lang),
         bookmark_entries(block, keybindings, lang),
         selection_entries(block, context, keybindings, lang),
     ])
+}
+
+/// The comparisons of the clicked block, and of the two selected ones.
+fn compare_entries(block: BlockState, keybindings: &Keybindings, lang: Lang) -> Vec<Item> {
+    let item = |label, action, enabled, command| {
+        entry(
+            Msg::Action(label),
+            keybindings.label(action),
+            enabled,
+            command,
+            lang,
+        )
+    };
+    let mut entries = Vec::new();
+    if block.comparable {
+        entries.push(item(
+            ActionMsg::CompareBlocks,
+            Action::CompareBlocks,
+            true,
+            Command::BlockCompare,
+        ));
+    }
+    entries.extend([
+        item(
+            ActionMsg::ComparePreviousRun,
+            Action::ComparePrevious,
+            block.previous_run,
+            Command::BlockComparePrevious(block.clicked),
+        ),
+        item(
+            ActionMsg::MarkForCompare,
+            Action::MarkForCompare,
+            block.markable,
+            Command::BlockMarkForCompare(block.clicked),
+        ),
+        item(
+            ActionMsg::CompareWithMarked,
+            Action::CompareWithMarked,
+            block.compare_marked,
+            Command::BlockCompareMarked(block.clicked),
+        ),
+    ]);
+    entries
 }
 
 /// Rerun and watch, greyed out with their reason when unavailable.

@@ -231,6 +231,7 @@ impl Session {
         let context = command_palette::Context {
             comparisons: self.compares.tabs().len(),
             comparing: self.comparing(),
+            compare_with_marked: self.targeted_can_compare_with_marked(),
             pane: self.workspace.active_pane().map(Pane::palette_context),
             paste: self
                 .clipboard
@@ -481,7 +482,10 @@ impl Session {
         let Some(pane) = self.workspace.pane(pane_id) else {
             return;
         };
-        let block = pane.block_at(&hit).and_then(|id| pane.block_menu_state(id));
+        let mut block = pane.block_at(&hit).and_then(|id| pane.block_menu_state(id));
+        if let Some(block) = &mut block {
+            block.compare_marked = self.can_compare_with_marked(pane_id, block.clicked);
+        }
         let view = pane.view_menu(&hit);
         let assistant = self.assistant.enabled().then(|| {
             let clicked = pane.block_at(&hit);
@@ -698,6 +702,9 @@ impl Session {
             }
             MenuCommand::BlockNameBookmark(block) => self.open_name_bookmark(block),
             MenuCommand::BlockCompare => self.compare_selected_blocks(),
+            MenuCommand::BlockComparePrevious(block) => self.compare_with_previous(block),
+            MenuCommand::BlockMarkForCompare(block) => self.mark_for_compare(block),
+            MenuCommand::BlockCompareMarked(block) => self.compare_with_marked(block),
             MenuCommand::BlockStructured(block) => {
                 if let Some(pane) = self.workspace.active_pane_mut() {
                     pane.toggle_structured_view_of(block);

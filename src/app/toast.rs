@@ -79,6 +79,10 @@ pub(super) enum ToastNotice {
     RerunDirectoryFailed { path: String },
     /// A watch stopped by itself.
     WatchEnded(End),
+    /// A block to compare with its previous run has none.
+    NoPreviousRun,
+    /// A block was marked to be compared with another one.
+    MarkedForComparison,
 }
 
 impl ToastNotice {
@@ -87,6 +91,8 @@ impl ToastNotice {
             Self::PasteCleaned
             | Self::ProgramCopied
             | Self::Copied
+            | Self::NoPreviousRun
+            | Self::MarkedForComparison
             | Self::WatchEnded(End::Cleared | End::HostChanged) => ToastLevel::Info,
             Self::ProgramCopyRefused
             | Self::TabNotMoved
@@ -123,6 +129,8 @@ impl ToastNotice {
             Self::ProgramCopied => Msg::Terminal(TerminalMsg::ProgramCopied),
             Self::ProgramCopyRefused => Msg::Terminal(TerminalMsg::ProgramCopyRefused),
             Self::Copied => Msg::Terminal(TerminalMsg::Copied),
+            Self::NoPreviousRun => Msg::Terminal(TerminalMsg::CompareNoPreviousRun),
+            Self::MarkedForComparison => Msg::Terminal(TerminalMsg::CompareMarked),
             Self::TabNotMoved => Msg::Terminal(TerminalMsg::TabNotMoved),
             Self::TabLeftDetached => Msg::Terminal(TerminalMsg::TabLeftDetached),
             Self::HiddenCharactersRefused { excerpt } => {

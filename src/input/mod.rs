@@ -84,6 +84,12 @@ pub enum Action {
     ExportBlock,
     /// Compares the outputs of the two selected blocks in a tab of its own.
     CompareBlocks,
+    /// Compares the targeted block with the previous run of its command; no default key.
+    ComparePrevious,
+    /// Marks the targeted block to be compared with another one; no default key.
+    MarkForCompare,
+    /// Compares the targeted block with the marked one; no default key.
+    CompareWithMarked,
     ToggleFold,
     ToggleFoldAll,
     /// Runs the command of a block again; no default key.
@@ -240,7 +246,7 @@ impl Action {
 
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 142] = [
+    pub const ALL: [Action; 145] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -316,6 +322,9 @@ impl Action {
         Action::CopyOutput,
         Action::ExportBlock,
         Action::CompareBlocks,
+        Action::ComparePrevious,
+        Action::MarkForCompare,
+        Action::CompareWithMarked,
         Action::PreviousBlock,
         Action::NextBlock,
         Action::SelectAllBlocks,
@@ -417,6 +426,9 @@ impl Action {
             Action::CopyOutput => "copy_output",
             Action::ExportBlock => "export_block",
             Action::CompareBlocks => "compare_blocks",
+            Action::ComparePrevious => "compare_previous",
+            Action::MarkForCompare => "mark_for_compare",
+            Action::CompareWithMarked => "compare_with_marked",
             Action::ToggleFold => "toggle_fold",
             Action::ToggleFoldAll => "toggle_fold_all",
             Action::RerunBlock => "rerun_block",
@@ -536,6 +548,9 @@ impl Action {
             Action::CopyOutput => Msg::Action(ActionMsg::CopyOutput),
             Action::ExportBlock => Msg::Action(ActionMsg::ExportBlock),
             Action::CompareBlocks => Msg::Action(ActionMsg::CompareBlocks),
+            Action::ComparePrevious => Msg::Action(ActionMsg::ComparePreviousRun),
+            Action::MarkForCompare => Msg::Action(ActionMsg::MarkForCompare),
+            Action::CompareWithMarked => Msg::Action(ActionMsg::CompareWithMarked),
             Action::ToggleFold => Msg::Action(ActionMsg::ToggleFold),
             Action::ToggleFoldAll => Msg::Action(ActionMsg::ToggleFoldAll),
             Action::RerunBlock => Msg::Action(ActionMsg::RerunBlock),
@@ -713,6 +728,9 @@ impl Action {
             Action::PreviousBlock
             | Action::ExportBlock
             | Action::CompareBlocks
+            | Action::ComparePrevious
+            | Action::MarkForCompare
+            | Action::CompareWithMarked
             | Action::NextBlock
             | Action::SelectAllBlocks
             | Action::ClearBlockSelection

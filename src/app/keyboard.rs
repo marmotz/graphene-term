@@ -52,6 +52,9 @@ impl Session {
         match action {
             Action::NewWindow => self.new_window(),
             Action::CompareBlocks => self.compare_selected_blocks(),
+            Action::ComparePrevious => self.compare_targeted_with_previous(),
+            Action::MarkForCompare => self.mark_targeted_for_compare(),
+            Action::CompareWithMarked => self.compare_targeted_with_marked(),
             Action::ToggleFullscreen => self.toggle_fullscreen(),
             Action::ReopenClosed => self.reopen_closed(),
             Action::NewTab => self.new_tab(),
@@ -1264,6 +1267,9 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::CopyOutput
         | Action::ExportBlock
         | Action::CompareBlocks
+        | Action::ComparePrevious
+        | Action::MarkForCompare
+        | Action::CompareWithMarked
         | Action::RerunBlock
         | Action::WatchBlock
         | Action::StopWatch

@@ -1,7 +1,9 @@
 use std::collections::BTreeSet;
 use std::time::Instant;
 
-use super::{Comparison, Half, Line, Pair, Row, compare, compare_until};
+use super::{Comparison, Half, Line, Pair, Row, compare, compare_until, markable, previous_run};
+use crate::timeline::BlockId;
+use crate::timeline::testing::{Session, base64, cancel, end, enter, leave, prompt, signal, start};
 
 fn numbered(count: usize) -> Vec<String> {
     (0..count).map(|i| format!("line {i}")).collect()
@@ -332,4 +334,65 @@ fn a_duration_added_to_a_line_is_not_highlighted() {
     };
     assert_eq!(new_changes.len(), 1);
     assert_eq!(&"é done 3s"[new_changes[0].clone()], " ");
+}
+
+fn cwd(path: &str) -> String {
+    signal(&format!("cwd;{}", base64(path.as_bytes())))
+}
+
+fn last(session: &Session) -> BlockId {
+    session.timeline.blocks().back().expect("a block").id
+}
+
+/// Runs `command` in the directory `path`.
+fn run_in(session: &mut Session, path: &str, command: &str) -> BlockId {
+    session.feed(&cwd(path));
+    session.command(command, &["out"], 0);
+    last(session)
+}
+
+#[test]
+fn the_previous_run_is_the_latest_earlier_one_of_the_same_command_and_directory() {
+    let mut session = Session::new(100);
+    run_in(&mut session, "/a", "make");
+    let latest = run_in(&mut session, "/a", "make");
+    run_in(&mut session, "/b", "make");
+    run_in(&mut session, "/a", "make test");
+    let target = run_in(&mut session, "/a", "make");
+    run_in(&mut session, "/a", "make");
+
+    assert_eq!(previous_run(&session.timeline, target), Some(latest));
+}
+
+#[test]
+fn a_run_on_another_host_is_not_the_previous_one() {
+    let mut session = Session::new(100);
+    let local = run_in(&mut session, "/home/me", "make");
+    session.feed(&format!("$ ssh me@there\r\n{}", start("ssh me@there")));
+    session.feed(&enter(1, "me@there"));
+    let remote = run_in(&mut session, "/home/me", "make");
+    session.feed(&format!("{}{}", leave(1, 0), end(0)));
+    let back = run_in(&mut session, "/home/me", "make");
+
+    assert_eq!(previous_run(&session.timeline, remote), None);
+    assert_eq!(previous_run(&session.timeline, back), Some(local));
+}
+
+#[test]
+fn a_block_without_command_or_still_running_has_no_previous_run() {
+    let mut session = Session::new(100);
+    session.command("", &["one"], 0);
+    session.command("", &["two"], 0);
+    let unnamed = last(&session);
+    session.feed(&format!("{}$ typed\r\n", prompt()));
+    session.feed(&format!("{}{}$ ", cancel(), prompt()));
+    let abandoned = last(&session);
+    let running = session.timeline.current().id;
+
+    assert_eq!(previous_run(&session.timeline, unnamed), None);
+    assert_eq!(previous_run(&session.timeline, abandoned), None);
+    assert_eq!(previous_run(&session.timeline, running), None);
+    assert!(markable(&session.timeline, unnamed));
+    assert!(!markable(&session.timeline, abandoned));
+    assert!(!markable(&session.timeline, running));
 }

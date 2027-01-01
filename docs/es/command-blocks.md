@@ -423,8 +423,22 @@ su salida fuera de esta ventana no oculta nada.
 Para ver qué ha cambiado entre dos ejecuciones, por ejemplo dos ejecuciones de pruebas o dos
 planes, seleccione los dos bloques (`Ctrl` + clic en sus líneas de cabecera, `Cmd` en macOS)
 y elija **Comparar las salidas** en el submenú **Bloque** del menú del clic derecho, o en la
-paleta de comandos. Solo se comparan dos comandos terminados del mismo panel. La acción no
-tiene atajo por defecto: asigne uno a `compare_blocks` (consulte
+paleta de comandos. Solo dos comandos terminados del mismo panel se
+pueden seleccionar juntos.
+
+Un solo bloque terminado se compara de otras dos formas, desde los mismos sitios:
+
+- **Comparar con la ejecución anterior** lo compara con la última ejecución anterior, en el
+  mismo panel, del mismo comando, en la misma carpeta y en el mismo host. Aparece atenuada en
+  el menú cuando no hay ninguna; con un atajo, un mensaje lo indica.
+- **Marcar para comparar** en un bloque y luego **Comparar con el bloque marcado** en otro
+  compara los dos, incluso desde otro panel o pestaña de la ventana. Una ventana conserva una
+  sola marca: marcar otro bloque la sustituye, y desaparece con su bloque (panel cerrado,
+  bloque fuera del historial de desplazamiento).
+
+Desde la paleta de comandos o un atajo, estas acciones actúan sobre el bloque seleccionado o,
+si no, sobre el último terminado. Ninguna de ellas tiene atajo por defecto: asigne uno a
+`compare_blocks`, `compare_previous`, `mark_for_compare` y `compare_with_marked` (consulte
 [Atajos de teclado](keybindings.md)).
 
 La comparación se abre en una pestaña propia, llamada `Diff:` y el comando del bloque más

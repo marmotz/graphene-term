@@ -915,6 +915,9 @@ action-description = { $action ->
     [copy-output] Kopiert die Ausgabe des ausgewählten Blocks, oder des letzten.
     [export-block] Öffnet ein Fenster, um die ausgewählten Blöcke oder den letzten als Markdown, HTML, ANSI-Text oder Bild zu kopieren.
     [compare-blocks] Zeigt in einem eigenen Tab, worin sich die Ausgaben der beiden ausgewählten Blöcke unterscheiden.
+    [compare-previous] Zeigt, was sich im ausgewählten (oder letzten) Block seit der vorherigen Ausführung desselben Befehls geändert hat.
+    [mark-for-compare] Markiert den ausgewählten (oder letzten) Block, um einen anderen damit zu vergleichen.
+    [compare-with-marked] Zeigt, worin sich der markierte und der ausgewählte (oder letzte) Block unterscheiden.
     [previous-block] Wählt den Befehlsblock darüber aus.
     [next-block] Wählt den Befehlsblock darunter aus.
     [select-all-blocks] Wählt alle beendeten Blöcke und den laufenden Befehl aus.
@@ -1217,6 +1220,11 @@ duration-hours = { $min ->
 ## Comparison tab
 
 compare-blocks = Ausgaben vergleichen
+compare-previous-run = Mit vorheriger Ausführung vergleichen
+mark-for-compare = Zum Vergleich markieren
+compare-with-marked = Mit markiertem Block vergleichen
+compare-no-previous-run = Keine vorherige Ausführung dieses Befehls in diesem Bereich.
+compare-marked = Block zum Vergleich markiert.
 compare-tab = Diff: { $command }
 compare-tab-unnamed = Diff
 compare-older = Älter

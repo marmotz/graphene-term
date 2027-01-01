@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#comparing-blocks"
+
+en = """
+Compare a finished block with the previous run of its command, or mark a block and compare another one with it, from any pane or tab of the window.
+"""

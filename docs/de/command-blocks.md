@@ -432,9 +432,26 @@ Befehls oder seiner Ausgabe außerhalb dieses Fensters verbirgt nichts.
 Um zu sehen, was sich zwischen zwei Ausführungen geändert hat, etwa zwischen zwei Testläufen
 oder zwei Plänen, wählen Sie die beiden Blöcke aus (`Ctrl` + Klick auf ihre Kopfzeilen, `Cmd`
 unter macOS) und dann **Ausgaben vergleichen** im Untermenü **Block** des Kontextmenüs oder in
-der Befehlspalette. Nur zwei beendete Befehle desselben Bereichs lassen sich vergleichen. Die
-Aktion hat kein Standardkürzel: Weisen Sie `compare_blocks` eines zu (siehe
-[Tastenkürzel](keybindings.md)).
+der Befehlspalette. Nur zwei beendete Befehle desselben Bereichs lassen
+sich zusammen auswählen.
+
+Ein einzelner beendeter Block lässt sich auf zwei weitere Arten vergleichen, von denselben
+Stellen aus:
+
+- **Mit vorheriger Ausführung vergleichen** vergleicht ihn mit der letzten früheren
+  Ausführung desselben Befehls im selben Bereich, im selben Ordner und auf demselben Host.
+  Gibt es keine, ist der Eintrag im Menü ausgegraut; mit einem Kürzel meldet es eine
+  Nachricht.
+- **Zum Vergleich markieren** auf einem Block und dann **Mit markiertem Block vergleichen**
+  auf einem anderen vergleicht die beiden, auch aus einem anderen Bereich oder Tab des
+  Fensters. Ein Fenster hält eine einzige Markierung: Einen anderen Block zu markieren
+  ersetzt sie, und sie verschwindet mit ihrem Block (Bereich geschlossen, Block aus dem
+  Verlaufspuffer verdrängt).
+
+Aus der Befehlspalette oder über ein Kürzel wirken diese Aktionen auf den ausgewählten Block,
+sonst auf den zuletzt beendeten. Keine von ihnen hat ein Standardkürzel: Weisen Sie
+`compare_blocks`, `compare_previous`, `mark_for_compare` und `compare_with_marked` eines zu
+(siehe [Tastenkürzel](keybindings.md)).
 
 Der Vergleich öffnet sich in einem eigenen Tab namens `Diff:` mit dem Befehl des neueren
 Blocks. Der ältere Block steht links in der Kopfzeile, der neuere rechts, jeweils mit Befehl,

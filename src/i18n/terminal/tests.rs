@@ -109,6 +109,8 @@ pub(in crate::i18n) fn all_messages() -> Vec<TerminalMsg> {
         TerminalMsg::CompareOlder,
         TerminalMsg::CompareNewer,
         TerminalMsg::CompareNoCommand,
+        TerminalMsg::CompareNoPreviousRun,
+        TerminalMsg::CompareMarked,
         TerminalMsg::CompareSucceeded,
         TerminalMsg::CompareComputing,
         TerminalMsg::CompareIdentical,

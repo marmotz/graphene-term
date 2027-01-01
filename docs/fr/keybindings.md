@@ -437,6 +437,8 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `copy_command`, `copy_output`            | Copier la commande / la sortie d'un bloc          |
 | `export_block`                           | Ouvrir la fenêtre d'export                       |
 | `compare_blocks`                         | Comparer les sorties des deux blocs sélectionnés (pas de raccourci par défaut) |
+| `compare_previous`                       | Comparer un bloc à l'exécution précédente de sa commande (pas de raccourci par défaut) |
+| `mark_for_compare`, `compare_with_marked` | Marquer un bloc / comparer un autre avec lui (pas de raccourci par défaut) |
 | `toggle_fold`, `toggle_fold_all`         | Replier un bloc / tous les blocs                  |
 | `toggle_structured_view` | Afficher la sortie d'un bloc en données structurées, ou en texte |
 | `toggle_filter` | Filtrer la sortie d'un bloc, ou l'afficher en texte |

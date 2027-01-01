@@ -112,6 +112,9 @@ fn labels_are_the_first_default_shortcut() {
                         | Action::ClearBlockSelection
                         | Action::RerunBlock
                         | Action::CompareBlocks
+                        | Action::ComparePrevious
+                        | Action::MarkForCompare
+                        | Action::CompareWithMarked
                         | Action::WatchBlock
                         | Action::StopWatch
                         | Action::DetachPane

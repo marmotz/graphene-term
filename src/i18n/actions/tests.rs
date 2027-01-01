@@ -170,6 +170,9 @@ pub(in crate::i18n) fn all_messages() -> Vec<ActionMsg> {
         ActionMsg::Reopen,
         ActionMsg::ExportBlocks { count: 2 },
         ActionMsg::CompareBlocks,
+        ActionMsg::ComparePreviousRun,
+        ActionMsg::MarkForCompare,
+        ActionMsg::CompareWithMarked,
         ActionMsg::GoToTab { tab: 3 },
         ActionMsg::ShowAsFormat {
             format: "JSON".into(),

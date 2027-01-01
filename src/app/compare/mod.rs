@@ -16,7 +16,9 @@ use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::platform::clock;
 use crate::state::compare::{CompareState, ViewMode};
 use crate::terminal::PaneId;
-use crate::timeline::compare::{Comparison, Texts, comparable, unified_diff};
+use crate::timeline::compare::{
+    Comparison, Texts, comparable, markable, previous_run, unified_diff,
+};
 use crate::timeline::export::Document;
 use crate::timeline::{BlockId, Status, Timeline};
 
@@ -89,21 +91,36 @@ pub(super) fn sides(timeline: &Timeline, pane: PaneId, ids: &[BlockId]) -> Optio
     if !comparable(timeline, ids) {
         return None;
     }
-    let mut sides = [
+    Some(older_first([
         Side::capture(timeline, pane, first)?,
         Side::capture(timeline, pane, second)?,
-    ];
-    older_first(&mut sides);
-    Some(sides)
+    ]))
 }
 
-/// Puts the side which started first on the left, when both times are known.
-fn older_first(sides: &mut [Side; 2]) {
+/// The copy of the block `id` of the pane `pane`, when it is a finished command.
+pub(super) fn side(timeline: &Timeline, pane: PaneId, id: BlockId) -> Option<Side> {
+    if !markable(timeline, id) {
+        return None;
+    }
+    Side::capture(timeline, pane, id)
+}
+
+/// The two sides of the comparison of the block `id` of the pane `pane` with its
+/// [`previous_run`] in that pane.
+pub(super) fn previous_sides(timeline: &Timeline, pane: PaneId, id: BlockId) -> Option<[Side; 2]> {
+    let previous = previous_run(timeline, id)?;
+    sides(timeline, pane, &[previous, id])
+}
+
+/// Puts the side which started first on the left, when both times are known, else keeps
+/// them as given.
+pub(super) fn older_first(mut sides: [Side; 2]) -> [Side; 2] {
     if let [Some(first), Some(second)] = [sides[0].started_at, sides[1].started_at]
         && second < first
     {
         sides.swap(0, 1);
     }
+    sides
 }
 
 /// How the keyboard scrolls a comparison.
@@ -258,11 +275,25 @@ pub(super) struct Compares {
     /// The pane which was active when it was shown.
     over: Option<PaneId>,
     next_id: u64,
+    /// The block marked to be compared with another one, which may be gone since.
+    marked: Option<Source>,
     /// The choices made in a comparison, kept for the next ones.
     remembered: CompareState,
 }
 
 impl Compares {
+    /// Marks `source` in place of the former mark of the window.
+    pub fn mark(&mut self, source: Source) {
+        self.marked = Some(source);
+    }
+
+    /// The marked block `target` can be compared with: another one, which still
+    /// `exists`.
+    pub fn marked_for(&self, target: Source, exists: impl Fn(Source) -> bool) -> Option<Source> {
+        self.marked
+            .filter(|&marked| marked != target && exists(marked))
+    }
+
     pub fn tabs(&self) -> &[CompareTab] {
         &self.tabs
     }

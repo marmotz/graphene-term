@@ -141,6 +141,9 @@ messages! {
         CompareOlder => "compare-older",
         CompareNewer => "compare-newer",
         CompareNoCommand => "compare-no-command",
+        /// Toasts about a comparison with the previous run and about the mark.
+        CompareNoPreviousRun => "compare-no-previous-run",
+        CompareMarked => "compare-marked",
         CompareSucceeded => "compare-succeeded",
         CompareComputing => "compare-computing",
         CompareIdentical => "compare-identical",

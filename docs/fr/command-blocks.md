@@ -423,9 +423,23 @@ sortie hors de cette fenêtre ne masque rien.
 Pour voir ce qui a changé entre deux exécutions, deux lancements de tests ou deux plans par
 exemple, sélectionnez les deux blocs (`Ctrl` + clic sur leur ligne d'en-tête, `Cmd` sur
 macOS), puis choisissez **Comparer les sorties** dans le sous-menu **Bloc** du menu du clic
-droit, ou dans la palette de commandes. Seules deux commandes terminées du même panneau se
-comparent. L'action n'a pas de raccourci par défaut : attribuez-en un à `compare_blocks`
-(voir [Raccourcis clavier](keybindings.md)).
+droit, ou dans la palette de commandes. Seules deux commandes terminées du même panneau
+peuvent être sélectionnées ensemble.
+
+Un seul bloc terminé se compare de deux autres façons, depuis les mêmes endroits :
+
+- **Comparer à l'exécution précédente** le compare à la dernière exécution antérieure, dans
+  le même panneau, de la même commande, dans le même dossier et sur le même hôte. L'entrée
+  est grisée dans le menu quand il n'y en a pas ; avec un raccourci, un message l'indique.
+- **Marquer pour comparaison** sur un bloc, puis **Comparer avec le bloc marqué** sur un
+  autre, compare les deux, même depuis un autre panneau ou onglet de la fenêtre. Une fenêtre
+  garde une seule marque : marquer un autre bloc la remplace, et elle disparaît avec son bloc
+  (panneau fermé, bloc sorti de l'historique de défilement).
+
+Depuis la palette de commandes ou un raccourci, ces actions visent le bloc sélectionné, sinon
+le dernier terminé. Aucune de ces actions n'a de raccourci par défaut : attribuez-en un à
+`compare_blocks`, `compare_previous`, `mark_for_compare` et `compare_with_marked` (voir
+[Raccourcis clavier](keybindings.md)).
 
 La comparaison s'ouvre dans son propre onglet, nommé `Diff :` suivi de la commande du bloc le
 plus récent. Le bloc le plus ancien est à gauche de l'en-tête et le plus récent à droite,

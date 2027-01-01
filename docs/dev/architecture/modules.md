@@ -708,7 +708,7 @@ src/
     pane_text.rs     text of a pane read by a program: screen, history, one block, plain or with
                      its SGR sequences (pure)
     compare/         comparison of the outputs of two blocks (pure)
-      mod.rs         whether two blocks compare; line diff (`similar` crate, 2 s at most): rows, replaced lines paired and
+      mod.rs         whether two blocks compare, the previous run of a command; line diff (`similar` crate, 2 s at most): rows, replaced lines paired and
                      their changed characters, differences and folded identical stretches, unified and
                      side by side lines
       noise.rs       dates, durations and identifiers of a line, left out of its comparison key

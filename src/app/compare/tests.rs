@@ -2,6 +2,7 @@ use std::time::{Duration, UNIX_EPOCH};
 
 use egui::{Event, PointerButton, Pos2, Rect, vec2};
 
+use super::side as side_of;
 use super::*;
 use crate::i18n::Lang;
 use crate::platform::clock;
@@ -65,6 +66,59 @@ fn anything_but_two_finished_blocks_is_not_compared() {
 }
 
 #[test]
+fn a_block_is_compared_with_its_previous_run_in_the_pane() {
+    let mut session = Session::new(100);
+    session.command("make", &["one"], 0);
+    session.command("ls", &[], 0);
+    session.command("make", &["two"], 1);
+    let ids: Vec<BlockId> = session.timeline.blocks().iter().map(|b| b.id).collect();
+
+    let [old, new] = previous_sides(&session.timeline, PANE, ids[2]).expect("two sides");
+
+    assert_eq!(old.lines, ["one"]);
+    assert_eq!(new.lines, ["two"]);
+    assert!(previous_sides(&session.timeline, PANE, ids[1]).is_none());
+    assert!(previous_sides(&session.timeline, PANE, ids[0]).is_none());
+}
+
+#[test]
+fn only_a_finished_command_gives_a_side() {
+    let (session, ids) = three_commands();
+
+    let first = side_of(&session.timeline, PANE, ids[0]).expect("a side");
+
+    assert_eq!(
+        first.source,
+        Source::Block {
+            pane: PANE,
+            block: ids[0]
+        }
+    );
+    assert_eq!(first.lines, ["one", "two"]);
+    let running = session.timeline.current().id;
+    assert!(side_of(&session.timeline, PANE, running).is_none());
+}
+
+#[test]
+fn the_window_holds_one_mark_which_another_block_can_be_compared_with() {
+    let source = |block| Source::Block {
+        pane: PANE,
+        block: BlockId(block),
+    };
+    let mut compares = Compares::default();
+    assert_eq!(compares.marked_for(source(1), |_| true), None);
+
+    compares.mark(source(1));
+    compares.mark(source(2));
+
+    assert_eq!(compares.marked_for(source(3), |_| true), Some(source(2)));
+    assert_eq!(compares.marked_for(source(1), |_| true), Some(source(2)));
+    assert_eq!(compares.marked_for(source(2), |_| true), None);
+    // Its block is gone with its pane or out of the scrollback.
+    assert_eq!(compares.marked_for(source(3), |_| false), None);
+}
+
+#[test]
 fn the_older_side_is_on_the_left_whatever_the_order_given() {
     let at = |block, seconds: u64| Side {
         started_at: Some(UNIX_EPOCH + Duration::from_secs(seconds)),
@@ -72,12 +126,12 @@ fn the_older_side_is_on_the_left_whatever_the_order_given() {
     };
     let mut sides = [at(1, 20), at(2, 10)];
 
-    older_first(&mut sides);
+    sides = older_first(sides);
 
     assert_eq!(sides[0].command.as_deref(), Some("run 2"));
 
     let mut unknown = [side(1, &[]), at(2, 10)];
-    older_first(&mut unknown);
+    unknown = older_first(unknown);
     assert_eq!(unknown[0].command.as_deref(), Some("run 1"));
 }
 

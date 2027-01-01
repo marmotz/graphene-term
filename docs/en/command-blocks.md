@@ -410,8 +410,22 @@ its output outside this window hides nothing.
 To see what changed between two runs, such as two test runs or two plans, select the two
 blocks (`Ctrl` + click their header lines, `Cmd` on macOS), then choose **Compare outputs**
 in the **Block** submenu of the right-click menu, or in the command palette. Only two
-finished commands of the same pane can be compared. The action has no default shortcut:
-bind one as `compare_blocks` (see [Keybindings](keybindings.md)).
+finished commands of the same pane can be selected together.
+
+A single finished block compares in two other ways, from the same places:
+
+- **Compare with previous run** compares it with the last run before it, in the same pane,
+  of the same command, in the same folder and on the same host. It is greyed out in the
+  menu when there is none; run from a shortcut, a message says so.
+- **Mark for comparison** on one block, then **Compare with marked block** on another one,
+  compares the two, even from another pane or tab of the window. A window holds one mark:
+  marking another block replaces it, and it is gone with its block (pane closed, block out
+  of the scrollback).
+
+From the command palette or a shortcut, these act on the selected block, or else on the
+last finished one. None of these actions has a default shortcut: bind them as
+`compare_blocks`, `compare_previous`, `mark_for_compare` and `compare_with_marked` (see
+[Keybindings](keybindings.md)).
 
 The comparison opens in a tab of its own, named `Diff:` and the command of the newer block.
 The older block is on the left of the header and the newer one on the right, each with its

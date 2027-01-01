@@ -229,6 +229,10 @@ messages! {
         ExportBlock => "export-block",
         /// The action comparing the outputs of two selected blocks.
         CompareBlocks => "compare-blocks",
+        /// The actions comparing a block with its previous run or with the marked one.
+        ComparePreviousRun => "compare-previous-run",
+        MarkForCompare => "mark-for-compare",
+        CompareWithMarked => "compare-with-marked",
         /// Menu and palette entry exporting several selected blocks.
         ExportBlocks { count: usize } => "export-blocks",
         /// Name of a group of actions in the shortcuts list.

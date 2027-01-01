@@ -424,9 +424,24 @@ il suo output fuori da questa finestra non nasconde nulla.
 Per vedere che cosa è cambiato tra due esecuzioni, per esempio due lanci di test o due piani,
 seleziona i due blocchi (`Ctrl` + clic sulle loro righe di intestazione, `Cmd` su macOS), poi
 scegli **Confronta gli output** nel sottomenu **Blocco** del menu del clic destro, o nella
-tavolozza dei comandi. Si possono confrontare solo due comandi terminati dello stesso
-riquadro. L'azione non ha una scorciatoia predefinita: assegnane una a `compare_blocks` (vedi
-[Scorciatoie da tastiera](keybindings.md)).
+tavolozza dei comandi. Si possono selezionare insieme solo due comandi terminati dello stesso
+riquadro.
+
+Un solo blocco terminato si confronta in altri due modi, dagli stessi punti:
+
+- **Confronta con l'esecuzione precedente** lo confronta con l'ultima esecuzione precedente,
+  nello stesso riquadro, dello stesso comando, nella stessa cartella e sullo stesso host.
+  Nel menu la voce è disattivata quando non ce n'è; con una scorciatoia, un messaggio lo
+  segnala.
+- **Segna per il confronto** su un blocco, poi **Confronta con il blocco segnato** su un
+  altro, confronta i due, anche da un altro riquadro o da un'altra scheda della finestra. Una
+  finestra conserva un solo segno: segnare un altro blocco lo sostituisce, e scompare con il
+  suo blocco (riquadro chiuso, blocco uscito dalla cronologia di scorrimento).
+
+Dalla tavolozza dei comandi o da una scorciatoia, queste azioni agiscono sul blocco
+selezionato, altrimenti sull'ultimo terminato. Nessuna di esse ha una scorciatoia
+predefinita: assegnane una a `compare_blocks`, `compare_previous`, `mark_for_compare` e
+`compare_with_marked` (vedi [Scorciatoie da tastiera](keybindings.md)).
 
 Il confronto si apre in una scheda propria, chiamata `Diff:` seguito dal comando del blocco
 più recente. Il blocco più vecchio è a sinistra dell'intestazione e il più recente a destra,
