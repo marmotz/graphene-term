@@ -416,4 +416,21 @@ fn the_watch_box_stacks_its_labelled_fields_and_a_click_picks_one() {
             "*.md\n".len()
         )))
     );
+
+    // Twelve rows are shown at most, scrolled to the line of the caret.
+    let Overlay::Watch(watch) = &mut overlay else {
+        unreachable!()
+    };
+    watch.edit(|field| {
+        field.select_all();
+        let lines: Vec<String> = (0..20).map(|n| format!("p{n:02}")).collect();
+        field.insert(&lines.join("\n"))
+    });
+    let shown = settle(&ctx, &mut overlay)
+        .into_iter()
+        .filter(|t| t.1.starts_with('p'))
+        .map(|t| t.1)
+        .collect::<Vec<_>>();
+    assert_eq!(shown.len(), 12, "{shown:?}");
+    assert_eq!(shown.last().map(String::as_str), Some("p19"));
 }

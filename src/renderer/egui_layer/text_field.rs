@@ -257,7 +257,7 @@ pub fn field_with_caret(
 }
 
 /// Rows a [`text_area`] shows at least and at most.
-const AREA_ROWS: std::ops::RangeInclusive<usize> = 3..=6;
+const AREA_ROWS: std::ops::RangeInclusive<usize> = 3..=12;
 
 /// The part of `range` within `line`, from the start of the line.
 fn within(range: &Range<usize>, line: &Range<usize>) -> Option<Range<usize>> {
