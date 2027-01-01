@@ -103,6 +103,13 @@ fn the_formats_the_preview_and_the_buttons_are_stacked_inside_the_window() {
         let close = find(&texts, "Close");
         assert!(title.bottom() <= format.top(), "{screen}");
         let mask = find(&texts, "Hide secrets");
+        let identity = find(&texts, "Hide my identity");
+        // Both checkboxes on one row.
+        assert!(mask.right() < identity.left(), "{screen}");
+        assert!(
+            (mask.center().y - identity.center().y).abs() < 4.0,
+            "{screen}"
+        );
         let hint = texts
             .iter()
             .find(|(text, _)| text.starts_with("Detection does not"))
@@ -122,6 +129,57 @@ fn the_formats_the_preview_and_the_buttons_are_stacked_inside_the_window() {
         assert!(!texts.iter().any(|(text, _)| text == "line 400"));
         let window = Rect::from_min_size(Pos2::ZERO, screen).expand(1.0);
         assert!(bounds.iter().all(|rect| window.contains_rect(*rect)));
+    }
+}
+
+#[test]
+fn nothing_leaves_a_narrow_window_in_any_language() {
+    let screen = vec2(420.0, 320.0);
+    let window = Rect::from_min_size(Pos2::ZERO, screen).expand(1.0);
+    for lang in [
+        Lang::EnUs,
+        Lang::EnGb,
+        Lang::Fr,
+        Lang::FrCa,
+        Lang::Es,
+        Lang::De,
+        Lang::It,
+    ] {
+        let ctx = egui::Context::default();
+        let mut preview = plain(50);
+        let mut bounds = Vec::new();
+        for _ in 0..4 {
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, screen)),
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                let redaction = Redaction::default();
+                show(
+                    ui,
+                    lang,
+                    2,
+                    Format::Markdown,
+                    &redaction,
+                    &mut preview,
+                    None,
+                );
+            });
+            output.textures_delta.clear();
+            bounds = output
+                .shapes
+                .iter()
+                .map(|clipped| {
+                    let rect = clipped.shape.visual_bounding_rect();
+                    rect.intersect(clipped.clip_rect)
+                })
+                .filter(|rect| rect.is_positive())
+                .collect();
+        }
+        assert!(
+            bounds.iter().all(|rect| window.contains_rect(*rect)),
+            "{lang:?}"
+        );
     }
 }
 
@@ -151,6 +209,10 @@ fn the_buttons_and_the_formats_ask_for_their_effect() {
     assert_eq!(
         click(&ctx, screen, &mut preview, at("Hide secrets")),
         Some(Request::MaskSecrets(false))
+    );
+    assert_eq!(
+        click(&ctx, screen, &mut preview, at("Hide my identity")),
+        Some(Request::MaskIdentity(true))
     );
     // Outside the box.
     assert_eq!(

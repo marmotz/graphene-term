@@ -18,7 +18,7 @@ use winit::window::Window;
 
 use crate::i18n::{self, Lang, Msg, TerminalMsg, UiText};
 use crate::platform::atomic_file::write_atomic;
-use crate::platform::clipboard;
+use crate::platform::{clipboard, opener};
 use crate::renderer::GridFont;
 use crate::renderer::chrome::context_menu::BlockTarget;
 use crate::renderer::export::ExportError;
@@ -26,11 +26,11 @@ use crate::renderer::frame::{CapturedBlocks, Frame};
 use crate::renderer::graphics::{self, ImageStore};
 use crate::state::export::{self as export_state, ExportState};
 use crate::state::history::replay;
-use crate::terminal::{UserEvent, pane};
+use crate::terminal::{UserEvent, pane, process};
 use crate::theme::palette::Palette;
-use crate::timeline::block_actions;
 use crate::timeline::export::redact::{BlockMarks, Identity, Redacted, Redaction, redact};
 use crate::timeline::export::{Document, ExportBlock, Format, Span, ansi, html, markdown};
+use crate::timeline::{Timeline, block_actions};
 
 use self::view::{Piece, Preview, Request};
 use super::{Overlay, Session};
@@ -65,6 +65,8 @@ struct PictureSource {
 pub(super) struct ExportWindow {
     /// The blocks as the terminal shows them.
     document: Document,
+    /// Who the user is, here and on the machines of the blocks.
+    identity: Identity,
     redaction: Redaction,
     /// `document` with what `redaction` hides replaced: what is shown, copied and saved.
     redacted: Document,
@@ -109,6 +111,7 @@ impl ExportWindow {
     ) -> Self {
         let mut window = ExportWindow {
             document,
+            identity: Identity::default(),
             redaction: Redaction {
                 secrets: ExportState::default().mask_secrets,
                 ..Redaction::default()
@@ -133,17 +136,17 @@ impl ExportWindow {
 
     /// Applies `redaction` to the document and to the picture.
     fn redact(&mut self, lang: Lang) {
-        let Redacted { document, marks } =
-            redact(&self.document, &Identity::default(), &self.redaction);
+        let Redacted { document, marks } = redact(&self.document, &self.identity, &self.redaction);
         self.redacted = document;
         self.build_frame(&marks, lang);
     }
 
-    /// Whether to hide the detected secrets; the preview follows at the next
-    /// [`ExportWindow::select`].
-    fn mask_secrets(&mut self, on: bool, lang: Lang) {
-        if self.redaction.secrets != on {
-            self.redaction.secrets = on;
+    /// Whether to hide the detected secrets and the identity of the user; the preview
+    /// follows at the next [`ExportWindow::select`].
+    fn mask(&mut self, secrets: bool, identity: bool, lang: Lang) {
+        if (self.redaction.secrets, self.redaction.identity) != (secrets, identity) {
+            self.redaction.secrets = secrets;
+            self.redaction.identity = identity;
             self.redact(lang);
         }
     }
@@ -153,6 +156,7 @@ impl ExportWindow {
         ExportState {
             format: self.format,
             mask_secrets: self.redaction.secrets,
+            mask_identity: self.redaction.identity,
         }
     }
 
@@ -348,6 +352,44 @@ fn may_fit_a_picture(document: &Document, cell_height: f32, max_side: u32) -> bo
     fits(document) || fits(&redact(document, &Identity::default(), &secrets).document)
 }
 
+/// Who the user is on this machine.
+fn local_identity() -> Identity {
+    Identity {
+        users: process::current_user().into_iter().collect(),
+        hosts: opener::hostname().into_iter().collect(),
+        homes: std::env::var_os("HOME")
+            .map(|home| home.to_string_lossy().into_owned())
+            .into_iter()
+            .collect(),
+    }
+}
+
+/// Adds to `identity` the user and the machine of the remote shell `host`, a
+/// `user@host`.
+fn add_remote(identity: &mut Identity, host: &str) {
+    let machine = match host.rsplit_once('@') {
+        Some((user, machine)) => {
+            identity.users.insert(user.to_owned());
+            machine
+        }
+        None => host,
+    };
+    identity.hosts.insert(machine.to_owned());
+}
+
+/// Who the user is in the blocks of `document`: here, and on the remote machines they
+/// ran on, whose home directories `timeline` knows.
+fn identity_of(timeline: &Timeline, document: &Document) -> Identity {
+    let mut identity = local_identity();
+    let blocks = document.blocks.iter();
+    for host in blocks.filter_map(|block| timeline.block(block.id)?.host.as_deref()) {
+        add_remote(&mut identity, host);
+        let homes = timeline.remote_homes(host).map(str::to_owned);
+        identity.homes.extend(homes);
+    }
+    identity
+}
+
 /// The name proposed for the file: never the command, which may hold a secret.
 fn file_name(format: Format) -> &'static str {
     match format {
@@ -507,6 +549,7 @@ impl Session {
                 return;
             };
             let overrides = *term.colors();
+            let identity = identity_of(&timeline, &document);
             let fits = may_fit_a_picture(&document, cell_height, max_side);
             let source = fits.then(|| PictureSource {
                 blocks: CapturedBlocks::capture(
@@ -517,18 +560,22 @@ impl Session {
                 images: Arc::clone(&pane.terminal.images),
                 failure_dashes: self.blocks.failure_dashes,
             });
-            ExportWindow::new(document, palette, overrides, source, font, max_side, lang)
+            let mut window =
+                ExportWindow::new(document, palette, overrides, source, font, max_side, lang);
+            window.identity = identity;
+            window
         };
         self.show_export(window);
     }
 
     /// Opens the export window on a block of the history, `output` being its stored
     /// output, drawn in the colors of the history window and at the width of the active
-    /// pane.
+    /// pane. `host` is the `user@host` of a remote block.
     pub(super) fn open_history_export(
         &mut self,
         block: ExportBlock,
         output: &str,
+        host: Option<&str>,
         palette: Arc<Palette>,
         overrides: Colors,
     ) {
@@ -558,9 +605,14 @@ impl Session {
             images: Arc::default(),
             failure_dashes: self.blocks.failure_dashes,
         });
-        let window = ExportWindow::new(
+        let mut window = ExportWindow::new(
             document, palette, overrides, source, font, max_side, self.lang,
         );
+        // The history records no remote home directory.
+        window.identity = local_identity();
+        if let Some(host) = host {
+            add_remote(&mut window.identity, host);
+        }
         self.show_export(window);
     }
 
@@ -569,7 +621,7 @@ impl Session {
         let state = export_state::path()
             .map(|file| ExportState::load(&file))
             .unwrap_or_default();
-        window.mask_secrets(state.mask_secrets, self.lang);
+        window.mask(state.mask_secrets, state.mask_identity, self.lang);
         self.overlay = Some(Overlay::Export(Box::new(window)));
         self.clear_composition();
         self.window.set_ime_allowed(false);
@@ -591,19 +643,23 @@ impl Session {
     pub(super) fn export_request(&mut self, request: Request) {
         match request {
             Request::Select(format) => self.select_export_format(format),
-            Request::MaskSecrets(on) => self.mask_export_secrets(on),
+            Request::MaskSecrets(on) => self.mask_export(Some(on), None),
+            Request::MaskIdentity(on) => self.mask_export(None, Some(on)),
             Request::Copy => self.copy_export(),
             Request::Save => self.save_export(),
             Request::Close => self.close_export(),
         }
     }
 
-    fn mask_export_secrets(&mut self, on: bool) {
+    /// Applies the checkbox which changed to the open window.
+    fn mask_export(&mut self, secrets: Option<bool>, identity: Option<bool>) {
         let lang = self.lang;
         let Some(Overlay::Export(window)) = &mut self.overlay else {
             return;
         };
-        window.mask_secrets(on, lang);
+        let secrets = secrets.unwrap_or(window.redaction.secrets);
+        let identity = identity.unwrap_or(window.redaction.identity);
+        window.mask(secrets, identity, lang);
         let format = window.format;
         self.select_export_format(format);
     }

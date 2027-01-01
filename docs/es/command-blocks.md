@@ -363,7 +363,7 @@ una ejecución vigilada, cuando pasa de un éxito a un fallo, o al revés.
 que copia o guarda los bloques seleccionados, o el último terminado, en el orden del
 terminal.
 Cada bloque contiene su comando tras un `$` (nunca el prompt), toda su salida, nada más, salvo
-los secretos que [oculta](#ocultar-secretos).
+lo que [oculta](#ocultar-secretos).
 Un comando en ejecución no se exporta.
 En una imagen, la barra de cada bloque conserva el color de su estado.
 
@@ -389,6 +389,13 @@ de los comandos y de su salida por `[secret 1]`, `[secret 2]`…, con el mismo n
 valor. Se aplica a la vista previa y a todos los formatos, la imagen incluida, y la ventana
 recuerda su elección como el formato. El contenido de las imágenes mostradas en una salida no se
 oculta.
+
+**Ocultar mi identidad**, desmarcada la primera vez y recordada del mismo modo, sustituye su
+nombre de usuario por `[user]`, el nombre de la máquina por `[host]` y su carpeta personal por
+`~`. En los bloques de un host remoto, también se ocultan su usuario, su máquina y su carpeta
+personal; un bloque exportado desde el [historial](#historial-de-bloques) no tiene carpeta
+personal remota, que no se registra. Los nombres se buscan como palabras completas, con las
+mismas mayúsculas; `root` y los nombres de menos de tres caracteres se dejan tal cual.
 
 La detección no lo encuentra todo: revise la vista previa antes de compartir. Copiar un comando o
 su salida fuera de esta ventana no oculta nada.

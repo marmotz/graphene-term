@@ -20,6 +20,8 @@ pub struct ExportState {
     pub format: Format,
     /// Whether the last export hid the detected secrets.
     pub mask_secrets: bool,
+    /// Whether the last export hid the user, the machine and the home directory.
+    pub mask_identity: bool,
 }
 
 impl Default for ExportState {
@@ -27,6 +29,7 @@ impl Default for ExportState {
         Self {
             format: Format::default(),
             mask_secrets: true,
+            mask_identity: false,
         }
     }
 }

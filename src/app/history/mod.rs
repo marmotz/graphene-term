@@ -23,10 +23,10 @@ use crate::input::line_edit::LineEdit;
 use crate::input::platform::Platform;
 use crate::platform::keychain::SystemKeychain;
 use crate::search::selection::clean_copied_text;
-use crate::state::history::history_dir;
 use crate::state::history::reader::{self, Listing, Preview, Reply, Request};
 use crate::state::history::store::{Filter, HostFilter, Summary};
 use crate::state::history::writer::{Erasure, Event, Problem, State, Status};
+use crate::state::history::{Record, history_dir};
 use crate::terminal::{UserEvent, pane};
 use crate::theme::palette::Palette;
 use crate::timeline::export::ExportBlock;
@@ -393,7 +393,7 @@ impl HistoryWindow {
     }
 
     /// The selected block as the export window takes it, with its stored output.
-    fn export_block(&self) -> Option<(ExportBlock, &str)> {
+    fn export_block(&self) -> Option<(ExportBlock, &Record)> {
         let shown = self.shown.as_ref()?;
         let record = &shown.preview.record;
         let block = ExportBlock::recorded(
@@ -401,7 +401,7 @@ impl HistoryWindow {
             record.exit_code,
             shown.preview.output.clone(),
         );
-        Some((block, &record.output))
+        Some((block, record))
     }
 
     /// What erasing `target` takes, `None` when there is nothing to take.
@@ -700,12 +700,12 @@ impl Session {
         let Some(Overlay::History(window)) = &self.overlay else {
             return;
         };
-        let Some((block, output)) = window.export_block() else {
+        let Some((block, record)) = window.export_block() else {
             return;
         };
-        let output = output.to_owned();
+        let (output, host) = (record.output.clone(), record.host.clone());
         let (palette, overrides) = (window.theme.palette.clone(), window.theme.overrides);
-        self.open_history_export(block, &output, palette, overrides);
+        self.open_history_export(block, &output, host.as_deref(), palette, overrides);
     }
 
     pub(super) fn close_history(&mut self) {

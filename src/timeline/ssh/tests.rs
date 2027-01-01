@@ -852,3 +852,17 @@ fn a_host_times_its_commands_with_its_own_clock() {
         Some(std::time::UNIX_EPOCH + std::time::Duration::from_secs(100))
     );
 }
+
+#[test]
+fn the_home_directories_of_a_host_outlive_its_connection() {
+    let mut session = nested();
+    let homes = |session: &Session, host: &str| -> Vec<String> {
+        let homes = session.timeline.remote_homes(host);
+        homes.map(str::to_owned).collect()
+    };
+    assert_eq!(homes(&session, "me@prod"), ["/home/me"]);
+    assert_eq!(homes(&session, "root@db"), ["/home/me"]);
+    session.feed(&leave(1, 0));
+    assert_eq!(homes(&session, "me@prod"), ["/home/me"]);
+    assert!(homes(&session, "me@elsewhere").is_empty());
+}

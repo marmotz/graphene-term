@@ -349,7 +349,10 @@ Part of the [architecture](../architecture.md).
   cannot fit a picture, even once masked), so what the terminal does next does not change it.
   The preview, the copy and the save read the `Document` masked by `timeline/export/redact`,
   the original being kept to mask it again when a choice changes, which also builds the
-  picture's `Frame` again. A save writes what was shown when its dialog was asked for. Only
+  picture's `Frame` again. The identity to hide is collected when the window opens: the
+  local user, machine and `HOME`, the `user@host` of the exported remote blocks and the
+  homes their connections entered (`Timeline::remote_homes`); the history records no
+  remote home. A save writes what was shown when its dialog was asked for. Only
   the visible preview lines are laid out. A copy that succeeds closes it and writes
   `export.json` (format and choices).
   Save opens `rfd`'s `AsyncFileDialog::save_file` from the main thread (a macOS

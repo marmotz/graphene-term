@@ -75,6 +75,8 @@ pub enum Request {
     Select(Format),
     /// Hide the detected secrets, or show them.
     MaskSecrets(bool),
+    /// Hide the user, the machine and the home directory, or show them.
+    MaskIdentity(bool),
     Copy,
     /// Write the shown format to a file chosen in the system dialog.
     Save,
@@ -116,11 +118,19 @@ pub fn show(
             }
         });
         ui.add_space(4.0);
-        let mut secrets = redaction.secrets;
-        let label = i18n::text(lang, &Msg::Terminal(TerminalMsg::ExportMaskSecrets));
-        if ui.checkbox(&mut secrets, label).changed() {
-            request = Some(Request::MaskSecrets(secrets));
-        }
+        ui.horizontal_wrapped(|ui| {
+            let mut secrets = redaction.secrets;
+            let label = i18n::text(lang, &Msg::Terminal(TerminalMsg::ExportMaskSecrets));
+            if ui.checkbox(&mut secrets, label).changed() {
+                request = Some(Request::MaskSecrets(secrets));
+            }
+            ui.add_space(8.0);
+            let mut identity = redaction.identity;
+            let label = i18n::text(lang, &Msg::Terminal(TerminalMsg::ExportMaskIdentity));
+            if ui.checkbox(&mut identity, label).changed() {
+                request = Some(Request::MaskIdentity(identity));
+            }
+        });
         let hint = i18n::text(lang, &Msg::Terminal(TerminalMsg::ExportMaskHint));
         ui.show_label(hint.weak().small());
         ui.add_space(4.0);

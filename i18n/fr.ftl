@@ -1225,6 +1225,7 @@ export-format = { $format ->
    *[markdown] Markdown
 }
 export-mask-secrets = Masquer les secrets
+export-mask-identity = Masquer mon identité
 export-mask-hint = La détection ne trouve pas tout : vérifiez l’aperçu avant de partager.
 # $max: longest side of a picture, in pixels.
 export-too-large = L’image dépasserait les { $max } pixels que la carte graphique sait dessiner. Exportez moins de blocs, ou choisissez un format texte.

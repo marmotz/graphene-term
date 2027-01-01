@@ -364,7 +364,7 @@ une exécution surveillée, que si elle fait passer d'un succès à un échec, o
 `Ctrl+Shift+Alt+S`, ou **Exporter le bloc…** dans le menu du clic droit (**Exporter les N blocs…** quand plusieurs sont sélectionnés), ouvre une
 fenêtre qui copie ou enregistre les blocs sélectionnés, ou le dernier terminé, dans
 l'ordre du terminal. Chaque bloc contient sa commande après un `$` (jamais l'invite), toute sa
-sortie, rien d'autre, hormis les secrets qu'elle [masque](#masquer-les-secrets). Une commande en cours ne s'exporte pas.
+sortie, rien d'autre, hormis ce qu'elle [masque](#masquer-les-secrets). Une commande en cours ne s'exporte pas.
 Dans une image, la barre de chaque bloc garde la couleur de son statut.
 
 | Format                                 | Ce qui part dans le presse-papiers                  |
@@ -389,6 +389,13 @@ passe des commandes et de leur sortie par `[secret 1]`, `[secret 2]`…, avec le
 la même valeur. La case vaut pour l'aperçu et pour tous les formats, image comprise, et la
 fenêtre retient votre choix comme le format. Le contenu des images affichées dans une sortie
 n'est pas masqué.
+
+**Masquer mon identité**, décochée la première fois et retenue de la même façon, remplace votre
+nom d'utilisateur par `[user]`, le nom de la machine par `[host]` et votre dossier personnel par
+`~`. Pour les blocs d'un hôte distant, son utilisateur, sa machine et son dossier personnel sont
+aussi masqués ; un bloc exporté depuis l'[historique](#historique-des-blocs) n'a pas de dossier
+personnel distant, qui n'est pas enregistré. Les noms sont cherchés comme des mots entiers, avec
+la même casse ; `root` et les noms de moins de trois caractères sont laissés tels quels.
 
 La détection ne trouve pas tout : vérifiez l'aperçu avant de partager. Copier une commande ou sa
 sortie hors de cette fenêtre ne masque rien.

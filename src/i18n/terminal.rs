@@ -215,6 +215,9 @@ messages! {
         ExportFormat(format: Format) => export_format_id,
         /// Checkbox of the export window hiding the detected secrets.
         ExportMaskSecrets => "export-mask-secrets",
+        /// Checkbox of the export window hiding the user, the machine and the home
+        /// directory.
+        ExportMaskIdentity => "export-mask-identity",
         /// Under the checkboxes: the detection is not exhaustive.
         ExportMaskHint => "export-mask-hint",
         /// Why there is no picture: over the `max` pixels of the graphics card.

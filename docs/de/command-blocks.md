@@ -370,7 +370,7 @@ einem überwachten Lauf nur gesendet, wenn aus einem Erfolg ein Fehlschlag wird 
 ausgewählten Blöcke oder den letzten beendeten in der Reihenfolge des Terminals kopiert
 oder speichert.
 Jeder Block enthält seinen Befehl nach einem `$` (nie den Prompt), seine ganze Ausgabe,
-sonst nichts, außer den Geheimnissen, die es [verbirgt](#geheimnisse-verbergen). Ein noch
+sonst nichts, außer dem, was es [verbirgt](#geheimnisse-verbergen). Ein noch
 laufender Befehl wird nicht exportiert.
 In einem Bild behält der Balken jedes Blocks die Farbe seines Status.
 
@@ -397,6 +397,14 @@ Befehle und ihrer Ausgabe durch `[secret 1]`, `[secret 2]`…, mit derselben Num
 Wert. Das gilt für die Vorschau und für alle Formate, auch für das Bild, und das Fenster merkt
 sich Ihre Wahl wie das Format. Der Inhalt der in einer Ausgabe angezeigten Bilder wird nicht
 verborgen.
+
+**Meine Identität verbergen**, beim ersten Mal nicht angehakt und auf dieselbe Weise gemerkt,
+ersetzt Ihren Benutzernamen durch `[user]`, den Namen des Rechners durch `[host]` und Ihr
+persönliches Verzeichnis durch `~`. Bei den Blöcken eines entfernten Hosts werden auch dessen
+Benutzer, Rechner und persönliches Verzeichnis verborgen; ein aus dem
+[Verlauf](#blockverlauf) exportierter Block hat kein entferntes persönliches Verzeichnis, da
+es nicht aufgezeichnet wird. Namen werden als ganze Wörter mit derselben Groß- und
+Kleinschreibung gesucht; `root` und Namen mit weniger als drei Zeichen bleiben stehen.
 
 Die Erkennung findet nicht alles: Prüfen Sie die Vorschau vor dem Teilen. Das Kopieren eines
 Befehls oder seiner Ausgabe außerhalb dieses Fensters verbirgt nichts.

@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#hiding-secrets"
+
+en = """
+The export window can hide your user name, machine name and home folder, and those of remote hosts, with the Hide my identity checkbox.
+"""

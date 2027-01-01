@@ -223,6 +223,15 @@ impl Timeline {
         std::mem::take(&mut self.ssh_events)
     }
 
+    /// The home directories the connections to `host`, a `user@host`, entered, the ended
+    /// ones included.
+    pub fn remote_homes<'a>(&'a self, host: &'a str) -> impl Iterator<Item = &'a str> {
+        self.links
+            .iter()
+            .filter(move |link| link.host == host)
+            .filter_map(|link| link.home.as_deref())
+    }
+
     /// The connection whose token is `token`, unless it ended.
     fn open_link(&self, token: &str) -> Option<&Link> {
         self.links

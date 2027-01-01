@@ -4,7 +4,7 @@ use super::*;
 use crate::i18n::TerminalMsg;
 use crate::renderer::GridSize;
 use crate::timeline::export::testing::document;
-use crate::timeline::testing::Session as Shell;
+use crate::timeline::testing::{Session as Shell, TOKEN_A, base64, enter, prompt, signal, start};
 
 fn window(session: &mut Shell, fits: bool) -> ExportWindow {
     let document = document(session);
@@ -240,9 +240,9 @@ fn secrets_are_hidden_by_default_in_every_text_format() {
     };
     assert_eq!(lines[1][0].text, "[secret 1]");
 
-    window.mask_secrets(false, Lang::EnUs);
+    window.mask(false, false, Lang::EnUs);
     assert!(copies(&mut window).iter().all(|copy| copy.contains(TOKEN)));
-    window.mask_secrets(true, Lang::EnUs);
+    window.mask(true, false, Lang::EnUs);
     assert!(copies(&mut window).iter().all(|copy| !copy.contains(TOKEN)));
 }
 
@@ -251,10 +251,10 @@ fn the_picture_follows_the_masking() {
     let mut window = window(&mut secret_shell(), true);
     let masked = window.frame.clone();
     window.select(Format::Png, Lang::EnUs, |_, _| Ok(png()));
-    window.mask_secrets(true, Lang::EnUs);
+    window.mask(true, false, Lang::EnUs);
     assert!(window.picture.is_some(), "nothing changed");
 
-    window.mask_secrets(false, Lang::EnUs);
+    window.mask(false, false, Lang::EnUs);
     assert!(window.picture.is_none());
     assert_ne!(window.frame, masked);
     let mut draws = 0;
@@ -273,7 +273,7 @@ fn a_save_writes_what_was_shown_and_remembers_its_choices() {
     window.select(Format::Png, Lang::EnUs, |_, _| Ok(png()));
     assert_eq!(window.start_saving(), Some(Format::Png));
     // Unticked while the dialog is open: the file is the one asked for.
-    window.mask_secrets(false, Lang::EnUs);
+    window.mask(false, false, Lang::EnUs);
     window.select(Format::Markdown, Lang::EnUs, |_, _| {
         panic!("no picture asked")
     });
@@ -284,11 +284,79 @@ fn a_save_writes_what_was_shown_and_remembers_its_choices() {
         Some(ExportState {
             format: Format::Png,
             mask_secrets: true,
+            mask_identity: false,
         })
     );
     assert_eq!(std::fs::read(&path).unwrap(), png());
     assert!(!window.state().mask_secrets);
     std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn the_identity_is_hidden_once_asked_in_every_format() {
+    let mut session = Shell::new(1000);
+    session.command("ls /home/alice", &["alice@laptop:/home/alice/notes"], 0);
+    let mut window = window(&mut session, true);
+    window.identity = Identity {
+        users: ["alice".to_owned()].into(),
+        hosts: ["laptop".to_owned()].into(),
+        homes: ["/home/alice".to_owned()].into(),
+    };
+    let clear = window.frame.clone();
+    assert!(
+        copies(&mut window)
+            .iter()
+            .all(|copy| copy.contains("alice"))
+    );
+
+    window.mask(true, true, Lang::EnUs);
+
+    for copy in copies(&mut window) {
+        assert!(
+            !copy.contains("alice") && !copy.contains("laptop"),
+            "{copy}"
+        );
+        assert!(copy.contains("[user]@[host]:~/notes"), "{copy}");
+        assert!(copy.contains("ls ~"), "{copy}");
+    }
+    assert_ne!(window.frame, clear);
+    assert!(window.state().mask_identity);
+    window.mask(true, false, Lang::EnUs);
+    assert_eq!(window.frame, clear);
+    assert!(!window.state().mask_identity);
+}
+
+#[test]
+fn the_identity_of_remote_blocks_joins_the_local_one() {
+    let mut session = Shell::new(1000);
+    session.feed(&format!("$ ssh prod\r\n{}", start("ssh prod")));
+    let announce = format!("ssh-mode;1;{};{TOKEN_A}", base64(b"deploy@web-1.lan"));
+    session.feed(&signal(&announce));
+    session.feed(&format!("{}{}$ ", enter(1, "deploy@web-1.lan"), prompt()));
+    session.command("pwd", &["/home/me"], 0);
+    let document = document(&session);
+
+    let identity = identity_of(&session.timeline, &document);
+    let local = local_identity();
+
+    assert!(identity.users.contains("deploy"));
+    assert!(identity.hosts.contains("web-1.lan"));
+    assert!(identity.homes.contains("/home/me"));
+    assert!(identity.users.is_superset(&local.users) && !local.users.is_empty());
+    assert!(identity.hosts.is_superset(&local.hosts) && !local.hosts.is_empty());
+    assert!(identity.homes.is_superset(&local.homes));
+}
+
+#[test]
+fn a_remote_host_without_a_user_is_a_machine_name() {
+    let mut identity = Identity::default();
+    add_remote(&mut identity, "web-1");
+    assert!(identity.users.is_empty());
+    assert!(identity.hosts.contains("web-1"));
+    // A user name may hold an `@` itself.
+    add_remote(&mut identity, "me@corp.example@db");
+    assert!(identity.users.contains("me@corp.example"));
+    assert!(identity.hosts.contains("db"));
 }
 
 #[test]
