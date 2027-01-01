@@ -1,0 +1,6 @@
+type = "feature"
+guide = "configuration.md#settings-window"
+
+en = """
+A section of the settings window holding modified settings has a button resetting them all to their default values, after a confirmation naming them.
+"""

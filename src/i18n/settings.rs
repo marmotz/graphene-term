@@ -162,6 +162,12 @@ messages! {
         NoShortcut => "no-shortcut",
         /// Tooltip of the button giving a modified setting its default back.
         ResetToDefault { value: String } => "reset-to-default",
+        /// Button asking to give every modified setting of a section its default back.
+        ResetSection => "reset-section",
+        /// Confirmation of this reset, naming the settings, separated by commas.
+        ConfirmResetSection { names: String } => "confirm-reset-section",
+        /// Button of this confirmation.
+        ResetSectionConfirm => "reset-section-confirm",
         /// A switch on, as the default of a setting.
         DefaultOn => "default-on",
         /// A switch off, as the default of a setting.

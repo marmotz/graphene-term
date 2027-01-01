@@ -178,6 +178,10 @@ clearing the search gives back the location and the folders closed before.
   setting greyed out because it does not apply cannot be reset until it does. The lists
   (open rules, hint patterns, triggers, SSH hosts) have no mark, and the keyboard shortcuts
   keep their own **Restore** button.
+- When a section holds modified settings, a **Reset section…** button on the right of its
+  title resets them all, after a confirmation naming them. The settings hidden at the moment
+  are reset too, and **Effects** also covers the effects shown in **Cursor** and **Window**.
+  The lists, your theme files and the keyboard shortcuts are left as they are.
 - Numbers are shown in the format of the interface language (`1,280` in English,
   `1 280` in French). Type them with its decimal separator or a point; group separators
   are ignored, and the file always keeps the point.

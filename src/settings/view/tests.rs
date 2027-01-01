@@ -5997,3 +5997,151 @@ fn the_fields_shown_outside_the_settings_window_are_not_marked() {
     assert_eq!(mark_centers(&output), vec![]);
     assert_eq!(reset_glyphs(&output), vec![]);
 }
+
+/// The text of `message` on the button or the label drawn in `output`, clicked at its
+/// center; returns what is written.
+fn click_text(
+    ctx: &egui::Context,
+    view: &mut View,
+    model: &SettingsModel,
+    output: &egui::FullOutput,
+    message: Msg,
+) -> Vec<Change> {
+    let rect = rect_of(&drawn_texts(output), &fr(message));
+    click_at(ctx, view, model, rect.center())
+}
+
+fn redrawn(ctx: &egui::Context, view: &mut View, model: &SettingsModel) -> egui::FullOutput {
+    tall_frame(ctx, view, model, Vec::new());
+    tall_frame(ctx, view, model, Vec::new()).0
+}
+
+const TWO_FONT_SETTINGS: &str = "font.size = 20\nfont.ligatures = false\n";
+
+/// The font section of `toml` with the reset of the section asked for.
+fn reset_asked(toml: &str) -> (egui::Context, View, SettingsModel, egui::FullOutput) {
+    let mut view = View {
+        section: SettingsSection::Font,
+        ..View::default()
+    };
+    let (model, ctx) = (model(toml), context());
+    let output = redrawn(&ctx, &mut view, &model);
+    let reset = Msg::Settings(SettingsMsg::ResetSection);
+    assert_eq!(click_text(&ctx, &mut view, &model, &output, reset), vec![]);
+    let output = redrawn(&ctx, &mut view, &model);
+    (ctx, view, model, output)
+}
+
+fn confirmation(fields: &[Field]) -> String {
+    let names: Vec<String> = fields
+        .iter()
+        .map(|&field| fr(Msg::Settings(SettingsMsg::Field(field))))
+        .collect();
+    fr(Msg::Settings(SettingsMsg::ConfirmResetSection {
+        names: names.join(", "),
+    }))
+}
+
+#[test]
+fn only_a_modified_section_offers_its_reset_on_the_right_of_its_title() {
+    let button = fr(Msg::Settings(SettingsMsg::ResetSection));
+    let title = fr(Msg::Settings(SettingsMsg::Section(SettingsSection::Font)));
+    let plain = drawn_texts(&section_drawn(SettingsSection::Font, ""));
+    assert_eq!(count(&plain, &button), 0);
+
+    let modified = drawn_texts(&section_drawn(SettingsSection::Font, TWO_FONT_SETTINGS));
+    assert_eq!(count(&modified, &button), 1);
+    // The title is the last of the two texts: the first one is the sidebar row.
+    let heading = |texts: &[(String, Rect)]| {
+        texts
+            .iter()
+            .filter(|(text, _)| *text == title)
+            .map(|(_, rect)| *rect)
+            .max_by(|a, b| a.left().total_cmp(&b.left()))
+            .expect("a title")
+    };
+    let (before, after) = (heading(&plain), heading(&modified));
+    assert_eq!(before, after, "the button moves the title");
+    let button = rect_of(&modified, &button);
+    assert!(button.left() > after.right(), "{button:?} {after:?}");
+    assert!(
+        (button.center().y - after.center().y).abs() < 3.0,
+        "{button:?} {after:?}"
+    );
+    // On the right edge of the boxes, not of the window.
+    assert!(button.right() < after.left() + BOX_WIDTH + 2.0 * f32::from(BOX_MARGIN));
+    assert!(
+        button.right() > after.left() + BOX_WIDTH - 20.0,
+        "{button:?}"
+    );
+}
+
+#[test]
+fn the_reset_of_a_section_is_confirmed_by_naming_its_modified_settings() {
+    let (ctx, mut view, model, output) = reset_asked(TWO_FONT_SETTINGS);
+    let texts = drawn_texts(&output);
+    rect_of(
+        &texts,
+        &confirmation(&[Field::FontSize, Field::FontLigatures]),
+    );
+    assert_eq!(
+        count(&texts, &fr(Msg::Settings(SettingsMsg::ResetSection))),
+        0
+    );
+
+    view.editing.insert(Field::FontLineHeight, "abc".into());
+    view.input_errors
+        .insert(Field::FontLineHeight, InputError::NotANumber);
+    let output = redrawn(&ctx, &mut view, &model);
+    let confirm = Msg::Settings(SettingsMsg::ResetSectionConfirm);
+    let changes = click_text(&ctx, &mut view, &model, &output, confirm);
+    assert_eq!(
+        changes,
+        vec![removal(&["font", "size"]), removal(&["font", "ligatures"])]
+    );
+    assert!(!view.confirm_reset);
+    assert!(view.editing.is_empty() && view.input_errors.is_empty());
+}
+
+#[test]
+fn a_cancelled_section_reset_writes_nothing() {
+    let (ctx, mut view, model, output) = reset_asked(TWO_FONT_SETTINGS);
+    let cancel = Msg::Terminal(TerminalMsg::Cancel);
+    assert_eq!(click_text(&ctx, &mut view, &model, &output, cancel), vec![]);
+    assert!(!view.confirm_reset);
+
+    view.confirm_reset = true;
+    assert!(view.escape());
+    assert!(!view.confirm_reset);
+
+    view.confirm_reset = true;
+    view.show_section(SettingsSection::Cursor);
+    assert!(!view.confirm_reset);
+}
+
+#[test]
+fn a_section_left_without_modified_settings_drops_its_confirmation() {
+    let (ctx, mut view, _, _) = reset_asked(TWO_FONT_SETTINGS);
+    redrawn(&ctx, &mut view, &model(""));
+    assert!(!view.confirm_reset);
+}
+
+#[test]
+fn the_reset_of_the_effects_section_covers_the_settings_of_other_sections() {
+    let toml = "effects.animated = true\neffects.cursor = \"/tmp/a.wgsl\"\n";
+    let mut view = View {
+        section: SettingsSection::Effects,
+        confirm_reset: true,
+        ..View::default()
+    };
+    let (model, ctx) = (model(toml), context());
+    let output = redrawn(&ctx, &mut view, &model);
+    let confirm = Msg::Settings(SettingsMsg::ResetSectionConfirm);
+    assert_eq!(
+        click_text(&ctx, &mut view, &model, &output, confirm),
+        vec![
+            removal(&["effects", "cursor"]),
+            removal(&["effects", "animated"])
+        ]
+    );
+}

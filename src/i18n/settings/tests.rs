@@ -214,6 +214,11 @@ pub(in crate::i18n) fn all_messages() -> Vec<SettingsMsg> {
         SettingsMsg::NoShortcut,
         SettingsMsg::ResetToDefault { value: "14".into() },
         SettingsMsg::DefaultOn,
+        SettingsMsg::ResetSection,
+        SettingsMsg::ConfirmResetSection {
+            names: "Font size, Line height".into(),
+        },
+        SettingsMsg::ResetSectionConfirm,
         SettingsMsg::DefaultOff,
         SettingsMsg::DefaultEmpty,
         SettingsMsg::PressShortcut,

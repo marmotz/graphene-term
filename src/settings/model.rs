@@ -1646,10 +1646,6 @@ impl SettingsModel {
     }
 
     /// The modified fields of `section`, hidden ones included, in display order.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "the reset of a whole section comes next")
-    )]
     pub fn modified_fields(&self, section: Section) -> Vec<Field> {
         section_fields(section)
             .iter()

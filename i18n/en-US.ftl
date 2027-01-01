@@ -676,6 +676,10 @@ remove-shortcut = Remove this shortcut
 no-shortcut = No shortcut
 # $value: the default value of the setting, as its control shows it.
 reset-to-default = Reset to default ({ $value })
+reset-section = Reset section…
+# $names: the names of the modified settings of the section, separated by commas.
+confirm-reset-section = Reset these settings to their default values: { $names }?
+reset-section-confirm = Reset
 default-on = on
 default-off = off
 default-empty = empty

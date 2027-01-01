@@ -189,6 +189,8 @@ pub struct View {
     assistant: assistant::AssistantUi,
     /// Whether "Erase all" of the history section waits for its confirmation.
     confirm_erase: bool,
+    /// Whether the reset of the whole section waits for its confirmation.
+    confirm_reset: bool,
     history_lists: history::lists::HistoryListsUi,
     /// The host exception being added in the SSH section.
     new_host: ssh::NewHost,
@@ -400,10 +402,12 @@ impl View {
     }
 
     /// Takes an `Escape` press egui leaves alone: dismisses a pending shortcut conflict,
-    /// theme name or theme deletion, or else empties the search, and returns `true`; or
-    /// returns `false` when there is nothing to dismiss, so the settings close.
+    /// theme name, theme deletion or section reset, or else empties the search, and
+    /// returns `true`; or returns `false` when there is nothing to dismiss, so the settings
+    /// close.
     pub fn escape(&mut self) -> bool {
         std::mem::take(&mut self.confirm_erase)
+            || std::mem::take(&mut self.confirm_reset)
             || self.import.escape()
             || self.conflict.take().is_some()
             || self.modes_ui.escape()
@@ -428,7 +432,6 @@ impl View {
 
     /// Draws one frame; returns what to write.
     pub fn show(&mut self, ui: &mut Ui, lang: Lang, model: &SettingsModel) -> Edits {
-        let label = |msg: Msg| i18n::text(lang, &msg);
         let mut edits = Edits::default();
         let frame = Frame::side_top_panel(ui.style()).fill(ui.visuals().faint_bg_color);
         let width = sidebar_width(ui, lang) + frame.total_margin().sum().x;
@@ -483,8 +486,13 @@ impl View {
             }
             let _output = area.show(ui, |ui| {
                 file_problems(ui, lang, model, self.section, &mut edits);
-                ui.show_heading(label(Msg::Settings(SettingsMsg::Section(self.section))));
+                // The reset writes in the configuration, whatever else the section holds.
+                let modified = model.modified_fields(self.section);
+                let writable =
+                    model.locked().is_none() && model.unavailable(self.section).is_none();
+                self.section_title(ui, lang, !modified.is_empty(), writable);
                 ui.separator();
+                self.reset_confirmation(ui, lang, model, &modified, writable, &mut edits.changes);
                 // The keyboard section covers two files: each block locks on its own.
                 // The triggers have a file of their own.
                 let locked = match self.section {
@@ -524,6 +532,83 @@ impl View {
             edits.profile_ops.extend(self.finish_profile_color());
         }
         edits
+    }
+
+    /// The title of the section and, when it has `modified` settings, the button asking
+    /// to reset them all, on the right edge of the boxes.
+    fn section_title(&mut self, ui: &mut Ui, lang: Lang, modified: bool, writable: bool) {
+        let label = |msg: SettingsMsg| i18n::text(lang, &Msg::Settings(msg));
+        let stroke = ui.visuals().widgets.noninteractive.bg_stroke.width;
+        let width = BOX_WIDTH + 2.0 * (f32::from(BOX_MARGIN) + stroke);
+        // As tall with as without the button, so that nothing moves when it shows.
+        let height = ui
+            .text_style_height(&TextStyle::Heading)
+            .max(ui.spacing().interact_size.y);
+        let size = Vec2::new(ui.available_width().min(width), height);
+        let row = Layout::left_to_right(Align::Center);
+        ui.allocate_ui_with_layout(size, row, |ui| {
+            ui.set_min_size(size);
+            ui.show_heading(label(SettingsMsg::Section(self.section)));
+            if !modified || self.confirm_reset {
+                return;
+            }
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                let button = Button::new(label(SettingsMsg::ResetSection).to_string());
+                if ui.add_enabled(writable, button).clicked() {
+                    self.confirm_reset = true;
+                }
+            });
+        });
+    }
+
+    /// The confirmation of the reset of the section, naming its `modified` settings.
+    fn reset_confirmation(
+        &mut self,
+        ui: &mut Ui,
+        lang: Lang,
+        model: &SettingsModel,
+        modified: &[Field],
+        writable: bool,
+        changes: &mut Vec<Change>,
+    ) {
+        // Nothing left to reset: a later change must not bring the question back.
+        self.confirm_reset &= !modified.is_empty();
+        if !self.confirm_reset {
+            return;
+        }
+        let label = |msg: Msg| i18n::text(lang, &msg);
+        let names = modified
+            .iter()
+            .map(|&field| label(Msg::Settings(SettingsMsg::Field(field))).into_string())
+            .collect::<Vec<_>>()
+            .join(", ");
+        ui.add_space(4.0);
+        group(ui, None, |ui| {
+            warn_label(
+                ui,
+                label(Msg::Settings(SettingsMsg::ConfirmResetSection { names })),
+            );
+            ui.add_space(ROW_GAP);
+            ui.horizontal(|ui| {
+                let reset = label(Msg::Settings(SettingsMsg::ResetSectionConfirm));
+                if ui
+                    .add_enabled(writable, Button::new(reset.to_string()))
+                    .clicked()
+                {
+                    self.confirm_reset = false;
+                    for &field in model::section_fields(self.section) {
+                        self.forget_input(field);
+                        changes.extend(model.reset(field));
+                    }
+                }
+                if ui
+                    .show_button(label(Msg::Terminal(TerminalMsg::Cancel)))
+                    .clicked()
+                {
+                    self.confirm_reset = false;
+                }
+            });
+        });
     }
 
     /// Whether the page has yet to scroll to its first match: once per section and per
@@ -674,6 +759,7 @@ impl View {
         self.naming = None;
         self.confirm_delete = false;
         self.confirm_erase = false;
+        self.confirm_reset = false;
         self.hex = None;
         self.snippets.clear();
         self.profiles.clear();

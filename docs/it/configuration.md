@@ -192,6 +192,11 @@ prima.
   Un'impostazione disattivata perché non si applica può essere ripristinata solo quando si
   applica. Gli elenchi (regole di apertura, motivi degli hint, trigger, host SSH) non hanno
   contrassegni, e le scorciatoie da tastiera mantengono il proprio pulsante **Ripristina**.
+- Quando una sezione contiene impostazioni modificate, un pulsante **Ripristina la
+  sezione…**, a destra del suo titolo, le ripristina tutte, dopo una conferma che le
+  elenca. Vengono ripristinate anche le impostazioni nascoste in quel momento, e
+  **Effetti** comprende anche gli effetti mostrati in **Cursore** e **Finestra**. Gli
+  elenchi, i file dei tuoi temi e le scorciatoie da tastiera restano invariati.
 - I numeri sono mostrati nel formato della lingua dell'interfaccia (`1,280` in inglese,
   `1 280` in francese). Digitali con il suo separatore decimale o con un punto; i
   separatori delle migliaia vengono ignorati, e il file mantiene sempre il punto.

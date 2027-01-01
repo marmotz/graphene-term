@@ -193,6 +193,11 @@ et les dossiers repliés avant.
   être rétabli que lorsqu'il s'applique. Les listes (règles d'ouverture, motifs des hints,
   triggers, hôtes SSH) n'ont pas de marque, et les raccourcis clavier gardent leur propre
   bouton **Rétablir**.
+- Quand une section contient des paramètres modifiés, un bouton **Rétablir la section…**, à
+  droite de son titre, les rétablit tous, après une confirmation qui les nomme. Les
+  paramètres masqués à ce moment sont rétablis aussi, et **Effets** couvre aussi les effets
+  affichés dans **Curseur** et **Fenêtre**. Les listes, vos fichiers de thème et les
+  raccourcis clavier restent tels quels.
 - Les nombres s'affichent au format de la langue de l'interface (`1,280` en anglais,
   `1 280` en français). Saisissez-les avec son séparateur décimal ou un point ; les
   séparateurs de milliers sont ignorés, et le fichier garde toujours le point.

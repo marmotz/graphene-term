@@ -651,6 +651,10 @@ remove-shortcut = Quitar este atajo
 no-shortcut = Sin atajo
 # $value: the default value of the setting, as its control shows it.
 reset-to-default = Restablecer el valor predeterminado ({ $value })
+reset-section = Restablecer la sección…
+# $names: the names of the modified settings of the section, separated by commas.
+confirm-reset-section = ¿Restablecer el valor predeterminado de estos ajustes: { $names }?
+reset-section-confirm = Restablecer
 default-on = activado
 default-off = desactivado
 default-empty = vacío

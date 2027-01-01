@@ -189,6 +189,11 @@ la ubicación y las carpetas plegadas antes.
   porque no se aplica no se puede restablecer hasta que se aplique. Las listas (reglas de
   apertura, patrones de hints, triggers, hosts SSH) no tienen marca, y los atajos de teclado
   conservan su propio botón **Restablecer**.
+- Cuando una sección contiene ajustes modificados, un botón **Restablecer la sección…**, a
+  la derecha de su título, los restablece todos, tras una confirmación que los nombra. Los
+  ajustes ocultos en ese momento también se restablecen, y **Efectos** abarca además los
+  efectos que se muestran en **Cursor** y **Ventana**. Las listas, sus archivos de tema y
+  los atajos de teclado quedan como están.
 - Los números se muestran en el formato del idioma de la interfaz (`1,280` en inglés,
   `1 280` en francés). Escríbalos con su separador decimal o con un punto; los
   separadores de miles se ignoran, y el archivo siempre conserva el punto.

@@ -194,6 +194,11 @@ Speicherort und die vorher eingeklappten Ordner wieder her.
   zurücksetzen, wenn sie gilt. Die Listen (Öffnungsregeln, Hint-Muster, Trigger, SSH-Hosts)
   haben keine Markierung, und die Tastenkürzel behalten ihre eigene Schaltfläche
   **Wiederherstellen**.
+- Enthält ein Abschnitt geänderte Einstellungen, setzt die Schaltfläche **Abschnitt
+  zurücksetzen…** rechts neben seinem Titel sie alle zurück, nach einer Bestätigung, die
+  sie nennt. Gerade ausgeblendete Einstellungen werden ebenfalls zurückgesetzt, und
+  **Effekte** umfasst auch die unter **Cursor** und **Fenster** gezeigten Effekte. Die
+  Listen, Ihre Theme-Dateien und die Tastenkürzel bleiben, wie sie sind.
 - Zahlen werden im Format der Sprache der Oberfläche angezeigt (`1,280` auf Englisch,
   `1 280` auf Französisch). Geben Sie sie mit deren Dezimaltrennzeichen oder einem Punkt
   ein; Tausendertrennzeichen werden ignoriert, und die Datei behält immer den Punkt.
