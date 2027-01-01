@@ -290,9 +290,10 @@ les sextants et les autres mosaïques viennent toujours de la police.
 | `show_duration`  | `true` | `true` ou `false`. Affiche la durée d'une commande, terminée ou en cours, dès 1 s, dans la [ligne d'en-tête](command-blocks.md#ligne-den-tête) de son bloc. |
 | `show_exit_code` | `true` | `true` ou `false`. Y affiche le code de retour d'une commande en échec. |
 | `show_start_time` | `true` | `true` ou `false`. Y affiche l'heure de lancement d'une commande, avec la date si ce n'est pas aujourd'hui. |
+| `rerun_button` | `true` | `true` ou `false`. Affiche un bouton qui [relance la commande](command-blocks.md#relancer-une-commande) dans la ligne d'en-tête du bloc survolé. |
 | `copy_command_button` | `true` | `true` ou `false`. Affiche un bouton qui copie la commande dans la ligne d'en-tête du bloc survolé. |
 | `copy_output_button` | `true` | `true` ou `false`. Y affiche un bouton qui copie la sortie ; absent pendant l'exécution. |
-| `menu_button` | `true` | `true` ou `false`. Y affiche un bouton qui ouvre le menu du bloc. Les six désactivés, les blocs n'ont pas de ligne d'en-tête. |
+| `menu_button` | `true` | `true` ou `false`. Y affiche un bouton qui ouvre le menu du bloc. Les sept désactivés, les blocs n'ont pas de ligne d'en-tête. |
 | `failure_dashes` | `true` | `true` ou `false`. Met en tirets la barre d'état d'une [commande en échec](command-blocks.md#blocs). |
 
 ### `[history]`

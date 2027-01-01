@@ -42,6 +42,7 @@ toggle-fold = Replier / déplier le bloc
 toggle-fold-all = Replier / déplier tous les blocs
 fold-block = Replier le bloc
 unfold-block = Déplier le bloc
+rerun-block = Relancer le bloc
 toggle-bookmark = Marquer le bloc / retirer le signet
 toggle-structured-view = Vue structurée / texte
 show-as-format = Afficher en { $format }
@@ -83,6 +84,8 @@ filter-count = { $total ->
    *[other] { $shown } / { $total } lignes
 }
 block-menu = Menu du bloc
+rerun-no-command = Ce bloc n'a pas de commande à relancer.
+rerun-other-host = L'invite n'est pas sur l'hôte où cette commande a été lancée.
 blocks-selected = { $count ->
     [one] 1 bloc sélectionné
    *[other] { $count } blocs sélectionnés
@@ -421,6 +424,7 @@ settings-field = { $field ->
     [blocks-show-duration] Durée
     [blocks-show-exit-code] Code de retour
     [blocks-show-start-time] Heure de lancement
+    [blocks-rerun-button] Bouton « Relancer »
     [blocks-copy-command-button] Bouton « Copier la commande »
     [blocks-copy-output-button] Bouton « Copier la sortie »
     [blocks-menu-button] Bouton du menu
@@ -532,6 +536,7 @@ settings-field-hint = { $field ->
     [blocks-show-duration] Durée d'exécution dans l'en-tête du bloc, dès 1 s. Par défaut : activé.
     [blocks-show-exit-code] Code de retour d'une commande en échec dans l'en-tête. Par défaut : activé.
     [blocks-show-start-time] Heure de lancement de la commande, avec la date avant aujourd'hui. Par défaut : activé.
+    [blocks-rerun-button] Relance la commande du bloc survolé. Par défaut : activé.
     [blocks-copy-command-button] Copie la commande du bloc survolé. Par défaut : activé.
     [blocks-copy-output-button] Copie la sortie du bloc survolé. Par défaut : activé.
     [blocks-menu-button] Ouvre le menu du bloc survolé. Par défaut : activé.
@@ -872,6 +877,7 @@ action-description = { $action ->
     [toggle-fold-all] Replie tous les blocs terminés, ou les déplie tous.
     [toggle-structured-view] Affiche la sortie du bloc sélectionné (ou du dernier) en arbre ou en tableau, ou revient à son texte.
     [toggle-filter] Filtre la sortie du bloc sélectionné (ou du dernier) par des étapes texte ou regex, ou revient à son texte.
+    [rerun-block] Relance la commande du bloc sélectionné, ou du dernier.
     [toggle-bookmark] Marque le bloc sélectionné (ou le dernier), ou retire son signet. Les blocs marqués restent quand l'historique est plein.
     [name-bookmark] Nomme le signet du bloc sélectionné (ou du dernier), en le marquant au besoin.
     [previous-bookmark] Sélectionne le bloc marqué au-dessus.

@@ -44,6 +44,7 @@ toggle-fold = Fold / unfold block
 toggle-fold-all = Fold / unfold all blocks
 fold-block = Fold block
 unfold-block = Unfold block
+rerun-block = Rerun block
 toggle-bookmark = Bookmark / unbookmark block
 toggle-structured-view = Structured view / text
 show-as-format = Show as { $format }
@@ -85,6 +86,8 @@ filter-count = { $total ->
    *[other] { $shown } / { $total } lines
 }
 block-menu = Block menu
+rerun-no-command = This block has no command to run again.
+rerun-other-host = The prompt is not on the host this command ran on.
 blocks-selected = { $count ->
     [one] 1 block selected
    *[other] { $count } blocks selected
@@ -444,6 +447,7 @@ settings-field = { $field ->
     [blocks-show-duration] Duration
     [blocks-show-exit-code] Exit code
     [blocks-show-start-time] Start time
+    [blocks-rerun-button] Rerun button
     [blocks-copy-command-button] Copy command button
     [blocks-copy-output-button] Copy output button
     [blocks-menu-button] Menu button
@@ -555,6 +559,7 @@ settings-field-hint = { $field ->
     [blocks-show-duration] Run time in the block header, from 1 s. Default: on.
     [blocks-show-exit-code] Exit code of a failed command in the header. Default: on.
     [blocks-show-start-time] Start of the command, with the date before today. Default: on.
+    [blocks-rerun-button] Runs the command of the hovered block again. Default: on.
     [blocks-copy-command-button] Copies the command of the hovered block. Default: on.
     [blocks-copy-output-button] Copies the output of the hovered block. Default: on.
     [blocks-menu-button] Opens the menu of the hovered block. Default: on.
@@ -903,6 +908,7 @@ action-description = { $action ->
     [toggle-fold-all] Folds every finished block, or unfolds them all.
     [toggle-structured-view] Shows the output of the selected (or last) block as a tree or a table, or goes back to its text.
     [toggle-filter] Filters the output of the selected (or last) block with text or regex steps, or goes back to its text.
+    [rerun-block] Runs the command of the selected block, or of the last one, again.
     [toggle-bookmark] Marks the selected (or last) block, or removes its bookmark. Marked blocks stay when the history is full.
     [name-bookmark] Names the bookmark of the selected (or last) block, marking it first.
     [previous-bookmark] Selects the bookmarked block above.

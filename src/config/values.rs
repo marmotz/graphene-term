@@ -416,6 +416,8 @@ pub struct BlocksConfig {
     pub show_exit_code: bool,
     /// When the command started.
     pub show_start_time: bool,
+    /// The button running the command again, on the hovered block.
+    pub rerun_button: bool,
     /// The button copying the command, on the hovered block.
     pub copy_command_button: bool,
     /// The button copying the output, on the hovered block.
@@ -435,6 +437,7 @@ impl BlocksConfig {
     /// How many buttons the bar of the hovered block offers at most.
     pub fn button_count(self) -> usize {
         [
+            self.rerun_button,
             self.copy_command_button,
             self.copy_output_button,
             self.menu_button,

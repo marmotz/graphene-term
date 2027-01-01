@@ -136,6 +136,7 @@ pulsanti, ciascuno con il suo suggerimento:
 
 | Pulsante                          | Cosa fa                                              |
 |-----------------------------------|------------------------------------------------------|
+| **Riesegui il blocco**            | [Riesegue il comando](#rieseguire-un-comando) di questo blocco; sbiadito quando non è possibile, con il motivo nel suggerimento, e assente mentre il comando è in esecuzione |
 | **Copia il comando del blocco**   | Copia il comando di questo blocco                    |
 | **Copia l'output del blocco**     | Copia l'output di questo blocco; assente mentre il comando è in esecuzione, e per un comando senza output |
 | **Menu del blocco** (`⋯`)         | Apre sotto il pulsante solo le azioni di questo blocco; il clic destro propone anche quelle del pannello |
@@ -259,6 +260,28 @@ Il testo va negli appunti, ripulito come qualsiasi copia (vedi
 [Selezione e appunti](selection-and-clipboard.md#cosa-viene-copiato)).
 
 L'assistente può essere interrogato su un blocco: vedi [Da un blocco](assistant.md#da-un-blocco).
+
+## Rieseguire un comando
+
+**Riesegui il blocco**, nel menu del clic destro, nella palette dei comandi o tra i
+[pulsanti della riga di intestazione](#riga-di-intestazione), riesegue al prompt il comando di un
+blocco. Non ha una scorciatoia: puoi assegnarne una a `rerun_block` (vedi
+[Scorciatoie](keybindings.md)). Agisce su un solo blocco: se ne sono selezionati diversi, il più
+recente; senza selezione, l'ultimo blocco terminato.
+
+Il comando viene eseguito nella directory corrente. Ciò che hai scritto al prompt viene messo da parte
+e torna al successivo, e il comando entra nella cronologia della shell come se lo avessi scritto.
+
+Non è disponibile, e il menu e il pulsante dicono perché, quando:
+
+- la shell non è in attesa al prompt, o non ha un'integrazione in grado di mettere da parte ciò che è
+  stato scritto;
+- il blocco non ha un comando: un prompt vuoto o una riga abbandonata con `Ctrl+C`;
+- il prompt è su un [host](#sessioni-ssh) diverso da quello su cui è stato eseguito il comando;
+- il comando contiene caratteri nascosti o di controllo, o più righe che la shell eseguirebbe una per
+  una.
+
+La palette dei comandi lo elenca solo quando può essere eseguito.
 
 ## Esportare blocchi
 

@@ -12,6 +12,7 @@ use crate::renderer::chrome::tip::TipLayout;
 use crate::renderer::chrome::toast::{self, ToastEntry, ToastLayout, ToastLevel};
 use crate::terminal::layout::Rect;
 use crate::terminal::links::Refusal as LinkRefusal;
+use crate::timeline::rerun::Unavailable;
 
 use super::Session;
 
@@ -71,6 +72,8 @@ pub(super) enum ToastNotice {
     CommandNotInserted(CommandRefusal),
     /// A command of the assistant was not run.
     CommandNotRun(CommandRefusal),
+    /// The command of a block was not run again.
+    BlockNotRerun(Unavailable),
 }
 
 impl ToastNotice {
@@ -93,7 +96,8 @@ impl ToastNotice {
             | Self::EditorNotStarted { .. }
             | Self::FileNotWritten { .. }
             | Self::CommandNotInserted(_)
-            | Self::CommandNotRun(_) => ToastLevel::Error,
+            | Self::CommandNotRun(_)
+            | Self::BlockNotRerun(_) => ToastLevel::Error,
         }
     }
 
@@ -163,6 +167,9 @@ impl ToastNotice {
             }),
             Self::CommandNotRun(refusal) => Msg::Terminal(TerminalMsg::CommandNotRun {
                 reason: why(refusal),
+            }),
+            Self::BlockNotRerun(unavailable) => Msg::Terminal(TerminalMsg::CommandNotRun {
+                reason: i18n::text(lang, &unavailable.reason()).to_string(),
             }),
         }
     }

@@ -14,7 +14,9 @@
 //! actions, then each [`PaletteGroup`].
 
 use crate::i18n::ActionMsg;
+use crate::terminal::pane::prompt_state;
 use crate::theme::tab_color::TabColorChoice;
+use crate::timeline::rerun;
 use std::cell::Cell;
 use std::cmp::Reverse;
 use std::ffi::OsString;
@@ -186,6 +188,8 @@ pub struct PaneContext {
     pub clear_block_selection: bool,
     pub toggle_fold: bool,
     pub toggle_fold_all: bool,
+    /// The target block has a command the shell can run now.
+    pub rerun: bool,
     pub toggle_bookmark: bool,
     /// The target block has a structured format.
     pub structured_view: bool,
@@ -281,6 +285,9 @@ impl PaneContext {
             clear_block_selection: !selection.present(timeline).is_empty(),
             toggle_fold: !targets.is_empty(),
             toggle_fold_all: !timeline.blocks().is_empty(),
+            rerun: targets.last().is_some_and(|&id| {
+                rerun::command(timeline, id, prompt_state(timeline, *live.mode())).is_ok()
+            }),
             toggle_bookmark: targets
                 .iter()
                 .any(|id| timeline.is_bookmarkable(*id) || timeline.bookmark(*id).is_some()),
@@ -443,6 +450,7 @@ pub fn available<P>(
         Action::ClearBlockSelection => pane.clear_block_selection,
         Action::ToggleFold => pane.toggle_fold,
         Action::ToggleFoldAll => pane.toggle_fold_all,
+        Action::RerunBlock => pane.rerun,
         Action::ToggleBookmark => pane.toggle_bookmark,
         Action::ToggleStructuredView => pane.structured_view,
         Action::ToggleFilter => pane.filter,

@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#rerunning-a-command"
+
+en = """
+Run the command of a block again with **Rerun block**, in its right-click menu, the command palette or a new button of its header line (`blocks.rerun_button`).
+"""

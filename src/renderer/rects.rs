@@ -61,6 +61,9 @@ pub enum Shape {
     /// A checked box filling the square: a filled rounded square, a check mark twice
     /// the instance's radius wide cut out of it.
     CheckedBox = 8,
+    /// The icon running a command again, filling the box: an open circle ending in an
+    /// arrow head. The stroke is twice the instance's radius.
+    Rerun = 9,
 }
 
 impl RectInstance {
@@ -114,6 +117,14 @@ impl RectInstance {
         Self {
             radius: stroke / 2.0,
             ..self.with_shape(shape)
+        }
+    }
+
+    /// The same box drawing a [`Shape::Rerun`], its lines `stroke` pixels wide.
+    pub fn rerun_icon(self, stroke: f32) -> Self {
+        Self {
+            radius: stroke / 2.0,
+            ..self.with_shape(Shape::Rerun)
         }
     }
 

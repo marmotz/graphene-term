@@ -80,6 +80,7 @@ const PREVIOUS: &[(&str, &str)] = &[
     ("blocks.show_duration", "false"),
     ("blocks.show_exit_code", "false"),
     ("blocks.show_start_time", "false"),
+    ("blocks.rerun_button", "false"),
     ("blocks.copy_command_button", "false"),
     ("blocks.copy_output_button", "false"),
     ("blocks.menu_button", "false"),
@@ -1068,6 +1069,12 @@ const REFUSED: &[(&str, &str, Held, &str)] = &[
         r#""off""#,
         Previous,
         "invalid value for `blocks.copy_output_button`: invalid type: string \"off\", expected a boolean",
+    ),
+    (
+        "blocks.rerun_button",
+        r#""off""#,
+        Previous,
+        "invalid value for `blocks.rerun_button`: invalid type: string \"off\", expected a boolean",
     ),
     (
         "blocks.menu_button",

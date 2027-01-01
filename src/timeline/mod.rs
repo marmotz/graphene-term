@@ -20,6 +20,7 @@ mod frozen_view;
 pub mod live_scan;
 pub mod pane_text;
 pub mod private;
+pub mod rerun;
 pub mod restore;
 pub mod run;
 pub mod shell_integration;

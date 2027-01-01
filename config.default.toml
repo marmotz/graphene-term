@@ -66,11 +66,13 @@
 # show_exit_code = true
 ## When the command started, with its date before today (true or false).
 # show_start_time = true
+## A button running the command again, in the header line of the block under the pointer (true or false).
+# rerun_button = true
 ## A button copying the command, in the header line of the block under the pointer (true or false).
 # copy_command_button = true
 ## A button copying the output, in the same place; hidden while the command runs (true or false).
 # copy_output_button = true
-## A button opening the menu of the block, in the same place; all six off: no header line (true or false).
+## A button opening the menu of the block, in the same place; all seven off: no header line (true or false).
 # menu_button = true
 ## The status stripe of a failed command is dashed (true or false).
 # failure_dashes = true

@@ -134,6 +134,7 @@ named by a tooltip:
 
 | Button                    | Does                                                        |
 |---------------------------|-------------------------------------------------------------|
+| **Rerun block**           | [Runs the command](#rerunning-a-command) of this block again; faded when it cannot, its tooltip saying why, and not shown while the command runs |
 | **Copy block command**    | Copies the command of this block                            |
 | **Copy block output**     | Copies the output of this block; not shown while the command runs, nor for a command without output |
 | **Block menu** (`⋯`)      | Opens the actions of this block alone under the button; a right click also offers those of the pane |
@@ -255,6 +256,27 @@ The text goes to the clipboard, cleaned like any copy (see
 [Selection and clipboard](selection-and-clipboard.md#what-gets-copied)).
 
 The assistant can be asked about a block: see [From a block](assistant.md#from-a-block).
+
+## Rerunning a command
+
+**Rerun block**, in the right-click menu, the command palette or the
+[buttons of the header line](#header-line), runs the command of a block again at the prompt. It has
+no shortcut: you can bind one as `rerun_block` (see [Keybindings](keybindings.md)). It acts on one
+block: with several selected, the most recent of them; without a selection, the last finished block.
+
+The command runs in the current directory. What you have typed at the prompt is set aside and comes
+back at the next one, and the command goes into the history of the shell as if you had typed it.
+
+It is not available, and the menu and the button say why, when:
+
+- the shell is not waiting at its prompt, or has no shell integration able to set aside what is
+  typed;
+- the block has no command: an empty prompt or a line abandoned with `Ctrl+C`;
+- the prompt is on another [host](#ssh-sessions) than the one the command ran on;
+- the command holds hidden or control characters, or several lines that the shell would run one by
+  one.
+
+The command palette only lists it when it can run.
 
 ## Exporting blocks
 

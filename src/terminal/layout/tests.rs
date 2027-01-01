@@ -440,6 +440,7 @@ fn a_card_button_takes_the_chevron_column_of_its_row() {
 }
 
 const ALL_BUTTONS: BarButtons = BarButtons {
+    rerun: false,
     copy_command: true,
     copy_output: true,
     menu: true,
@@ -473,6 +474,13 @@ fn the_buttons_of_a_header_bar_take_three_columns_each_from_the_right() {
     assert_eq!(button(73, ALL_BUTTONS), Some(BarButton::CopyCommand));
     assert_eq!(button(71, ALL_BUTTONS), Some(BarButton::CopyCommand));
     assert_eq!(button(70, ALL_BUTTONS), None);
+    let with_rerun = BarButtons {
+        rerun: true,
+        ..ALL_BUTTONS
+    };
+    assert_eq!(button(70, with_rerun), Some(BarButton::Rerun));
+    assert_eq!(button(68, with_rerun), Some(BarButton::Rerun));
+    assert_eq!(button(67, with_rerun), None);
     // Without output to copy, the command button moves up to the menu.
     // Left of a checkbox, the buttons move by its three columns.
     let left_of_checkbox = BarButtons {

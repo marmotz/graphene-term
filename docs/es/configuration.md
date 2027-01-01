@@ -284,9 +284,10 @@ mosaicos siguen viniendo de la fuente.
 | `show_duration`  | `true`      | `true` o `false`. Muestra cuánto duró o cuánto lleva un comando, desde 1 s, en la [línea de cabecera](command-blocks.md#línea-de-cabecera) de su bloque. |
 | `show_exit_code` | `true`      | `true` o `false`. Muestra allí el código de salida de un comando fallido. |
 | `show_start_time` | `true`      | `true` o `false`. Muestra allí cuándo empezó un comando, con la fecha si no fue hoy. |
+| `rerun_button` | `true` | `true` o `false`. Muestra en la línea de cabecera del bloque bajo el puntero un botón que [vuelve a ejecutar el comando](command-blocks.md#volver-a-ejecutar-un-comando). |
 | `copy_command_button` | `true` | `true` o `false`. Muestra en la línea de cabecera del bloque bajo el puntero un botón que copia el comando. |
 | `copy_output_button` | `true` | `true` o `false`. Muestra allí un botón que copia la salida; no aparece mientras el comando se ejecuta. |
-| `menu_button` | `true` | `true` o `false`. Muestra allí un botón que abre el menú del bloque. Con los seis desactivados, los bloques no tienen línea de cabecera. |
+| `menu_button` | `true` | `true` o `false`. Muestra allí un botón que abre el menú del bloque. Con los siete desactivados, los bloques no tienen línea de cabecera. |
 | `failure_dashes` | `true` | `true` o `false`. Dibuja discontinua la barra de estado de un [comando fallido](command-blocks.md#bloques). |
 
 ### `[history]`

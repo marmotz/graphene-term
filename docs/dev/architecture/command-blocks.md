@@ -191,14 +191,19 @@ Part of the [architecture](../architecture.md).
   (`view::bar_shown`). The chevron, bookmark, name and host follow the first row of the
   card; `frame::Card::bar` (`frame::HeaderBar`) holds what the renderer writes on the
   left. A selection end on it stands for the first cell of the header.
-- The buttons of the bar (`BarButton`: copy command, copy output, block menu) take
+- The buttons of the bar (`BarButton`: rerun, copy command, copy output, block menu) take
   `BUTTON_COLUMNS` each at the right end of the grid, before the padding of the bookmark
   and chevron. Their columns are kept on every bar (`HeaderBar::button_columns`), so the
   name and host do not move with the pointer. `frame::bar_buttons` tells those a block
   offers; `frame::offer_buttons` shows them on the hovered card, and
   `GridLayout::with_button` turns a cell hit of the bar into `Hit::Button`. They are
-  `RectInstance` icons (`Shape::CopyCommand`, `Shape::CopyOutput`, three dots), named by
+  `RectInstance` icons (`Shape::Rerun`, `Shape::CopyCommand`, `Shape::CopyOutput`, three dots), named by
   the tooltip of `app/hover.rs`.
+- Rerunning a block (`timeline/rerun.rs`) tells whether its command can run at the
+  prompt, and why not: no command, another host than the current one, or a refusal of
+  `answer::execution`. The menu, the palette, the header button (faded, the reason in its
+  tooltip) and the `rerun_block` action all read it; `Pane::rerun_block` then goes through
+  `execute_command`, which puts the typed line aside.
 - The checkbox selecting a block (`frame::Checkbox`, on `frame::Card::checkbox`) takes
   the last `BUTTON_COLUMNS` of the bar, the buttons left of it. Its columns are kept on every bar
   (`HeaderBar::checkbox_column`), and left out when they do not fit beside the exit code.

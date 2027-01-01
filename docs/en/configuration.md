@@ -272,9 +272,10 @@ sextants and the other mosaics still come from the font.
 | `show_duration`  | `true`  | `true` or `false`. Show how long a command ran, or has been running, from 1 s, in the [header line](command-blocks.md#header-line) of its block. |
 | `show_exit_code` | `true`  | `true` or `false`. Show the exit code of a failed command there. |
 | `show_start_time` | `true`  | `true` or `false`. Show when a command started there, with the date before today. |
+| `rerun_button` | `true` | `true` or `false`. Show a button [running the command again](command-blocks.md#rerunning-a-command) in the header line of the block under the pointer. |
 | `copy_command_button` | `true` | `true` or `false`. Show a button copying the command in the header line of the block under the pointer. |
 | `copy_output_button` | `true` | `true` or `false`. Show a button copying the output there; not shown while the command runs. |
-| `menu_button` | `true` | `true` or `false`. Show a button opening the menu of the block there. With all six off, the blocks have no header line. |
+| `menu_button` | `true` | `true` or `false`. Show a button opening the menu of the block there. With all seven off, the blocks have no header line. |
 | `failure_dashes` | `true` | `true` or `false`. Dash the status bar of a [failed command](command-blocks.md#blocks). |
 
 ### `[history]`

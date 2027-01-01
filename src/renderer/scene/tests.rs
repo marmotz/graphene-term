@@ -1331,6 +1331,7 @@ fn button_frame(count: usize, buttons: Option<CardButtons>) -> Frame {
 }
 
 const EVERY_BUTTON: BarButtons = BarButtons {
+    rerun: false,
     copy_command: true,
     copy_output: true,
     menu: true,
@@ -1353,6 +1354,7 @@ fn the_buttons_are_drawn_at_the_right_of_the_header_bar() {
     let rects = button_rects(Some(CardButtons {
         shown: EVERY_BUTTON,
         hovered: None,
+        rerun_disabled: false,
     }));
     // Three dots, the output icon, then the command icon, from the right.
     let shapes: Vec<u32> = rects.iter().map(|rect| rect.shape).collect();
@@ -1383,11 +1385,36 @@ fn the_buttons_are_drawn_at_the_right_of_the_header_bar() {
 }
 
 #[test]
+fn the_rerun_button_stands_left_of_the_copies_and_fades_when_it_cannot_act() {
+    let l = buttons_layout();
+    let rerun = |rerun_disabled| {
+        let rects = button_rects(Some(CardButtons {
+            shown: BarButtons {
+                rerun: true,
+                ..EVERY_BUTTON
+            },
+            hovered: Some(BarButton::Rerun),
+            rerun_disabled,
+        }));
+        let icon = *rects.last().expect("buttons");
+        assert_eq!(icon.shape, Shape::Rerun as u32);
+        assert!(icon.position[0] < l.cell_x(30 - 9), "{icon:?}");
+        (rects.len(), icon.color[3])
+    };
+    let (enabled, opaque) = rerun(false);
+    let (disabled, faded) = rerun(true);
+    // No hover background on a button which cannot act.
+    assert_eq!(disabled + 1, enabled);
+    assert!(faded < opaque);
+}
+
+#[test]
 fn the_button_under_the_pointer_has_a_background() {
     let l = buttons_layout();
     let rects = button_rects(Some(CardButtons {
         shown: EVERY_BUTTON,
         hovered: Some(BarButton::CopyOutput),
+        rerun_disabled: false,
     }));
     assert_eq!(rects.len(), 6);
     let background = rects[3];

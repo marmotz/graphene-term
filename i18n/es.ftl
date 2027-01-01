@@ -42,6 +42,7 @@ toggle-fold = Plegar / desplegar el bloque
 toggle-fold-all = Plegar / desplegar todos los bloques
 fold-block = Plegar el bloque
 unfold-block = Desplegar el bloque
+rerun-block = Volver a ejecutar el bloque
 toggle-bookmark = Poner / quitar marcador
 toggle-structured-view = Vista estructurada / texto
 show-as-format = Mostrar como { $format }
@@ -83,6 +84,8 @@ filter-count = { $total ->
    *[other] { $shown } / { $total } líneas
 }
 block-menu = Menú del bloque
+rerun-no-command = Este bloque no tiene ningún comando que volver a ejecutar.
+rerun-other-host = El indicador no está en el host en el que se ejecutó este comando.
 blocks-selected = { $count ->
     [one] 1 bloque seleccionado
    *[other] { $count } bloques seleccionados
@@ -420,6 +423,7 @@ settings-field = { $field ->
     [blocks-show-duration] Duración
     [blocks-show-exit-code] Código de salida
     [blocks-show-start-time] Hora de inicio
+    [blocks-rerun-button] Botón de volver a ejecutar
     [blocks-copy-command-button] Botón de copiar el comando
     [blocks-copy-output-button] Botón de copiar la salida
     [blocks-menu-button] Botón del menú
@@ -531,6 +535,7 @@ settings-field-hint = { $field ->
     [blocks-show-duration] Duración del comando en la cabecera del bloque, desde 1 s. Predeterminado: sí.
     [blocks-show-exit-code] Código de salida de un comando fallido en la cabecera. Predeterminado: sí.
     [blocks-show-start-time] Inicio del comando, con la fecha si no fue hoy. Predeterminado: sí.
+    [blocks-rerun-button] Vuelve a ejecutar el comando del bloque bajo el puntero. Predeterminado: sí.
     [blocks-copy-command-button] Copia el comando del bloque bajo el puntero. Predeterminado: sí.
     [blocks-copy-output-button] Copia la salida del bloque bajo el puntero. Predeterminado: sí.
     [blocks-menu-button] Abre el menú del bloque bajo el puntero. Predeterminado: sí.
@@ -871,6 +876,7 @@ action-description = { $action ->
     [toggle-fold-all] Pliega todos los bloques terminados, o los despliega todos.
     [toggle-structured-view] Muestra la salida del bloque seleccionado (o del último) como árbol o tabla, o vuelve a su texto.
     [toggle-filter] Filtra la salida del bloque seleccionado (o del último) con pasos de texto o regex, o vuelve a su texto.
+    [rerun-block] Vuelve a ejecutar el comando del bloque seleccionado, o del último.
     [toggle-bookmark] Marca el bloque seleccionado (o el último), o quita su marcador. Los bloques marcados se conservan cuando el historial está lleno.
     [name-bookmark] Nombra el marcador del bloque seleccionado (o el último), marcándolo si hace falta.
     [previous-bookmark] Selecciona el bloque marcado de arriba.

@@ -31,11 +31,11 @@ _tâches créées, voir [technical.md](features/block-diff/technical.md)_ — 0/
 
 ## Relancer un bloc ·  [overview](features/block-rerun/overview.md)
 
-_tâches créées, voir [technical.md](features/block-rerun/technical.md)_ — 0/4 tasks done
+_tâches créées, voir [technical.md](features/block-rerun/technical.md)_ — 1/4 tasks done
 
 | Done | Issue                                                       | Title                                               | Blocked by |
 |------|-------------------------------------------------------------|-----------------------------------------------------|------------|
-| [ ]  | [#684](https://github.com/marmotz/graphene-term/issues/684) | Rerun a block from its menu, palette and header bar | #599       |
+| [x]  | [#684](https://github.com/marmotz/graphene-term/issues/684) | Rerun a block from its menu, palette and header bar | #599       |
 | [ ]  | [#685](https://github.com/marmotz/graphene-term/issues/685) | Rerun a block in its original directory             | #684       |
 | [ ]  | [#686](https://github.com/marmotz/graphene-term/issues/686) | Rerun a block on each file change                   | #685, #593 |
 | [ ]  | [#687](https://github.com/marmotz/graphene-term/issues/687) | Keep a single block while rerunning on file changes | #686       |

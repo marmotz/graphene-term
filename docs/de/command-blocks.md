@@ -137,6 +137,7 @@ Schaltflächen, jede mit einem Tooltip:
 
 | Schaltfläche                        | Wirkung                                         |
 |-------------------------------------|-------------------------------------------------|
+| **Block erneut ausführen**          | [Führt den Befehl](#einen-befehl-erneut-ausführen) dieses Blocks erneut aus; verblasst, wenn das nicht geht, der Tooltip nennt den Grund, und fehlt, solange der Befehl läuft |
 | **Befehl des Blocks kopieren**      | Kopiert den Befehl dieses Blocks                |
 | **Ausgabe des Blocks kopieren**     | Kopiert die Ausgabe dieses Blocks; fehlt, solange der Befehl läuft, und bei einem Befehl ohne Ausgabe |
 | **Blockmenü** (`⋯`)                 | Öffnet unter der Schaltfläche nur die Aktionen dieses Blocks; der Rechtsklick bietet auch die des Bereichs |
@@ -263,6 +264,27 @@ Der Text geht in die Zwischenablage, bereinigt wie jede Kopie (siehe
 [Auswahl und Zwischenablage](selection-and-clipboard.md#was-kopiert-wird)).
 
 Zu einem Block kann der Assistent befragt werden: siehe [Von einem Block aus](assistant.md#von-einem-block-aus).
+
+## Einen Befehl erneut ausführen
+
+**Block erneut ausführen** im Rechtsklickmenü, in der Befehlspalette oder bei den
+[Schaltflächen der Kopfzeile](#kopfzeile) führt den Befehl eines Blocks erneut am Prompt aus. Es gibt
+dafür kein Tastenkürzel: Sie können eines an `rerun_block` binden (siehe
+[Tastenkürzel](keybindings.md)). Die Aktion betrifft einen Block: Sind mehrere ausgewählt, den
+neuesten; ohne Auswahl den letzten fertigen Block.
+
+Der Befehl läuft im aktuellen Verzeichnis. Was Sie am Prompt getippt haben, wird beiseitegelegt und
+kommt beim nächsten zurück, und der Befehl landet im Verlauf der Shell, als hätten Sie ihn getippt.
+
+Sie ist nicht verfügbar, Menü und Schaltfläche nennen den Grund, wenn:
+
+- die Shell nicht am Prompt wartet oder keine Integration hat, die das Getippte beiseitelegen kann;
+- der Block keinen Befehl hat: ein leerer Prompt oder eine mit `Ctrl+C` abgebrochene Zeile;
+- der Prompt auf einem anderen [Host](#ssh-sitzungen) liegt als dem, auf dem der Befehl lief;
+- der Befehl versteckte Zeichen oder Steuerzeichen enthält oder mehrere Zeilen, die die Shell einzeln
+  ausführen würde.
+
+Die Befehlspalette führt die Aktion nur auf, wenn sie ausgeführt werden kann.
 
 ## Blöcke exportieren
 

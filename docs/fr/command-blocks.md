@@ -138,6 +138,7 @@ ligne, chacun nommé par une infobulle :
 
 | Bouton                              | Effet                                             |
 |-------------------------------------|---------------------------------------------------|
+| **Relancer le bloc**                | [Relance la commande](#relancer-une-commande) de ce bloc ; estompé quand c'est impossible, son info-bulle disant pourquoi, et absent pendant l'exécution |
 | **Copier la commande du bloc**      | Copie la commande de ce bloc                      |
 | **Copier la sortie du bloc**        | Copie la sortie de ce bloc ; absent pendant l'exécution, et pour une commande sans sortie |
 | **Menu du bloc** (`⋯`)              | Ouvre sous le bouton les seules actions de ce bloc ; le clic droit propose aussi celles du panneau |
@@ -260,6 +261,28 @@ Le texte part dans le presse-papiers, nettoyé comme pour toute copie (voir
 [Sélection et presse-papiers](selection-and-clipboard.md#ce-qui-est-copié)).
 
 L'assistant peut être interrogé sur un bloc : voir [Depuis un bloc](assistant.md#depuis-un-bloc).
+
+## Relancer une commande
+
+**Relancer le bloc**, dans le menu du clic droit, la palette de commandes ou les
+[boutons de la ligne d'en-tête](#ligne-den-tête), relance la commande d'un bloc à l'invite. Elle n'a
+pas de raccourci : vous pouvez en associer un à `rerun_block` (voir [Raccourcis](keybindings.md)).
+Elle agit sur un seul bloc : s'il y en a plusieurs sélectionnés, le plus récent ; sans sélection, le
+dernier bloc terminé.
+
+La commande s'exécute dans le répertoire courant. Ce que vous avez saisi à l'invite est mis de côté et
+revient à la suivante, et la commande entre dans l'historique du shell comme si vous l'aviez saisie.
+
+Elle est indisponible, le menu et le bouton disant pourquoi, quand :
+
+- le shell n'attend pas à son invite, ou n'a pas d'intégration capable de mettre de côté ce qui est
+  saisi ;
+- le bloc n'a pas de commande : invite vide ou ligne abandonnée avec `Ctrl+C` ;
+- l'invite est sur un autre [hôte](#sessions-ssh) que celui où la commande a été lancée ;
+- la commande contient des caractères cachés ou de contrôle, ou plusieurs lignes que le shell
+  exécuterait une à une.
+
+La palette de commandes ne la propose que lorsqu'elle peut être lancée.
 
 ## Exporter des blocs
 

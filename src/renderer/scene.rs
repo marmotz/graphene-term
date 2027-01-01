@@ -682,13 +682,22 @@ fn bar_buttons(frame: &Frame, layout: &GridLayout, srgb_target: bool) -> Vec<Rec
         let color = gpu_color(control_color(frame, card), srgb_target);
         for (index, button) in buttons.shown.right_to_left().enumerate() {
             let left = layout.bar_button_left(index + usize::from(buttons.shown.before_checkbox));
-            if buttons.hovered == Some(button) {
+            let disabled = button == BarButton::Rerun && buttons.rerun_disabled;
+            if buttons.hovered == Some(button) && !disabled {
                 rects.push(button_background(layout, left, top, color));
             }
             let x = (left + (width - side) / 2.0).round();
             let y = (top + (layout.cell.height - side) / 2.0).round();
             let icon = RectInstance::new([x, y], [side, side], color);
             match button {
+                BarButton::Rerun => {
+                    let mut color = icon.color;
+                    if disabled {
+                        color[3] *= DISABLED_ALPHA;
+                    }
+                    let faded = RectInstance::new(icon.position, icon.size, color);
+                    rects.push(faded.rerun_icon(stroke));
+                }
                 BarButton::CopyCommand => {
                     rects.push(icon.copy_icon(Shape::CopyCommand, stroke));
                 }
@@ -706,6 +715,9 @@ fn bar_buttons(frame: &Frame, layout: &GridLayout, srgb_target: bool) -> Vec<Rec
     }
     rects
 }
+
+/// Opacity of the icon of a button which cannot act.
+const DISABLED_ALPHA: f32 = 0.35;
 
 /// Opacity of the disc behind the assistant button, at rest and under the pointer.
 const ASSISTANT_ALPHA: f32 = 0.12;

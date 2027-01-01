@@ -1539,6 +1539,7 @@ const BARS: BlocksConfig = BlocksConfig {
     show_duration: true,
     show_exit_code: true,
     show_start_time: false,
+    rerun_button: false,
     copy_command_button: false,
     copy_output_button: false,
     menu_button: false,
@@ -1696,6 +1697,7 @@ fn the_header_bar_of_the_running_command_takes_its_live_duration() {
 }
 
 const BUTTONS: BlocksConfig = BlocksConfig {
+    rerun_button: true,
     copy_command_button: true,
     copy_output_button: true,
     menu_button: true,
@@ -1707,6 +1709,7 @@ fn a_header_bar_offers_the_buttons_its_block_can_use() {
     let session = failed_command(1, BUTTONS);
     let id = session.timeline.blocks()[0].id;
     let all = BarButtons {
+        rerun: true,
         copy_command: true,
         copy_output: true,
         menu: true,
@@ -1727,6 +1730,7 @@ fn a_header_bar_offers_the_buttons_its_block_can_use() {
     assert_eq!(
         bar_buttons(&session.timeline, current, 30),
         BarButtons {
+            rerun: false,
             copy_output: false,
             ..all
         }
@@ -1734,6 +1738,7 @@ fn a_header_bar_offers_the_buttons_its_block_can_use() {
 
     // Each button has its own switch.
     let menu_only = BlocksConfig {
+        rerun_button: false,
         copy_command_button: false,
         copy_output_button: false,
         ..BUTTONS
@@ -1758,7 +1763,7 @@ fn only_the_hovered_card_shows_its_buttons() {
     let mut frame = capture_selected(&session, None);
     assert!(frame.cards.iter().all(|card| card.buttons.is_none()));
     // Their columns are kept whether shown or not.
-    assert_eq!(frame.cards[0].bar.map(|bar| bar.buttons), Some(3));
+    assert_eq!(frame.cards[0].bar.map(|bar| bar.buttons), Some(4));
     offer_buttons(
         &mut frame.cards,
         &session.timeline,
@@ -1766,8 +1771,10 @@ fn only_the_hovered_card_shows_its_buttons() {
         id,
         30,
         Some(BarButton::Menu),
+        true,
     );
     let buttons = frame.cards[0].buttons.expect("buttons");
+    assert!(buttons.rerun_disabled && buttons.shown.rerun);
     assert_eq!(buttons.hovered, Some(BarButton::Menu));
     assert!(buttons.shown.copy_output);
     assert_eq!(frame.cards[1].buttons, None);

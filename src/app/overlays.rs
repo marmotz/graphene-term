@@ -647,6 +647,11 @@ impl Session {
                     }
                 }
             }
+            MenuCommand::BlockRerun(block) => {
+                if let Some(pane) = self.workspace.active_pane_id() {
+                    self.rerun_block(pane, Some(block));
+                }
+            }
             MenuCommand::BlockBookmark(target) => {
                 if let Some(pane) = self.workspace.active_pane_mut() {
                     match target {

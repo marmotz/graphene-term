@@ -8,7 +8,9 @@ use crate::platform::clipboard::{self, Content};
 use crate::renderer::chrome::dialog::GuardRequest;
 use crate::terminal::PaneId;
 use crate::terminal::pane::Pane;
+use crate::timeline::BlockId;
 use crate::timeline::block_actions::Part;
+use crate::timeline::rerun::Unavailable;
 use alacritty_terminal::term::TermMode;
 
 use super::clipboard_policy::{self, Decision};
@@ -121,6 +123,26 @@ impl Session {
             Err(refusal) => {
                 log::warn!("the command was not run: {refusal:?}");
                 self.show_toast(ToastNotice::CommandNotRun(refusal));
+            }
+        }
+        self.window.request_redraw();
+    }
+
+    /// Runs the command of block `block` of `target` again, of its last target block
+    /// without one; a toast tells why it cannot be.
+    pub(super) fn rerun_block(&mut self, target: PaneId, block: Option<BlockId>) {
+        let Some(pane) = self.workspace.pane_mut(target) else {
+            return;
+        };
+        let result = block
+            .or_else(|| pane.rerun_target())
+            .ok_or(Unavailable::NoCommand)
+            .and_then(|block| pane.rerun_block(block));
+        match result {
+            Ok(()) => self.reset_blink(),
+            Err(unavailable) => {
+                log::warn!("the block was not run again: {unavailable:?}");
+                self.show_toast(ToastNotice::BlockNotRerun(unavailable));
             }
         }
         self.window.request_redraw();

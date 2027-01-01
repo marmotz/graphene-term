@@ -96,6 +96,9 @@ messages! {
         /// Lines a filter shows, among those of the output.
         FilterCount { shown: usize, total: usize } => "filter-count",
         BlockMenu => "block-menu",
+        /// Why a block cannot be run again.
+        RerunNoCommand => "rerun-no-command",
+        RerunOtherHost => "rerun-other-host",
         /// Count of the selection bar.
         BlocksSelected { count: usize } => "blocks-selected",
         /// Button of the selection bar opening the export window.

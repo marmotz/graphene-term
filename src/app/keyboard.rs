@@ -211,6 +211,11 @@ impl Session {
             Action::CopyCommand => self.copy_block_part(Part::Command),
             Action::CopyOutput => self.copy_block_part(Part::Output),
             Action::ExportBlock => self.open_export(BlockTarget::Selection),
+            Action::RerunBlock => {
+                if let Some(pane) = self.workspace.active_pane_id() {
+                    self.rerun_block(pane, None);
+                }
+            }
             _ => {
                 if let Some(pane) = self.workspace.active_pane_mut() {
                     run_pane_action(pane, action);
@@ -1207,6 +1212,7 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::CopyCommand
         | Action::CopyOutput
         | Action::ExportBlock
+        | Action::RerunBlock
         | Action::SplitRight
         | Action::SplitDown
         | Action::ClosePane

@@ -42,6 +42,7 @@ toggle-fold = Block ein- / ausklappen
 toggle-fold-all = Alle Blöcke ein- / ausklappen
 fold-block = Block einklappen
 unfold-block = Block ausklappen
+rerun-block = Block erneut ausführen
 toggle-bookmark = Lesezeichen setzen / entfernen
 toggle-structured-view = Strukturierte Ansicht / Text
 show-as-format = Als { $format } anzeigen
@@ -83,6 +84,8 @@ filter-count = { $total ->
    *[other] { $shown } / { $total } Zeilen
 }
 block-menu = Blockmenü
+rerun-no-command = Dieser Block hat keinen Befehl, der erneut ausgeführt werden kann.
+rerun-other-host = Der Prompt ist nicht auf dem Host, auf dem dieser Befehl lief.
 blocks-selected = { $count ->
     [one] 1 Block ausgewählt
    *[other] { $count } Blöcke ausgewählt
@@ -420,6 +423,7 @@ settings-field = { $field ->
     [blocks-show-duration] Dauer
     [blocks-show-exit-code] Exit-Code
     [blocks-show-start-time] Startzeit
+    [blocks-rerun-button] Schaltfläche „Erneut ausführen“
     [blocks-copy-command-button] Schaltfläche „Befehl kopieren“
     [blocks-copy-output-button] Schaltfläche „Ausgabe kopieren“
     [blocks-menu-button] Menü-Schaltfläche
@@ -531,6 +535,7 @@ settings-field-hint = { $field ->
     [blocks-show-duration] Laufzeit in der Kopfzeile des Blocks, ab 1 s. Standard: an.
     [blocks-show-exit-code] Exit-Code eines fehlgeschlagenen Befehls in der Kopfzeile. Standard: an.
     [blocks-show-start-time] Start des Befehls, mit Datum, wenn nicht heute. Standard: an.
+    [blocks-rerun-button] Führt den Befehl des Blocks unter dem Zeiger erneut aus. Standard: an.
     [blocks-copy-command-button] Kopiert den Befehl des Blocks unter dem Zeiger. Standard: an.
     [blocks-copy-output-button] Kopiert die Ausgabe des Blocks unter dem Zeiger. Standard: an.
     [blocks-menu-button] Öffnet das Menü des Blocks unter dem Zeiger. Standard: an.
@@ -871,6 +876,7 @@ action-description = { $action ->
     [toggle-fold-all] Klappt alle beendeten Blöcke ein, oder alle aus.
     [toggle-structured-view] Zeigt die Ausgabe des ausgewählten (oder letzten) Blocks als Baum oder Tabelle an oder kehrt zum Text zurück.
     [toggle-filter] Filtert die Ausgabe des ausgewählten (oder letzten) Blocks mit Text- oder Regex-Schritten oder kehrt zum Text zurück.
+    [rerun-block] Führt den Befehl des ausgewählten oder letzten Blocks erneut aus.
     [toggle-bookmark] Markiert den ausgewählten (oder letzten) Block oder entfernt sein Lesezeichen. Markierte Blöcke bleiben, wenn der Verlauf voll ist.
     [name-bookmark] Benennt das Lesezeichen des ausgewählten (oder letzten) Blocks und setzt es bei Bedarf.
     [previous-bookmark] Wählt den markierten Block darüber aus.

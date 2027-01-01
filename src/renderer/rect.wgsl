@@ -33,6 +33,7 @@ const SHAPE_COPY_COMMAND: u32 = 5u;
 const SHAPE_COPY_OUTPUT: u32 = 6u;
 const SHAPE_CHECKBOX: u32 = 7u;
 const SHAPE_CHECKED_BOX: u32 = 8u;
+const SHAPE_RERUN: u32 = 9u;
 
 @vertex
 fn vs_main(@builtin(vertex_index) index: u32, instance: Instance) -> VertexOutput {
@@ -158,6 +159,27 @@ fn sd_checkbox(p: vec2<f32>, size: vec2<f32>, half_stroke: f32, checked: bool) -
     return max(box, h * 1.25 - mark);
 }
 
+// Signed distance to the icon running a command again, filling a square of side
+// `size.x`: a circle open in its upper right, the arrow head of its upper end there.
+fn sd_rerun(p: vec2<f32>, size: vec2<f32>, half_stroke: f32) -> f32 {
+    let s = min(size.x, size.y);
+    let h = half_stroke;
+    let q = p - size * 0.5;
+    let r = 0.38 * s;
+    // The two ends of the circle, at 3 o'clock and 50 degrees above it.
+    let low = vec2<f32>(r, 0.0);
+    let high = vec2<f32>(0.64, -0.77) * r;
+    var d = abs(length(q) - r) - h;
+    if q.x > 0.0 && q.y < 0.0 && -q.y < q.x * 1.19 {
+        d = min(length(q - low), length(q - high)) - h;
+    }
+    let corner = vec2<f32>(r, -0.55 * r);
+    d = min(d, sd_segment(q, high, corner) - h);
+    d = min(d, sd_segment(q, corner, vec2<f32>(r, -1.15 * r)) - h);
+    d = min(d, sd_segment(q, corner, vec2<f32>(0.4 * r, -0.55 * r)) - h);
+    return d;
+}
+
 @fragment
 fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     // A plain rect keeps the rasterizer's coverage: no antialiasing on its edges.
@@ -179,6 +201,8 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         d = sd_copy(in.local, size, in.radius, in.shape == SHAPE_COPY_COMMAND);
     } else if in.shape == SHAPE_CHECKBOX || in.shape == SHAPE_CHECKED_BOX {
         d = sd_checkbox(in.local, size, in.radius, in.shape == SHAPE_CHECKED_BOX);
+    } else if in.shape == SHAPE_RERUN {
+        d = sd_rerun(in.local, size, in.radius);
     } else {
         let half = size * 0.5;
         d = sd_rounded_box(in.local - half, half, in.radius);

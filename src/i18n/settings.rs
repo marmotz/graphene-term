@@ -703,6 +703,7 @@ pub enum SettingsField {
     BlocksShowDuration,
     BlocksShowExitCode,
     BlocksShowStartTime,
+    BlocksRerunButton,
     BlocksCopyCommandButton,
     BlocksCopyOutputButton,
     BlocksMenuButton,
@@ -761,7 +762,7 @@ pub enum SettingsField {
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 78] = [
+    pub const ALL: [SettingsField; 79] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -789,6 +790,7 @@ impl SettingsField {
         SettingsField::BlocksShowDuration,
         SettingsField::BlocksShowExitCode,
         SettingsField::BlocksShowStartTime,
+        SettingsField::BlocksRerunButton,
         SettingsField::BlocksCopyCommandButton,
         SettingsField::BlocksCopyOutputButton,
         SettingsField::BlocksMenuButton,
@@ -1630,6 +1632,7 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::BlocksShowDuration => "blocks-show-duration",
         SettingsField::BlocksShowExitCode => "blocks-show-exit-code",
         SettingsField::BlocksShowStartTime => "blocks-show-start-time",
+        SettingsField::BlocksRerunButton => "blocks-rerun-button",
         SettingsField::BlocksCopyCommandButton => "blocks-copy-command-button",
         SettingsField::BlocksCopyOutputButton => "blocks-copy-output-button",
         SettingsField::BlocksMenuButton => "blocks-menu-button",

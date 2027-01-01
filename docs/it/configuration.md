@@ -288,9 +288,10 @@ provengono ancora dal font.
 | `show_duration`  | `true`      | `true` o `false`. Mostra da quanto è in esecuzione o quanto è durato un comando, da 1 s, nella [riga di intestazione](command-blocks.md#riga-di-intestazione) del suo blocco. |
 | `show_exit_code` | `true`      | `true` o `false`. Vi mostra il codice di uscita di un comando fallito. |
 | `show_start_time` | `true`      | `true` o `false`. Vi mostra quando è stato avviato un comando, con la data se non è oggi. |
+| `rerun_button` | `true` | `true` o `false`. Mostra nella riga di intestazione del blocco sotto il puntatore un pulsante che [riesegue il comando](command-blocks.md#rieseguire-un-comando). |
 | `copy_command_button` | `true` | `true` o `false`. Mostra nella riga di intestazione del blocco sotto il puntatore un pulsante che copia il comando. |
 | `copy_output_button` | `true` | `true` o `false`. Vi mostra un pulsante che copia l'output; assente mentre il comando è in esecuzione. |
-| `menu_button` | `true` | `true` o `false`. Vi mostra un pulsante che apre il menu del blocco. Con tutti e sei disattivati, i blocchi non hanno riga di intestazione. |
+| `menu_button` | `true` | `true` o `false`. Vi mostra un pulsante che apre il menu del blocco. Con tutti e sette disattivati, i blocchi non hanno riga di intestazione. |
 | `failure_dashes` | `true` | `true` o `false`. Tratteggia la barra di stato di un [comando fallito](command-blocks.md#blocchi). |
 
 ### `[history]`

@@ -60,6 +60,7 @@ use crate::timeline::filter::render::Action as FilterAction;
 use crate::timeline::filter::worker::Answer;
 use crate::timeline::filter::{Filter, FilterCopy};
 use crate::timeline::fold_animation::FoldAnimations;
+use crate::timeline::rerun::{self, Unavailable};
 use crate::timeline::stopwatch::Stopwatch;
 use crate::timeline::structured::Detection;
 use crate::timeline::structured::StructuredView;
@@ -1207,6 +1208,29 @@ impl Pane {
         Ok(())
     }
 
+    /// The block [`Self::rerun_block`] acts on without a clicked one: the last target.
+    pub fn rerun_target(&self) -> Option<BlockId> {
+        let timeline = lock(&self.terminal.timeline);
+        block_actions::targets(&timeline, &self.block_selection).pop()
+    }
+
+    /// Why block `id` cannot be run again now, `None` when it can.
+    pub fn rerun_unavailable(&self, id: BlockId) -> Option<Unavailable> {
+        let mode = self.mode();
+        let timeline = lock(&self.terminal.timeline);
+        rerun::command(&timeline, id, prompt_state(&timeline, mode)).err()
+    }
+
+    /// Runs the command of block `id` again, as [`Self::execute_command`] does.
+    pub fn rerun_block(&mut self, id: BlockId) -> Result<(), Unavailable> {
+        let mode = self.mode();
+        let command = {
+            let timeline = lock(&self.terminal.timeline);
+            rerun::command(&timeline, id, prompt_state(&timeline, mode))?.to_owned()
+        };
+        self.execute_command(&command).map_err(Unavailable::Refused)
+    }
+
     /// Cleaned text of the selected blocks, or of the text selection.
     pub fn selected_text(&self) -> Option<String> {
         let term = self.terminal.term.lock();
@@ -1280,7 +1304,10 @@ impl Pane {
 
     /// The block entries of the context menu opened on finished block `id`.
     pub fn block_menu_state(&self, id: BlockId) -> Option<BlockState> {
-        block_menu_state(&lock(&self.terminal.timeline), &self.block_selection, id)
+        let mode = self.mode();
+        let timeline = lock(&self.terminal.timeline);
+        let prompt = prompt_state(&timeline, mode);
+        block_menu_state(&timeline, &self.block_selection, id, prompt)
     }
 
     /// The structured view under the pixel `position` of `hit`: its block and the
@@ -2441,6 +2468,7 @@ fn block_menu_state(
     timeline: &Timeline,
     selection: &BlockSelection,
     id: BlockId,
+    prompt: Prompt,
 ) -> Option<BlockState> {
     let finished = timeline.block(id).is_some();
     if !finished && !timeline.is_bookmarkable(id) {
@@ -2459,10 +2487,14 @@ fn block_menu_state(
             _ => None,
         });
     let filter = timeline.filterable(id).then(|| filter_menu(timeline, id));
+    // The last of the targets, which are in terminal order.
+    let rerun_target = ids.last().copied().unwrap_or(id);
     Some(BlockState {
         structured,
         filter,
         target,
+        rerun_target,
+        rerun_unavailable: rerun::command(timeline, rerun_target, prompt).err(),
         command_copyable: copyable(Part::Command),
         output_copyable: copyable(Part::Output),
         folded: ids.iter().all(|id| timeline.is_folded(*id)),
@@ -2613,7 +2645,7 @@ fn first_line(text: &str) -> Option<String> {
 }
 
 /// [`Pane::prompt_state`] of a pane with `timeline`, in `mode`.
-fn prompt_state(timeline: &Timeline, mode: TermMode) -> Prompt {
+pub(crate) fn prompt_state(timeline: &Timeline, mode: TermMode) -> Prompt {
     let current = timeline.current();
     Prompt {
         editing: current.phase == Phase::Prompt && current.editing,

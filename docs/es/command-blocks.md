@@ -136,6 +136,7 @@ línea, cada uno con su descripción emergente:
 
 | Botón                             | Qué hace                                             |
 |-----------------------------------|------------------------------------------------------|
+| **Volver a ejecutar el bloque**   | [Vuelve a ejecutar el comando](#volver-a-ejecutar-un-comando) de este bloque; atenuado cuando no es posible, con el motivo en su ayuda emergente, y no aparece mientras el comando se ejecuta |
 | **Copiar el comando del bloque**  | Copia el comando de este bloque                      |
 | **Copiar la salida del bloque**   | Copia la salida de este bloque; no aparece mientras el comando se ejecuta, ni con un comando sin salida |
 | **Menú del bloque** (`⋯`)         | Abre bajo el botón solo las acciones de este bloque; el clic derecho ofrece además las del panel |
@@ -259,6 +260,27 @@ El texto va al portapapeles, limpiado como cualquier copia (consulte
 [Selección y portapapeles](selection-and-clipboard.md#qué-se-copia)).
 
 Se puede preguntar al asistente por un bloque: vea [Desde un bloque](assistant.md#desde-un-bloque).
+
+## Volver a ejecutar un comando
+
+**Volver a ejecutar el bloque**, en el menú del clic derecho, la paleta de comandos o los
+[botones de la línea de cabecera](#línea-de-cabecera), vuelve a ejecutar el comando de un bloque en el
+indicador. No tiene atajo: puede asignar uno a `rerun_block` (consulte [Atajos](keybindings.md)).
+Actúa sobre un solo bloque: con varios seleccionados, el más reciente; sin selección, el último bloque
+terminado.
+
+El comando se ejecuta en el directorio actual. Lo que haya escrito en el indicador se aparta y vuelve
+en el siguiente, y el comando entra en el historial del shell como si lo hubiera escrito.
+
+No está disponible, y el menú y el botón dicen por qué, cuando:
+
+- el shell no está esperando en su indicador, o no tiene una integración capaz de apartar lo escrito;
+- el bloque no tiene comando: un indicador vacío o una línea abandonada con `Ctrl+C`;
+- el indicador está en otro [host](#sesiones-ssh) distinto de aquel en el que se ejecutó el comando;
+- el comando contiene caracteres ocultos o de control, o varias líneas que el shell ejecutaría una a
+  una.
+
+La paleta de comandos solo lo muestra cuando puede ejecutarse.
 
 ## Exportar bloques
 

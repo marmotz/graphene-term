@@ -84,6 +84,8 @@ pub enum Action {
     ExportBlock,
     ToggleFold,
     ToggleFoldAll,
+    /// Runs the command of a block again; no default key.
+    RerunBlock,
     ToggleBookmark,
     ToggleStructuredView,
     /// Opens the filter of the output of a block, or closes it.
@@ -206,7 +208,7 @@ pub enum Action {
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 138] = [
+    pub const ALL: [Action; 139] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -287,6 +289,7 @@ impl Action {
         Action::ClearBlockSelection,
         Action::ToggleFold,
         Action::ToggleFoldAll,
+        Action::RerunBlock,
         Action::ToggleBookmark,
         Action::ToggleStructuredView,
         Action::ToggleFilter,
@@ -380,6 +383,7 @@ impl Action {
             Action::ExportBlock => "export_block",
             Action::ToggleFold => "toggle_fold",
             Action::ToggleFoldAll => "toggle_fold_all",
+            Action::RerunBlock => "rerun_block",
             Action::ToggleBookmark => "toggle_bookmark",
             Action::ToggleStructuredView => "toggle_structured_view",
             Action::ToggleFilter => "toggle_filter",
@@ -495,6 +499,7 @@ impl Action {
             Action::ExportBlock => Msg::Action(ActionMsg::ExportBlock),
             Action::ToggleFold => Msg::Action(ActionMsg::ToggleFold),
             Action::ToggleFoldAll => Msg::Action(ActionMsg::ToggleFoldAll),
+            Action::RerunBlock => Msg::Action(ActionMsg::RerunBlock),
             Action::ToggleBookmark => Msg::Action(ActionMsg::ToggleBookmark),
             Action::ToggleStructuredView => Msg::Action(ActionMsg::ToggleStructuredView),
             Action::ToggleFilter => Msg::Action(ActionMsg::ToggleFilter),
@@ -671,6 +676,7 @@ impl Action {
             | Action::ClearBlockSelection
             | Action::ToggleFold
             | Action::ToggleFoldAll
+            | Action::RerunBlock
             | Action::ToggleBookmark
             | Action::ToggleStructuredView
             | Action::ToggleFilter

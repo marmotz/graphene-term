@@ -206,6 +206,7 @@ pub(crate) fn spec(field: Field) -> Option<&'static OptionSpec> {
         Field::BlocksShowDuration => &BLOCKS_SHOW_DURATION,
         Field::BlocksShowExitCode => &BLOCKS_SHOW_EXIT_CODE,
         Field::BlocksShowStartTime => &BLOCKS_SHOW_START_TIME,
+        Field::BlocksRerunButton => &BLOCKS_RERUN_BUTTON,
         Field::BlocksCopyCommandButton => &BLOCKS_COPY_COMMAND_BUTTON,
         Field::BlocksCopyOutputButton => &BLOCKS_COPY_OUTPUT_BUTTON,
         Field::BlocksMenuButton => &BLOCKS_MENU_BUTTON,
@@ -1514,6 +1515,22 @@ const BLOCKS_COPY_COMMAND_BUTTON: OptionSpec = OptionSpec {
             path,
             &mut config.blocks.copy_command_button,
             &previous.blocks.copy_command_button,
+            Checked::Valid,
+        );
+    },
+};
+
+const BLOCKS_RERUN_BUTTON: OptionSpec = OptionSpec {
+    path: &["blocks", "rerun_button"],
+    control: Control::Toggle,
+    get: |config| Scalar::Bool(config.blocks.rerun_button),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.blocks.rerun_button,
+            &previous.blocks.rerun_button,
             Checked::Valid,
         );
     },

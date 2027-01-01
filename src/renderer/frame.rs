@@ -645,6 +645,8 @@ pub struct CardButtons {
     pub shown: BarButtons,
     /// The one under the pointer.
     pub hovered: Option<BarButton>,
+    /// The block cannot be run again now: its button is faded.
+    pub rerun_disabled: bool,
 }
 
 /// Card drawn behind the consecutive view rows of one block.
@@ -1545,6 +1547,8 @@ pub fn bar_buttons(timeline: &Timeline, id: BlockId, columns: usize) -> BarButto
     }
     let shown = timeline.bar();
     BarButtons {
+        // A command still running has nothing to run again yet.
+        rerun: shown.rerun_button && timeline.block(id).is_some(),
         copy_command: shown.copy_command_button,
         copy_output: shown.copy_output_button
             && timeline
@@ -1564,12 +1568,14 @@ pub fn offer_buttons(
     id: BlockId,
     columns: usize,
     hovered: Option<BarButton>,
+    rerun_disabled: bool,
 ) {
     for card in cards {
         if card.bar.is_some() && view[card.rows.start].block == Some(id) {
             card.buttons = Some(CardButtons {
                 shown: bar_buttons(timeline, id, columns),
                 hovered,
+                rerun_disabled,
             });
         }
     }

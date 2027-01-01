@@ -21,6 +21,7 @@ use crate::theme::tab_color::{NamedTabColor, TabColor, TabColorChoice};
 use crate::timeline::BlockId;
 use crate::timeline::block_actions::Part;
 use crate::timeline::filter::FilterCopy;
+use crate::timeline::rerun::Unavailable;
 use crate::timeline::structured::Format;
 use crate::timeline::structured::copy::{Extract, Scope, Spot, ViewMenu};
 use crate::timeline::structured::export::Target;
@@ -91,6 +92,8 @@ pub enum Command {
     BlockSelectUntil(BlockId),
     BlockCopy(BlockTarget, Part),
     BlockFold(BlockTarget),
+    /// Runs the command of this block again.
+    BlockRerun(BlockId),
     /// Marks the blocks, or removes their bookmarks.
     BlockBookmark(BlockTarget),
     /// Names the bookmark of the clicked block.
@@ -246,6 +249,12 @@ pub enum Item {
         label: UiText,
         entries: Vec<Item>,
     },
+    /// A greyed out entry telling why it cannot be chosen while the pointer is on it.
+    Unavailable {
+        label: UiText,
+        shortcut: Option<String>,
+        reason: UiText,
+    },
     Separator,
 }
 
@@ -253,6 +262,10 @@ pub enum Item {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BlockState {
     pub target: BlockTarget,
+    /// The block Rerun runs again: the last of the targets.
+    pub rerun_target: BlockId,
+    /// Why it cannot be.
+    pub rerun_unavailable: Option<Unavailable>,
     pub command_copyable: bool,
     pub output_copyable: bool,
     pub folded: bool,
@@ -547,6 +560,22 @@ fn block_entries(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
     }
     if let Some(block) = context.block {
         if block.finished {
+            let label = Msg::Action(ActionMsg::RerunBlock);
+            let shortcut = keybindings.label(Action::RerunBlock);
+            items.push(match block.rerun_unavailable {
+                None => entry(
+                    label,
+                    shortcut,
+                    true,
+                    Command::BlockRerun(block.rerun_target),
+                    lang,
+                ),
+                Some(unavailable) => Item::Unavailable {
+                    label: i18n::text(lang, &label),
+                    shortcut,
+                    reason: i18n::text(lang, &unavailable.reason()),
+                },
+            });
             items.extend([
                 entry(
                     Msg::Action(ActionMsg::CopyCommand),
@@ -1478,6 +1507,8 @@ pub struct MenuRow {
     /// The tab icon shown before the label, and where.
     pub icon: Option<(TabIcon, Rect)>,
     pub submenu_arrow: bool,
+    /// Why a greyed out entry cannot be chosen.
+    pub reason: Option<UiText>,
 }
 
 /// An open submenu placed next to the row that opened it.
@@ -1663,6 +1694,15 @@ fn menu_width(items: &[Item], measure: &mut impl FnMut(&str) -> f32, scale: f32)
                         .map_or(0.0, |s| SHORTCUT_GAP * scale + measure(&s))
             }
             Item::Submenu { label, .. } => measure(label) + ARROW_GAP * scale,
+            Item::Unavailable {
+                label, shortcut, ..
+            } => {
+                measure(label)
+                    + swatch_room(items, scale)
+                    + shortcut
+                        .as_ref()
+                        .map_or(0.0, |s| SHORTCUT_GAP * scale + measure(s))
+            }
             Item::Separator => 0.0,
         })
         .fold(0.0, f32::max);
@@ -1773,6 +1813,9 @@ fn layout_rows(
                     false,
                 ),
                 Item::Submenu { label, .. } => (Some(label.clone()), None, true, true),
+                Item::Unavailable {
+                    label, shortcut, ..
+                } => (Some(label.clone()), shortcut.clone(), false, false),
                 Item::Separator => (None, None, false, false),
             };
             let left = rect.x + TEXT_PADDING * scale;
@@ -1824,6 +1867,10 @@ fn layout_rows(
                 swatch,
                 icon,
                 submenu_arrow: arrow,
+                reason: match item {
+                    Item::Unavailable { reason, .. } => Some(reason.clone()),
+                    _ => None,
+                },
             };
             y += height;
             row

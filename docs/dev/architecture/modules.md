@@ -678,6 +678,7 @@ src/
                      the columns, the suggested command and its Insert button (pure but
                      for the lookups of diagnosis.rs); view.rs gives it rows at the bottom
                      of the card, which no selection, copy nor `graphene ctl` reads
+    rerun.rs         whether the command of a block can run again, and why not (pure)
     block_actions.rs  target blocks, block navigation, copied block / command / output (pure)
     block_selection.rs  selected blocks of a pane: range anchor and last block targeted (pure)
     bookmarks.rs     bookmarks of the blocks: mark, unmark, name (pure)
