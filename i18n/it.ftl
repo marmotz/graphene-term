@@ -1498,6 +1498,11 @@ secret-rule-new = Nuova regola
 secret-rule-name = Nome
 secret-rule-check = Corrispondenze nascoste
 secret-rule-regex = Espressione regolare
+secret-check-hint-any = Tutto ciò che l'espressione trova viene nascosto. Per formati che possono essere solo un segreto, come un token con il suo prefisso.
+secret-check-hint-digit = Nascosto solo se contiene una cifra. sk-proj-4f9a viene nascosto, il nome sk-learn-pipeline-helpers no.
+secret-check-hint-literal = Resta visibile se inizia come un riferimento o un segnaposto: $PASSWORD, <token>, ***, %s.
+secret-check-hint-long-literal = Come sopra, e da 8 caratteri in su: una parola breve dopo Authorization resta visibile.
+secret-check-hint-assigned = Come «né variabile né segnaposto», e un numero o true, false, null, none, nil, undefined resta visibile: token_count=128 non è un segreto.
 secret-rule-add = Aggiungi regola
 secret-rule-remove = Rimuovi regola
 secret-rule-reset = Ripristina

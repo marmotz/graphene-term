@@ -112,7 +112,7 @@ impl View {
         let around = 2.0 * (f32::from(BOX_MARGIN) + style.bg_stroke.width)
             + 2.0 * ui.spacing().item_spacing.y
             + GROUP_GAP;
-        let height = (ui.clip_rect().bottom() - ui.cursor().top() - around).max(MIN_HEIGHT);
+        let height = (ui.available_height() - around).max(MIN_HEIGHT);
         Frame::new()
             .stroke(style.bg_stroke)
             .corner_radius(style.corner_radius)
@@ -121,6 +121,8 @@ impl View {
                 ui.set_width(ui.available_width());
                 let list_width =
                     (ui.available_width() * LIST_SHARE).clamp(MIN_LIST_WIDTH, MAX_LIST_WIDTH);
+                // The separator between the sides takes all the height left otherwise.
+                ui.set_max_height(height);
                 ui.horizontal_top(|ui| {
                     let size = Vec2::new(list_width, height);
                     ui.allocate_ui_with_layout(size, Layout::bottom_up(Align::Min), |ui| {
@@ -265,6 +267,7 @@ fn rule_form(ui: &mut Ui, lang: Lang, row: &mut Row<SecretRow>, taken: bool) -> 
         row.check = check;
         commit = true;
     }
+    ui.show_label(text(check_hint(row.check)).weak().small());
     ui.add_space(HINT_GAP);
     ui.show_label(text(SettingsMsg::SecretRuleRegex).small());
 
@@ -322,6 +325,17 @@ impl SecretRow {
     /// Whether a value of `other` is not the one of this row.
     fn differs(&self, other: &Self) -> bool {
         (&self.regex, self.check, self.enabled) != (&other.regex, other.check, other.enabled)
+    }
+}
+
+/// What `check` masks, shown under the list.
+fn check_hint(check: SecretCheck) -> SettingsMsg {
+    match check {
+        SecretCheck::Any => SettingsMsg::SecretCheckHintAny,
+        SecretCheck::Digit => SettingsMsg::SecretCheckHintDigit,
+        SecretCheck::Literal => SettingsMsg::SecretCheckHintLiteral,
+        SecretCheck::LongLiteral => SettingsMsg::SecretCheckHintLongLiteral,
+        SecretCheck::Assigned => SettingsMsg::SecretCheckHintAssigned,
     }
 }
 

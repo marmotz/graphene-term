@@ -1574,6 +1574,11 @@ secret-rule-new = New rule
 secret-rule-name = Name
 secret-rule-check = Matches masked
 secret-rule-regex = Regular expression
+secret-check-hint-any = Everything the expression finds is masked. For formats that can only be a secret, such as a token with its own prefix.
+secret-check-hint-digit = Masked only if it holds a digit. sk-proj-4f9a is masked, the name sk-learn-pipeline-helpers is not.
+secret-check-hint-literal = Left in clear when it starts like a reference or a placeholder: $PASSWORD, <token>, ***, %s.
+secret-check-hint-long-literal = As above, and 8 characters or more: a short word after Authorization is left in clear.
+secret-check-hint-assigned = As "not a variable or placeholder", and a number or true, false, null, none, nil, undefined is left in clear: token_count=128 is not a secret.
 secret-rule-add = Add rule
 secret-rule-remove = Remove rule
 secret-rule-reset = Reset

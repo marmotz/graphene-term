@@ -1498,6 +1498,11 @@ secret-rule-new = Neue Regel
 secret-rule-name = Name
 secret-rule-check = Unkenntlich gemachte Treffer
 secret-rule-regex = Regulärer Ausdruck
+secret-check-hint-any = Alles, was der Ausdruck findet, wird unkenntlich gemacht. Für Formate, die nur ein Geheimnis sein können, etwa ein Token mit eigenem Präfix.
+secret-check-hint-digit = Unkenntlich nur mit einer Ziffer. sk-proj-4f9a wird unkenntlich gemacht, der Name sk-learn-pipeline-helpers nicht.
+secret-check-hint-literal = Bleibt lesbar, wenn es wie ein Verweis oder Platzhalter beginnt: $PASSWORD, <token>, ***, %s.
+secret-check-hint-long-literal = Wie oben, und ab 8 Zeichen: Ein kurzes Wort nach Authorization bleibt lesbar.
+secret-check-hint-assigned = Wie „keine Variable, kein Platzhalter“, und eine Zahl oder true, false, null, none, nil, undefined bleibt lesbar: token_count=128 ist kein Geheimnis.
 secret-rule-add = Regel hinzufügen
 secret-rule-remove = Regel entfernen
 secret-rule-reset = Zurücksetzen

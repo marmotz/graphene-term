@@ -93,6 +93,11 @@ fn a_rule_of_the_user_is_added_once_valid_and_removed() {
 /// The texts drawn by the secrets section in a window of `width` by 900 points, with
 /// their rects, and the rect of its frame.
 fn drawn(view: &mut View, model: &SettingsModel, width: f32) -> Vec<(String, Rect)> {
+    texts_of(&output(view, model, width))
+}
+
+/// What [`drawn`] reads, every shape included.
+fn output(view: &mut View, model: &SettingsModel, width: f32) -> egui::FullOutput {
     let ctx = egui::Context::default();
     ctx.set_fonts(fonts::definitions(fonts::Faces::default()));
     let input = egui::RawInput {
@@ -104,6 +109,10 @@ fn drawn(view: &mut View, model: &SettingsModel, width: f32) -> Vec<(String, Rec
         view.show(ui, Lang::EnUs, model);
     });
     output.textures_delta.clear();
+    output
+}
+
+fn texts_of(output: &egui::FullOutput) -> Vec<(String, Rect)> {
     output
         .shapes
         .iter()
@@ -173,4 +182,42 @@ fn a_changed_or_invalid_rule_shows_its_reset_and_its_error_under_the_expression(
     let texts = drawn(&mut view, &model, 1000.0);
     let error = rect_of(&texts, "Invalid regular expression.");
     assert!(error.bottom() < rect_of(&texts, "Reset").top(), "{error:?}");
+}
+
+#[test]
+fn the_hint_under_the_check_follows_the_one_selected() {
+    let model = model("");
+    let mut view = View::default();
+    for (_, check) in SecretCheck::VALUES {
+        let hint = i18n::text(Lang::EnUs, &Msg::Settings(check_hint(check))).into_string();
+        drawn(&mut view, &model, 1000.0);
+        view.secret_rules.rows[0].check = check;
+        let texts = drawn(&mut view, &model, 1000.0);
+        let label = rect_of(&texts, "Regular expression");
+        assert!(rect_of(&texts, &hint).bottom() <= label.top(), "{check:?}");
+    }
+}
+
+#[test]
+fn the_box_ends_inside_the_window_so_that_the_page_does_not_scroll() {
+    let model = model("");
+    let mut view = View::default();
+    for _ in 0..2 {
+        let output = output(&mut view, &model, 1000.0);
+        // The box: the only outlined rect holding both sides.
+        let bottom = output
+            .shapes
+            .iter()
+            .filter_map(|clipped| match &clipped.shape {
+                Shape::Rect(shape) if shape.rect.width() > 700.0 && !shape.stroke.is_empty() => {
+                    Some(shape.rect.bottom())
+                }
+                _ => None,
+            })
+            .reduce(f32::max)
+            .expect("the box of the rules");
+        // The panel keeps a margin of 8 points under the page.
+        let limit = 900.0 - 8.0 - super::super::GROUP_GAP;
+        assert!(bottom <= limit, "{bottom} > {limit}");
+    }
 }
