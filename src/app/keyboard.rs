@@ -216,6 +216,11 @@ impl Session {
                     self.rerun_block(pane, None);
                 }
             }
+            Action::SshReconnect => {
+                if let Some(pane) = self.workspace.active_pane_id() {
+                    self.reconnect(pane);
+                }
+            }
             Action::WatchBlock => {
                 if let Some(pane) = self.workspace.active_pane_id() {
                     self.open_watch_box(pane, None);
@@ -1249,6 +1254,7 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::CopyOutput
         | Action::ExportBlock
         | Action::RerunBlock
+        | Action::SshReconnect
         | Action::WatchBlock
         | Action::StopWatch
         | Action::SplitRight

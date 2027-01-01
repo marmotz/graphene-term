@@ -65,6 +65,8 @@ pub(in crate::app) struct FrameKey {
     suggestion_hovered: Option<ButtonKind>,
     /// `None` while the assistant is off, else the block whose button is hovered.
     assistant: Option<Option<BlockId>>,
+    /// Block whose reconnect button is hovered.
+    reconnect_hovered: Option<BlockId>,
     /// Progress of the pane drawn on the card of its running block, with the bar's
     /// thickness: an indeterminate one changes at each frame of its animation.
     progress: Option<(ProgressView, f32)>,
@@ -256,6 +258,7 @@ impl Session {
             status_bar: None,
             suggestion_hovered: None,
             assistant: None,
+            reconnect_hovered: None,
             progress: None,
             search: None,
             preedit: None,
@@ -347,6 +350,11 @@ impl Session {
                     .filter(|(pane, _)| *pane == id)
                     .map(|(_, block)| block)
             }),
+            reconnect_hovered: self
+                .hover
+                .reconnect_button
+                .filter(|(pane, _)| *pane == id)
+                .map(|(_, block)| block),
             progress: self.workspace.pane_progress(id).map(|progress| {
                 (
                     self.progress_view(progress, now),
@@ -456,6 +464,7 @@ fn live_frame(
     if let Some(hovered) = key.assistant {
         frame::offer_assistant(&mut frame.cards, timeline, rows, hovered);
     }
+    frame::offer_reconnect(&mut frame.cards, timeline, rows, key.reconnect_hovered);
     pane.fold_animations
         .borrow_mut()
         .apply(&mut frame.cards, rows, now);

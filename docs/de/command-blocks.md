@@ -65,7 +65,7 @@ installiert werden. Auch ein vom Host aus gestartetes `ssh` behält die Integrat
   Sitzung läuft normal weiter. Ein Klick schließt den Hinweis.
 - **Abgebrochene Verbindung**: Geht die Verbindung an der Eingabeaufforderung des Hosts
   verloren (`ssh` endet mit dem Code 255), wird der Block dieser Eingabeaufforderung als
-  fehlgeschlagen markiert und behält die Meldung von `ssh`.
+  fehlgeschlagen markiert und behält die Meldung von `ssh`. Von dort aus können Sie [neu verbinden](#neu-verbinden).
 - **Reines `ssh`**: `command ssh host` umgeht die Integration für eine Verbindung. Eine
   eigene Funktion `ssh` hat Vorrang vor der von Graphene. Eine Verbindung mit einem
   entfernten Befehl, ohne Terminal (`-T`, `-N`, `-W`, `-f`...) oder so in
@@ -114,6 +114,28 @@ Die [Befehlspalette](tabs-and-panes.md#befehlspalette) listet die Hosts aus
   gelten wie bei einem eingetippten `ssh`: `host` passt auf den aufgelisteten Namen und auf
   seinen `HostName`, sodass `host ~ "prod*"` Ihren Produktionsrechnern ein eigenes Aussehen
   geben kann.
+
+### Neu verbinden
+
+Wenn `ssh` fehlschlägt oder die Verbindung abbricht (Exit-Code 255), erhält der Block unter seinem
+Pfeil zum Einklappen eine Schaltfläche **SSH neu verbinden**. Sie führt dieselbe `ssh`-Befehlszeile
+erneut aus, ob Sie sie getippt oder den Host aus der Befehlspalette geöffnet haben. Von selbst wird
+nichts erneut versucht.
+
+- Die Schaltfläche sitzt nur am letzten solchen Block und verschwindet, sobald Sie eine andere
+  SSH-Verbindung starten.
+- Dieselbe Aktion steht in der Befehlspalette, und Sie können ihr als `ssh_reconnect` ein
+  Tastenkürzel zuweisen (siehe [Tastenkürzel](keybindings.md)).
+- Der Befehl läuft nur an einem Prompt der Shell, in der Sie ihn getippt haben: der lokalen oder der
+  des Hosts, von dem aus Sie ein weiteres `ssh` gestartet haben. Wie beim
+  [erneuten Ausführen eines Befehls](#einen-befehl-erneut-ausführen) wird das Getippte beiseitegelegt, und eine Meldung
+  nennt den Grund, wenn nichts ausgeführt werden kann.
+- Ein Block, der für die Schaltfläche zu niedrig ist, hat keine: Nutzen Sie die Befehlspalette oder
+  Ihr Tastenkürzel.
+- Ein entfernter Befehl, der selbst mit dem Code 255 endet, gefolgt vom Verlassen des Hosts, wird
+  für eine abgebrochene Verbindung gehalten.
+- Eine Verbindung, die wegen ihrer Optionen ohne Integration läuft (entfernter Befehl, `-N`,
+  `-T`...), wird nicht angeboten.
 
 ## Blöcke
 

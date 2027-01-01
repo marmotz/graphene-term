@@ -437,6 +437,7 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 | `previous_block`, `next_block`           | Den vorherigen / nächsten Befehlsblock auswählen  |
 | `select_all_blocks`, `clear_block_selection` | Alle Blöcke auswählen / die Auswahl aufheben (kein Standardkürzel) |
 | `rerun_block`                            | Den Befehl eines Blocks erneut ausführen (kein Standardkürzel) |
+| `ssh_reconnect`                          | Eine abgebrochene SSH-Verbindung neu aufbauen (kein Standardkürzel) |
 | `watch_block`, `stop_watch`              | Einen Block bei jeder Dateiänderung erneut ausführen / beenden (kein Standardkürzel) |
 | `copy_command`, `copy_output`            | Befehl / Ausgabe eines Blocks kopieren            |
 | `export_block`                           | Das Exportfenster öffnen                          |

@@ -90,6 +90,12 @@ Part of the [architecture](../architecture.md).
   block at its `end`. A connection handed to `ssh` before `ssh-mode` offers nothing. A
   remote shell which exits with the 255 of its last command is taken for a dropped
   connection. A replay rebuilds the offers from the signals and the saved links.
+  An `ssh-mode` which is not refused, replayed ones included, clears the earlier offers.
+  `Timeline::offered_reconnect` is the last block still holding one: the only one with the
+  button (`frame::offer_reconnect`, in the chevron's column under the assistant button),
+  and the one `rerun::reconnect` reads for the button's tooltip, the palette and the
+  `ssh_reconnect` action. The command runs through `Pane::execute_command`, only when the
+  host of the prompt is `from`.
 - Signal origins: a host never gets the session token. The wrapper draws a token of 32
   hex characters for each connection, announces it in `ssh-mode`, signed with the token
   of its own shell, and gives only that one to the host; `leave` keeps the token of the

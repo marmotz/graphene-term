@@ -77,6 +77,9 @@ panneaux.
 - **Hôtes SSH dans la palette de commandes** : les hôtes de `~/.ssh/config`, ou une
   destination saisie, ouverts dans un nouvel onglet ou un panneau divisé :
   [hôtes dans la palette de commandes](docs/fr/command-blocks.md#hôtes-dans-la-palette-de-commandes).
+- **Reconnexion SSH** : quand une connexion échoue ou est coupée, relancez sa commande `ssh` avec
+  un bouton sur le bloc, la palette de commandes ou un raccourci :
+  [reconnexion](docs/fr/command-blocks.md#reconnexion).
 - **Éditeur d'invite enrichi** : cliquez pour déplacer le curseur, sélectionnez à la
   souris ou avec `Shift+Flèche`, raccourcis d'éditeur :
   [éditeur de saisie](docs/fr/input-editor.md).

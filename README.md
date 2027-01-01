@@ -76,6 +76,9 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
 - **SSH hosts in the command palette**: the hosts of `~/.ssh/config`, or a destination you
   type, opened in a new tab or a split pane:
   [hosts in the command palette](docs/en/command-blocks.md#hosts-in-the-command-palette).
+- **SSH reconnection**: when a connection fails or drops, run its `ssh` command again from a
+  button on the block, the command palette or a shortcut:
+  [reconnecting](docs/en/command-blocks.md#reconnecting).
 - **Rich prompt editor**: click to move the cursor, select with the mouse or
   `Shift+Arrow`, editor shortcuts: [input editor](docs/en/input-editor.md).
 - **Input methods (IME)**: Chinese, Japanese and Korean text, emoji and composed

@@ -23,6 +23,8 @@ pub enum Unavailable {
     Remote,
     /// The thread watching the files could not start.
     NoThread,
+    /// No dropped connection is offered to reconnect.
+    NoConnection,
 }
 
 /// Where the command of a block runs again.
@@ -63,6 +65,7 @@ impl Unavailable {
             Self::NoDirectoryChange => Msg::Terminal(TerminalMsg::RerunNoDirectoryChange),
             Self::Remote => Msg::Terminal(TerminalMsg::WatchRemote),
             Self::NoThread => Msg::Terminal(TerminalMsg::WatchNoThread),
+            Self::NoConnection => Msg::Terminal(TerminalMsg::ReconnectNoConnection),
         }
     }
 }
@@ -86,6 +89,19 @@ pub fn command(timeline: &Timeline, id: BlockId, prompt: Prompt) -> Result<&str,
     }
     answer::execution(&block.command, prompt).map_err(Unavailable::Refused)?;
     Ok(&block.command)
+}
+
+/// The command which reconnecting sends to a shell in the state `prompt`: the `ssh` of
+/// the last offer, at a prompt of the level it was typed in.
+pub fn reconnect(timeline: &Timeline, prompt: Prompt) -> Result<&str, Unavailable> {
+    let (_, offer) = timeline
+        .offered_reconnect()
+        .ok_or(Unavailable::NoConnection)?;
+    if offer.from != timeline.current().host {
+        return Err(Unavailable::OtherHost);
+    }
+    answer::execution(&offer.command, prompt).map_err(Unavailable::Refused)?;
+    Ok(&offer.command)
 }
 
 /// The command of block `id`, when it can be run on each file change: as

@@ -428,6 +428,7 @@ Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
 | `previous_block`, `next_block`           | Selezionare il blocco di comando precedente / successivo |
 | `select_all_blocks`, `clear_block_selection` | Selezionare tutti i blocchi / deselezionarli (nessuna scorciatoia predefinita) |
 | `rerun_block`                            | Rieseguire il comando di un blocco (nessuna scorciatoia predefinita) |
+| `ssh_reconnect`                          | Ristabilire una connessione SSH interrotta (nessuna scorciatoia predefinita) |
 | `watch_block`, `stop_watch`              | Rieseguire un blocco a ogni modifica dei file / interrompere (nessuna scorciatoia predefinita) |
 | `copy_command`, `copy_output`            | Copiare il comando / l'output di un blocco        |
 | `export_block`                           | Aprire la finestra di esportazione                |

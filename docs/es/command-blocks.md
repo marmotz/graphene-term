@@ -64,7 +64,7 @@ host. Un `ssh` iniciado desde el host también conserva la integración.
   clic cierra el aviso.
 - **Conexión cortada**: cuando la conexión se pierde en el prompt del host (`ssh` termina
   con el código 255), el bloque de ese prompt se marca como fallido y conserva el mensaje
-  de `ssh`.
+  de `ssh`. Puede [volver a conectar](#reconectar) desde ahí.
 - **`ssh` sin más**: `command ssh host` omite la integración en una conexión. Una
   función `ssh` propia tiene prioridad sobre la de Graphene. Una conexión con un comando
   remoto, sin terminal (`-T`, `-N`, `-W`, `-f`...), o configurada así en
@@ -112,6 +112,25 @@ para ver solo esos.
 - Las reglas del [cambio automático](profiles-and-layouts.md#cambio-automático) se aplican
   como con un `ssh` escrito: `host` coincide con el nombre de la lista y con su `HostName`,
   así que `host ~ "prod*"` puede dar a sus hosts de producción un aspecto propio.
+
+### Reconectar
+
+Cuando `ssh` falla o su conexión se corta (código de salida 255), el bloque recibe un botón
+**Reconectar SSH** bajo su flecha de plegado. Vuelve a ejecutar la misma línea de comandos `ssh`,
+tanto si la escribió como si abrió el host desde la paleta de comandos. No se reintenta nada solo.
+
+- El botón solo está en el último bloque de este tipo, y desaparece en cuanto inicia otra conexión
+  SSH.
+- La misma acción está en la paleta de comandos, y puede asignarle un atajo con `ssh_reconnect`
+  (consulte [Atajos](keybindings.md)).
+- El comando solo se ejecuta en un indicador del shell en el que lo escribió: el local, o el host
+  desde el que lanzó otro `ssh`. Como al [volver a ejecutar un comando](#volver-a-ejecutar-un-comando), lo que haya
+  escrito se aparta, y un mensaje dice por qué cuando no se puede ejecutar nada.
+- Un bloque demasiado bajo para el botón no lo tiene: use la paleta de comandos o su atajo.
+- Un comando remoto que sale él mismo con el código 255, seguido de la salida del host, se toma por
+  una conexión cortada.
+- Una conexión que se hace sin la integración por sus opciones (un comando remoto, `-N`, `-T`...)
+  no se propone.
 
 ## Bloques
 

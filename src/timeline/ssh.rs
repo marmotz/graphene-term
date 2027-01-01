@@ -35,7 +35,7 @@ use alacritty_terminal::term::Term;
 use serde::{Deserialize, Serialize};
 
 use crate::timeline::signals::{Origin, Signal, decode_base64};
-use crate::timeline::{Phase, Status, Timeline, detach};
+use crate::timeline::{BlockId, Phase, Status, Timeline, detach};
 
 /// Longest directory carried by a `cwd` signal, in bytes (`PATH_MAX` on Linux); a
 /// longer one is ignored.
@@ -346,10 +346,27 @@ impl Timeline {
         })
     }
 
+    /// The last finished block offering to reconnect, and its offer: the only one with
+    /// the button.
+    pub fn offered_reconnect(&self) -> Option<(BlockId, &Reconnect)> {
+        self.blocks
+            .iter()
+            .rev()
+            .find_map(|block| Some((block.id, block.reconnect.as_ref()?)))
+    }
+
+    /// A new connection is announced: the earlier ones are not to be reconnected.
+    fn withdraw_reconnects(&mut self) {
+        for block in &mut self.blocks {
+            block.reconnect = None;
+        }
+    }
+
     /// An `ssh-mode` sent with the token of `origin`: records the connection and the
     /// command line running it, marks the current block as running it and showing remote
-    /// output, and queues the request. Ignored when `id` or `token` is already that of a
-    /// connection; a repeated announce, as replayed, only marks the block.
+    /// output, withdraws the earlier offers to reconnect and queues the request. Ignored
+    /// when `id` or `token` is already that of a connection; a repeated announce, as
+    /// replayed, only marks the block and withdraws the offers.
     pub(super) fn request_mode(
         &mut self,
         origin: &Origin,
@@ -376,11 +393,13 @@ impl Timeline {
                 if taken.any(|link| link.id == id && link.token == token) {
                     self.current.remote_output = true;
                     self.current.connection = Some(id);
+                    self.withdraw_reconnects();
                 }
                 return;
             }
             // Even without room to record it: `ssh` runs all the same.
             self.current.remote_output = true;
+            self.withdraw_reconnects();
             if self.links.len() >= MAX_LINKS && !self.forget_link() {
                 return;
             }
@@ -402,6 +421,7 @@ impl Timeline {
             return;
         } else {
             self.current.remote_output = true;
+            self.withdraw_reconnects();
         }
         let from = parent.and_then(|parent| self.link_host(parent));
         self.ssh_events

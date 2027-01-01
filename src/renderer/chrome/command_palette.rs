@@ -223,6 +223,8 @@ pub struct PaneContext {
     pub toggle_fold_all: bool,
     /// The target block has a command the shell can run now.
     pub rerun: bool,
+    /// A dropped connection can be reconnected now.
+    pub reconnect: bool,
     /// The target block can be run on each file change.
     pub watch_block: bool,
     /// A watch is on.
@@ -325,6 +327,7 @@ impl PaneContext {
             rerun: targets.last().is_some_and(|&id| {
                 rerun::command(timeline, id, prompt_state(timeline, *live.mode())).is_ok()
             }),
+            reconnect: rerun::reconnect(timeline, prompt_state(timeline, *live.mode())).is_ok(),
             watch_block: targets.last().is_some_and(|&id| {
                 rerun::watchable(timeline, id, prompt_state(timeline, *live.mode())).is_ok()
             }),
@@ -492,6 +495,7 @@ pub fn available<P>(
         Action::ToggleFold => pane.toggle_fold,
         Action::ToggleFoldAll => pane.toggle_fold_all,
         Action::RerunBlock => pane.rerun,
+        Action::SshReconnect => pane.reconnect,
         Action::WatchBlock => pane.watch_block,
         Action::StopWatch => pane.stop_watch,
         Action::ToggleBookmark => pane.toggle_bookmark,

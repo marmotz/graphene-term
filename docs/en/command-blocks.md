@@ -63,7 +63,7 @@ An `ssh` started from the host keeps the integration too.
   one. A click closes the note.
 - **Dropped connection**: when the connection is lost at the prompt of the host (`ssh`
   exits with the status 255), the block of that prompt is marked as failed and keeps the
-  message of `ssh`.
+  message of `ssh`. You can [reconnect](#reconnecting) from there.
 - **Plain `ssh`**: `command ssh host` skips the integration for one connection. An
   `ssh` function of your own wins over Graphene's. A connection with a remote command,
   without a terminal (`-T`, `-N`, `-W`, `-f`...), or set so in `~/.ssh/config`
@@ -109,6 +109,25 @@ only them.
 - The rules of [automatic switching](profiles-and-layouts.md#automatic-switching) apply
   as for a typed `ssh`: `host` matches the name listed as well as its `HostName`, so
   `host ~ "prod*"` can give your production hosts their own look.
+
+### Reconnecting
+
+When `ssh` fails or its connection drops (exit status 255), the block gets a **Reconnect SSH**
+button under its chevron. It runs the same `ssh` command line again, whether you typed it or opened
+the host from the command palette. Nothing is retried on its own.
+
+- The button is on the last such block only, and goes away as soon as you start another SSH
+  connection.
+- The same action is in the command palette, and you can bind a shortcut to it as `ssh_reconnect`
+  (see [Keybindings](keybindings.md)).
+- The command runs only at a prompt of the shell you typed it in: the local one, or the host from
+  which you started a further `ssh`. As with [rerunning a command](#rerunning-a-command), what you
+  have typed is set aside, and a message says why when nothing can run.
+- A block too short to hold the button has none: use the command palette or your shortcut.
+- A remote command which itself exits with the status 255, followed by leaving the host, is taken
+  for a dropped connection.
+- A connection which runs without the integration because of its options (a remote command, `-N`,
+  `-T`...) is not offered.
 
 ## Blocks
 

@@ -46,6 +46,7 @@ toggle-fold-all = Plegar / desplegar todos los bloques
 fold-block = Plegar el bloque
 unfold-block = Desplegar el bloque
 rerun-block = Volver a ejecutar el bloque
+ssh-reconnect = Reconectar SSH
 watch-block = Volver a ejecutar el bloque con cada cambio
 stop-watch = Detener la vigilancia
 block-submenu = Bloque
@@ -93,6 +94,7 @@ filter-count = { $total ->
 block-menu = Menú del bloque
 rerun-no-command = Este bloque no tiene ningún comando que volver a ejecutar.
 rerun-other-host = El indicador no está en el host en el que se ejecutó este comando.
+reconnect-no-connection = No hay ninguna conexión cortada que restablecer.
 rerun-no-directory-change = Este shell no puede ir al directorio del bloque.
 rerun-directory-title = ¿Ejecutar en el directorio del bloque?
 rerun-directory-message = El indicador ya no está en el directorio en el que se ejecutó este comando.
@@ -933,6 +935,7 @@ action-description = { $action ->
     [watch-block] Vuelve a ejecutar el comando de un bloque con cada cambio de archivos.
     [stop-watch] Deja de ejecutar un bloque con cada cambio de archivos.
     [rerun-block] Vuelve a ejecutar el comando del bloque seleccionado, o del último.
+    [ssh-reconnect] Vuelve a ejecutar el comando ssh de la última conexión que falló o se cortó.
     [toggle-bookmark] Marca el bloque seleccionado (o el último), o quita su marcador. Los bloques marcados se conservan cuando el historial está lleno.
     [name-bookmark] Nombra el marcador del bloque seleccionado (o el último), marcándolo si hace falta.
     [previous-bookmark] Selecciona el bloque marcado de arriba.

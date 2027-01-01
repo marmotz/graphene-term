@@ -66,7 +66,7 @@ installer sur l'hôte. Un `ssh` lancé depuis l'hôte garde aussi l'intégration
   normalement. Un clic ferme l'encart.
 - **Connexion coupée** : quand la connexion est perdue à l'invite de l'hôte (`ssh` sort
   avec le code 255), le bloc de cette invite est marqué en échec et garde le message de
-  `ssh`.
+  `ssh`. Vous pouvez [vous reconnecter](#reconnexion) depuis là.
 - **`ssh` brut** : `command ssh hôte` contourne l'intégration pour une connexion. Une
   fonction `ssh` que vous avez définie l'emporte sur celle de Graphene. Une connexion
   avec une commande distante, sans terminal (`-T`, `-N`, `-W`, `-f`...), ou réglée
@@ -115,6 +115,27 @@ pour ne voir qu'eux.
   s'appliquent comme pour un `ssh` saisi : `host` correspond au nom listé comme à son
   `HostName`, si bien que `host ~ "prod*"` peut donner à vos hôtes de production leur
   propre apparence.
+
+### Reconnexion
+
+Quand `ssh` échoue ou que sa connexion est coupée (code de sortie 255), le bloc reçoit un bouton
+**Reconnecter en SSH** sous son chevron. Il relance la même ligne de commande `ssh`, que vous l'ayez
+tapée ou que vous ayez ouvert l'hôte depuis la palette de commandes. Rien n'est retenté tout seul.
+
+- Le bouton n'est que sur le dernier bloc de ce genre, et disparaît dès que vous lancez une autre
+  connexion SSH.
+- La même action est dans la palette de commandes, et vous pouvez lui associer un raccourci avec
+  `ssh_reconnect` (voir [Raccourcis](keybindings.md)).
+- La commande ne s'exécute qu'à une invite du shell où vous l'avez tapée : le shell local, ou l'hôte
+  depuis lequel vous avez lancé un autre `ssh`. Comme pour
+  [relancer une commande](#relancer-une-commande), ce que vous avez tapé est mis de côté, et un message dit
+  pourquoi quand rien ne peut être lancé.
+- Un bloc trop bas pour contenir le bouton n'en a pas : utilisez la palette de commandes ou votre
+  raccourci.
+- Une commande distante qui sort elle-même avec le code 255, suivie de la sortie de l'hôte, est
+  prise pour une connexion coupée.
+- Une connexion qui se fait sans l'intégration à cause de ses options (commande distante, `-N`,
+  `-T`...) n'est pas proposée.
 
 ## Blocs
 

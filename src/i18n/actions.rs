@@ -100,6 +100,8 @@ messages! {
         FoldBlock => "fold-block",
         UnfoldBlock => "unfold-block",
         RerunBlock => "rerun-block",
+        /// Name of the action and of the button reconnecting a dropped SSH connection.
+        SshReconnect => "ssh-reconnect",
         WatchBlock => "watch-block",
         StopWatch => "stop-watch",
         /// The submenu of the pane menu acting on the clicked block.

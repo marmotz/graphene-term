@@ -1094,3 +1094,73 @@ fn a_connection_saved_without_alias_nor_command_offers_nothing() {
     session.feed(&format!("$ top\r\n{}", leave(1, 255)));
     assert_eq!(offers(&session), [None]);
 }
+
+/// The command of the offer with the button.
+fn offered(session: &Session) -> Option<&str> {
+    let (_, offer) = session.timeline.offered_reconnect()?;
+    Some(&offer.command)
+}
+
+/// `announced`, then failed, then the prompt.
+fn failed() -> Session {
+    let mut session = announced();
+    session.feed(&format!("refused\r\n{}{}$ ", end(255), prompt()));
+    session
+}
+
+fn run_ssh(session: &mut Session, command: &str) {
+    session.feed(&format!("{command}\r\n{}", start(command)));
+}
+
+#[test]
+fn the_last_offer_is_the_one_offered() {
+    let mut session = failed();
+    assert_eq!(offered(&session), Some("ssh prod"));
+    // Another command keeps it.
+    session.command("ls", &[], 0);
+    assert_eq!(offered(&session), Some("ssh prod"));
+}
+
+#[test]
+fn a_new_announce_withdraws_the_offers() {
+    let mut session = failed();
+    run_ssh(&mut session, "ssh web");
+    // Not yet: `ssh` may end without connecting.
+    assert_eq!(offered(&session), Some("ssh prod"));
+    session.feed(&announce(TOKEN, 2, "me@web", TOKEN_B));
+    assert_eq!(offers(&session), [None]);
+    session.feed(&format!("{}{}$ ", end(255), prompt()));
+    assert_eq!(offered(&session), Some("ssh web"));
+}
+
+#[test]
+fn a_refused_announce_keeps_the_offer() {
+    let mut session = failed();
+    run_ssh(&mut session, "ssh web");
+    // The token of the failed connection, which a host may have kept.
+    session.feed(&announce(TOKEN, 2, "me@web", TOKEN_A));
+    assert_eq!(offered(&session), Some("ssh prod"));
+}
+
+#[test]
+fn an_announce_without_a_token_withdraws_the_offers() {
+    let mut session = failed();
+    run_ssh(&mut session, "ssh web");
+    session.feed(&signal(&format!("ssh-mode;2;{}", b64("me@web"))));
+    assert_eq!(offered(&session), None);
+}
+
+#[test]
+fn a_replayed_announce_withdraws_the_earlier_offers() {
+    let mut saved = failed();
+    run_ssh(&mut saved, "ssh web");
+    saved.feed(&announce(TOKEN, 2, "me@web", TOKEN_B));
+    let mut session = replaying(&saved);
+    session.feed(&format!("$ ssh prod\r\n{}", start("ssh prod")));
+    session.feed(&announce(TOKEN, 1, "me@prod", TOKEN_A));
+    session.feed(&format!("{}{}$ ", end(255), prompt()));
+    assert_eq!(offered(&session), Some("ssh prod"));
+    run_ssh(&mut session, "ssh web");
+    session.feed(&announce(TOKEN, 2, "me@web", TOKEN_B));
+    assert_eq!(offered(&session), None);
+}

@@ -86,6 +86,7 @@ pub(in crate::i18n) fn all_messages() -> Vec<ActionMsg> {
         ActionMsg::FoldBlock,
         ActionMsg::UnfoldBlock,
         ActionMsg::RerunBlock,
+        ActionMsg::SshReconnect,
         ActionMsg::WatchBlock,
         ActionMsg::StopWatch,
         ActionMsg::BlockSubmenu,

@@ -6,7 +6,7 @@ use alacritty_terminal::index::Side;
 use alacritty_terminal::selection::{Selection, SelectionType};
 use std::time::Duration;
 
-use crate::timeline::testing::{Session, end, signal, start};
+use crate::timeline::testing::{Session, TOKEN_A, base64, end, signal, start};
 
 /// A 10x3 session fed with `bytes`, without any signal.
 fn session_with(bytes: &str) -> Session {
@@ -443,6 +443,7 @@ fn card(rows: Range<usize>, status: Option<Status>, chevron: Option<Fold>) -> Ca
         chevron,
         bookmark: None,
         assistant: None,
+        reconnect: None,
         fold_progress: 1.0,
         selected: false,
         status_bar_hovered: false,
@@ -1477,7 +1478,7 @@ fn the_assistant_button_sits_under_the_chevron_of_a_failed_command() {
     offer_assistant(&mut cards, timeline, &rows, Some(BlockId(1)));
     let buttons: Vec<_> = cards.iter().map(|card| card.assistant).collect();
     let at = |index: usize, offset, hovered| {
-        Some(AssistantButton {
+        Some(CardButton {
             row: cards[index].rows.start + offset,
             hovered,
         })
@@ -2206,4 +2207,57 @@ fn the_watched_card_says_so_and_keeps_its_stop_button() {
             ..BarButtons::default()
         }
     );
+}
+
+/// A session where `ssh prod` failed after printing `output`, then the prompt.
+fn failed_ssh(output: &[&str]) -> Session {
+    let mut session = Session::sized(30, 20, 100);
+    session.feed(&format!("$ ssh prod\r\n{}", start("ssh prod")));
+    let host = base64(b"me@prod");
+    session.feed(&signal(&format!("ssh-mode;1;{host};{TOKEN_A}")));
+    for line in output {
+        session.feed(&format!("{line}\r\n"));
+    }
+    session.feed(&end(255));
+    session.feed("$ ");
+    session
+}
+
+#[test]
+fn the_reconnect_button_sits_under_the_assistant_button() {
+    let session = failed_ssh(&["one", "two", "three"]);
+    let timeline = &session.timeline;
+    let rows = view_rows(&session);
+    let row = |assistant| reconnect_button(&session.term, timeline, &rows, assistant);
+    // Without the assistant: under the chevron.
+    assert_eq!(row(false), Some((1, BlockId(0))));
+    assert_eq!(row(true), Some((2, BlockId(0))));
+
+    let (_, mut cards) = marks(&session.term, timeline, &rows);
+    cards[0].scroll = Some(ScrollBar {
+        rows: 1..4,
+        start: 0.0,
+        length: 0.5,
+    });
+    offer_assistant(&mut cards, timeline, &rows, None);
+    offer_reconnect(&mut cards, timeline, &rows, Some(BlockId(0)));
+    assert_eq!(
+        cards[0].reconnect,
+        Some(CardButton {
+            row: cards[0].rows.start + 2,
+            hovered: true,
+        })
+    );
+    assert_eq!(cards[0].scroll.as_ref().map(|s| s.rows.clone()), Some(3..4));
+    assert!(cards[1..].iter().all(|card| card.reconnect.is_none()));
+}
+
+#[test]
+fn a_card_too_low_has_no_reconnect_button() {
+    let session = failed_ssh(&["refused"]);
+    let timeline = &session.timeline;
+    let rows = view_rows(&session);
+    let row = |assistant| reconnect_button(&session.term, timeline, &rows, assistant);
+    assert_eq!(row(false), Some((1, BlockId(0))));
+    assert_eq!(row(true), None);
 }
