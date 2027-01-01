@@ -9,6 +9,7 @@ erfolgreich war, und die Sie auswählen, kopieren und einklappen können.
 Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. Unter macOS verwenden sie `Cmd`: siehe [Tastenkürzel unter macOS](keybindings.md#tastenkürzel-unter-macos).
 
 - [Shell-Integration](#shell-integration)
+- [Shells ohne die Integration](#shells-ohne-die-integration)
 - [SSH-Sitzungen](#ssh-sitzungen)
 - [Blöcke](#blöcke)
 - [Kopfzeile](#kopfzeile)
@@ -36,7 +37,8 @@ kleinen Integrationsskript, das es beim Start in Ihre Shell lädt.
 - **macOS**: Die Shell startet als Login-Shell, wie in Terminal.app. Die Bash des
   Systems (3.2) bekommt Blöcke, aber nicht den [Eingabeeditor](input-editor.md); zsh,
   der Standard von macOS, wird voll unterstützt.
-- Andere Shells (nushell, xonsh...) laufen normal, ohne Blöcke.
+- Andere Shells (nushell, xonsh...) laufen normal. Sie bekommen Blöcke, wenn sie die
+  Standardmarken senden (siehe [Shells ohne die Integration](#shells-ohne-die-integration)).
 
 Um die Shell ohne die Integration zu starten, setzen Sie
 `GRAPHENE_SHELL_INTEGRATION=0` in der Umgebung von Graphene:
@@ -44,6 +46,47 @@ Um die Shell ohne die Integration zu starten, setzen Sie
 ```bash
 GRAPHENE_SHELL_INTEGRATION=0 graphene
 ```
+
+## Shells ohne die Integration
+
+Viele Shells können mit den Standardsequenzen OSC 133 markieren, wo ein Befehl beginnt und
+endet. In einer Shell, die Graphene ohne seine Integration startet, trennt Graphene die
+Blöcke an diesen Marken.
+
+- **nushell**: nichts einzurichten, es sendet die Marken standardmäßig.
+- **bash oder zsh ohne die Integration**: Senden Sie die Marken selbst, wie unten.
+- **Was ein solcher Block hat**: die Trennung zwischen den Befehlen, Status und Dauer,
+  Einklappen, Kopieren, [Lesezeichen](#lesezeichen), Export,
+  [strukturierte Ansicht](#strukturierte-ansicht), [Filtern](#eine-ausgabe-filtern) und
+  Trigger.
+- **Was er nicht hat**: den [Eingabeeditor](input-editor.md), den
+  [Blockverlauf](#blockverlauf) und das [erneute Ausführen](#einen-befehl-erneut-ausführen).
+  Beim Kopieren des Befehls wird die letzte Zeile des Blockkopfs genommen.
+- Gelesen werden nur der Beginn (`133;C`) und das Ende (`133;D`) eines Befehls, nie die
+  Marken des Prompts, die Prompt-Themes umschreiben.
+- In einer Shell mit der Integration, die ihre Blöcke selbst trennt, werden die Marken
+  ignoriert. Eine darin von Hand gestartete Shell bekommt keine Blöcke.
+- Die Marken sind nicht authentifiziert: Eine Datei, die sie enthält und angezeigt wird,
+  trennt ebenfalls Blöcke.
+
+Für bash 4.4 oder neuer, in `~/.bashrc`:
+
+```bash
+PS0='\e]133;C\a'
+PROMPT_COMMAND='printf "\033]133;D;%s\007" "$?"'
+```
+
+Für zsh, in `~/.zshrc`:
+
+```zsh
+preexec() { print -n '\e]133;C\a' }
+precmd() { print -n "\e]133;D;$?\a" }
+```
+
+Zum Abschalten deaktivieren Sie **Blöcke aus Standardmarken** im Abschnitt **Verlauf** des
+[Einstellungsfensters](configuration.md#einstellungsfenster) oder setzen Sie
+[`scrollback.standard_marks`](configuration.md#scrollback) auf `false`. Ein bereits offener
+Block endet weiterhin an seiner Marke.
 
 ## SSH-Sitzungen
 

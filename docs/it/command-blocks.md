@@ -9,6 +9,7 @@ selezionare, copiare e comprimere.
 Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
 
 - [Integrazione con la shell](#integrazione-con-la-shell)
+- [Shell senza l'integrazione](#shell-senza-lintegrazione)
 - [Sessioni SSH](#sessioni-ssh)
 - [Blocchi](#blocchi)
 - [Riga di intestazione](#riga-di-intestazione)
@@ -35,7 +36,8 @@ piccolo script di integrazione che carica nella tua shell quando la avvia.
 - **macOS**: la shell parte come shell di login, come in Terminal.app. La Bash di
   sistema (3.2) ha i blocchi ma non l'[editor di input](input-editor.md); zsh, la shell
   predefinita di macOS, è pienamente supportata.
-- Le altre shell (nushell, xonsh...) funzionano normalmente, senza blocchi.
+- Le altre shell (nushell, xonsh...) funzionano normalmente. Hanno i blocchi quando
+  inviano i marcatori standard (vedi [Shell senza l'integrazione](#shell-senza-lintegrazione)).
 
 Per avviare la shell senza l'integrazione, imposta `GRAPHENE_SHELL_INTEGRATION=0`
 nell'ambiente di Graphene:
@@ -43,6 +45,47 @@ nell'ambiente di Graphene:
 ```bash
 GRAPHENE_SHELL_INTEGRATION=0 graphene
 ```
+
+## Shell senza l'integrazione
+
+Molte shell sanno indicare dove inizia e finisce un comando con le sequenze standard
+OSC 133. In una shell che Graphene avvia senza la sua integrazione, Graphene divide i
+blocchi in corrispondenza di questi marcatori.
+
+- **nushell**: niente da configurare, invia i marcatori per impostazione predefinita.
+- **bash o zsh senza l'integrazione**: invia tu i marcatori, come qui sotto.
+- **Cosa ha un blocco così**: la divisione tra i comandi, lo stato e la durata,
+  compressione, copia, [segnalibri](#segnalibri), esportazione,
+  [vista strutturata](#vista-strutturata), [filtro](#filtrare-un-output) e trigger.
+- **Cosa non ha**: l'[editor di input](input-editor.md), la
+  [cronologia dei blocchi](#cronologia-dei-blocchi) e la
+  [riesecuzione](#rieseguire-un-comando). Copiare il comando prende l'ultima riga
+  dell'intestazione del blocco.
+- Vengono letti solo l'inizio (`133;C`) e la fine (`133;D`) di un comando, mai i marcatori
+  del prompt, che i temi del prompt riscrivono.
+- I marcatori sono ignorati in una shell con l'integrazione, che divide da sé i propri
+  blocchi. Una shell avviata a mano al suo interno non ha blocchi.
+- I marcatori non sono autenticati: anche un file che li contiene, mostrato a schermo,
+  divide i blocchi.
+
+Per bash 4.4 o successivo, in `~/.bashrc`:
+
+```bash
+PS0='\e]133;C\a'
+PROMPT_COMMAND='printf "\033]133;D;%s\007" "$?"'
+```
+
+Per zsh, in `~/.zshrc`:
+
+```zsh
+preexec() { print -n '\e]133;C\a' }
+precmd() { print -n "\e]133;D;$?\a" }
+```
+
+Per disattivarlo, deseleziona **Blocchi dai marcatori standard** nella sezione **Cronologia** della
+[finestra delle impostazioni](configuration.md#finestra-delle-impostazioni), oppure imposta
+[`scrollback.standard_marks`](configuration.md#scrollback) su `false`. Un blocco già aperto
+termina comunque al suo marcatore.
 
 ## Sessioni SSH
 

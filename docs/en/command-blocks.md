@@ -9,6 +9,7 @@ copy and fold.
 The application shortcuts on this page are those of Linux. On macOS they use `Cmd`: see [macOS shortcuts](keybindings.md#macos-shortcuts).
 
 - [Shell integration](#shell-integration)
+- [Shells without the integration](#shells-without-the-integration)
 - [SSH sessions](#ssh-sessions)
 - [Blocks](#blocks)
 - [Header line](#header-line)
@@ -35,7 +36,8 @@ integration script it loads into your shell when it starts it.
 - **macOS**: the shell starts as a login shell, like in Terminal.app. The system Bash
   (3.2) gets blocks but not the [input editor](input-editor.md); zsh, the macOS
   default, has full support.
-- Other shells (nushell, xonsh...) run normally, without blocks.
+- Other shells (nushell, xonsh...) run normally. They get blocks when they send the
+  standard marks (see [Shells without the integration](#shells-without-the-integration)).
 
 To start the shell without the integration, set `GRAPHENE_SHELL_INTEGRATION=0` in
 Graphene's environment:
@@ -43,6 +45,45 @@ Graphene's environment:
 ```bash
 GRAPHENE_SHELL_INTEGRATION=0 graphene
 ```
+
+## Shells without the integration
+
+Many shells can mark where a command starts and ends with the standard OSC 133 sequences.
+In a shell started by Graphene without its integration, Graphene cuts blocks at these
+marks.
+
+- **nushell**: nothing to configure, it sends the marks by default.
+- **bash or zsh without the integration**: send the marks yourself, as below.
+- **What such a block has**: the cut between commands, its status and duration, folding,
+  copy, [bookmarks](#bookmarks), export, [structured view](#structured-view),
+  [filtering](#filtering-an-output) and triggers.
+- **What it does not have**: the [input editor](input-editor.md), the
+  [block history](#block-history) and [rerunning](#rerunning-a-command). Copying the
+  command takes the last line of the header of the block.
+- Only the start (`133;C`) and the end (`133;D`) of a command are read, never the marks
+  of the prompt, which prompt themes rewrite.
+- Marks are ignored in a shell with the integration, which cuts its blocks itself. A
+  shell started by hand inside it gets no blocks.
+- The marks are not authenticated: a file holding them, shown on screen, cuts blocks too.
+
+For bash 4.4 or later, in `~/.bashrc`:
+
+```bash
+PS0='\e]133;C\a'
+PROMPT_COMMAND='printf "\033]133;D;%s\007" "$?"'
+```
+
+For zsh, in `~/.zshrc`:
+
+```zsh
+preexec() { print -n '\e]133;C\a' }
+precmd() { print -n "\e]133;D;$?\a" }
+```
+
+To turn this off, uncheck **Blocks from standard marks** in the **Scrollback** section of
+the [settings window](configuration.md#settings-window), or set
+[`scrollback.standard_marks`](configuration.md#scrollback) to `false`. A block already
+open still ends at its mark.
 
 ## SSH sessions
 

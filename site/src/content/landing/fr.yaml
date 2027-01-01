@@ -41,7 +41,7 @@ features:
     page: themes.md
   - id: command-blocks
     title: Blocs de commandes
-    text: Chaque commande et sa sortie forment un bloc avec son code de retour, son heure de lancement et sa durée. Sélectionnez-les, relancez-les (une fois ou à chaque changement de fichier) et copiez-les (aussi avec les boutons du bloc survolé), repliez-les, marquez-les, exportez-les, comparez-les, filtrez-les (texte ou jq) et cherchez dedans. Les erreurs les plus courantes sont expliquées sous le bloc. Un historique chiffré, facultatif, permet de les retrouver des semaines plus tard.
+    text: Chaque commande et sa sortie forment un bloc avec son code de retour, son heure de lancement et sa durée. Sélectionnez-les, relancez-les (une fois ou à chaque changement de fichier) et copiez-les (aussi avec les boutons du bloc survolé), repliez-les, marquez-les, exportez-les, comparez-les, filtrez-les (texte ou jq) et cherchez dedans. Les erreurs les plus courantes sont expliquées sous le bloc. Un historique chiffré, facultatif, permet de les retrouver des semaines plus tard. Nushell et les autres shells qui envoient les marques OSC 133 ont aussi des blocs.
     screenshot:
       scene: command-blocks
       alt: 'Des blocs de commandes, dont un marqué, et les résultats d’une recherche dans l’historique.'

@@ -742,6 +742,7 @@ pub enum SettingsField {
     OnClose,
     RemoteControl,
     ScrollbackLines,
+    StandardMarks,
     BlocksShowDuration,
     BlocksShowExitCode,
     BlocksShowStartTime,
@@ -804,7 +805,7 @@ pub enum SettingsField {
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 79] = [
+    pub const ALL: [SettingsField; 80] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -829,6 +830,7 @@ impl SettingsField {
         SettingsField::OnClose,
         SettingsField::RemoteControl,
         SettingsField::ScrollbackLines,
+        SettingsField::StandardMarks,
         SettingsField::BlocksShowDuration,
         SettingsField::BlocksShowExitCode,
         SettingsField::BlocksShowStartTime,
@@ -1673,6 +1675,7 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::OnClose => "on-close",
         SettingsField::RemoteControl => "remote-control",
         SettingsField::ScrollbackLines => "scrollback-lines",
+        SettingsField::StandardMarks => "standard-marks",
         SettingsField::BlocksShowDuration => "blocks-show-duration",
         SettingsField::BlocksShowExitCode => "blocks-show-exit-code",
         SettingsField::BlocksShowStartTime => "blocks-show-start-time",

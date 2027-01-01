@@ -147,6 +147,7 @@ impl App {
             attaching,
             layout,
             &self.config.term_config(),
+            self.config.standard_marks,
             &self.history,
         );
         perf::mark("detached window rebuilt");
@@ -158,6 +159,10 @@ impl App {
 /// [`App::attach_workspace`] rebuilds them, their terminals adopted by `connection`,
 /// and shows the tab the layout shows. `false`, nothing changed, when none of its panes
 /// still runs.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the session state, borrowed piecewise"
+)]
 pub(super) fn append_attached(
     workspace: &mut Workspace<Pane>,
     connection: &Arc<crate::mux::client::Connection<EventProxy>>,
@@ -165,6 +170,7 @@ pub(super) fn append_attached(
     attaching: &Attaching,
     layout: GridLayout,
     config: &TermConfig,
+    standard_marks: bool,
     history: &History,
 ) -> bool {
     let mut rank = 0;
@@ -183,12 +189,17 @@ pub(super) fn append_attached(
                 saved?,
             );
             // Before the output is replayed, for the commands finished meanwhile.
-            pane::lock(&terminal.timeline).set_history(history.sink());
+            {
+                let mut timeline = pane::lock(&terminal.timeline);
+                timeline.set_history(history.sink());
+                timeline.set_standard_marks(standard_marks);
+            }
             let mut pane = Pane::new(id, terminal, layout, restored.font_offset);
             pane.profile = restored.profile;
             pane.tmux_font_offset = saved?.tmux_font_offset;
             pane.set_private(crate::timeline::private::is_on(&saved?.private));
             pane.records_history.set(true);
+            pane.standard_marks.set(standard_marks);
             Some(pane)
         },
     )

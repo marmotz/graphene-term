@@ -453,6 +453,7 @@ settings-field = { $field ->
     [on-close] À la fermeture d'une fenêtre
     [remote-control] Autoriser le pilotage
     [scrollback-lines] Lignes conservées
+    [standard-marks] Blocs par les marques standard
     [history-enabled] Enregistrer l'historique
     [history-max-size-mb] Taille maximale (Mio)
     [history-max-age-days] Âge maximal (jours)
@@ -566,6 +567,7 @@ settings-field-hint = { $field ->
     [on-close] Ce que la fermeture d'une fenêtre fait des programmes encore lancés. Par défaut : demander.
     [remote-control] La commande graphene ctl peut lister les fenêtres, onglets et panneaux. Par défaut : activé.
     [scrollback-lines] Lignes d'historique gardées par chaque panneau. Par défaut : { $default }.
+    [standard-marks] Les shells sans l'intégration découpent des blocs avec leurs marques OSC 133. Par défaut : activé.
     [history-enabled] Commandes et sorties, chiffrées sur cet ordinateur, secrets reconnus masqués. Par défaut : désactivé.
     [history-max-size-mb] Au-delà, les blocs les plus anciens sont supprimés. Par défaut : { $default }.
     [history-max-age-days] Les blocs plus anciens sont supprimés. Par défaut : { $default }.

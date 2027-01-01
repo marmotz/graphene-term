@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#shells-without-the-integration"
+
+en = """
+Command blocks, with their status and duration, in nushell and any shell without the integration that sends the standard OSC 133 marks. The `scrollback.standard_marks` setting turns them off.
+"""

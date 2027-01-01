@@ -9,6 +9,7 @@ vous pouvez sélectionner, copier et replier.
 Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous macOS ils utilisent `Cmd` : voir [Raccourcis macOS](keybindings.md#raccourcis-macos).
 
 - [Intégration shell](#intégration-shell)
+- [Shells sans l'intégration](#shells-sans-lintégration)
 - [Sessions SSH](#sessions-ssh)
 - [Blocs](#blocs)
 - [Ligne d'en-tête](#ligne-den-tête)
@@ -37,7 +38,8 @@ moment de le lancer.
 - **macOS** : le shell démarre comme shell de connexion, comme dans Terminal.app. Le
   Bash du système (3.2) a les blocs mais pas l'[éditeur de saisie](input-editor.md) ;
   zsh, le shell par défaut de macOS, est entièrement pris en charge.
-- Les autres shells (nushell, xonsh...) fonctionnent normalement, sans blocs.
+- Les autres shells (nushell, xonsh...) fonctionnent normalement. Ils ont des blocs quand
+  ils envoient les marques standard (voir [Shells sans l'intégration](#shells-sans-lintégration)).
 
 Pour lancer le shell sans l'intégration, définissez `GRAPHENE_SHELL_INTEGRATION=0` dans
 l'environnement de Graphene :
@@ -45,6 +47,46 @@ l'environnement de Graphene :
 ```bash
 GRAPHENE_SHELL_INTEGRATION=0 graphene
 ```
+
+## Shells sans l'intégration
+
+Beaucoup de shells savent marquer le début et la fin d'une commande avec les séquences
+standard OSC 133. Dans un shell lancé par Graphene sans son intégration, Graphene découpe
+les blocs à ces marques.
+
+- **nushell** : rien à configurer, il envoie les marques par défaut.
+- **bash ou zsh sans l'intégration** : envoyez les marques vous-même, comme ci-dessous.
+- **Ce qu'un tel bloc a** : le découpage entre les commandes, le statut et la durée, le
+  repli, la copie, les [signets](#signets), l'export, la [vue structurée](#vue-structurée),
+  le [filtrage](#filtrer-une-sortie) et les déclencheurs.
+- **Ce qu'il n'a pas** : l'[éditeur de saisie](input-editor.md), l'[historique des
+  blocs](#historique-des-blocs) et la [relance](#relancer-une-commande). Copier la
+  commande prend la dernière ligne de l'en-tête du bloc.
+- Seuls le début (`133;C`) et la fin (`133;D`) d'une commande sont lus, jamais les marques
+  de l'invite, que les thèmes d'invite réécrivent.
+- Les marques sont ignorées dans un shell avec l'intégration, qui découpe lui-même ses
+  blocs. Un shell lancé à la main dans celui-ci n'a pas de blocs.
+- Les marques ne sont pas authentifiées : un fichier qui en contient, affiché à l'écran,
+  découpe aussi des blocs.
+
+Pour bash 4.4 ou plus récent, dans `~/.bashrc` :
+
+```bash
+PS0='\e]133;C\a'
+PROMPT_COMMAND='printf "\033]133;D;%s\007" "$?"'
+```
+
+Pour zsh, dans `~/.zshrc` :
+
+```zsh
+preexec() { print -n '\e]133;C\a' }
+precmd() { print -n "\e]133;D;$?\a" }
+```
+
+Pour désactiver ce découpage, décochez **Blocs par les marques standard** dans la section **Historique** de la
+[fenêtre des paramètres](configuration.md#fenêtre-des-paramètres), ou mettez
+[`scrollback.standard_marks`](configuration.md#scrollback) à `false`. Un bloc déjà ouvert
+se termine encore à sa marque.
 
 ## Sessions SSH
 

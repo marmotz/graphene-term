@@ -478,6 +478,7 @@ settings-field = { $field ->
     [on-close] When a window closes
     [remote-control] Allow remote control
     [scrollback-lines] Lines kept
+    [standard-marks] Blocks from standard marks
     [history-enabled] Record the history
     [history-max-size-mb] Maximum size (MiB)
     [history-max-age-days] Maximum age (days)
@@ -591,6 +592,7 @@ settings-field-hint = { $field ->
     [on-close] What closing a window does to the programs still running. Default: ask.
     [remote-control] The graphene ctl command can list the windows, tabs and panes. Default: on.
     [scrollback-lines] History lines kept by each pane. Default: { $default }.
+    [standard-marks] Shells without the integration cut blocks with their OSC 133 marks. Default: on.
     [history-enabled] Commands and their output, encrypted on this computer, recognized secrets masked. Default: off.
     [history-max-size-mb] The oldest blocks are removed beyond it. Default: { $default }.
     [history-max-age-days] Older blocks are removed. Default: { $default }.

@@ -241,6 +241,7 @@ impl Session {
             &attaching,
             layout,
             &self.term_config,
+            self.standard_marks,
             history,
         ) {
             log::warn!("no pane left in the offered window");

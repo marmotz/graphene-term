@@ -488,6 +488,14 @@ signals are two private OSC sequences carrying a session token (`start` with the
 command line, `end` with the status), so the 133 marks of fish, powerlevel10k, a remote
 shell or a printed file never matter. The prompt is never wrapped or parsed.
 
+A shell without the integration (nushell, `GRAPHENE_SHELL_INTEGRATION=0`) had no blocks at
+all, so its `133;C` and `133;D` marks are read, and only there: a pane which received a
+signal of the integration ignores them for good, so the marks of themes still never
+matter in an integrated shell. The prompt marks (`A`, `B`) are not read, the themes
+rewriting them being what broke the first implementation. The marks carry no token: a
+block cut at them has no command, no editor and no history entry. A setting
+(`scrollback.standard_marks`) turns them off.
+
 ### Durations measured by the shell
 
 A window taken back replays the whole journal of a pane at once, so a command timed by

@@ -259,6 +259,7 @@ fn the_ime_remote_control_tips_and_file_paths_switches_show_and_write_their_key(
         (Field::HelpTips, "help", "tips"),
         (Field::FilePaths, "links", "file_paths"),
         (Field::TabIcons, "tabs", "icons"),
+        (Field::StandardMarks, "scrollback", "standard_marks"),
     ] {
         assert_eq!(widget(field), Widget::Toggle, "{field:?}");
         assert_eq!(path(field), Some(&[table, key][..]));

@@ -452,6 +452,7 @@ settings-field = { $field ->
     [on-close] Beim Schließen eines Fensters
     [remote-control] Fernsteuerung erlauben
     [scrollback-lines] Behaltene Zeilen
+    [standard-marks] Blöcke aus Standardmarken
     [history-enabled] Verlauf aufzeichnen
     [history-max-size-mb] Maximale Größe (MiB)
     [history-max-age-days] Maximales Alter (Tage)
@@ -565,6 +566,7 @@ settings-field-hint = { $field ->
     [on-close] Was das Schließen eines Fensters mit noch laufenden Programmen macht. Standard: fragen.
     [remote-control] Der Befehl graphene ctl kann Fenster, Tabs und Bereiche auflisten. Standard: an.
     [scrollback-lines] Verlaufszeilen, die jeder Bereich behält. Standard: { $default }.
+    [standard-marks] Shells ohne die Integration trennen Blöcke mit ihren OSC-133-Marken. Standard: an.
     [history-enabled] Befehle und Ausgaben, auf diesem Rechner verschlüsselt, erkannte Geheimnisse verdeckt. Standard: aus.
     [history-max-size-mb] Darüber werden die ältesten Blöcke entfernt. Standard: { $default }.
     [history-max-age-days] Ältere Blöcke werden entfernt. Standard: { $default }.

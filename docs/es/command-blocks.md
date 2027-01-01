@@ -9,6 +9,7 @@ seleccionar, copiar y plegar.
 Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).
 
 - [Integración con el shell](#integración-con-el-shell)
+- [Shells sin la integración](#shells-sin-la-integración)
 - [Sesiones SSH](#sesiones-ssh)
 - [Bloques](#bloques)
 - [Línea de cabecera](#línea-de-cabecera)
@@ -35,7 +36,8 @@ un pequeño script de integración que carga en su shell al iniciarlo.
 - **macOS**: el shell se inicia como shell de inicio de sesión, como en Terminal.app.
   El Bash del sistema (3.2) tiene bloques pero no el [editor de entrada](input-editor.md);
   zsh, el shell por defecto de macOS, tiene soporte completo.
-- Los demás shells (nushell, xonsh...) funcionan con normalidad, sin bloques.
+- Los demás shells (nushell, xonsh...) funcionan con normalidad. Tienen bloques cuando
+  envían las marcas estándar (consulte [Shells sin la integración](#shells-sin-la-integración)).
 
 Para iniciar el shell sin la integración, defina `GRAPHENE_SHELL_INTEGRATION=0` en el
 entorno de Graphene:
@@ -43,6 +45,46 @@ entorno de Graphene:
 ```bash
 GRAPHENE_SHELL_INTEGRATION=0 graphene
 ```
+
+## Shells sin la integración
+
+Muchos shells saben marcar dónde empieza y termina un comando con las secuencias estándar
+OSC 133. En un shell que Graphene inicia sin su integración, Graphene separa los bloques
+en esas marcas.
+
+- **nushell**: nada que configurar, envía las marcas de forma predeterminada.
+- **bash o zsh sin la integración**: envíe las marcas usted mismo, como se indica abajo.
+- **Lo que tiene un bloque así**: la separación entre comandos, el estado y la duración,
+  plegado, copia, [marcadores](#marcadores), exportación,
+  [vista estructurada](#vista-estructurada), [filtrado](#filtrar-una-salida) y disparadores.
+- **Lo que no tiene**: el [editor de entrada](input-editor.md), el
+  [historial de bloques](#historial-de-bloques) ni la [repetición](#volver-a-ejecutar-un-comando).
+  Copiar el comando toma la última línea de la cabecera del bloque.
+- Solo se leen el inicio (`133;C`) y el final (`133;D`) de un comando, nunca las marcas del
+  prompt, que los temas de prompt reescriben.
+- Las marcas se ignoran en un shell con la integración, que separa sus propios bloques. Un
+  shell iniciado a mano dentro de él no tiene bloques.
+- Las marcas no están autenticadas: un archivo que las contenga, mostrado en pantalla,
+  también separa bloques.
+
+Para bash 4.4 o posterior, en `~/.bashrc`:
+
+```bash
+PS0='\e]133;C\a'
+PROMPT_COMMAND='printf "\033]133;D;%s\007" "$?"'
+```
+
+Para zsh, en `~/.zshrc`:
+
+```zsh
+preexec() { print -n '\e]133;C\a' }
+precmd() { print -n "\e]133;D;$?\a" }
+```
+
+Para desactivarlo, desmarque **Bloques por las marcas estándar** en la sección **Historial** de la
+[ventana de ajustes](configuration.md#ventana-de-ajustes), o ponga
+[`scrollback.standard_marks`](configuration.md#scrollback) en `false`. Un bloque ya abierto
+sigue terminando en su marca.
 
 ## Sesiones SSH
 

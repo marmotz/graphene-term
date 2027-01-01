@@ -642,7 +642,7 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
             Field::OnClose,
             Field::RemoteControl,
         ],
-        Section::Scrollback => &[Field::ScrollbackLines],
+        Section::Scrollback => &[Field::ScrollbackLines, Field::StandardMarks],
         Section::History => &[
             Field::HistoryEnabled,
             Field::HistoryMaxSizeMb,

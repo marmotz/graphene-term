@@ -26,6 +26,11 @@
 //! The signals of the remote sessions (`ssh-mode`, `enter`, `leave`, `cwd`,
 //! `unsupported`) are described in [`crate::timeline::ssh`].
 //!
+//! The standard marks of a command, `ESC ] 133 ; C [; ...] ST` (it starts) and
+//! `ESC ] 133 ; D [; <status> [; ...]] ST` (it ends), are reported as [`Chunk::Mark`],
+//! whatever the token: other shells send them (see [`crate::timeline::marks`]). The
+//! prompt marks (`A`, `B`) are ignored.
+//!
 //! `vte` drops unknown OSC without calling any handler, so the signals are found here,
 //! before the parser. The same goes for the desktop notifications programs send with
 //! OSC 9 (`ESC ] 9 ; <text> ST`) and OSC 777 (`ESC ] 777 ; notify ; <title> ; <body>
@@ -57,6 +62,9 @@ const MAX_OSC_LEN: usize = 4096;
 /// OSC payload length after which a signal stops being collected: the base64 of the
 /// longest command line, plus room for the number, the token and the kind.
 const MAX_SIGNAL_LEN: usize = MAX_COMMAND_LEN.div_ceil(3) * 4 + 256;
+
+/// Start of the payload of a standard mark.
+const MARK_PREFIX: &[u8] = b"133;";
 
 /// Longest title or body of a notification, in characters.
 pub const MAX_NOTICE_LEN: usize = 256;
@@ -146,6 +154,16 @@ pub enum EnvName {
     Editor,
 }
 
+/// A standard OSC 133 mark about a command. Not a [`Signal`]: any program can send it,
+/// it carries no [`Origin`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mark {
+    /// `133;C`: a command starts.
+    CommandStart,
+    /// `133;D`: the command ended, with its exit status when given.
+    CommandEnd { status: Option<i32> },
+}
+
 /// A desktop notification requested by a program.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Notice {
@@ -161,6 +179,8 @@ pub enum Chunk<'a> {
     Bytes(&'a [u8]),
     /// A signal whose sequence ends with the previous `Bytes` chunk.
     Signal(Origin, Signal),
+    /// A mark whose sequence ends with the previous `Bytes` chunk.
+    Mark(Mark),
     /// `CSI 2 J` or `CSI 3 J`, ending with the previous `Bytes` chunk.
     Clear,
     /// A notification whose sequence ends with the previous `Bytes` chunk.
@@ -181,6 +201,7 @@ pub enum Chunk<'a> {
 /// What a finished sequence reports.
 enum Event {
     Signal(Origin, Signal),
+    Mark(Mark),
     Clear,
     Notify(Notice),
     Progress(ProgressReport),
@@ -379,6 +400,10 @@ impl Scanner {
             } else {
                 self.overflowed = true;
             }
+        } else if self.payload.starts_with(MARK_PREFIX) {
+            // What follows the kind of a mark, such as the command line some shells
+            // add, is not read.
+            self.overflowed = true;
         } else {
             self.payload.clear();
             self.state = State::Abandoned;
@@ -400,6 +425,8 @@ impl Scanner {
     fn finish(&mut self) -> Option<Event> {
         let event = if self.is_signal() {
             self.signal()
+        } else if let Some(mark) = parse_mark(&self.payload) {
+            Some(Event::Mark(mark))
         } else if let Some(report) = parse_progress(&self.payload) {
             Some(Event::Progress(report))
         } else {
@@ -466,6 +493,7 @@ impl<'a> Iterator for Split<'_, 'a> {
         if let Some(event) = self.pending.take() {
             return Some(match event {
                 Event::Signal(origin, signal) => Chunk::Signal(origin, signal),
+                Event::Mark(mark) => Chunk::Mark(mark),
                 Event::Clear => Chunk::Clear,
                 Event::Notify(notice) => Chunk::Notify(notice),
                 Event::Progress(report) => Chunk::Progress(report),
@@ -560,6 +588,21 @@ fn parse_env(field: &[u8]) -> Option<Signal> {
     };
     let value = String::from_utf8_lossy(parts.next()?).into_owned();
     (!value.chars().any(char::is_control)).then_some(Signal::Env { name, value })
+}
+
+/// Parses an OSC payload as a mark: `133;C[;...]` or `133;D[;<status>[;...]]`.
+fn parse_mark(payload: &[u8]) -> Option<Mark> {
+    let mut fields = payload.strip_prefix(MARK_PREFIX)?.split(|&b| b == b';');
+    match fields.next()? {
+        b"C" => Some(Mark::CommandStart),
+        b"D" => {
+            let status = fields
+                .next()
+                .and_then(|value| std::str::from_utf8(value).ok()?.parse().ok());
+            Some(Mark::CommandEnd { status })
+        }
+        _ => None,
+    }
 }
 
 /// Parses an OSC payload as a notification: `9;<text>` or

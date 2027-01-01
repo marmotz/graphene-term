@@ -761,8 +761,10 @@ src/
       state.rs       state of an open view: unfolded nodes, sort, filter
       render.rs      view drawn into a grid like a frozen output, with the meaning and the
                      clickable zones of each line
-    signals.rs       incremental scanner of the private block signals, screen clears, OSC 9 / 777
-                     notifications, OSC 9;4 progress, xterm modifyOtherKeys requests and
+    marks.rs         blocks cut at the standard OSC 133 marks, in a shell without the integration
+                     (pure)
+    signals.rs       incremental scanner of the private block signals, standard command marks,
+                     screen clears, OSC 9 / 777 notifications, OSC 9;4 progress, xterm modifyOtherKeys requests and
                      XTVERSION query (pure)
     view.rs          view rows over the timeline: source grid and line of each row, caps, block and
                      timeline scrolls, mouse point mapping (pure)

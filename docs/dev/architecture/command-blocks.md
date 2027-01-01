@@ -39,7 +39,7 @@ Part of the [architecture](../architecture.md).
   and the blocks that ran nothing have none. `CommandFinished` uses the same value.
 - Signals received on the alternate screen wait until it is left. A screen clear on
   the main screen pins the current block at the top of the view (`pin_top`). Without
-  signals (no hook, `ssh`), nothing is detached: the session is one block, drawn as one
+  signals (no hook, `ssh`) or standard marks, nothing is detached: the session is one block, drawn as one
   neutral card. Frozen blocks are reflowed for new columns only when the view shows
   them (`Timeline::reflow`, from `view::prepare`).
 - A block can carry a bookmark (`Block::bookmark`, `Current::bookmark`, passed on by
@@ -52,6 +52,15 @@ Part of the [architecture](../architecture.md).
   blocks, after which the output is continuous. Blocks can thus go from the middle of
   the timeline, even below the view: `view::follow` then takes the block at the top of
   the view as its reference, instead of the block that was current.
+- Shells without the integration (`timeline/marks.rs`): the scanner reports the standard
+  `133;C` and `133;D[;status]` marks, whatever the token, as `Chunk::Mark`, apart from the
+  signals since they have no `Origin`; `133;A` and `133;B` are not read. While no signal
+  was received in the pane, they open and close blocks like `start` and `end`, with an
+  empty command (so never recorded in the history) and no prompt (no input editor, no
+  rerun). The first signal turns them off for good, as fish and some prompt themes send
+  their own marks in an integrated shell. Marks on the alternate screen are dropped, not
+  held. `scrollback.standard_marks` (`Timeline::set_standard_marks`, given to each pane)
+  stops new blocks; the one open still ends at its mark.
 - Remote sessions (`timeline/ssh.rs`): five more signals carry a session over `ssh`.
   `enter;<id>;<user@host>;<home>` ends the running block as a success,
   without a `CommandFinished` notice, pushes a level (`Timeline::levels`, read by

@@ -14,6 +14,7 @@ enum Seen {
     ModifyOtherKeys(u8),
     ModifyOtherKeysQuery,
     VersionQuery,
+    Mark(Mark),
 }
 
 /// Feeds `reads` through one scanner; returns the concatenated bytes and the events.
@@ -33,6 +34,7 @@ fn scan(reads: &[&[u8]]) -> (Vec<u8>, Vec<Seen>) {
                 Chunk::ModifyOtherKeys(level) => seen.push(Seen::ModifyOtherKeys(level)),
                 Chunk::ModifyOtherKeysQuery => seen.push(Seen::ModifyOtherKeysQuery),
                 Chunk::VersionQuery => seen.push(Seen::VersionQuery),
+                Chunk::Mark(mark) => seen.push(Seen::Mark(mark)),
             }
         }
     }
@@ -354,10 +356,8 @@ fn cancelled_signal_is_dropped() {
 }
 
 #[test]
-fn osc_133_and_8_are_no_longer_reported() {
-    let stream = b"\x1b]133;A\x07$ \x1b]133;B\x07ls\n\x1b]133;C\x07out\n\
-            \x1b]133;D;0\x07\x1b]8;;http://x\x07link\x1b]8;;\x07";
-    assert!(events(&[stream]).is_empty());
+fn osc_8_is_not_reported() {
+    assert!(events(&[b"\x1b]8;;http://x\x07link\x1b]8;;\x07"]).is_empty());
 }
 
 #[test]
@@ -739,4 +739,59 @@ fn time_is_read_in_unix_seconds_and_an_invalid_one_ignored() {
         assert_eq!(parse(invalid.as_bytes(), false), None, "{invalid}");
     }
     assert_eq!(parse(b"time;1", true), None);
+}
+
+#[test]
+fn finds_the_standard_marks_with_either_terminator() {
+    assert_eq!(
+        events(&[b"\x1b]133;C\x07a\x1b]133;D;2\x1b\\b\x1b]133;D\x07"]),
+        [
+            Seen::Mark(Mark::CommandStart),
+            Seen::Mark(Mark::CommandEnd { status: Some(2) }),
+            Seen::Mark(Mark::CommandEnd { status: None }),
+        ]
+    );
+}
+
+#[test]
+fn reads_a_mark_with_extra_fields_split_across_reads() {
+    assert_eq!(
+        events(&[
+            b"\x1b]133;C;cmdline_url=l",
+            b"s\x07\x1b]13",
+            b"3;D;0;aid=7\x07"
+        ]),
+        [
+            Seen::Mark(Mark::CommandStart),
+            Seen::Mark(Mark::CommandEnd { status: Some(0) }),
+        ]
+    );
+    assert_eq!(
+        events(&[b"\x1b]133;D;aid=7\x07"]),
+        [Seen::Mark(Mark::CommandEnd { status: None })]
+    );
+}
+
+#[test]
+fn a_mark_longer_than_an_ordinary_sequence_is_still_found() {
+    let long = format!("\x1b]133;C;{}\x07", "x".repeat(3 * MAX_OSC_LEN));
+    assert_eq!(events(&[long.as_bytes()]), [Seen::Mark(Mark::CommandStart)]);
+}
+
+#[test]
+fn ignores_the_prompt_marks_and_other_sequences() {
+    assert_eq!(
+        events(&[b"\x1b]133;A\x07\x1b]133;B\x07\x1b]633;C\x07\x1b]1337;C\x07\x1b]133;CD\x07"]),
+        []
+    );
+}
+
+#[test]
+fn a_scanner_without_token_finds_the_marks() {
+    let mut scanner = Scanner::new("");
+    assert!(
+        scanner
+            .split(b"\x1b]133;C\x07")
+            .any(|chunk| chunk == Chunk::Mark(Mark::CommandStart))
+    );
 }

@@ -77,6 +77,9 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   [triggers](docs/en/triggers.md).
 - **Automatic shell integration** for zsh, bash and fish, without editing your
   dotfiles: [shell integration](docs/en/command-blocks.md#shell-integration).
+- **Blocks in other shells**: nushell and any shell sending the standard OSC 133 marks get
+  blocks too, with their status and duration:
+  [shells without the integration](docs/en/command-blocks.md#shells-without-the-integration).
 - **SSH sessions**: `ssh` to a host and keep command blocks and the prompt editor
   there, with nothing to install on it:
   [SSH sessions](docs/en/command-blocks.md#ssh-sessions).

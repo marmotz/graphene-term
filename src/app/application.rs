@@ -726,6 +726,7 @@ impl App {
             today,
             midnight: special_days::until_midnight().map(|left| Instant::now() + left),
             notifications: self.config.notifications.clone(),
+            standard_marks: self.config.standard_marks,
             blocks: self.config.blocks,
             notifier: notifications::backend::spawn(
                 self.proxy.clone(),

@@ -297,6 +297,7 @@ mosaicos siguen viniendo de la fuente.
 | Ajuste  | Por defecto | Valores                                         |
 |---------|-------------|-------------------------------------------------|
 | `lines` | `10000` | Número de líneas de historial que se conservan, hasta 100000. Los bloques marcados tienen un segundo límite del mismo tamaño (vea [Marcadores](command-blocks.md#marcadores)). |
+| `standard_marks` | `true` | `true` o `false`. Separa [bloques de comandos](command-blocks.md#shells-sin-la-integración) en las marcas OSC 133 de un shell sin la integración, como nushell. |
 
 ### `[blocks]`
 
