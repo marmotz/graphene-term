@@ -191,6 +191,8 @@ pub struct View {
     /// The rows of the patterns table of the hints section.
     hint_patterns: hint_patterns::HintPatternsUi,
     secret_rules: secret_rules::SecretRulesUi,
+    /// The row of the secret rule shown, `None` for the first of the list.
+    secret_selected: Option<u64>,
     /// The provider being edited in the assistant section.
     assistant: assistant::AssistantUi,
     /// Whether "Erase all" of the history section waits for its confirmation.

@@ -624,7 +624,7 @@ rules = [
 ]
 ```
 
-Die eingebauten Regeln sind `private-key`, `github-token`, `github-fine-grained-token`, `gitlab-token`, `aws-access-key`, `slack-token`, `stripe-key`, `openai-anthropic-key`, `google-api-key`, `npm-token`, `hugging-face-token`, `jwt`, `authorization-header`, `url-password`, `assignment`, `pass-assignment`, `secret-option` und `curl-user`. Der Abschnitt **Geheimnisse** der Einstellungen listet alle auf, mit einem Kästchen zum Abschalten, einem Knopf zum Zurücksetzen einer geänderten Regel und einem zum Hinzufügen eigener Regeln. Eine ungültige Regel wird gemeldet und ignoriert.
+Die eingebauten Regeln sind `private-key`, `github-token`, `github-fine-grained-token`, `gitlab-token`, `aws-access-key`, `slack-token`, `stripe-key`, `openai-anthropic-key`, `google-api-key`, `npm-token`, `hugging-face-token`, `jwt`, `authorization-header`, `url-password`, `assignment`, `pass-assignment`, `secret-option` und `curl-user`. Der Abschnitt **Geheimnisse** der Einstellungen listet alle auf, links auf, jede mit einem Kästchen zum Abschalten. Rechts steht die gewählte Regel mit ihrem Filter, ihrem ganzen Ausdruck und, wenn sie geändert ist, einem Knopf zum Zurücksetzen. **Regel hinzufügen** fügt eigene Regeln hinzu. Eine ungültige Regel wird gemeldet und ignoriert.
 
 ### `[ai]`
 

@@ -592,7 +592,7 @@ rules = [
 ]
 ```
 
-The built-in rules are `private-key`, `github-token`, `github-fine-grained-token`, `gitlab-token`, `aws-access-key`, `slack-token`, `stripe-key`, `openai-anthropic-key`, `google-api-key`, `npm-token`, `hugging-face-token`, `jwt`, `authorization-header`, `url-password`, `assignment`, `pass-assignment`, `secret-option` and `curl-user`. The **Secrets** section of the settings lists them all, with a box to turn each one off, a button to reset a changed one, and one to add yours. An invalid rule is reported and ignored.
+The built-in rules are `private-key`, `github-token`, `github-fine-grained-token`, `gitlab-token`, `aws-access-key`, `slack-token`, `stripe-key`, `openai-anthropic-key`, `google-api-key`, `npm-token`, `hugging-face-token`, `jwt`, `authorization-header`, `url-password`, `assignment`, `pass-assignment`, `secret-option` and `curl-user`. The **Secrets** section of the settings lists them all, on the left, each with a box to turn it off; the selected one shows on the right, with its check and its whole expression, and a button to reset a changed one. **Add rule** adds yours. An invalid rule is reported and ignored.
 
 ### `[ai]`
 

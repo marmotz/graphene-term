@@ -618,7 +618,7 @@ rules = [
 ]
 ```
 
-Le regole integrate sono `private-key`, `github-token`, `github-fine-grained-token`, `gitlab-token`, `aws-access-key`, `slack-token`, `stripe-key`, `openai-anthropic-key`, `google-api-key`, `npm-token`, `hugging-face-token`, `jwt`, `authorization-header`, `url-password`, `assignment`, `pass-assignment`, `secret-option` e `curl-user`. La sezione **Segreti** delle impostazioni le elenca tutte, con una casella per disattivare ciascuna, un pulsante per ripristinare una regola modificata e uno per aggiungere le tue. Una regola non valida viene segnalata e ignorata.
+Le regole integrate sono `private-key`, `github-token`, `github-fine-grained-token`, `gitlab-token`, `aws-access-key`, `slack-token`, `stripe-key`, `openai-anthropic-key`, `google-api-key`, `npm-token`, `hugging-face-token`, `jwt`, `authorization-header`, `url-password`, `assignment`, `pass-assignment`, `secret-option` e `curl-user`. La sezione **Segreti** delle impostazioni le elenca tutte, a sinistra, ciascuna con una casella per disattivarla; la regola scelta compare a destra, con il suo filtro e l'espressione intera, e un pulsante per ripristinarla se è modificata. **Aggiungi regola** aggiunge le tue. Una regola non valida viene segnalata e ignorata.
 
 ### `[ai]`
 

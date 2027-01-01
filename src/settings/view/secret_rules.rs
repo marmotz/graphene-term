@@ -1,21 +1,29 @@
-//! The rules of the secrets section: `secrets.rules`. A built-in rule can be turned off,
-//! changed and reset; the ones of the user are added and removed.
+//! The rules of the secrets section: `secrets.rules`. The list of the rules is on the
+//! left, the selected one on the right. A built-in rule can be turned off, changed and
+//! reset; the ones of the user are added and removed.
 
-use egui::{Align, ComboBox, Layout, TextEdit, Ui, Vec2};
+use egui::{
+    Align, Button, ComboBox, Frame, Layout, Margin, ScrollArea, TextEdit, TextStyle, TextWrapMode,
+    Ui, Vec2,
+};
 
-use super::rows::{Rows, TableRow};
-use super::{HINT_GAP, View, error_label, group, square_button};
+use super::marks::Marks;
+use super::rows::{Row, Rows, TableRow};
+use super::{BOX_MARGIN, GROUP_GAP, HINT_GAP, ROW_GAP, View, error_label};
 use crate::config::{SecretCheck, SecretRule, builtin_secret_rule};
 use crate::i18n::{self, ChoiceMsg, Lang, Msg, SettingsGroup, SettingsMsg, UiText};
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings::model::{Change, SettingsModel, parse_secret_rule};
 
-/// Mark of the button removing a rule.
-const REMOVE: &str = "\u{00d7}";
-/// Width of the name fields, in points.
-const NAME_WIDTH: f32 = 240.0;
-/// Width of the check lists, in points.
-const CHECK_WIDTH: f32 = 220.0;
+/// Width of the list of the rules, in points: this share of the box, within the bounds.
+const LIST_SHARE: f32 = 0.3;
+const MIN_LIST_WIDTH: f32 = 190.0;
+const MAX_LIST_WIDTH: f32 = 300.0;
+/// Smallest height of the list and of the selected rule, in points: a shorter window
+/// scrolls the page.
+const MIN_HEIGHT: f32 = 340.0;
+/// Width of the check list, in points.
+const CHECK_WIDTH: f32 = 260.0;
 /// Examples shown in the empty fields.
 const NAME_EXAMPLE: &str = "my-token";
 const REGEX_EXAMPLE: &str = "MYT-[0-9a-f]{32}";
@@ -82,107 +90,232 @@ impl View {
         model: &SettingsModel,
         changes: &mut Vec<Change>,
     ) {
-        let label = |msg: Msg| i18n::text(lang, &msg);
-        let text = |msg: SettingsMsg| label(Msg::Settings(msg));
+        let text = |msg: SettingsMsg| i18n::text(lang, &Msg::Settings(msg));
         let table = &mut self.secret_rules;
         table.sync(model.secret_rules());
         self.marks.title(ui, lang, SettingsGroup::SecretRules);
-        group(ui, None, |ui| {
-            let hint = self.marks.text(text(SettingsMsg::SecretRulesHint));
-            self.marks.label(ui, hint.weak().small());
-            ui.add_space(HINT_GAP);
-            let mut commit = false;
-            let mut removed = None;
-            let names: Vec<String> = table
-                .rows
-                .iter()
-                .map(|r| r.name.trim().to_owned())
-                .collect();
-            for (index, row) in table.rows.iter_mut().enumerate() {
-                let id = row.id;
-                // Keeps each name with its regex, apart from the rule above.
-                if index > 0 {
-                    ui.separator();
-                }
-                ui.horizontal(|ui| {
-                    commit |= ui.checkbox(&mut row.enabled, "").changed();
-                    if row.builtin {
-                        let size = Vec2::new(NAME_WIDTH, ui.spacing().interact_size.y);
-                        let name = UiText::user(row.name.clone());
-                        ui.allocate_ui_with_layout(
-                            size,
-                            Layout::left_to_right(Align::Center),
-                            |ui| {
-                                ui.set_min_size(size);
-                                ui.show_label(name);
-                            },
-                        );
-                    } else {
-                        let name = ui.add(
-                            TextEdit::singleline(&mut row.name)
-                                .desired_width(NAME_WIDTH)
-                                .id_salt(("secret_rule_name", id))
-                                .hint_text(UiText::user(NAME_EXAMPLE.to_owned())),
-                        );
-                        commit |= name.lost_focus();
-                    }
-                    if let Some(check) = check_list(ui, lang, id, row.check) {
-                        row.check = check;
-                        commit = true;
-                    }
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        let changed = builtin_secret_rule(&row.name)
-                            .filter(|rule| row.builtin && SecretRow::from_item(rule).differs(row));
-                        if let Some(rule) = changed {
-                            if ui.show_button(text(SettingsMsg::SecretRuleReset)).clicked() {
-                                let original = SecretRow::from_item(rule);
-                                row.regex = original.regex;
-                                row.check = original.check;
-                                row.enabled = original.enabled;
-                                commit = true;
+        let hint = self.marks.text(text(SettingsMsg::SecretRulesHint));
+        self.marks.label(ui, hint.weak().small());
+        ui.add_space(HINT_GAP);
+        // The rows are rebuilt when the file changes elsewhere: the first one of the
+        // list then takes the place of the selected one.
+        let selected = self
+            .secret_selected
+            .filter(|id| table.rows.iter().any(|row| row.id == *id))
+            .or_else(|| listed(&table.rows).next().map(|(_, row)| row.id));
+        let mut picked = selected;
+        let mut commit = false;
+        let mut removed = None;
+        // What is left of the window, so that both sides scroll on their own.
+        let style = ui.visuals().widgets.noninteractive;
+        // Without the spacing around the box and its stroke, the page would scroll.
+        let around = 2.0 * (f32::from(BOX_MARGIN) + style.bg_stroke.width)
+            + 2.0 * ui.spacing().item_spacing.y
+            + GROUP_GAP;
+        let height = (ui.clip_rect().bottom() - ui.cursor().top() - around).max(MIN_HEIGHT);
+        Frame::new()
+            .stroke(style.bg_stroke)
+            .corner_radius(style.corner_radius)
+            .inner_margin(Margin::same(BOX_MARGIN))
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                let list_width =
+                    (ui.available_width() * LIST_SHARE).clamp(MIN_LIST_WIDTH, MAX_LIST_WIDTH);
+                ui.horizontal_top(|ui| {
+                    let size = Vec2::new(list_width, height);
+                    ui.allocate_ui_with_layout(size, Layout::bottom_up(Align::Min), |ui| {
+                        ui.set_min_size(size);
+                        // Drawn first, at the bottom, the list takes the rest.
+                        ui.horizontal(|ui| {
+                            if ui.show_button(text(SettingsMsg::SecretRuleAdd)).clicked() {
+                                table.add();
+                                picked = table.rows.last().map(|row| row.id);
                             }
-                        } else if !row.builtin
-                            && square_button(ui, REMOVE)
-                                .on_hover_text(text(SettingsMsg::SecretRuleRemove))
-                                .clicked()
-                        {
-                            removed = Some(index);
+                            let own = table
+                                .rows
+                                .iter()
+                                .position(|row| Some(row.id) == selected && !row.builtin);
+                            let remove = Button::new(text(SettingsMsg::SecretRuleRemove));
+                            if ui.add_enabled(own.is_some(), remove).clicked() {
+                                removed = own;
+                            }
+                        });
+                        ui.add_space(ROW_GAP);
+                        ui.with_layout(Layout::top_down(Align::Min), |ui| {
+                            let (marks, table) = (&self.marks, &mut table.rows);
+                            commit |= rule_list(ui, lang, marks, table, selected, &mut picked);
+                        });
+                    });
+                    ui.separator();
+                    let size = Vec2::new(ui.available_width(), height);
+                    ui.allocate_ui_with_layout(size, Layout::top_down(Align::Min), |ui| {
+                        ui.set_min_size(size);
+                        let index = table.rows.iter().position(|row| Some(row.id) == selected);
+                        if let Some(index) = index {
+                            let taken = table.rows[..index]
+                                .iter()
+                                .any(|row| row.name.trim() == table.rows[index].name.trim());
+                            commit |= rule_form(ui, lang, &mut table.rows[index], taken);
                         }
                     });
                 });
-                let regex = ui.add(
-                    TextEdit::singleline(&mut row.regex)
-                        .desired_width(f32::INFINITY)
-                        .font(egui::TextStyle::Monospace)
-                        .id_salt(("secret_rule_regex", id))
-                        .hint_text(UiText::user(REGEX_EXAMPLE.to_owned())),
-                );
-                commit |= regex.lost_focus();
-                if !row.is_blank() {
-                    let taken = names[..index].iter().any(|name| name == row.name.trim());
-                    let reason = if taken {
-                        Some(Msg::Settings(SettingsMsg::SecretRuleNameTaken))
+            });
+        ui.add_space(GROUP_GAP);
+        // Leaving a rule writes what was typed: its fields are gone before they could
+        // say they lost the keyboard.
+        commit |= picked != selected;
+        self.secret_selected = picked;
+        if let Some(index) = removed {
+            table.rows.remove(index);
+            self.secret_selected = None;
+            commit = true;
+        }
+        if commit {
+            changes.extend(table.commit(model));
+        }
+    }
+}
+
+/// The list of the rules, each with its box; returns whether one was turned on or off.
+fn rule_list(
+    ui: &mut Ui,
+    lang: Lang,
+    marks: &Marks,
+    rows: &mut [Row<SecretRow>],
+    selected: Option<u64>,
+    picked: &mut Option<u64>,
+) -> bool {
+    let text = |msg: SettingsMsg| i18n::text(lang, &Msg::Settings(msg));
+    let mut commit = false;
+    ScrollArea::vertical()
+        .id_salt("secret_rule_list")
+        .auto_shrink(false)
+        .show(ui, |ui| {
+            let mut own = None;
+            for (index, row) in listed_mut(rows) {
+                if own != Some(!row.builtin) {
+                    own = Some(!row.builtin);
+                    let title = if row.builtin {
+                        SettingsMsg::SecretRulesBuiltIn
                     } else {
-                        row.parse().err()
+                        SettingsMsg::SecretRulesOwn
                     };
-                    if let Some(reason) = reason {
-                        error_label(ui, label(reason));
-                    }
+                    ui.show_label(text(title).weak().small());
                 }
-            }
-            ui.add_space(HINT_GAP);
-            if ui.show_button(text(SettingsMsg::SecretRuleAdd)).clicked() {
-                table.add();
-            }
-            if let Some(index) = removed {
-                table.rows.remove(index);
-                commit = true;
-            }
-            if commit {
-                changes.extend(table.commit(model));
+                ui.push_id(("secret_rule", index), |ui| {
+                    ui.horizontal(|ui| {
+                        // As tall as the name, to centre the box
+                        // on it.
+                        ui.spacing_mut().interact_size.y = ui.text_style_height(&TextStyle::Button)
+                            + 2.0 * ui.spacing().button_padding.y;
+                        commit |= ui.checkbox(&mut row.enabled, "").changed();
+                        ui.style_mut().wrap_mode = Some(TextWrapMode::Truncate);
+                        let name = if row.name.trim().is_empty() {
+                            text(SettingsMsg::SecretRuleNew)
+                        } else {
+                            UiText::user(row.name.clone())
+                        };
+                        let shown = marks.text(name);
+                        let chosen = Some(row.id) == selected;
+                        if marks.selectable(ui, chosen, shown).clicked() {
+                            *picked = Some(row.id);
+                        }
+                    });
+                });
             }
         });
+    commit
+}
+
+/// The rows as listed: the ones of the user, then the built-in ones, with their index.
+fn listed(rows: &[Row<SecretRow>]) -> impl Iterator<Item = (usize, &Row<SecretRow>)> {
+    let own = rows.iter().enumerate().filter(|(_, row)| !row.builtin);
+    own.chain(rows.iter().enumerate().filter(|(_, row)| row.builtin))
+}
+
+/// Like [`listed`], to change the rows.
+fn listed_mut(rows: &mut [Row<SecretRow>]) -> Vec<(usize, &mut Row<SecretRow>)> {
+    let mut listed: Vec<_> = rows.iter_mut().enumerate().collect();
+    // Stable: each group keeps the order of the file.
+    listed.sort_by_key(|(_, row)| row.builtin);
+    listed
+}
+
+/// The fields of the selected rule, filling what is left; returns whether it is to be
+/// written.
+fn rule_form(ui: &mut Ui, lang: Lang, row: &mut Row<SecretRow>, taken: bool) -> bool {
+    let text = |msg: SettingsMsg| i18n::text(lang, &Msg::Settings(msg));
+    let id = row.id;
+    let mut commit = false;
+    ui.show_label(text(SettingsMsg::SecretRuleName).small());
+    if row.builtin {
+        ui.show_label(UiText::user(row.name.clone()).strong());
+    } else {
+        let name = ui.add(
+            TextEdit::singleline(&mut row.name)
+                .desired_width(f32::INFINITY)
+                .id_salt(("secret_rule_name", id))
+                .hint_text(UiText::user(NAME_EXAMPLE.to_owned())),
+        );
+        commit |= name.lost_focus();
     }
+    ui.add_space(HINT_GAP);
+    ui.show_label(text(SettingsMsg::SecretRuleCheck).small());
+    if let Some(check) = check_list(ui, lang, id, row.check) {
+        row.check = check;
+        commit = true;
+    }
+    ui.add_space(HINT_GAP);
+    ui.show_label(text(SettingsMsg::SecretRuleRegex).small());
+
+    let original = builtin_secret_rule(&row.name)
+        .filter(|_| row.builtin)
+        .map(SecretRow::from_item)
+        .filter(|original| original.differs(row));
+    let reason = if row.is_blank() {
+        None
+    } else if taken {
+        Some(Msg::Settings(SettingsMsg::SecretRuleNameTaken))
+    } else {
+        row.parse().err()
+    };
+    // The error and the reset button stay under the expression, in view.
+    let line = ui.spacing().interact_size.y + ui.spacing().item_spacing.y;
+    let below = line * (f32::from(reason.is_some()) + f32::from(original.is_some()));
+    let height = (ui.available_height() - below).max(3.0 * line);
+    let rows = (height / ui.text_style_height(&TextStyle::Monospace)).floor() as usize;
+    ScrollArea::vertical()
+        .id_salt(("secret_rule_regex_area", id))
+        .max_height(height)
+        .auto_shrink(false)
+        .show(ui, |ui| {
+            let regex = ui.add(
+                TextEdit::multiline(&mut row.regex)
+                    .desired_width(f32::INFINITY)
+                    .desired_rows(rows.max(1))
+                    // An expression holds no line break: it only wraps.
+                    .return_key(None)
+                    .font(TextStyle::Monospace)
+                    .id_salt(("secret_rule_regex", id))
+                    .hint_text(UiText::user(REGEX_EXAMPLE.to_owned())),
+            );
+            if regex.changed() {
+                row.regex.retain(|c| c != '\n' && c != '\r');
+            }
+            commit |= regex.lost_focus();
+        });
+    if let Some(reason) = reason {
+        error_label(ui, i18n::text(lang, &reason));
+    }
+    if let Some(original) = original
+        && ui.show_button(text(SettingsMsg::SecretRuleReset)).clicked()
+    {
+        row.regex = original.regex;
+        row.check = original.check;
+        row.enabled = original.enabled;
+        commit = true;
+    }
+    commit
 }
 
 impl SecretRow {

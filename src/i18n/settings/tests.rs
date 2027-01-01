@@ -81,6 +81,12 @@ pub(in crate::i18n) fn all_messages() -> Vec<SettingsMsg> {
     let mut messages = vec![
         SettingsMsg::NoLayout,
         SettingsMsg::SecretRulesHint,
+        SettingsMsg::SecretRulesOwn,
+        SettingsMsg::SecretRulesBuiltIn,
+        SettingsMsg::SecretRuleNew,
+        SettingsMsg::SecretRuleName,
+        SettingsMsg::SecretRuleCheck,
+        SettingsMsg::SecretRuleRegex,
         SettingsMsg::SecretRuleAdd,
         SettingsMsg::SecretRuleRemove,
         SettingsMsg::SecretRuleReset,
