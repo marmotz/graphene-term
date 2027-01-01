@@ -319,10 +319,11 @@ Una finestra chiede:
 
 - la **directory monitorata**, quella in cui il comando è stato eseguito se non ne scrivi un'altra.
   Un percorso relativo parte da lì, e `~` è la tua cartella personale;
-- che cosa **ignorare anche**: modelli scritti come in un `.gitignore`, separati da spazi, per
-  esempio `*.md dist/`.
+- che cosa **ignorare anche**: modelli scritti come in un `.gitignore`, uno per riga, per esempio
+  `*.md` e poi `dist/`.
 
-`Tab` passa da un campo all'altro, `Invio` avvia ed `Esc` annulla. Il comando viene eseguito subito,
+`Tab` passa da un campo all'altro ed `Esc` annulla. `Invio` avvia dal campo della directory; nei
+modelli aggiunge una riga, e `Ctrl+Invio` (`Cmd+Invio` su macOS) avvia. Il comando viene eseguito subito,
 poi dopo ogni modifica, quando i file sono fermi da un quinto di secondo. Le modifiche fatte mentre è
 in esecuzione danno una sola esecuzione in più dopo. Ogni esecuzione avviene nella directory del
 blocco, come con [**Directory originale**](#nella-directory-del-blocco), ed è un comando come gli

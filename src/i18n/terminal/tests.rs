@@ -73,7 +73,9 @@ pub(in crate::i18n) fn all_messages() -> Vec<TerminalMsg> {
         TerminalMsg::WatchBoxDirectory,
         TerminalMsg::WatchBoxPatterns,
         TerminalMsg::WatchBoxPatternsHint,
-        TerminalMsg::WatchBoxKeys,
+        TerminalMsg::WatchBoxKeys {
+            modifier: "Ctrl".to_owned(),
+        },
         TerminalMsg::WatchNoDirectory,
         TerminalMsg::WatchInvalidPattern {
             pattern: "a{b".to_owned(),

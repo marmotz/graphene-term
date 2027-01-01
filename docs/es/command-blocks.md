@@ -318,10 +318,11 @@ Un cuadro pide:
 
 - el **directorio vigilado**, aquel en el que se ejecutó el comando salvo que escriba otro. Una ruta
   relativa parte de él, y `~` es su carpeta personal;
-- lo que hay que **ignorar además**: patrones escritos como en un `.gitignore`, separados por
-  espacios, como `*.md dist/`.
+- lo que hay que **ignorar además**: patrones escritos como en un `.gitignore`, uno por línea, como
+  `*.md` y luego `dist/`.
 
-`Tab` pasa de un campo a otro, `Enter` empieza y `Escape` cancela. El comando se ejecuta enseguida y
+`Tab` pasa de un campo a otro y `Escape` cancela. `Enter` empieza desde el campo del directorio; en
+los patrones añade una línea, y `Ctrl+Enter` (`Cmd+Enter` en macOS) empieza. El comando se ejecuta enseguida y
 después con cada cambio, cuando los archivos llevan quietos una quinta parte de segundo. Los cambios
 hechos mientras se ejecuta dan una sola ejecución más después. Cada ejecución tiene lugar en el
 directorio del bloque, como con [**Directorio original**](#en-el-directorio-del-bloque), y es un

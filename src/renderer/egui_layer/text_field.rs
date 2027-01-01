@@ -60,6 +60,7 @@ impl Shown {
 }
 
 /// The colors of a field.
+#[derive(Clone, Copy)]
 pub(super) struct FieldColors {
     pub(super) text: Color32,
     /// The text of the hint.
@@ -106,19 +107,44 @@ pub(super) fn field_shapes(ctx: &Context, view: &FieldView<'_>) -> Painted {
         padding,
         field,
         preedit,
-        hint,
         ref font,
         ref colors,
         radius,
-        caret: shows_caret,
+        ..
     } = *view;
     let line = ctx.fonts_mut(|fonts| fonts.row_height(font));
     let inner = Rect::from_center_size(
         rect.center(),
         vec2((rect.width() - 2.0 * padding.x).max(0.0), line),
     );
-    let mut measure = |text: &str| width(ctx, font, text);
+    let mut shapes = vec![Shape::rect_filled(
+        rect,
+        CornerRadius::same(radius),
+        colors.background,
+    )];
     let shown = Shown::new(field, preedit);
+    let ime_area = line_shapes(ctx, view, inner, shown, &mut shapes);
+    Painted { shapes, ime_area }
+}
+
+/// Adds to `shapes` the line of text `shown` in `inner`, with the hint, font, colors and
+/// caret of `view`, and returns where the input method places its candidate window.
+fn line_shapes(
+    ctx: &Context,
+    view: &FieldView<'_>,
+    inner: Rect,
+    shown: Shown,
+    shapes: &mut Vec<Shape>,
+) -> Rect {
+    let FieldView {
+        hint,
+        ref font,
+        ref colors,
+        caret: shows_caret,
+        ..
+    } = *view;
+    let line = inner.height();
+    let mut measure = |text: &str| width(ctx, font, text);
     let line_view = line_edit::view(
         &shown.text,
         shown.caret,
@@ -138,11 +164,6 @@ pub(super) fn field_shapes(ctx: &Context, view: &FieldView<'_>) -> Painted {
         vec2(1.0, line),
     );
 
-    let mut shapes = vec![Shape::rect_filled(
-        rect,
-        CornerRadius::same(radius),
-        colors.background,
-    )];
     if let Some((from, to)) = line_view.selection {
         shapes.push(Shape::rect_filled(
             Rect::from_min_max(
@@ -170,10 +191,9 @@ pub(super) fn field_shapes(ctx: &Context, view: &FieldView<'_>) -> Painted {
     if shows_caret {
         shapes.push(Shape::rect_filled(caret, CornerRadius::ZERO, colors.text));
     }
-    let ime_area = composition.map_or(caret, |(from, _)| {
+    composition.map_or(caret, |(from, _)| {
         Rect::from_min_size(Pos2::new(inner.left() + from, inner.top()), caret.size())
-    });
-    Painted { shapes, ime_area }
+    })
 }
 
 /// Draws `field`, as wide as `ui`, with the text being composed by the input method;
@@ -234,6 +254,112 @@ pub fn field_with_caret(
         clicked,
         ime_area: painted.ime_area,
     }
+}
+
+/// Rows a [`text_area`] shows at least and at most.
+const AREA_ROWS: std::ops::RangeInclusive<usize> = 3..=6;
+
+/// The part of `range` within `line`, from the start of the line.
+fn within(range: &Range<usize>, line: &Range<usize>) -> Option<Range<usize>> {
+    let (from, to) = (range.start.max(line.start), range.end.min(line.end));
+    (from < to).then(|| from - line.start..to - line.start)
+}
+
+/// [`field_with_caret`] for a field of several lines: it grows with its text, then
+/// scrolls to keep the line of the caret shown.
+pub fn text_area(ui: &mut Ui, field: &LineEdit, preedit: Option<&str>, caret: bool) -> TextField {
+    let font = TextStyle::Body.resolve(ui.style());
+    let line = ui.fonts_mut(|fonts| fonts.row_height(&font));
+    let shown = Shown::new(field, preedit);
+    let mut start = 0;
+    let lines: Vec<Range<usize>> = shown
+        .text
+        .split('\n')
+        .map(|text| {
+            let range = start..start + text.len();
+            start = range.end + 1;
+            range
+        })
+        .collect();
+    let rows = lines.len().clamp(*AREA_ROWS.start(), *AREA_ROWS.end());
+    let caret_line = lines
+        .iter()
+        .position(|range| shown.caret <= range.end)
+        .unwrap_or(0);
+    let first = (caret_line + 1).saturating_sub(rows);
+    let (rect, response) = ui.allocate_exact_size(
+        vec2(ui.available_width(), rows as f32 * line + 2.0 * ROW_PADDING),
+        Sense::click() - Sense::FOCUSABLE,
+    );
+    let response = response.on_hover_cursor(CursorIcon::Text);
+    let colors = FieldColors {
+        text: ui.visuals().text_color(),
+        hint: ui.visuals().weak_text_color(),
+        background: ui.visuals().extreme_bg_color,
+        selection: ui.visuals().selection.bg_fill,
+    };
+    let inner_width = (rect.width() - 2.0 * TEXT_PADDING).max(0.0);
+    let mut shapes = vec![Shape::rect_filled(
+        rect,
+        CornerRadius::same(4),
+        colors.background,
+    )];
+    let mut ime_area = Rect::from_min_size(rect.min, vec2(1.0, line));
+    for (row, (index, range)) in lines.iter().enumerate().skip(first).take(rows).enumerate() {
+        let on_caret = index == caret_line;
+        let inner = Rect::from_min_size(
+            rect.min + vec2(TEXT_PADDING, ROW_PADDING + row as f32 * line),
+            vec2(inner_width, line),
+        );
+        let part = Shown {
+            text: shown.text[range.clone()].to_owned(),
+            caret: if on_caret {
+                shown.caret - range.start
+            } else {
+                0
+            },
+            selection: shown.selection.as_ref().and_then(|s| within(s, range)),
+            composition: shown.composition.as_ref().and_then(|c| within(c, range)),
+        };
+        let view = FieldView {
+            rect,
+            padding: vec2(TEXT_PADDING, ROW_PADDING),
+            field,
+            preedit,
+            hint: "",
+            font: font.clone(),
+            colors,
+            radius: 4,
+            caret: caret && on_caret,
+        };
+        let area = line_shapes(ui.ctx(), &view, inner, part, &mut shapes);
+        if on_caret {
+            ime_area = area;
+        }
+    }
+    let composing = preedit.is_some_and(|text| !text.is_empty());
+    let clicked = response
+        .interact_pointer_pos()
+        .filter(|_| response.clicked() && !composing)
+        .map(|at| {
+            let row = ((at.y - rect.top() - ROW_PADDING) / line).max(0.0) as usize;
+            let range = &lines[(first + row).min(lines.len() - 1)];
+            let text = &field.text()[range.clone()];
+            // The line of the caret is scrolled to it, the others show their start.
+            let on_caret = field.caret() >= range.start && field.caret() <= range.end;
+            let mut row_field = LineEdit::new(text);
+            row_field.click(if on_caret {
+                field.caret() - range.start
+            } else {
+                0
+            });
+            range.start
+                + row_field.offset_at(at.x - rect.left() - TEXT_PADDING, inner_width, |text| {
+                    width(ui.ctx(), &font, text)
+                })
+        });
+    ui.painter().with_clip_rect(rect).extend(shapes);
+    TextField { clicked, ime_area }
 }
 
 #[cfg(test)]

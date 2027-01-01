@@ -371,7 +371,11 @@ fn the_watch_box_stacks_its_labelled_fields_and_a_click_picks_one() {
         "/work/project",
         "Also ignore",
         "Patterns as in",
-        "Enter: start",
+        if cfg!(target_os = "macos") {
+            "Cmd+Enter: start"
+        } else {
+            "Ctrl+Enter: start"
+        },
     ]
     .map(at);
     for pair in rows.windows(2) {
@@ -393,5 +397,23 @@ fn the_watch_box_stacks_its_labelled_fields_and_a_click_picks_one() {
     assert_eq!(
         click(&ctx, &mut overlay, pos2(5.0, 5.0)),
         Some(OverlayAsked::Watch(WatchAsked::Cancel))
+    );
+
+    // Each pattern has its own row, and a click picks the row under it.
+    let Overlay::Watch(watch) = &mut overlay else {
+        unreachable!()
+    };
+    watch.click(WatchField::Patterns, 0);
+    watch.edit(|field| field.insert("*.md\ndist/"));
+    let texts = settle(&ctx, &mut overlay);
+    let row = |text: &str| texts.iter().find(|t| t.1 == text).expect("a row").0;
+    let (first, second) = (row("*.md"), row("dist/"));
+    assert!(first.bottom() <= second.top() + 0.5);
+    assert_eq!(
+        click(&ctx, &mut overlay, pos2(second.left(), second.center().y)),
+        Some(OverlayAsked::Watch(WatchAsked::Caret(
+            WatchField::Patterns,
+            "*.md\n".len()
+        )))
     );
 }

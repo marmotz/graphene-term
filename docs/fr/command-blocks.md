@@ -320,10 +320,11 @@ Une boîte demande :
 
 - le **répertoire surveillé**, celui où la commande a été lancée sauf si vous en saisissez un autre.
   Un chemin relatif part de celui-ci, et `~` désigne votre dossier personnel ;
-- ce qu'il faut **ignorer aussi** : des motifs écrits comme dans un `.gitignore`, séparés par des
-  espaces, par exemple `*.md dist/`.
+- ce qu'il faut **ignorer aussi** : des motifs écrits comme dans un `.gitignore`, un par ligne, par
+  exemple `*.md` puis `dist/`.
 
-`Tab` passe d'un champ à l'autre, `Entrée` démarre et `Échap` annule. La commande est lancée tout de
+`Tab` passe d'un champ à l'autre et `Échap` annule. `Entrée` démarre depuis le champ du répertoire ;
+dans les motifs elle ajoute une ligne, et `Ctrl+Entrée` (`Cmd+Entrée` sur macOS) démarre. La commande est lancée tout de
 suite, puis après chaque changement, une fois les fichiers stables pendant un cinquième de seconde.
 Les changements faits pendant son exécution donnent une seule relance après elle. Chaque exécution a
 lieu dans le répertoire du bloc, comme avec [**Répertoire d'origine**](#dans-le-répertoire-du-bloc),

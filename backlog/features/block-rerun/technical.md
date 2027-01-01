@@ -76,8 +76,9 @@ posée : chaque exécution a lieu dans le dossier du bloc, par la parenthèse ci
 ### Boîte de démarrage
 
 Deux champs : dossier surveillé (prérempli avec `block.directory`, à défaut le dossier
-courant) et motifs ignorés en plus de `.gitignore` (vide, syntaxe `.gitignore`, séparés par
-des espaces). `Entrée` démarre : première exécution immédiate. Nouvelle boîte dans
+courant) et motifs ignorés en plus de `.gitignore` (vide, syntaxe `.gitignore`, zone de
+texte, un motif par ligne). `Entrée` démarre depuis le champ du dossier et ajoute une ligne
+dans les motifs, où `Ctrl+Entrée` démarre : première exécution immédiate. Nouvelle boîte dans
 `renderer/chrome/`, sur le modèle de `name_box` qui n'a qu'un champ.
 
 ### Surveillance

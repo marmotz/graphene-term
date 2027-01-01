@@ -312,10 +312,11 @@ A box asks for:
 
 - the **watched directory**, the one the command ran in unless you type another. A relative path
   starts from it, and `~` is your home;
-- what to **also ignore**: patterns written as in a `.gitignore`, separated by spaces, such as
-  `*.md dist/`.
+- what to **also ignore**: patterns written as in a `.gitignore`, one per line, such as `*.md`
+  then `dist/`.
 
-`Tab` goes from one field to the other, `Enter` starts and `Esc` cancels. The command runs at once,
+`Tab` goes from one field to the other and `Esc` cancels. `Enter` starts from the directory field;
+in the patterns it adds a line, and `Ctrl+Enter` (`Cmd+Enter` on macOS) starts. The command runs at once,
 then after each change, once the files have been still for a fifth of a second. Changes made while
 it runs give one more run after it. Each run happens in the directory of the block, as with
 [**Original directory**](#in-the-directory-of-the-block), and is a command like any other: it goes

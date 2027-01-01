@@ -109,7 +109,7 @@ messages! {
         WatchBoxDirectory => "watch-box-directory",
         WatchBoxPatterns => "watch-box-patterns",
         WatchBoxPatternsHint => "watch-box-patterns-hint",
-        WatchBoxKeys => "watch-box-keys",
+        WatchBoxKeys { modifier: String } => "watch-box-keys",
         WatchNoDirectory => "watch-no-directory",
         WatchInvalidPattern { pattern: String } => "watch-invalid-pattern",
         WatchDirectoryGone => "watch-directory-gone",

@@ -8,6 +8,7 @@ use crate::app::export::view::Request;
 use crate::app::history;
 use crate::app::onboarding::view::Request as OnboardingRequest;
 use crate::i18n::{self, Lang, Msg, TerminalMsg};
+use crate::input::platform::Platform;
 use crate::renderer::chrome::command_palette::{CommandPalette, MAX_WIDTH, PADDING};
 use crate::renderer::chrome::dialog::DialogContent;
 use crate::renderer::chrome::name_box::NameBox;
@@ -20,7 +21,7 @@ use crate::renderer::egui_layer::modal::{ModalBox, Placement};
 use crate::renderer::egui_layer::snippet_box::{WIDTH, snippet_box};
 use crate::renderer::egui_layer::text::{Shown, Style, Texts};
 use crate::renderer::egui_layer::text_field::{
-    ROW_PADDING, TEXT_PADDING, field_with_caret, text_field,
+    ROW_PADDING, TEXT_PADDING, field_with_caret, text_area, text_field,
 };
 use crate::snippets::fill::SnippetFill;
 use crate::theme::palette::{Palette, UiColors};
@@ -231,13 +232,12 @@ fn watch_box(ui: &mut Ui, watch: &WatchBox, lang: Lang, preedit: Option<&str>) -
             line(ui, message(label).weak());
             ui.add_space(ROW_PADDING);
             let active = watch.active() == field;
-            let drawn = field_with_caret(
-                ui,
-                watch.field(field),
-                preedit.filter(|_| active),
-                "",
-                active,
-            );
+            let model = watch.field(field);
+            let preedit = preedit.filter(|_| active);
+            let drawn = match field {
+                WatchField::Directory => field_with_caret(ui, model, preedit, "", active),
+                WatchField::Patterns => text_area(ui, model, preedit, active),
+            };
             if let Some(at) = drawn.clicked {
                 clicked = Some((field, at));
             }
@@ -256,7 +256,14 @@ fn watch_box(ui: &mut Ui, watch: &WatchBox, lang: Lang, preedit: Option<&str>) -
             line(ui, text.color(ui.visuals().error_fg_color));
         }
         ui.add_space(3.0 * ROW_PADDING);
-        line(ui, message(TerminalMsg::WatchBoxKeys).small().weak());
+        let modifier = match Platform::current() {
+            Platform::Linux => "Ctrl",
+            Platform::Mac => "Cmd",
+        };
+        let keys = TerminalMsg::WatchBoxKeys {
+            modifier: modifier.to_owned(),
+        };
+        line(ui, message(keys).small().weak());
         ui.add_space(ROW_PADDING);
         (clicked, ime_area)
     });

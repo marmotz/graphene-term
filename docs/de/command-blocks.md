@@ -324,10 +324,11 @@ Ein Dialog fragt nach:
 
 - dem **überwachten Verzeichnis**, dem, in dem der Befehl lief, sofern Sie kein anderes eingeben. Ein
   relativer Pfad beginnt dort, und `~` ist Ihr persönliches Verzeichnis;
-- dem, was **außerdem zu ignorieren** ist: Muster wie in einer `.gitignore`, durch Leerzeichen
-  getrennt, etwa `*.md dist/`.
+- dem, was **außerdem zu ignorieren** ist: Muster wie in einer `.gitignore`, eines pro Zeile, etwa
+  `*.md` und dann `dist/`.
 
-`Tab` wechselt zwischen den Feldern, `Enter` startet und `Esc` bricht ab. Der Befehl läuft sofort und
+`Tab` wechselt zwischen den Feldern und `Esc` bricht ab. `Enter` startet aus dem Verzeichnisfeld; in
+den Mustern fügt es eine Zeile ein, und `Ctrl+Enter` (`Cmd+Enter` unter macOS) startet. Der Befehl läuft sofort und
 danach bei jeder Änderung, sobald die Dateien eine Fünftelsekunde lang unverändert sind. Änderungen
 während eines Laufs ergeben danach genau einen weiteren. Jeder Lauf findet im Verzeichnis des Blocks
 statt, wie bei [**Ursprüngliches Verzeichnis**](#im-verzeichnis-des-blocks), und ist ein Befehl wie

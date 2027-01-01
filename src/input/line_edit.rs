@@ -1,7 +1,8 @@
-//! Single-line text editing shared by the fields Graphene draws itself (pure, no GPU
+//! Text editing shared by the fields Graphene draws itself (pure, no GPU
 //! access): a caret, a partial selection, moves by character and by word, erasing on
 //! both sides, and what the copy, cut and paste keys do. [`view`] places the text, the
-//! caret and the selection in a field too narrow for the text.
+//! caret and the selection in a field too narrow for the text. A field holds one line,
+//! unless it is made with [`LineEdit::multiline`].
 
 use std::ops::Range;
 
@@ -11,7 +12,7 @@ use crate::input::Action;
 use crate::input::keybindings::Shortcut;
 use crate::input::platform::Platform;
 
-/// The text of a single-line field, its caret and its selection.
+/// The text of a field, its caret and its selection.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct LineEdit {
     text: String,
@@ -19,6 +20,8 @@ pub struct LineEdit {
     caret: usize,
     /// Byte offset of the other end of the selection, on a character boundary.
     anchor: Option<usize>,
+    /// Whether the text holds line breaks.
+    multiline: bool,
 }
 
 impl LineEdit {
@@ -28,6 +31,15 @@ impl LineEdit {
             text: text.to_owned(),
             caret: text.len(),
             anchor: None,
+            multiline: false,
+        }
+    }
+
+    /// An empty field of several lines.
+    pub fn multiline() -> Self {
+        Self {
+            multiline: true,
+            ..Self::default()
         }
     }
 
@@ -77,10 +89,19 @@ impl LineEdit {
 
     /// Inserts `typed` at the caret, over the selection. Line breaks are replaced by
     /// spaces, trailing ones dropped, and the other control characters left out, so a
-    /// paste stays on one line. Returns whether the text changed.
+    /// paste stays on one line. A field of several lines keeps them. Returns whether the
+    /// text changed.
     pub fn insert(&mut self, typed: &str) -> bool {
-        let line = typed.lines().collect::<Vec<_>>().join(" ");
-        let clean: String = line.chars().filter(|c| !c.is_control()).collect();
+        let clean: String = if self.multiline {
+            let lines = typed.replace("\r\n", "\n").replace('\r', "\n");
+            lines
+                .chars()
+                .filter(|&c| c == '\n' || !c.is_control())
+                .collect()
+        } else {
+            let line = typed.lines().collect::<Vec<_>>().join(" ");
+            line.chars().filter(|c| !c.is_control()).collect()
+        };
         if clean.is_empty() {
             return false;
         }
@@ -104,7 +125,9 @@ impl LineEdit {
     /// unless `Ctrl` or `Super` is held. On Linux, `Ctrl` moves and erases by word and
     /// `Ctrl+A` selects all. On macOS, `Option` does the former, `Cmd+A` the latter,
     /// and `Cmd` with an arrow goes to an end of the text. Returns whether the text
-    /// changed; the caret and the selection may change without it.
+    /// changed; the caret and the selection may change without it. In a field of several
+    /// lines, `Up` and `Down` change the line, and `Home` and `End` (`Cmd` with a side
+    /// arrow on macOS) go to the ends of the line.
     pub fn key(
         &mut self,
         key: &Key,
@@ -123,7 +146,7 @@ impl LineEdit {
             Key::Named(NamedKey::ArrowLeft) => {
                 let to = match self.selection() {
                     Some(range) if !shift && !whole => range.start,
-                    _ if to_end => 0,
+                    _ if to_end => line_range(&self.text, self.caret).start,
                     _ if word => word_start(&self.text, self.caret),
                     _ => previous_boundary(&self.text, self.caret),
                 };
@@ -132,7 +155,7 @@ impl LineEdit {
             Key::Named(NamedKey::ArrowRight) => {
                 let to = match self.selection() {
                     Some(range) if !shift && !whole => range.end,
-                    _ if to_end => self.text.len(),
+                    _ if to_end => line_range(&self.text, self.caret).end,
                     _ if word => word_end(&self.text, self.caret),
                     _ => next_boundary(&self.text, self.caret),
                 };
@@ -140,6 +163,18 @@ impl LineEdit {
             }
             Key::Named(NamedKey::ArrowUp) if to_end => self.move_to(0, shift),
             Key::Named(NamedKey::ArrowDown) if to_end => self.move_to(self.text.len(), shift),
+            Key::Named(NamedKey::ArrowUp) if self.multiline => {
+                self.move_to(line_above(&self.text, self.caret), shift)
+            }
+            Key::Named(NamedKey::ArrowDown) if self.multiline => {
+                self.move_to(line_below(&self.text, self.caret), shift)
+            }
+            Key::Named(NamedKey::Home) if !mods.control_key() => {
+                self.move_to(line_range(&self.text, self.caret).start, shift)
+            }
+            Key::Named(NamedKey::End) if !mods.control_key() => {
+                self.move_to(line_range(&self.text, self.caret).end, shift)
+            }
             Key::Named(NamedKey::Home | NamedKey::PageUp) => self.move_to(0, shift),
             Key::Named(NamedKey::End | NamedKey::PageDown) => self.move_to(self.text.len(), shift),
             Key::Named(NamedKey::Backspace) => {
@@ -340,6 +375,43 @@ pub fn offset_at(shown: &str, x: f32, mut measure: impl FnMut(&str) -> f32) -> u
         (at, left) = (next, right);
     }
     at
+}
+
+/// Bytes of the line of `text` holding `at`, without its line break.
+pub fn line_range(text: &str, at: usize) -> Range<usize> {
+    let start = text[..at].rfind('\n').map_or(0, |i| i + 1);
+    let end = text[at..].find('\n').map_or(text.len(), |i| at + i);
+    start..end
+}
+
+/// Offset in `line` after as many characters as `column`, its end when shorter.
+fn column_offset(text: &str, line: Range<usize>, column: usize) -> usize {
+    text[line.clone()]
+        .char_indices()
+        .nth(column)
+        .map_or(line.end, |(i, _)| line.start + i)
+}
+
+/// Offset of the same column on the line above `at`, the start of the text from the
+/// first line.
+fn line_above(text: &str, at: usize) -> usize {
+    let line = line_range(text, at);
+    if line.start == 0 {
+        return 0;
+    }
+    let column = text[line.start..at].chars().count();
+    column_offset(text, line_range(text, line.start - 1), column)
+}
+
+/// Offset of the same column on the line below `at`, the end of the text from the last
+/// line.
+fn line_below(text: &str, at: usize) -> usize {
+    let line = line_range(text, at);
+    if line.end == text.len() {
+        return text.len();
+    }
+    let column = text[line.start..at].chars().count();
+    column_offset(text, line_range(text, line.end + 1), column)
 }
 
 /// Offset of the character before `at`, `0` at the start.

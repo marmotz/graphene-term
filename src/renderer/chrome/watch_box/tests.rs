@@ -15,6 +15,17 @@ fn press(watch: &mut WatchBox, key: NamedKey) -> Option<WatchOutcome> {
     })
 }
 
+/// `Ctrl+Enter`, `Cmd+Enter` on macOS.
+fn start_chord(watch: &mut WatchBox) -> Option<WatchOutcome> {
+    let mods = match Platform::current() {
+        Platform::Linux => ModifiersState::CONTROL,
+        Platform::Mac => ModifiersState::SUPER,
+    };
+    watch.key(&Key::Named(NamedKey::Enter), None, mods, |path| {
+        !path.ends_with("missing")
+    })
+}
+
 fn type_text(watch: &mut WatchBox, text: &str) {
     watch.edit(|field| field.insert(text));
 }
@@ -36,14 +47,17 @@ fn enter_watches_the_directory_of_the_block() {
 }
 
 #[test]
-fn the_patterns_are_split_on_spaces() {
+fn the_patterns_are_one_per_line() {
     let mut watch = box_in(Some("/work"));
     press(&mut watch, NamedKey::Tab);
     assert_eq!(watch.active(), WatchField::Patterns);
-    type_text(&mut watch, " *.log  build/ ");
+    type_text(&mut watch, "*.log");
+    assert_eq!(press(&mut watch, NamedKey::Enter), None);
+    press(&mut watch, NamedKey::Enter);
+    type_text(&mut watch, "my dir/");
     assert_eq!(
-        press(&mut watch, NamedKey::Enter),
-        started("/work", &["*.log", "build/"])
+        start_chord(&mut watch),
+        started("/work", &["*.log", "my dir/"])
     );
 }
 
@@ -69,7 +83,7 @@ fn a_missing_directory_keeps_the_box_open() {
     for directory in [Some("/work/missing"), None] {
         let mut watch = box_in(directory);
         press(&mut watch, NamedKey::Tab);
-        assert_eq!(press(&mut watch, NamedKey::Enter), None);
+        assert_eq!(start_chord(&mut watch), None);
         assert!(watch.error().is_some());
         assert_eq!(watch.active(), WatchField::Directory);
         type_text(&mut watch, "x");
@@ -82,17 +96,20 @@ fn an_invalid_pattern_keeps_the_box_open() {
     let mut watch = box_in(Some("/work"));
     press(&mut watch, NamedKey::Tab);
     type_text(&mut watch, "a{b");
-    assert_eq!(press(&mut watch, NamedKey::Enter), None);
+    assert_eq!(start_chord(&mut watch), None);
     assert!(watch.error().is_some());
     assert_eq!(watch.active(), WatchField::Patterns);
 }
 
 #[test]
-fn escape_cancels_and_the_arrows_change_the_field() {
+fn escape_cancels_and_tab_changes_the_field() {
     let mut watch = box_in(Some("/work"));
     press(&mut watch, NamedKey::ArrowDown);
     assert_eq!(watch.active(), WatchField::Patterns);
+    // The arrows then move between the lines of the patterns.
     press(&mut watch, NamedKey::ArrowUp);
+    assert_eq!(watch.active(), WatchField::Patterns);
+    press(&mut watch, NamedKey::Tab);
     assert_eq!(watch.active(), WatchField::Directory);
     assert_eq!(
         press(&mut watch, NamedKey::Escape),

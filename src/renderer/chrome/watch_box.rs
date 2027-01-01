@@ -77,7 +77,7 @@ impl WatchBox {
             base: directory,
             home,
             directory: LineEdit::with_selected(&text),
-            patterns: LineEdit::default(),
+            patterns: LineEdit::multiline(),
             active: WatchField::Directory,
             error: None,
         }
@@ -125,8 +125,10 @@ impl WatchBox {
     }
 
     /// Handles a key: `Enter` starts, unless the directory does not exist or a pattern
-    /// is invalid, `Escape` cancels, `Tab` and the vertical arrows change the field, the
-    /// other keys edit it. `None` while the box stays open.
+    /// is invalid, `Escape` cancels and `Tab` changes the field. In the patterns, one per
+    /// line, `Enter` adds a line and only `Ctrl+Enter` (`Cmd+Enter` on macOS) starts.
+    /// The vertical arrows leave the directory field, and move between the lines of the
+    /// patterns. The other keys edit the field. `None` while the box stays open.
     pub fn key(
         &mut self,
         key: &Key,
@@ -136,8 +138,24 @@ impl WatchBox {
     ) -> Option<WatchOutcome> {
         match key {
             Key::Named(NamedKey::Escape) => Some(WatchOutcome::Cancel),
-            Key::Named(NamedKey::Enter) => self.start(is_dir),
-            Key::Named(NamedKey::Tab | NamedKey::ArrowDown | NamedKey::ArrowUp) => {
+            Key::Named(NamedKey::Enter) => {
+                let command = match Platform::current() {
+                    Platform::Linux => mods.control_key(),
+                    Platform::Mac => mods.super_key(),
+                };
+                if command || self.active == WatchField::Directory {
+                    return self.start(is_dir);
+                }
+                self.edit(|field| field.insert("\n"));
+                None
+            }
+            Key::Named(NamedKey::Tab) => {
+                self.active = self.active.other();
+                None
+            }
+            Key::Named(NamedKey::ArrowDown | NamedKey::ArrowUp)
+                if self.active == WatchField::Directory =>
+            {
                 self.active = self.active.other();
                 None
             }
@@ -168,7 +186,8 @@ impl WatchBox {
         let patterns: Vec<String> = self
             .patterns
             .text()
-            .split_whitespace()
+            .lines()
+            .filter(|line| !line.trim().is_empty())
             .map(str::to_owned)
             .collect();
         if let Err(pattern) = check_patterns(&patterns) {
