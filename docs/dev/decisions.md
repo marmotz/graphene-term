@@ -1732,6 +1732,17 @@ so the shell integration handles it (`timeline::run`):
 - A command block of its own, outside the shell, was rejected: the command must run in the
   user's shell, with its directory and variables.
 
+Running a block in its directory (`rundir`) uses the same emptied line: the path is pasted
+on it, and a second widget goes there for one command. Rejected: a `cd … &&` prefix, which
+shows and moves the shell; a subshell, which loses the variables the command exports; a
+path read by the widget from the terminal, fragile in fish; a temporary file, out of reach
+of a remote shell. Limits: readline does not expand the prompt again after a `bind -x`,
+so bash keeps showing the directory left, in the block too, though the block records the
+right one; zsh runs no directory hook (`cd -q`), so `direnv` does not load the
+environment of that directory, while fish runs the handlers watching `PWD`. The SSH
+package grew past 64 KiB of its test bound, now 96 KiB, still well under the 128 KiB
+Linux allows one argument.
+
 Limits: keys typed while the command runs come after the restored line; if the window is
 closed while bash holds the line, it is asked back at the next prompt seen live.
 

@@ -269,8 +269,8 @@ indicador. No tiene atajo: puede asignar uno a `rerun_block` (consulte [Atajos](
 Actúa sobre un solo bloque: con varios seleccionados, el más reciente; sin selección, el último bloque
 terminado.
 
-El comando se ejecuta en el directorio actual. Lo que haya escrito en el indicador se aparta y vuelve
-en el siguiente, y el comando entra en el historial del shell como si lo hubiera escrito.
+Lo que haya escrito en el indicador se aparta y vuelve en el siguiente, y el comando entra en el
+historial del shell como si lo hubiera escrito.
 
 No está disponible, y el menú y el botón dicen por qué, cuando:
 
@@ -281,6 +281,27 @@ No está disponible, y el menú y el botón dicen por qué, cuando:
   una.
 
 La paleta de comandos solo lo muestra cuando puede ejecutarse.
+
+### En el directorio del bloque
+
+Cuando el indicador ya no está en el directorio en el que se ejecutó el comando, un cuadro de diálogo
+pregunta dónde ejecutarlo:
+
+- **Directorio original** (`Enter`) lo ejecuta allí. No aparece ningún `cd`, ni en el terminal ni en
+  el historial del shell, y el shell vuelve al directorio actual en el siguiente indicador, con su
+  directorio anterior (`cd -`) y el código de salida del comando. Un `cd` hecho por el propio comando
+  queda por tanto anulado.
+- **Ejecutar aquí** lo ejecuta en el directorio actual.
+- **Cancelar** (`Escape`) no ejecuta nada.
+
+Si no se puede entrar en el directorio, por ejemplo porque se ha eliminado, no se ejecuta nada y un
+mensaje lo indica.
+
+Un shell iniciado antes de esta versión de Graphene, o con el pegado delimitado desactivado, no puede
+ir a otro directorio para un solo comando: el cuadro solo ofrece entonces **Ejecutar aquí**. Con bash,
+el indicador no se vuelve a dibujar tras el cambio de directorio, así que sigue mostrando el
+directorio actual delante del comando; el bloque guarda el correcto. zsh no ejecuta sus hooks de
+cambio de directorio (`chpwd`, y `direnv` con ellos) en este cambio.
 
 ## Exportar bloques
 

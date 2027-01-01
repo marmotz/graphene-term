@@ -56,6 +56,23 @@ if [[ -n $_graphene_token ]]; then
   # The directory at the last prompt: a command that leaves it sends `cwd` again. Kept
   # here: `_graphene_start` runs in a subshell and cannot remember anything.
   _graphene_prompt_pwd=$PWD
+  # Set while one command runs in another directory (see `_graphene_enter`): the
+  # directory to come back to, and the `OLDPWD` of then, unset when it was.
+  _graphene_return=
+  _graphene_return_oldpwd=
+  _graphene_return_had_oldpwd=
+
+  # Back from the directory of one command.
+  _graphene_leave() {
+    [[ -n $_graphene_return ]] || return 0
+    builtin cd -- "$_graphene_return" >/dev/null 2>&1
+    if [[ -n $_graphene_return_had_oldpwd ]]; then
+      OLDPWD=$_graphene_return_oldpwd
+    else
+      unset OLDPWD
+    fi
+    _graphene_return=
+  }
 
   # The current directory, before each prompt and each command.
   _graphene_cwd() {
@@ -96,6 +113,7 @@ if [[ -n $_graphene_token ]]; then
       fi
       builtin printf '\e]6973;%s;end;%s\e\\' "$_graphene_token" "$ret"
     fi
+    _graphene_leave
     _graphene_prompt_pwd=$PWD
     _graphene_cwd
     _graphene_continued=
@@ -106,7 +124,7 @@ if [[ -n $_graphene_token ]]; then
       # and PS2 expansions, which tell a continuation line.
       if shopt -q promptvars \
         && [[ $(builtin bind -v 2>/dev/null) == *'set enable-bracketed-paste on'* ]]; then
-        flags=';run'
+        flags=';run;rundir'
         [[ ${PS2-} == *_graphene_continued=1* ]] \
           || PS2="${PS2-}"'${_graphene_unset[_graphene_continued=1]-}'
         [[ -z ${_graphene_stashed+set} ]] || flags+=';restore'
@@ -307,11 +325,38 @@ if [[ -n $_graphene_token ]]; then
     unset _graphene_stashed _graphene_stashed_point
   }
 
+  # Running a command in another directory: Graphene pastes it on the emptied line, and
+  # `entered` answers whether the shell is there. The next prompt comes back. Readline
+  # does not expand the prompt again here: it keeps showing the directory left.
+  _graphene_enter() {
+    if [[ -n $_graphene_continued ]]; then
+      builtin printf '\a'
+      return 0
+    fi
+    local dir=$READLINE_LINE from=$PWD oldpwd=${OLDPWD-} had_oldpwd=${OLDPWD+set}
+    READLINE_LINE=
+    READLINE_POINT=0
+    # Tested first: `cdspell` would go to a directory of a close name.
+    if [[ -d $dir ]] && builtin cd -- "$dir" >/dev/null 2>&1; then
+      if [[ -z $_graphene_return ]]; then
+        _graphene_return=$from
+        _graphene_return_oldpwd=$oldpwd
+        _graphene_return_had_oldpwd=$had_oldpwd
+      fi
+      _graphene_prompt_pwd=$PWD
+      _graphene_cwd
+      builtin printf '\e]6973;%s;entered;ok\e\\' "$_graphene_token"
+    else
+      builtin printf '\e]6973;%s;entered;fail\e\\' "$_graphene_token"
+    fi
+  }
+
   if [[ $_graphene_rich_input == 1 ]]; then
     for _graphene_keymap in emacs vi-insert; do
       {
         builtin bind -m "$_graphene_keymap" -x '"\e[59150u": _graphene_stash'
         builtin bind -m "$_graphene_keymap" -x '"\e[59151u": _graphene_unstash'
+        builtin bind -m "$_graphene_keymap" -x '"\e[59152u": _graphene_enter'
       } 2>/dev/null
     done
     {

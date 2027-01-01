@@ -678,7 +678,7 @@ src/
                      the columns, the suggested command and its Insert button (pure but
                      for the lookups of diagnosis.rs); view.rs gives it rows at the bottom
                      of the card, which no selection, copy nor `graphene ctl` reads
-    rerun.rs         whether the command of a block can run again, and why not (pure)
+    rerun.rs         whether the command of a block can run again, and where (pure)
     block_actions.rs  target blocks, block navigation, copied block / command / output (pure)
     block_selection.rs  selected blocks of a pane: range anchor and last block targeted (pure)
     bookmarks.rs     bookmarks of the blocks: mark, unmark, name (pure)
@@ -697,7 +697,7 @@ src/
     fold_animation.rs  fold chevron animations, per pane (pure, time passed in)
     frozen_view.rs   history view held still while output arrives: copy of the current block,
                      later blocks ignored by view.rs (pure)
-    run.rs           command run for the user (**Execute** of the assistant): the typed line put
+    run.rs           command run for the user (**Execute** of the assistant, rerun): the typed line put
                      aside by the shell, the command and the restore written after its answers (pure)
     shell_integration.rs  zsh / bash / fish integration: scripts written at startup, injection env
     ssh.rs           remote sessions: levels pushed by the ssh signals, events for the UI thread (pure)

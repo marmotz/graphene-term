@@ -88,6 +88,15 @@ filter-count = { $total ->
 block-menu = Block menu
 rerun-no-command = This block has no command to run again.
 rerun-other-host = The prompt is not on the host this command ran on.
+rerun-no-directory-change = This shell cannot go to the directory of the block.
+rerun-directory-title = Run in the directory of the block?
+rerun-directory-message = The prompt is no longer in the directory this command ran in.
+rerun-directory-unavailable = This shell cannot go back there for one command. Open a new one.
+rerun-directory-original = Block:  { $path }
+rerun-directory-current = Prompt: { $path }
+rerun-here = Run here
+rerun-original = Original directory
+rerun-directory-failed = Command not run: cannot enter { $path }
 blocks-selected = { $count ->
     [one] 1 block selected
    *[other] { $count } blocks selected

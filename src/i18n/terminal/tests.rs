@@ -62,6 +62,21 @@ pub(in crate::i18n) fn all_messages() -> Vec<TerminalMsg> {
         TerminalMsg::BlockMenu,
         TerminalMsg::RerunNoCommand,
         TerminalMsg::RerunOtherHost,
+        TerminalMsg::RerunNoDirectoryChange,
+        TerminalMsg::RerunDirectoryTitle,
+        TerminalMsg::RerunDirectoryMessage,
+        TerminalMsg::RerunDirectoryUnavailable,
+        TerminalMsg::RerunDirectoryOriginal {
+            path: "/work".into(),
+        },
+        TerminalMsg::RerunDirectoryCurrent {
+            path: "/home".into(),
+        },
+        TerminalMsg::RerunHere,
+        TerminalMsg::RerunOriginal,
+        TerminalMsg::RerunDirectoryFailed {
+            path: "/work".into(),
+        },
         TerminalMsg::BlocksSelected { count: 2 },
         TerminalMsg::SelectionExport,
         TerminalMsg::BlockStatusBar {

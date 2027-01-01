@@ -38,13 +38,17 @@ impl Session {
             TermEvent::Wakeup => {
                 pane.terminal.wakeup_handled();
                 // A notice is always followed by a `Wakeup`: none is left behind.
+                let mut toasts = Vec::new();
                 let ssh_events = {
                     let mut timeline = pane::lock(&pane.terminal.timeline);
                     notices.extend(timeline.take_notices().into_iter().map(Notice::Pane));
+                    if let Some(path) = timeline.line_run.take_failure() {
+                        log::warn!("the block was not run again: cannot enter {path}");
+                        toasts.push(ToastNotice::RerunDirectoryFailed { path });
+                    }
                     timeline.take_ssh_events()
                 };
                 let mut mode_requests = Vec::new();
-                let mut unsupported = Vec::new();
                 for event in ssh_events {
                     match event {
                         SshEvent::ModeRequest { id, host, from } => {
@@ -52,7 +56,7 @@ impl Session {
                         }
                         SshEvent::Unsupported { host, reason } => {
                             log::warn!("no command blocks on {host}: {reason}");
-                            unsupported.push(ToastNotice::SshUnsupported { host, reason });
+                            toasts.push(ToastNotice::SshUnsupported { host, reason });
                         }
                     }
                 }
@@ -84,7 +88,7 @@ impl Session {
                 if title {
                     self.refresh_title();
                 }
-                for notice in unsupported {
+                for notice in toasts {
                     self.show_toast(notice);
                 }
                 for (connection, host, from) in mode_requests {

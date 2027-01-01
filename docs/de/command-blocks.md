@@ -273,8 +273,8 @@ dafür kein Tastenkürzel: Sie können eines an `rerun_block` binden (siehe
 [Tastenkürzel](keybindings.md)). Die Aktion betrifft einen Block: Sind mehrere ausgewählt, den
 neuesten; ohne Auswahl den letzten fertigen Block.
 
-Der Befehl läuft im aktuellen Verzeichnis. Was Sie am Prompt getippt haben, wird beiseitegelegt und
-kommt beim nächsten zurück, und der Befehl landet im Verlauf der Shell, als hätten Sie ihn getippt.
+Was Sie am Prompt getippt haben, wird beiseitegelegt und kommt beim nächsten zurück, und der Befehl
+landet im Verlauf der Shell, als hätten Sie ihn getippt.
 
 Sie ist nicht verfügbar, Menü und Schaltfläche nennen den Grund, wenn:
 
@@ -285,6 +285,28 @@ Sie ist nicht verfügbar, Menü und Schaltfläche nennen den Grund, wenn:
   ausführen würde.
 
 Die Befehlspalette führt die Aktion nur auf, wenn sie ausgeführt werden kann.
+
+### Im Verzeichnis des Blocks
+
+Ist der Prompt nicht mehr in dem Verzeichnis, in dem der Befehl lief, fragt ein Dialog, wo er
+ausgeführt werden soll:
+
+- **Ursprüngliches Verzeichnis** (`Enter`) führt ihn dort aus. Kein `cd` erscheint, weder im Terminal
+  noch im Verlauf der Shell, und beim nächsten Prompt ist die Shell wieder im aktuellen Verzeichnis,
+  mit ihrem vorherigen Verzeichnis (`cd -`) und dem Exit-Code des Befehls. Ein `cd` des Befehls selbst
+  wird damit rückgängig gemacht.
+- **Hier ausführen** führt ihn im aktuellen Verzeichnis aus.
+- **Abbrechen** (`Escape`) führt nichts aus.
+
+Lässt sich das Verzeichnis nicht betreten, etwa weil es gelöscht wurde, wird nichts ausgeführt und
+eine Meldung sagt es.
+
+Eine Shell, die vor dieser Version von Graphene gestartet wurde oder bei der das geklammerte Einfügen
+abgeschaltet ist, kann nicht für einen einzelnen Befehl in ein anderes Verzeichnis wechseln: Der
+Dialog bietet dann nur **Hier ausführen** an. Bei bash wird der Prompt nach dem Verzeichniswechsel
+nicht neu gezeichnet, vor dem Befehl steht also noch das aktuelle Verzeichnis; der Block speichert das
+richtige. zsh führt Ihre Hooks beim Verzeichniswechsel (`chpwd`, und `direnv` damit) für diesen
+Wechsel nicht aus.
 
 ## Blöcke exportieren
 

@@ -223,11 +223,41 @@ fn prompt_signal_tells_the_continuation_indent() {
             indented,
             run: false,
             restore: false,
+            rundir: false,
         })
     };
     assert_eq!(
         events(&[stream.as_bytes()]),
         [prompt(false), prompt(false), prompt(true)]
+    );
+}
+
+#[test]
+fn prompt_signal_offers_to_change_directory() {
+    let stream = format!("\x1b]6973;{TOKEN};prompt;run;rundir\x07");
+    assert_eq!(
+        events(&[stream.as_bytes()]),
+        [Seen::Signal(Signal::Prompt {
+            indented: false,
+            run: true,
+            restore: false,
+            rundir: true,
+        })]
+    );
+}
+
+#[test]
+fn entered_signal() {
+    let stream = format!(
+        "\x1b]6973;{TOKEN};entered;ok\x07\x1b]6973;{TOKEN};entered;fail\x07\
+             \x1b]6973;{TOKEN};entered\x07\x1b]6973;{TOKEN};entered;x\x07"
+    );
+    assert_eq!(
+        events(&[stream.as_bytes()]),
+        [
+            Seen::Signal(Signal::Entered { ok: true }),
+            Seen::Signal(Signal::Entered { ok: false }),
+        ]
     );
 }
 
@@ -242,6 +272,7 @@ fn cancel_signal() {
                 indented: false,
                 run: false,
                 restore: false,
+                rundir: false,
             })
         ]
     );
@@ -390,6 +421,7 @@ fn fish_4_prompt_signal_after_modify_other_keys() {
                 indented: false,
                 run: false,
                 restore: false,
+                rundir: false,
             })
         ]
     );

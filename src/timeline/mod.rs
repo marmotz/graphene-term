@@ -246,6 +246,9 @@ pub struct Current {
     /// The script of the shell puts the typed line aside on demand (`prompt;run`): a
     /// command can be run without it (see [`run`]).
     pub runnable: bool,
+    /// The script of the shell goes to another directory for one command and comes
+    /// back after it (`prompt;run;rundir`).
+    pub rundir: bool,
     /// When the command started (`start` signal). `None` at the prompt.
     started: Option<Instant>,
     /// See [`Block::started_at`].
@@ -298,6 +301,7 @@ impl Current {
             prompt_start: None,
             prompt_indented: false,
             runnable: false,
+            rundir: false,
             started: None,
             started_at: None,
             replayed: false,
@@ -1383,11 +1387,13 @@ impl Timeline {
                 self.finish_prompt(term, Status::Cancelled, offset);
             }
             (Signal::Stashed, Phase::Prompt) if !replayed => self.line_run.stashed(now),
+            (Signal::Entered { ok }, Phase::Prompt) if !replayed => self.line_run.entered(ok, now),
             (
                 Signal::Prompt {
                     indented,
                     run,
                     restore,
+                    rundir,
                 },
                 Phase::Prompt,
             ) => {
@@ -1403,6 +1409,7 @@ impl Timeline {
                 let line = (grid.history_size() as i32 + cursor.line.0).max(0) as usize;
                 self.current.editing = true;
                 self.current.runnable = run;
+                self.current.rundir = rundir;
                 self.current.prompt_start = Some((line, cursor.column));
                 self.current.prompt_indented = indented;
             }

@@ -7,14 +7,18 @@
 //! Closing a window whose programs can go on in the background follows
 //! `window.on_close`: the dialog then offers to keep them, and to remember the answer.
 
+use std::path::Path;
 use std::sync::Arc;
 
 use winit::keyboard::{Key, NamedKey};
 
 use crate::config::{OnClose, SshMode};
 use crate::i18n::{self, CloseTarget, Lang, Msg, TerminalMsg, UiText};
+use crate::input::hidden;
 use crate::renderer::ui_text::ELLIPSIS;
 use crate::terminal::PaneId;
+use crate::timeline::BlockId;
+use crate::timeline::rerun::Directories;
 use crate::workspace::Workspace;
 
 pub mod guard;
@@ -189,7 +193,12 @@ impl ConfirmClose {
         match answer {
             Answer::Keep => Some(OnClose::Keep),
             Answer::Stop => Some(OnClose::Stop),
-            Answer::Cancel | Answer::Ssh(_) | Answer::Replace | Answer::Accept => None,
+            Answer::Cancel
+            | Answer::Ssh(_)
+            | Answer::Replace
+            | Answer::Accept
+            | Answer::RunHere
+            | Answer::RunOriginal => None,
         }
     }
 
@@ -246,18 +255,35 @@ pub struct SshModeRequest {
 
 /// Longest `user@host` shown, in characters.
 const MAX_SHOWN_HOST_LEN: usize = 64;
+/// Longest directory shown, in characters.
+const MAX_SHOWN_PATH_LEN: usize = 64;
 
 /// `host` as the dialog names it: a long one loses its middle, as both the user and the
 /// end of the host name tell where it is.
 fn shown_host(host: &str) -> String {
-    let count = host.chars().count();
-    if count <= MAX_SHOWN_HOST_LEN {
-        return host.to_owned();
+    without_middle(host, MAX_SHOWN_HOST_LEN)
+}
+
+/// `directory` as the dialog writes it: hidden and control characters spelled out, the
+/// middle of a long path cut out.
+fn shown_directory(directory: &Path) -> String {
+    let text: String = hidden::reveal(&directory.to_string_lossy())
+        .chars()
+        .map(|c| if c.is_control() { ELLIPSIS } else { c })
+        .collect();
+    without_middle(&text, MAX_SHOWN_PATH_LEN)
+}
+
+/// `text` in at most `max` characters, its middle cut out.
+fn without_middle(text: &str, max: usize) -> String {
+    let count = text.chars().count();
+    if count <= max {
+        return text.to_owned();
     }
-    let head = MAX_SHOWN_HOST_LEN / 2;
-    let tail = MAX_SHOWN_HOST_LEN - head - 1;
-    let start = host.chars().take(head);
-    let end = host.chars().skip(count - tail);
+    let head = max / 2;
+    let tail = max - head - 1;
+    let start = text.chars().take(head);
+    let end = text.chars().skip(count - tail);
     start.chain([ELLIPSIS]).chain(end).collect()
 }
 
@@ -291,6 +317,37 @@ impl ReplaceLayout {
     }
 }
 
+/// A block waiting for the directory it is to run in: its own is not the one of the
+/// prompt.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RerunDirectory {
+    pub pane: PaneId,
+    pub block: BlockId,
+    pub directories: Directories,
+}
+
+impl RerunDirectory {
+    /// The answer `Enter` gives: the directory of the block when the shell can go
+    /// there.
+    pub fn default_answer(&self) -> Answer {
+        if self.directories.enterable {
+            Answer::RunOriginal
+        } else {
+            Answer::RunHere
+        }
+    }
+
+    /// Handles `key`: `Enter` gives the default answer, `Escape` cancels. `None` for a
+    /// key that answers nothing.
+    pub fn key(&self, key: &Key) -> Option<Answer> {
+        match key {
+            Key::Named(NamedKey::Enter) => Some(self.default_answer()),
+            Key::Named(NamedKey::Escape) => Some(Answer::Cancel),
+            _ => None,
+        }
+    }
+}
+
 /// The user's answer to a dialog.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Answer {
@@ -305,6 +362,10 @@ pub enum Answer {
     Replace,
     /// Allows the action of a [`GuardRequest`].
     Accept,
+    /// Runs the block where the prompt is.
+    RunHere,
+    /// Runs the block in its own directory.
+    RunOriginal,
 }
 
 /// What a dialog says: its texts and buttons, drawn by `egui_layer::dialog_box`.
@@ -416,6 +477,50 @@ impl DialogContent {
             default: Answer::Replace,
             check: None,
             preview: None,
+        }
+    }
+
+    /// The question of the directory a block runs in: the two directories, then
+    /// "Cancel", "Run here" and, when the shell can go there, "Original directory".
+    pub fn rerun_directory(request: &RerunDirectory, lang: Lang) -> Self {
+        let text = |msg: TerminalMsg| i18n::text(lang, &Msg::Terminal(msg));
+        let Directories {
+            original,
+            current,
+            enterable,
+        } = &request.directories;
+        let lines = [
+            TerminalMsg::RerunDirectoryOriginal {
+                path: shown_directory(original),
+            },
+            TerminalMsg::RerunDirectoryCurrent {
+                path: shown_directory(current),
+            },
+        ]
+        .map(|msg| text(msg).to_string());
+        let mut answers = vec![
+            (Answer::Cancel, text(TerminalMsg::Cancel)),
+            (Answer::RunHere, text(TerminalMsg::RerunHere)),
+        ];
+        if *enterable {
+            answers.push((Answer::RunOriginal, text(TerminalMsg::RerunOriginal)));
+        }
+        Self {
+            title: text(TerminalMsg::RerunDirectoryTitle),
+            origin: None,
+            message: text(if *enterable {
+                TerminalMsg::RerunDirectoryMessage
+            } else {
+                TerminalMsg::RerunDirectoryUnavailable
+            }),
+            secondary_message: true,
+            answers,
+            default: request.default_answer(),
+            check: None,
+            preview: Some(PreviewText::Lines(Preview {
+                lines: lines.into(),
+                more: 0,
+            })),
         }
     }
 

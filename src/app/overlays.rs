@@ -41,6 +41,7 @@ use crate::terminal::layout::Hit;
 use crate::terminal::pane::{self, Pane};
 use crate::theme;
 use crate::timeline::BlockId;
+use crate::timeline::rerun::RunIn;
 use crate::timeline::structured::copy::Extract;
 use crate::workspace::tree::Axis;
 
@@ -73,6 +74,17 @@ impl Session {
                 self.answer_guard(request, answer);
                 return;
             }
+            Some(Overlay::RerunDirectory(request)) => {
+                self.window.request_redraw();
+                self.update_pointer();
+                let place = match answer {
+                    Answer::RunHere => RunIn::Here,
+                    Answer::RunOriginal => RunIn::Original,
+                    _ => return,
+                };
+                self.run_block(request.pane, request.block, place);
+                return;
+            }
             other => {
                 self.overlay = other;
                 return;
@@ -86,7 +98,12 @@ impl Session {
         match answer {
             Answer::Keep => self.close_keeping(event_loop),
             Answer::Stop => self.close(&confirm.target, event_loop),
-            Answer::Cancel | Answer::Ssh(_) | Answer::Replace | Answer::Accept => {}
+            Answer::Cancel
+            | Answer::Ssh(_)
+            | Answer::Replace
+            | Answer::Accept
+            | Answer::RunHere
+            | Answer::RunOriginal => {}
         }
     }
 

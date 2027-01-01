@@ -88,7 +88,7 @@ Part of the [architecture](../architecture.md).
 
   | Signal | Session token | Token of the connection `c` |
   |---|---|---|
-  | `time`, `start`, `duration`, `end`, `cancel`, `prompt`, `stashed`, `cwd` | always | current level is `c` or opened from it |
+  | `time`, `start`, `duration`, `end`, `cancel`, `prompt`, `stashed`, `entered`, `cwd` | always | current level is `c` or opened from it |
   | `ssh-mode` | always | same, recorded as a child of `c` |
   | `enter <id>` | always (shells opened before connection tokens) | `id` is `c`, not entered yet |
   | `leave <id>` | always | `id` was opened from `c` |
@@ -203,7 +203,18 @@ Part of the [architecture](../architecture.md).
   prompt, and why not: no command, another host than the current one, or a refusal of
   `answer::execution`. The menu, the palette, the header button (faded, the reason in its
   tooltip) and the `rerun_block` action all read it; `Pane::rerun_block` then goes through
-  `execute_command`, which puts the typed line aside.
+  the path of `execute_command`, which puts the typed line aside.
+- Running it in the directory of the block: when `rerun::directories` finds it differs
+  from the one of the prompt, `Session::rerun_block` opens `Overlay::RerunDirectory`
+  first. With **Original directory**, `timeline::run` sends `STASH_LINE`, then on
+  `stashed` pastes the path followed by `ENTER_DIRECTORY` (`CSI 59152 u`), and the
+  command on `entered;ok`, once bracketed paste is on again. The widget of the shell
+  changes directory (`cd -q` in zsh, `builtin cd` in bash and fish), sends `cwd` then
+  `entered;ok`, so the block gets that directory. At the next prompt, after `end`, it
+  goes back, restores `OLDPWD` and the exit status, then sends the `cwd` of the prompt.
+  On `entered;fail` nothing runs, the line is asked back and a toast tells the path.
+  `prompt;run;rundir` says the script can do it: without it, without bracketed paste, or
+  for a path holding control or hidden characters, only **Run here** is offered.
 - The checkbox selecting a block (`frame::Checkbox`, on `frame::Card::checkbox`) takes
   the last `BUTTON_COLUMNS` of the bar, the buttons left of it. Its columns are kept on every bar
   (`HeaderBar::checkbox_column`), and left out when they do not fit beside the exit code.

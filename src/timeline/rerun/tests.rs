@@ -102,8 +102,89 @@ fn every_reason_is_a_sentence() {
         Unavailable::NoCommand,
         Unavailable::OtherHost,
         Unavailable::Refused(Refusal::NotAtPrompt),
+        Unavailable::NoDirectoryChange,
     ] {
         let text = crate::i18n::text(crate::i18n::Lang::EnUs, &unavailable.reason());
         assert!(text.ends_with('.'), "{text}");
     }
+}
+
+/// [`one_block`] run in `/work`, the prompt now in `/home`, in a shell which can go
+/// to another directory or not.
+fn moved(rundir: bool) -> Session {
+    let mut session = one_block();
+    session.timeline.blocks[0].directory = Some("/work".into());
+    session.timeline.current.directory = Some("/home".into());
+    session.timeline.current.rundir = rundir;
+    session
+}
+
+fn run_in(session: &Session, place: RunIn) -> Result<Run, Unavailable> {
+    run(&session.timeline, BlockId(0), READY, place)
+}
+
+#[test]
+fn the_directories_are_offered_when_they_differ() {
+    let session = moved(true);
+    assert_eq!(
+        directories(&session.timeline, BlockId(0), READY),
+        Some(Directories {
+            original: "/work".into(),
+            current: "/home".into(),
+            enterable: true,
+        })
+    );
+    let mut session = moved(true);
+    session.timeline.current.directory = Some("/work".into());
+    assert_eq!(directories(&session.timeline, BlockId(0), READY), None);
+    // Unknown on either side.
+    session.timeline.current.directory = None;
+    assert_eq!(directories(&session.timeline, BlockId(0), READY), None);
+    let mut session = moved(true);
+    session.timeline.blocks[0].directory = None;
+    assert_eq!(directories(&session.timeline, BlockId(0), READY), None);
+}
+
+#[test]
+fn the_original_directory_needs_a_shell_able_to_go_there() {
+    let enterable = |session: &Session, prompt| {
+        directories(&session.timeline, BlockId(0), prompt).map(|d| d.enterable)
+    };
+    assert_eq!(enterable(&moved(false), READY), Some(false));
+    let unbracketed = Prompt {
+        bracketed: false,
+        ..READY
+    };
+    assert_eq!(enterable(&moved(true), unbracketed), Some(false));
+    // A path which pasting would change.
+    for path in ["/a\nb", "/a\tb", "/a\u{202e}b"] {
+        let mut session = moved(true);
+        session.timeline.blocks[0].directory = Some(path.into());
+        assert_eq!(enterable(&session, READY), Some(false), "{path:?}");
+        assert_eq!(
+            run_in(&session, RunIn::Original),
+            Err(Unavailable::NoDirectoryChange)
+        );
+    }
+    assert_eq!(
+        run_in(&moved(false), RunIn::Original),
+        Err(Unavailable::NoDirectoryChange)
+    );
+}
+
+#[test]
+fn only_the_original_directory_is_entered() {
+    let session = moved(true);
+    let planned = |directory: Option<&str>| {
+        Ok(Run {
+            command: "make test".to_owned(),
+            directory: directory.map(str::to_owned),
+        })
+    };
+    assert_eq!(run_in(&session, RunIn::Original), planned(Some("/work")));
+    assert_eq!(run_in(&session, RunIn::Here), planned(None));
+    // Already there: nothing to enter, whatever the shell can do.
+    let mut session = moved(false);
+    session.timeline.current.directory = Some("/work".into());
+    assert_eq!(run_in(&session, RunIn::Original), planned(None));
 }

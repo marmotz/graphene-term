@@ -292,6 +292,12 @@ impl Session {
                 }
                 return;
             }
+            Some(Overlay::RerunDirectory(request)) => {
+                if let Some(answer) = request.key(&event.logical_key) {
+                    self.answer_dialog(answer, event_loop);
+                }
+                return;
+            }
             Some(Overlay::ReplaceLayout(_)) => {
                 if let Some(answer) = ReplaceLayout::key(&event.logical_key) {
                     self.answer_dialog(answer, event_loop);

@@ -83,7 +83,7 @@ use crate::platform::taskbar::Taskbar;
 use crate::renderer::Renderer;
 use crate::renderer::chrome::command_palette::CommandPalette;
 use crate::renderer::chrome::context_menu::ContextMenu;
-use crate::renderer::chrome::dialog::{ConfirmClose, GuardRequest, SshModeRequest};
+use crate::renderer::chrome::dialog::{ConfirmClose, GuardRequest, RerunDirectory, SshModeRequest};
 use crate::renderer::chrome::name_box::NameBox;
 use crate::renderer::chrome::tip::{TipHit, TipLayout};
 use crate::renderer::chrome::toast::ToastLayout;
@@ -210,6 +210,8 @@ enum Overlay {
     SshMode(SshModeRequest),
     /// An action held until the user allows it.
     Guard(GuardRequest),
+    /// The directory a block is to run in, asked to the user.
+    RerunDirectory(RerunDirectory),
     /// The command palette, with the snippets its `Command::Snippet` entries index.
     Palette {
         palette: Box<CommandPalette>,

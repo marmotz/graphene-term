@@ -391,3 +391,78 @@ fn a_long_host_keeps_its_two_ends_in_the_ssh_dialog() {
     assert!(shown.ends_with("a.example.org"), "{shown}");
     assert!(shown.contains(ELLIPSIS), "{shown}");
 }
+
+/// A block run in `original`, the prompt elsewhere.
+fn moved(original: &str, enterable: bool) -> RerunDirectory {
+    RerunDirectory {
+        pane: PaneId(0),
+        block: BlockId(0),
+        directories: Directories {
+            original: original.into(),
+            current: "/home/me".into(),
+            enterable,
+        },
+    }
+}
+
+#[test]
+fn the_directory_dialog_offers_the_original_one_first() {
+    let request = moved("/work", true);
+    let content = DialogContent::rerun_directory(&request, Lang::EnUs);
+    assert_eq!(content.title, "Run in the directory of the block?");
+    assert_eq!(
+        buttons(&content),
+        [
+            (Answer::Cancel, "Cancel"),
+            (Answer::RunHere, "Run here"),
+            (Answer::RunOriginal, "Original directory"),
+        ]
+    );
+    assert_eq!(content.default, Answer::RunOriginal);
+    let Some(PreviewText::Lines(preview)) = content.preview else {
+        panic!("the two directories");
+    };
+    assert_eq!(preview.lines.len(), 2);
+    assert!(preview.lines[0].ends_with("/work"), "{:?}", preview.lines);
+    assert!(
+        preview.lines[1].ends_with("/home/me"),
+        "{:?}",
+        preview.lines
+    );
+    let key = |named| request.key(&Key::Named(named));
+    assert_eq!(key(NamedKey::Enter), Some(Answer::RunOriginal));
+    assert_eq!(key(NamedKey::Escape), Some(Answer::Cancel));
+    assert_eq!(key(NamedKey::Space), None);
+}
+
+#[test]
+fn a_shell_unable_to_go_there_only_offers_here() {
+    let request = moved("/work", false);
+    let content = DialogContent::rerun_directory(&request, Lang::EnUs);
+    assert_eq!(
+        buttons(&content),
+        [(Answer::Cancel, "Cancel"), (Answer::RunHere, "Run here")]
+    );
+    assert_eq!(content.default, Answer::RunHere);
+    assert_eq!(
+        content.message,
+        "This shell cannot go back there for one command. Open a new one."
+    );
+    assert_eq!(
+        request.key(&Key::Named(NamedKey::Enter)),
+        Some(Answer::RunHere)
+    );
+}
+
+#[test]
+fn a_long_or_disguised_directory_is_shortened_and_spelled_out() {
+    let long = format!("/start/{}/end\u{202e}", "x".repeat(200));
+    let content = DialogContent::rerun_directory(&moved(&long, false), Lang::EnUs);
+    let Some(PreviewText::Lines(preview)) = content.preview else {
+        panic!("the two directories");
+    };
+    let line = &preview.lines[0];
+    assert!(line.chars().count() <= MAX_SHOWN_PATH_LEN + 10, "{line}");
+    assert!(line.contains("/start/"), "{line}");
+    assert!(line.ends_with("/end<U+202E>"), "{line}");
+}

@@ -264,8 +264,8 @@ The assistant can be asked about a block: see [From a block](assistant.md#from-a
 no shortcut: you can bind one as `rerun_block` (see [Keybindings](keybindings.md)). It acts on one
 block: with several selected, the most recent of them; without a selection, the last finished block.
 
-The command runs in the current directory. What you have typed at the prompt is set aside and comes
-back at the next one, and the command goes into the history of the shell as if you had typed it.
+What you have typed at the prompt is set aside and comes back at the next one, and the command goes
+into the history of the shell as if you had typed it.
 
 It is not available, and the menu and the button say why, when:
 
@@ -277,6 +277,26 @@ It is not available, and the menu and the button say why, when:
   one.
 
 The command palette only lists it when it can run.
+
+### In the directory of the block
+
+When the prompt is no longer in the directory the command ran in, a dialog asks where to run it:
+
+- **Original directory** (`Enter`) runs it there. No `cd` shows, in the terminal or in the history
+  of the shell, and the shell is back in the current directory at the next prompt, with its
+  previous directory (`cd -`) and the exit status of the command. A `cd` made by the command
+  itself is therefore undone.
+- **Run here** runs it in the current directory.
+- **Cancel** (`Esc`) runs nothing.
+
+If the directory cannot be entered, for instance because it was deleted, nothing runs and a
+message says so.
+
+A shell started before this version of Graphene, or with bracketed paste turned off, cannot go to
+another directory for one command: the dialog then only offers **Run here**. With bash, the prompt
+is not drawn again after the directory change, so it still shows the current directory in front of
+the command; the block records the right one. zsh does not run your directory hooks (`chpwd`, and
+`direnv` with them) for this change.
 
 ## Exporting blocks
 

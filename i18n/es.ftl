@@ -86,6 +86,15 @@ filter-count = { $total ->
 block-menu = Menú del bloque
 rerun-no-command = Este bloque no tiene ningún comando que volver a ejecutar.
 rerun-other-host = El indicador no está en el host en el que se ejecutó este comando.
+rerun-no-directory-change = Este shell no puede ir al directorio del bloque.
+rerun-directory-title = ¿Ejecutar en el directorio del bloque?
+rerun-directory-message = El indicador ya no está en el directorio en el que se ejecutó este comando.
+rerun-directory-unavailable = Este shell no puede volver allí para un solo comando. Abra uno nuevo.
+rerun-directory-original = Bloque:    { $path }
+rerun-directory-current = Indicador: { $path }
+rerun-here = Ejecutar aquí
+rerun-original = Directorio original
+rerun-directory-failed = Comando no ejecutado: no se puede entrar en { $path }
 blocks-selected = { $count ->
     [one] 1 bloque seleccionado
    *[other] { $count } bloques seleccionados

@@ -74,6 +74,8 @@ pub(super) enum ToastNotice {
     CommandNotRun(CommandRefusal),
     /// The command of a block was not run again.
     BlockNotRerun(Unavailable),
+    /// The shell could not go to the directory a block ran in.
+    RerunDirectoryFailed { path: String },
 }
 
 impl ToastNotice {
@@ -97,7 +99,8 @@ impl ToastNotice {
             | Self::FileNotWritten { .. }
             | Self::CommandNotInserted(_)
             | Self::CommandNotRun(_)
-            | Self::BlockNotRerun(_) => ToastLevel::Error,
+            | Self::BlockNotRerun(_)
+            | Self::RerunDirectoryFailed { .. } => ToastLevel::Error,
         }
     }
 
@@ -171,6 +174,9 @@ impl ToastNotice {
             Self::BlockNotRerun(unavailable) => Msg::Terminal(TerminalMsg::CommandNotRun {
                 reason: i18n::text(lang, &unavailable.reason()).to_string(),
             }),
+            Self::RerunDirectoryFailed { path } => {
+                Msg::Terminal(TerminalMsg::RerunDirectoryFailed { path: path.clone() })
+            }
         }
     }
 }

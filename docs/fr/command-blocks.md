@@ -270,8 +270,8 @@ pas de raccourci : vous pouvez en associer un à `rerun_block` (voir [Raccourcis
 Elle agit sur un seul bloc : s'il y en a plusieurs sélectionnés, le plus récent ; sans sélection, le
 dernier bloc terminé.
 
-La commande s'exécute dans le répertoire courant. Ce que vous avez saisi à l'invite est mis de côté et
-revient à la suivante, et la commande entre dans l'historique du shell comme si vous l'aviez saisie.
+Ce que vous avez saisi à l'invite est mis de côté et revient à la suivante, et la commande entre dans
+l'historique du shell comme si vous l'aviez saisie.
 
 Elle est indisponible, le menu et le bouton disant pourquoi, quand :
 
@@ -283,6 +283,27 @@ Elle est indisponible, le menu et le bouton disant pourquoi, quand :
   exécuterait une à une.
 
 La palette de commandes ne la propose que lorsqu'elle peut être lancée.
+
+### Dans le répertoire du bloc
+
+Quand l'invite n'est plus dans le répertoire où la commande a été lancée, une boîte de dialogue
+demande où la relancer :
+
+- **Répertoire d'origine** (`Entrée`) l'exécute là-bas. Aucun `cd` n'apparaît, ni dans le terminal ni
+  dans l'historique du shell, et le shell est de retour dans le répertoire courant à l'invite
+  suivante, avec son répertoire précédent (`cd -`) et le code de sortie de la commande. Un `cd` fait
+  par la commande elle-même est donc annulé.
+- **Lancer ici** l'exécute dans le répertoire courant.
+- **Annuler** (`Échap`) ne lance rien.
+
+Si le répertoire est inaccessible, par exemple parce qu'il a été supprimé, rien n'est lancé et un
+message le signale.
+
+Un shell démarré avant cette version de Graphene, ou dont le collage encadré est désactivé, ne peut
+pas changer de répertoire pour une seule commande : la boîte ne propose alors que **Lancer ici**. Avec
+bash, l'invite n'est pas redessinée après le changement de répertoire : elle montre encore le
+répertoire courant devant la commande ; le bloc enregistre le bon. zsh n'exécute pas vos hooks de
+changement de répertoire (`chpwd`, et `direnv` avec eux) pour ce changement.
 
 ## Exporter des blocs
 

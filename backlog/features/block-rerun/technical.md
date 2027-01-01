@@ -60,8 +60,11 @@ Alternatives écartées : préfixer `cd … &&` (visible, déplace le shell) ; s
 variables exportées par la commande seraient perdues) ; faire lire le dossier au widget sur
 le terminal (fragile en fish) ; fichier temporaire (inaccessible à un shell distant).
 
+Les trois scripts lient aussi `ESC [ 59151 u` au retour de la ligne, qu'aucun prompt
+suivant ne rend après un `fail`.
+
 Limites : bash ne réévalue pas le prompt depuis `bind -x`, l'en-tête y montre l'ancien
-dossier (à vérifier à l'implémentation) ; les hooks de changement de dossier (`direnv`) ne
+dossier (vérifié sur bash 5.3) ; les hooks de changement de dossier (`direnv`) ne
 se déclenchent pas en zsh.
 
 ## Relance à chaque changement

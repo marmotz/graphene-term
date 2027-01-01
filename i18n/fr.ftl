@@ -86,6 +86,15 @@ filter-count = { $total ->
 block-menu = Menu du bloc
 rerun-no-command = Ce bloc n'a pas de commande à relancer.
 rerun-other-host = L'invite n'est pas sur l'hôte où cette commande a été lancée.
+rerun-no-directory-change = Ce shell ne peut pas aller dans le répertoire du bloc.
+rerun-directory-title = Lancer dans le répertoire du bloc ?
+rerun-directory-message = L'invite n'est plus dans le répertoire où cette commande a été lancée.
+rerun-directory-unavailable = Ce shell ne peut pas y retourner pour une seule commande. Ouvrez-en un nouveau.
+rerun-directory-original = Bloc :   { $path }
+rerun-directory-current = Invite : { $path }
+rerun-here = Lancer ici
+rerun-original = Répertoire d'origine
+rerun-directory-failed = Commande non lancée : impossible d'aller dans { $path }
 blocks-selected = { $count ->
     [one] 1 bloc sélectionné
    *[other] { $count } blocs sélectionnés

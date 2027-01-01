@@ -86,6 +86,15 @@ filter-count = { $total ->
 block-menu = Blockmenü
 rerun-no-command = Dieser Block hat keinen Befehl, der erneut ausgeführt werden kann.
 rerun-other-host = Der Prompt ist nicht auf dem Host, auf dem dieser Befehl lief.
+rerun-no-directory-change = Diese Shell kann nicht in das Verzeichnis des Blocks wechseln.
+rerun-directory-title = Im Verzeichnis des Blocks ausführen?
+rerun-directory-message = Der Prompt ist nicht mehr in dem Verzeichnis, in dem dieser Befehl lief.
+rerun-directory-unavailable = Diese Shell kann nicht für einen Befehl dorthin zurück. Öffnen Sie eine neue.
+rerun-directory-original = Block:  { $path }
+rerun-directory-current = Prompt: { $path }
+rerun-here = Hier ausführen
+rerun-original = Ursprüngliches Verzeichnis
+rerun-directory-failed = Befehl nicht ausgeführt: Wechsel nach { $path } nicht möglich
 blocks-selected = { $count ->
     [one] 1 Block ausgewählt
    *[other] { $count } Blöcke ausgewählt

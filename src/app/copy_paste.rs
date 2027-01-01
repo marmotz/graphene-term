@@ -5,12 +5,12 @@ use arboard::{GetExtLinux, LinuxClipboardKind, SetExtLinux};
 
 use crate::input::hidden;
 use crate::platform::clipboard::{self, Content};
-use crate::renderer::chrome::dialog::GuardRequest;
+use crate::renderer::chrome::dialog::{GuardRequest, RerunDirectory};
 use crate::terminal::PaneId;
 use crate::terminal::pane::Pane;
 use crate::timeline::BlockId;
 use crate::timeline::block_actions::Part;
-use crate::timeline::rerun::Unavailable;
+use crate::timeline::rerun::{RunIn, Unavailable};
 use alacritty_terminal::term::TermMode;
 
 use super::clipboard_policy::{self, Decision};
@@ -129,22 +129,47 @@ impl Session {
     }
 
     /// Runs the command of block `block` of `target` again, of its last target block
-    /// without one; a toast tells why it cannot be.
+    /// without one; a toast tells why it cannot be. When the prompt is no longer in the
+    /// directory of the block, a dialog asks where to run it first.
     pub(super) fn rerun_block(&mut self, target: PaneId, block: Option<BlockId>) {
         let Some(pane) = self.workspace.pane_mut(target) else {
             return;
         };
-        let result = block
-            .or_else(|| pane.rerun_target())
-            .ok_or(Unavailable::NoCommand)
-            .and_then(|block| pane.rerun_block(block));
-        match result {
-            Ok(()) => self.reset_blink(),
-            Err(unavailable) => {
-                log::warn!("the block was not run again: {unavailable:?}");
-                self.show_toast(ToastNotice::BlockNotRerun(unavailable));
-            }
+        let Some(block) = block.or_else(|| pane.rerun_target()) else {
+            self.block_not_rerun(Unavailable::NoCommand);
+            return;
+        };
+        if let Some(unavailable) = pane.rerun_unavailable(block) {
+            self.block_not_rerun(unavailable);
+        } else if let Some(directories) = pane.rerun_directories(block) {
+            self.overlay = Some(Overlay::RerunDirectory(RerunDirectory {
+                pane: target,
+                block,
+                directories,
+            }));
+            self.update_pointer();
+            self.window.request_redraw();
+        } else {
+            self.run_block(target, block, RunIn::Here);
         }
+    }
+
+    /// Runs the command of block `block` of `target` again in `place`, checked again:
+    /// the pane may have changed since a dialog opened.
+    pub(super) fn run_block(&mut self, target: PaneId, block: BlockId, place: RunIn) {
+        let Some(pane) = self.workspace.pane_mut(target) else {
+            return;
+        };
+        match pane.rerun_block(block, place) {
+            Ok(()) => self.reset_blink(),
+            Err(unavailable) => self.block_not_rerun(unavailable),
+        }
+        self.window.request_redraw();
+    }
+
+    fn block_not_rerun(&mut self, unavailable: Unavailable) {
+        log::warn!("the block was not run again: {unavailable:?}");
+        self.show_toast(ToastNotice::BlockNotRerun(unavailable));
         self.window.request_redraw();
     }
 

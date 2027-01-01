@@ -112,6 +112,12 @@ pub(super) fn show(
         Overlay::Guard(request) => {
             dialog(ui, &DialogContent::guard(request, lang), lang, &colors.ui)
         }
+        Overlay::RerunDirectory(request) => dialog(
+            ui,
+            &DialogContent::rerun_directory(request, lang),
+            lang,
+            &colors.ui,
+        ),
         Overlay::ReplaceLayout(name) => dialog(
             ui,
             &DialogContent::replace_layout(name, lang),

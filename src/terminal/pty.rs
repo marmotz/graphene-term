@@ -193,6 +193,11 @@ fn flush_sync<L: EventListener>(
 fn line_bytes(timeline: &mut Timeline, mode: TermMode) -> Option<Vec<u8>> {
     let reading = mode.contains(TermMode::BRACKETED_PASTE);
     Some(match timeline.line_run.take(reading)? {
+        LineAction::Enter(directory) => {
+            let mut bytes = input::paste_bytes(&directory, mode).bytes;
+            bytes.extend_from_slice(input_editor::ENTER_DIRECTORY);
+            bytes
+        }
         LineAction::Run(command) => {
             let mut bytes = input::paste_bytes(&command, mode).bytes;
             bytes.push(b'\r');

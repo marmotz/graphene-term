@@ -99,6 +99,23 @@ messages! {
         /// Why a block cannot be run again.
         RerunNoCommand => "rerun-no-command",
         RerunOtherHost => "rerun-other-host",
+        /// Why a block cannot be run again in its directory.
+        RerunNoDirectoryChange => "rerun-no-directory-change",
+        /// Question before running a block whose directory is not the one of the prompt.
+        RerunDirectoryTitle => "rerun-directory-title",
+        RerunDirectoryMessage => "rerun-directory-message",
+        /// The same question when the shell cannot go to the directory of the block.
+        RerunDirectoryUnavailable => "rerun-directory-unavailable",
+        /// Line of that dialog: the directory of the block.
+        RerunDirectoryOriginal { path: String } => "rerun-directory-original",
+        /// Line of that dialog: the directory of the prompt.
+        RerunDirectoryCurrent { path: String } => "rerun-directory-current",
+        /// Button running the block in the directory of the prompt.
+        RerunHere => "rerun-here",
+        /// Button running the block in its directory.
+        RerunOriginal => "rerun-original",
+        /// The shell could not go to the directory of the block.
+        RerunDirectoryFailed { path: String } => "rerun-directory-failed",
         /// Count of the selection bar.
         BlocksSelected { count: usize } => "blocks-selected",
         /// Button of the selection bar opening the export window.

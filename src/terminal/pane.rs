@@ -60,7 +60,7 @@ use crate::timeline::filter::render::Action as FilterAction;
 use crate::timeline::filter::worker::Answer;
 use crate::timeline::filter::{Filter, FilterCopy};
 use crate::timeline::fold_animation::FoldAnimations;
-use crate::timeline::rerun::{self, Unavailable};
+use crate::timeline::rerun::{self, Directories, RunIn, Unavailable};
 use crate::timeline::stopwatch::Stopwatch;
 use crate::timeline::structured::Detection;
 use crate::timeline::structured::StructuredView;
@@ -1195,10 +1195,16 @@ impl Pane {
     /// of this pane only. What is typed is put aside by the shell, which puts it back at
     /// the next prompt; the command is sent once it has (see [`crate::timeline::run`]).
     pub fn execute_command(&mut self, command: &str) -> Result<(), Refusal> {
+        self.run_line(command, None)
+    }
+
+    /// [`Self::execute_command`] in `directory` when given: the shell goes there for
+    /// this command only.
+    fn run_line(&mut self, command: &str, directory: Option<String>) -> Result<(), Refusal> {
         let text = answer::execution(command, self.prompt_state())?;
         if !lock(&self.terminal.timeline)
             .line_run
-            .request(text, Instant::now())
+            .request(text, directory, Instant::now())
         {
             return Ok(());
         }
@@ -1221,14 +1227,24 @@ impl Pane {
         rerun::command(&timeline, id, prompt_state(&timeline, mode)).err()
     }
 
-    /// Runs the command of block `id` again, as [`Self::execute_command`] does.
-    pub fn rerun_block(&mut self, id: BlockId) -> Result<(), Unavailable> {
+    /// The directories to choose from before running block `id` again, `None` when
+    /// the prompt is where the block ran, or when either is unknown.
+    pub fn rerun_directories(&self, id: BlockId) -> Option<Directories> {
         let mode = self.mode();
-        let command = {
+        let timeline = lock(&self.terminal.timeline);
+        rerun::directories(&timeline, id, prompt_state(&timeline, mode))
+    }
+
+    /// Runs the command of block `id` again in `place`, as [`Self::execute_command`]
+    /// does.
+    pub fn rerun_block(&mut self, id: BlockId, place: RunIn) -> Result<(), Unavailable> {
+        let mode = self.mode();
+        let run = {
             let timeline = lock(&self.terminal.timeline);
-            rerun::command(&timeline, id, prompt_state(&timeline, mode))?.to_owned()
+            rerun::run(&timeline, id, prompt_state(&timeline, mode), place)?
         };
-        self.execute_command(&command).map_err(Unavailable::Refused)
+        self.run_line(&run.command, run.directory)
+            .map_err(Unavailable::Refused)
     }
 
     /// Cleaned text of the selected blocks, or of the text selection.

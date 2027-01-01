@@ -5,10 +5,13 @@ use crate::i18n::UiText;
 use crate::input::{Action, ActionGroup};
 use crate::renderer::chrome::command_palette::{Command, Entry, PaletteGroup};
 use crate::renderer::chrome::context_menu::{Command as MenuCommand, ContextMenu, Item, MenuHit};
+use crate::renderer::chrome::dialog::RerunDirectory;
 use crate::renderer::chrome::dialog::{Answer, ConfirmClose, GuardRequest, SshModeRequest, Target};
 use crate::renderer::egui_layer::fonts::{self, Faces};
 use crate::terminal::PaneId;
 use crate::theme::palette::Palette;
+use crate::timeline::BlockId;
+use crate::timeline::rerun::Directories;
 
 fn screen() -> Rect {
     Rect::from_min_size(Pos2::ZERO, vec2(900.0, 600.0))
@@ -166,7 +169,20 @@ fn every_dialog_shows_its_title() {
         from: None,
     };
     let guard = GuardRequest::paste("ls\n".to_owned(), vec![PaneId(0)]);
+    let rerun = RerunDirectory {
+        pane: PaneId(0),
+        block: BlockId(0),
+        directories: Directories {
+            original: "/work".into(),
+            current: "/home".into(),
+            enterable: true,
+        },
+    };
     for (mut overlay, title) in [
+        (
+            Overlay::RerunDirectory(rerun),
+            "Run in the directory of the block?",
+        ),
         (Overlay::Confirm(confirm), "Close the window?"),
         (Overlay::SshMode(ssh), "Shell integration on me@db"),
         (Overlay::Guard(guard), "Paste 1 line?"),
@@ -297,5 +313,39 @@ fn the_snippet_box_is_drawn_near_the_top_and_closed_beside_it() {
     assert_eq!(
         click(&ctx, &mut overlay, pos2(5.0, 5.0)),
         Some(OverlayAsked::Snippet(SnippetAsked::Cancel))
+    );
+}
+
+#[test]
+fn the_directory_dialog_lines_up_its_directories_and_buttons() {
+    let mut overlay = Overlay::RerunDirectory(RerunDirectory {
+        pane: PaneId(0),
+        block: BlockId(0),
+        directories: Directories {
+            original: "/work/project".into(),
+            current: "/home/me".into(),
+            enterable: true,
+        },
+    });
+    let ctx = context();
+    let texts = settle(&ctx, &mut overlay);
+    let at = |text: &str| {
+        let found = texts.iter().find(|t| t.1 == text);
+        found.unwrap_or_else(|| panic!("{text} in {texts:?}")).0
+    };
+    let (block, prompt) = (at("Block:  /work/project"), at("Prompt: /home/me"));
+    assert_eq!(block.left(), prompt.left());
+    assert!(block.bottom() <= prompt.top() + 0.5);
+    let buttons = ["Cancel", "Run here", "Original directory"].map(at);
+    for pair in buttons.windows(2) {
+        assert!(pair[0].right() < pair[1].left(), "{buttons:?}");
+        assert!((pair[0].top() - pair[1].top()).abs() < 0.5, "{buttons:?}");
+    }
+    assert!(prompt.bottom() < buttons[0].top());
+    assert_eq!(
+        click(&ctx, &mut overlay, buttons[2].center()),
+        Some(OverlayAsked::Dialog(DialogClick::Button(
+            Answer::RunOriginal
+        )))
     );
 }

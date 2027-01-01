@@ -269,8 +269,8 @@ blocco. Non ha una scorciatoia: puoi assegnarne una a `rerun_block` (vedi
 [Scorciatoie](keybindings.md)). Agisce su un solo blocco: se ne sono selezionati diversi, il più
 recente; senza selezione, l'ultimo blocco terminato.
 
-Il comando viene eseguito nella directory corrente. Ciò che hai scritto al prompt viene messo da parte
-e torna al successivo, e il comando entra nella cronologia della shell come se lo avessi scritto.
+Ciò che hai scritto al prompt viene messo da parte e torna al successivo, e il comando entra nella
+cronologia della shell come se lo avessi scritto.
 
 Non è disponibile, e il menu e il pulsante dicono perché, quando:
 
@@ -282,6 +282,27 @@ Non è disponibile, e il menu e il pulsante dicono perché, quando:
   una.
 
 La palette dei comandi lo elenca solo quando può essere eseguito.
+
+### Nella directory del blocco
+
+Quando il prompt non è più nella directory in cui il comando è stato eseguito, una finestra di dialogo
+chiede dove eseguirlo:
+
+- **Directory originale** (`Invio`) lo esegue lì. Nessun `cd` compare, né nel terminale né nella
+  cronologia della shell, e al prompt successivo la shell è di nuovo nella directory corrente, con la
+  sua directory precedente (`cd -`) e il codice di uscita del comando. Un `cd` fatto dal comando
+  stesso viene quindi annullato.
+- **Esegui qui** lo esegue nella directory corrente.
+- **Annulla** (`Esc`) non esegue nulla.
+
+Se non si può entrare nella directory, per esempio perché è stata eliminata, non viene eseguito nulla
+e un messaggio lo segnala.
+
+Una shell avviata prima di questa versione di Graphene, o con l'incollaggio tra parentesi disattivato,
+non può passare a un'altra directory per un solo comando: la finestra propone allora solo **Esegui
+qui**. Con bash il prompt non viene ridisegnato dopo il cambio di directory, quindi davanti al comando
+mostra ancora la directory corrente; il blocco registra quella giusta. zsh non esegue i tuoi hook di
+cambio directory (`chpwd`, e `direnv` con essi) per questo cambio.
 
 ## Esportare blocchi
 
