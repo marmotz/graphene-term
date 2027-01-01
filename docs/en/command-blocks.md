@@ -141,6 +141,10 @@ named by a tooltip:
 
 Right of them, a checkbox [selects the block](#selecting-a-block).
 
+While a block is [watched](#rerunning-on-each-change), its header line says **Watching**, with a
+square button at the right which stops the watch, shown with or without the pointer. The line is
+there for this block even with all its elements turned off.
+
 The copy buttons take this block alone, whatever is selected.
 
 The shell gives the start time, so it is still there when a window is taken back; on a
@@ -297,6 +301,46 @@ another directory for one command: the dialog then only offers **Run here**. Wit
 is not drawn again after the directory change, so it still shows the current directory in front of
 the command; the block records the right one. zsh does not run your directory hooks (`chpwd`, and
 `direnv` with them) for this change.
+
+## Rerunning on each change
+
+**Rerun block on each change**, in the right-click menu or the command palette, runs the command of
+a block again each time a file changes, to keep the result of tests or of a build up to date. It
+has no shortcut: you can bind `watch_block`, and `stop_watch` to stop it.
+
+A box asks for:
+
+- the **watched directory**, the one the command ran in unless you type another. A relative path
+  starts from it, and `~` is your home;
+- what to **also ignore**: patterns written as in a `.gitignore`, separated by spaces, such as
+  `*.md dist/`.
+
+`Tab` goes from one field to the other, `Enter` starts and `Esc` cancels. The command runs at once,
+then after each change, once the files have been still for a fifth of a second. Changes made while
+it runs give one more run after it. Each run happens in the directory of the block, as with
+[**Original directory**](#in-the-directory-of-the-block), and is a command like any other: it has
+its own block and goes into the history of the shell.
+
+The files the `.gitignore` files exclude are ignored, as is everything in `.git`.
+
+A command which writes into a watched file, such as a formatter or a build whose output is not
+ignored, runs again and again. Stop the watch, then start it with this file in **Also ignore**.
+
+The **Watching** line shows on the block of the latest run. The watch stops:
+
+- with its button, **Stop watching** in the right-click menu or the command palette;
+- as soon as you type, paste, drop a file or send keys in the pane;
+- when the screen is cleared (`clear`, `Ctrl+L`, or a watched command which clears it itself);
+- when the shell changes host, with `ssh` or back from it;
+- when the pane is closed, or the window detached or restored;
+- when the watched directory is removed, or the files can no longer be watched; on Linux, a large
+  tree can reach the system limit of watched files (`fs.inotify.max_user_watches`).
+
+Only local blocks can be watched, from a local prompt. A run waits for the shell to be at its
+prompt.
+
+A notification for a long command (see [Notifications](configuration.md#notifications)) is only sent for a
+watched run when it turns a success into a failure, or the reverse.
 
 ## Exporting blocks
 

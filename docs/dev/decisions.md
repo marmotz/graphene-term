@@ -1919,3 +1919,15 @@ narrower than the dragged tab, which could then not reach the places around it.
 - A program which writes nothing cannot be interrupted: it keeps the `filter` thread busy.
   A process which could be killed was not worth its cost and its packaging constraints.
 - `jaq_core::unwrap_valr` is not used: it exits the process on `halt`.
+
+## Watching files to rerun a block: `notify` and the `ignore` crate
+
+- The `.gitignore` rules are read with `ignore::gitignore`, as `ripgrep` does, instead of
+  rules of our own. Its directory walker was not used: the watch needs the answer for the
+  path of each event too.
+- On Linux each directory which is not ignored has its own non recursive watch: a
+  recursive one would spend inotify watches on `target/` or `node_modules/`, up to the
+  limit of the system. FSEvents on macOS is recursive at no cost, so the events are
+  filtered there.
+- The watched command runs in the shell, like a single rerun, rather than in a process of
+  its own: its output is a block and it has the environment of the user.

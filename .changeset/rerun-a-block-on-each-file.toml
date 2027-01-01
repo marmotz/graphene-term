@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#rerunning-on-each-change"
+
+en = """
+Rerun a block on each file change: pick Rerun block on each change in its menu or the command palette to keep tests or a build up to date, files excluded by .gitignore being ignored.
+"""

@@ -12,6 +12,7 @@ use crate::renderer::chrome::tip::TipLayout;
 use crate::renderer::chrome::toast::{self, ToastEntry, ToastLayout, ToastLevel};
 use crate::terminal::layout::Rect;
 use crate::terminal::links::Refusal as LinkRefusal;
+use crate::terminal::watch::End;
 use crate::timeline::rerun::Unavailable;
 
 use super::Session;
@@ -76,12 +77,17 @@ pub(super) enum ToastNotice {
     BlockNotRerun(Unavailable),
     /// The shell could not go to the directory a block ran in.
     RerunDirectoryFailed { path: String },
+    /// A watch stopped by itself.
+    WatchEnded(End),
 }
 
 impl ToastNotice {
     fn level(&self) -> ToastLevel {
         match self {
-            Self::PasteCleaned | Self::ProgramCopied | Self::Copied => ToastLevel::Info,
+            Self::PasteCleaned
+            | Self::ProgramCopied
+            | Self::Copied
+            | Self::WatchEnded(End::Cleared | End::HostChanged) => ToastLevel::Info,
             Self::ProgramCopyRefused
             | Self::TabNotMoved
             | Self::TabLeftDetached
@@ -100,7 +106,10 @@ impl ToastNotice {
             | Self::CommandNotInserted(_)
             | Self::CommandNotRun(_)
             | Self::BlockNotRerun(_)
-            | Self::RerunDirectoryFailed { .. } => ToastLevel::Error,
+            | Self::RerunDirectoryFailed { .. }
+            | Self::WatchEnded(End::DirectoryGone | End::Limit | End::Failed(_)) => {
+                ToastLevel::Error
+            }
         }
     }
 
@@ -177,6 +186,15 @@ impl ToastNotice {
             Self::RerunDirectoryFailed { path } => {
                 Msg::Terminal(TerminalMsg::RerunDirectoryFailed { path: path.clone() })
             }
+            Self::WatchEnded(end) => Msg::Terminal(match end {
+                End::DirectoryGone => TerminalMsg::WatchDirectoryGone,
+                End::Limit => TerminalMsg::WatchLimit,
+                End::Failed(error) => TerminalMsg::WatchFailed {
+                    error: error.clone(),
+                },
+                End::Cleared => TerminalMsg::WatchStoppedCleared,
+                End::HostChanged => TerminalMsg::WatchStoppedHost,
+            }),
         }
     }
 }

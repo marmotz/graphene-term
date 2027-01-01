@@ -16,6 +16,7 @@ use crate::renderer::chrome::command_palette::Outcome;
 use crate::renderer::chrome::name_box::NameOutcome;
 use crate::renderer::chrome::tab_bar::{TabBarLayout, UiMetrics};
 use crate::renderer::chrome::tmux_card::TmuxButton;
+use crate::renderer::chrome::watch_box::WatchOutcome;
 use crate::renderer::egui_layer::bubbles::Bubble;
 use crate::renderer::egui_layer::command_palette::PaletteClick;
 use crate::renderer::egui_layer::dialog_box::DialogClick;
@@ -39,7 +40,7 @@ use super::super::egui::egui_area;
 use super::super::{Overlay, Session};
 use super::collect::Boxes;
 use super::interface::Bars;
-use super::overlay_view::{self, NameAsked, OverlayAsked, PaletteAsked, SnippetAsked};
+use super::overlay_view::{self, NameAsked, OverlayAsked, PaletteAsked, SnippetAsked, WatchAsked};
 
 /// What the assistant panel shows, read from the session before the panes borrow it.
 pub(super) struct AssistantData {
@@ -184,6 +185,15 @@ impl Session {
                         field.click(at);
                         false
                     });
+                    self.window.request_redraw();
+                }
+            }
+            Some(OverlayAsked::Watch(WatchAsked::Cancel)) => {
+                self.watch_box_outcome(WatchOutcome::Cancel);
+            }
+            Some(OverlayAsked::Watch(WatchAsked::Caret(field, at))) => {
+                if let Some(Overlay::Watch(watch)) = &mut self.overlay {
+                    watch.click(field, at);
                     self.window.request_redraw();
                 }
             }
@@ -422,6 +432,7 @@ pub(super) fn show_widgets(
                 overlay,
                 Some(
                     Overlay::Name(_)
+                        | Overlay::Watch(_)
                         | Overlay::Palette { .. }
                         | Overlay::SnippetPopup(_)
                         | Overlay::History(_)

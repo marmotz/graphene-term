@@ -15,6 +15,7 @@ pub mod process;
 pub mod progress;
 pub mod pty;
 pub mod tmux;
+pub mod watch;
 
 use std::borrow::Cow;
 use std::collections::HashMap;
@@ -66,6 +67,8 @@ pub enum UserEvent {
     /// The file of the executable was replaced: its version when it is newer than this
     /// process, else `None`.
     Installed(Option<semver::Version>),
+    /// The file watch of a pane tells something, with the id of the watch.
+    Watch(PaneId, u64, watch::files::Signal),
     /// `config.toml` or a theme file changed on disk.
     ConfigChanged,
     /// What the request of the assistant of a pane tells.

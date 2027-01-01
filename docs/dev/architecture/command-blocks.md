@@ -197,7 +197,7 @@ Part of the [architecture](../architecture.md).
   name and host do not move with the pointer. `frame::bar_buttons` tells those a block
   offers; `frame::offer_buttons` shows them on the hovered card, and
   `GridLayout::with_button` turns a cell hit of the bar into `Hit::Button`. They are
-  `RectInstance` icons (`Shape::Rerun`, `Shape::CopyCommand`, `Shape::CopyOutput`, three dots), named by
+  `RectInstance` icons (`Shape::Rerun`, `Shape::CopyCommand`, `Shape::CopyOutput`, three dots, a square to stop a watch), named by
   the tooltip of `app/hover.rs`.
 - Rerunning a block (`timeline/rerun.rs`) tells whether its command can run at the
   prompt, and why not: no command, another host than the current one, or a refusal of
@@ -215,6 +215,19 @@ Part of the [architecture](../architecture.md).
   On `entered;fail` nothing runs, the line is asked back and a toast tells the path.
   `prompt;run;rundir` says the script can do it: without it, without bracketed paste, or
   for a path holding control or hidden characters, only **Run here** is offered.
+- Running it on each file change: `terminal::watch::State`, kept in `Timeline::watch`, says
+  when a run is due, and `Pane::watcher` holds the `watch-files` thread
+  (`terminal/watch/files.rs`). `app/watch.rs` opens `Overlay::Watch`, then turns
+  `UserEvent::Watch` into `Pane::files_changed`. `Pane::drive_watch`, called after each
+  change and each `Wakeup`, runs the command once the shell edits its line and
+  `LineRun` is idle, through the same path and directory bracket as a single rerun.
+  The timeline ties the `start` and `end` signals to the run (the indicator moves to its
+  block), marks `CommandFinished` as `unchanged` when success or failure did not change,
+  and ends the watch on a screen clear or a change of host (`Timeline::take_watch_end`).
+  User input ends it in `Pane` (`type_bytes`, `send_paste`, `execute_command`, …), not in
+  `Terminal::write`, which also carries the answers to the programs. Nothing of it is
+  saved. The indicator is the `Watching` text of `frame::HeaderBar` and
+  `BarButton::StopWatch`, kept on the card by `frame::offer_stop_watch`.
 - The checkbox selecting a block (`frame::Checkbox`, on `frame::Card::checkbox`) takes
   the last `BUTTON_COLUMNS` of the bar, the buttons left of it. Its columns are kept on every bar
   (`HeaderBar::checkbox_column`), and left out when they do not fit beside the exit code.

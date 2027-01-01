@@ -16,6 +16,7 @@ pub mod tip;
 pub mod tmux_card;
 pub mod toast;
 pub mod tooltip;
+pub mod watch_box;
 
 use crate::terminal::PaneId;
 use crate::workspace::tree::Layout;

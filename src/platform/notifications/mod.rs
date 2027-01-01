@@ -38,8 +38,14 @@ pub enum Notice {
 pub fn wanted(notice: &Notice, config: &NotificationsConfig) -> bool {
     match notice {
         Notice::Pane(PaneNotice::Program(_)) => config.program,
-        Notice::Pane(PaneNotice::CommandFinished { duration, .. }) => {
-            config.command_finished && *duration >= Duration::from_secs(config.command_threshold)
+        Notice::Pane(PaneNotice::CommandFinished {
+            duration,
+            unchanged,
+            ..
+        }) => {
+            config.command_finished
+                && !unchanged
+                && *duration >= Duration::from_secs(config.command_threshold)
         }
         // Asked for by the trigger itself, in `triggers.toml`.
         Notice::Pane(PaneNotice::Trigger { .. }) => true,

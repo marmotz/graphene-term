@@ -102,6 +102,8 @@ fn the_menu_of_an_open_filter_copies_its_result_or_its_command() {
     let keys = Keybindings::default();
     let mut ctx = context();
     let mut block = BlockState {
+        watch_unavailable: None,
+        watching: false,
         target: BlockTarget::One(BlockId(9)),
         command_copyable: true,
         output_copyable: true,
@@ -159,6 +161,8 @@ fn the_block_menu_marks_and_the_running_command_has_nothing_else() {
     let keys = Keybindings::default();
     let mut ctx = context();
     ctx.block = Some(BlockState {
+        watch_unavailable: None,
+        watching: false,
         target: BlockTarget::One(BlockId(9)),
         command_copyable: true,
         output_copyable: false,
@@ -207,6 +211,8 @@ fn the_block_menu_marks_and_the_running_command_has_nothing_else() {
 fn the_menu_of_the_header_bar_button_only_acts_on_its_block() {
     let mut ctx = context();
     ctx.block = Some(BlockState {
+        watch_unavailable: None,
+        watching: false,
         target: BlockTarget::One(BlockId(9)),
         command_copyable: true,
         output_copyable: true,
@@ -245,6 +251,7 @@ fn the_menu_of_the_header_bar_button_only_acts_on_its_block() {
                     | Item::Entry {
                         command: Command::BlockCopy(..)
                             | Command::BlockRerun(..)
+                            | Command::BlockWatch(..)
                             | Command::BlockExport(..)
                             | Command::BlockFold(..)
                             | Command::BlockBookmark(..)
@@ -378,6 +385,8 @@ fn the_block_menu_switches_the_structured_view_of_a_detected_output() {
     let keys = Keybindings::default();
     let mut ctx = context();
     let mut block = BlockState {
+        watch_unavailable: None,
+        watching: false,
         target: BlockTarget::One(BlockId(9)),
         command_copyable: true,
         output_copyable: true,
@@ -445,6 +454,8 @@ fn pane_menu_has_context_sensitive_block_zoom_and_close_entries() {
     ));
 
     ctx.block = Some(BlockState {
+        watch_unavailable: None,
+        watching: false,
         target: BlockTarget::One(BlockId(9)),
         command_copyable: false,
         output_copyable: true,
@@ -1488,6 +1499,8 @@ fn the_block_menu_opens_and_closes_the_filter_of_an_output() {
     let keys = Keybindings::default();
     let mut ctx = context();
     let mut block = BlockState {
+        watch_unavailable: None,
+        watching: false,
         target: BlockTarget::One(BlockId(9)),
         command_copyable: true,
         output_copyable: true,
@@ -1545,6 +1558,8 @@ fn the_block_menus_select_and_deselect_blocks() {
     let keys = Keybindings::default();
     let mut ctx = context();
     let mut block = BlockState {
+        watch_unavailable: None,
+        watching: false,
         target: BlockTarget::One(BlockId(9)),
         command_copyable: true,
         output_copyable: true,
@@ -1622,6 +1637,8 @@ fn the_block_menu_reruns_its_block_or_tells_why_not() {
     let keys = Keybindings::default();
     let mut ctx = context();
     let mut block = BlockState {
+        watch_unavailable: None,
+        watching: false,
         target: BlockTarget::Selection,
         command_copyable: true,
         output_copyable: true,
@@ -1669,4 +1686,52 @@ fn the_block_menu_reruns_its_block_or_tells_why_not() {
     let row = menu.lay_out(window, width).rows[0].clone();
     assert!(!row.enabled);
     assert!(row.reason.is_some());
+}
+
+#[test]
+fn a_block_is_watched_or_says_why_not_and_a_watch_can_be_stopped() {
+    let mut ctx = context();
+    ctx.block = Some(BlockState {
+        watch_unavailable: Some(Unavailable::Remote),
+        watching: false,
+        target: BlockTarget::One(BlockId(9)),
+        command_copyable: true,
+        output_copyable: true,
+        folded: false,
+        exportable: 1,
+        finished: true,
+        bookmarkable: true,
+        bookmarked: false,
+        clicked: BlockId(9),
+        rerun_target: BlockId(9),
+        rerun_unavailable: None,
+        extendable: false,
+        nameable: true,
+        structured: None,
+        filter: None,
+    });
+    let keys = Keybindings::default();
+    let items = block_menu(&ctx, &keys, Lang::EnUs);
+    assert!(matches!(
+        entry_at(&items, "Rerun block on each change"),
+        Item::Unavailable { .. }
+    ));
+    let stop = |items: &[Item]| {
+        items.iter().any(|item| {
+            matches!(
+                item,
+                Item::Entry {
+                    command: Command::StopWatch,
+                    ..
+                }
+            )
+        })
+    };
+    assert!(!stop(&items));
+    // A running command can still be stopped from watching.
+    if let Some(block) = &mut ctx.block {
+        block.watching = true;
+        block.finished = false;
+    }
+    assert!(stop(&block_menu(&ctx, &keys, Lang::EnUs)));
 }

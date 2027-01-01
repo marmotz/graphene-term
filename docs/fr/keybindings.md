@@ -433,6 +433,7 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `previous_block`, `next_block`           | Sélectionner le bloc de commande précédent / suivant |
 | `select_all_blocks`, `clear_block_selection` | Sélectionner tous les blocs / les désélectionner (sans raccourci par défaut) |
 | `rerun_block`                            | Relancer la commande d'un bloc (sans raccourci par défaut) |
+| `watch_block`, `stop_watch`              | Relancer un bloc à chaque changement de fichier / arrêter (sans raccourci par défaut) |
 | `copy_command`, `copy_output`            | Copier la commande / la sortie d'un bloc          |
 | `export_block`                           | Ouvrir la fenêtre d'export                       |
 | `toggle_fold`, `toggle_fold_all`         | Replier un bloc / tous les blocs                  |

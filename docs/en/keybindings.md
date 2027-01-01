@@ -410,6 +410,7 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `previous_block`, `next_block`           | Select the previous / next command block          |
 | `select_all_blocks`, `clear_block_selection` | Select all blocks / deselect them (no default shortcut) |
 | `rerun_block`                            | Run the command of a block again (no default shortcut) |
+| `watch_block`, `stop_watch`              | Run a block again on each file change / stop (no default shortcut) |
 | `copy_command`, `copy_output`            | Copy a block's command / output                   |
 | `export_block`                           | Open the export window                            |
 | `toggle_fold`, `toggle_fold_all`         | Fold a block / all blocks                         |

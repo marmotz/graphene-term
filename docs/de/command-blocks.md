@@ -144,6 +144,11 @@ Schaltflächen, jede mit einem Tooltip:
 
 Rechts davon [wählt ein Kästchen den Block aus](#einen-block-auswählen).
 
+Solange ein Block [überwacht](#bei-jeder-änderung-erneut-ausführen) wird, steht in seiner Kopfzeile
+**Überwacht**, rechts mit einer quadratischen Schaltfläche, die die Überwachung beendet und mit wie
+ohne Zeiger zu sehen ist. Die Zeile ist für diesen Block auch dann da, wenn alle ihre Elemente
+abgeschaltet sind.
+
 Die Kopier-Schaltflächen nehmen nur diesen Block, was auch immer ausgewählt ist.
 
 Die Startzeit liefert die Shell, sie bleibt also erhalten, wenn ein Fenster zurückgeholt
@@ -307,6 +312,50 @@ Dialog bietet dann nur **Hier ausführen** an. Bei bash wird der Prompt nach dem
 nicht neu gezeichnet, vor dem Befehl steht also noch das aktuelle Verzeichnis; der Block speichert das
 richtige. zsh führt Ihre Hooks beim Verzeichniswechsel (`chpwd`, und `direnv` damit) für diesen
 Wechsel nicht aus.
+
+## Bei jeder Änderung erneut ausführen
+
+**Block bei jeder Änderung erneut ausführen** im Rechtsklickmenü oder in der Befehlspalette führt
+den Befehl eines Blocks jedes Mal erneut aus, wenn sich eine Datei ändert, damit das Ergebnis von
+Tests oder eines Builds aktuell bleibt. Es gibt dafür kein Tastenkürzel: Sie können eines an
+`watch_block` binden, und an `stop_watch` zum Beenden.
+
+Ein Dialog fragt nach:
+
+- dem **überwachten Verzeichnis**, dem, in dem der Befehl lief, sofern Sie kein anderes eingeben. Ein
+  relativer Pfad beginnt dort, und `~` ist Ihr persönliches Verzeichnis;
+- dem, was **außerdem zu ignorieren** ist: Muster wie in einer `.gitignore`, durch Leerzeichen
+  getrennt, etwa `*.md dist/`.
+
+`Tab` wechselt zwischen den Feldern, `Enter` startet und `Esc` bricht ab. Der Befehl läuft sofort und
+danach bei jeder Änderung, sobald die Dateien eine Fünftelsekunde lang unverändert sind. Änderungen
+während eines Laufs ergeben danach genau einen weiteren. Jeder Lauf findet im Verzeichnis des Blocks
+statt, wie bei [**Ursprüngliches Verzeichnis**](#im-verzeichnis-des-blocks), und ist ein Befehl wie
+jeder andere: Er hat seinen eigenen Block und landet im Verlauf der Shell.
+
+Von den `.gitignore`-Dateien ausgeschlossene Dateien werden ignoriert, ebenso alles in `.git`.
+
+Ein Befehl, der in eine überwachte Datei schreibt, etwa ein Formatierer oder ein Build, dessen
+Ausgabe nicht ignoriert wird, läuft immer wieder. Beenden Sie die Überwachung und starten Sie sie mit
+dieser Datei unter **Außerdem ignorieren**.
+
+Die Angabe **Überwacht** steht am Block des letzten Laufs. Die Überwachung endet:
+
+- mit ihrer Schaltfläche, **Überwachung beenden** im Rechtsklickmenü oder in der Befehlspalette;
+- sobald Sie tippen, einfügen, eine Datei ablegen oder Tasten an den Bereich senden;
+- wenn der Bildschirm gelöscht wird (`clear`, `Ctrl+L` oder ein überwachter Befehl, der ihn selbst
+  löscht);
+- wenn die Shell den Host wechselt, mit `ssh` oder zurück;
+- wenn der Bereich geschlossen oder das Fenster abgekoppelt oder wiederhergestellt wird;
+- wenn das überwachte Verzeichnis entfernt wird oder die Dateien nicht mehr überwacht werden können;
+  unter Linux kann ein großer Verzeichnisbaum die Systemgrenze für überwachte Dateien erreichen
+  (`fs.inotify.max_user_watches`).
+
+Nur lokale Blöcke lassen sich überwachen, von einem lokalen Prompt aus. Ein Lauf wartet, bis die
+Shell am Prompt ist.
+
+Die Benachrichtigung zu einem langen Befehl (siehe [Benachrichtigungen](configuration.md#notifications)) wird bei
+einem überwachten Lauf nur gesendet, wenn aus einem Erfolg ein Fehlschlag wird oder umgekehrt.
 
 ## Blöcke exportieren
 

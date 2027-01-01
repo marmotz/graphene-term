@@ -423,9 +423,14 @@ fn bar_glyphs(
             .and_then(|start| i18n::format_start_time(frame.lang, start.at, start.today));
         // Most important first: what does not fit is left out with all that follows.
         let interrupted = interrupted.map(|text| (text, frame.block_colors.failure));
+        let watching = bar.watching.then(|| {
+            let msg = Msg::Terminal(TerminalMsg::WatchIndicator);
+            let text = i18n::text(frame.lang, &msg).into_string();
+            (text, frame.block_colors.running)
+        });
         let dim = [duration, start].into_iter().flatten();
         let dim = dim.map(|text| (text, frame.block_colors.dim));
-        for (text, color) in interrupted.into_iter().chain(dim) {
+        for (text, color) in watching.into_iter().chain(interrupted).chain(dim) {
             let width: usize = text.chars().filter_map(UnicodeWidthChar::width).sum();
             if column + width > limit {
                 break;
@@ -690,6 +695,15 @@ fn bar_buttons(frame: &Frame, layout: &GridLayout, srgb_target: bool) -> Vec<Rec
             let y = (top + (layout.cell.height - side) / 2.0).round();
             let icon = RectInstance::new([x, y], [side, side], color);
             match button {
+                BarButton::StopWatch => {
+                    let stop = (side * 0.6).round();
+                    let inset = ((side - stop) / 2.0).round();
+                    rects.push(RectInstance::new(
+                        [x + inset, y + inset],
+                        [stop, stop],
+                        gpu_color(frame.block_colors.running, srgb_target),
+                    ));
+                }
                 BarButton::Rerun => {
                     let mut color = icon.color;
                     if disabled {

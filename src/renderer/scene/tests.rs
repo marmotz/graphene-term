@@ -653,6 +653,7 @@ fn row_of(glyphs: &[(usize, char, [f32; 4])]) -> String {
 }
 
 const FAILED: HeaderBar = HeaderBar {
+    watching: false,
     exit_code: Some(127),
     interrupted: false,
     duration: Some(Duration::from_secs(72)),
@@ -1331,6 +1332,7 @@ fn button_frame(count: usize, buttons: Option<CardButtons>) -> Frame {
 }
 
 const EVERY_BUTTON: BarButtons = BarButtons {
+    stop_watch: false,
     rerun: false,
     copy_command: true,
     copy_output: true,
@@ -1734,4 +1736,39 @@ fn a_checkbox_without_a_header_bar_hides_the_text_under_it() {
 fn a_bookmark_name_on_a_header_bar_leaves_the_checkbox_columns() {
     let glyphs = bar_row(FAILED, Some("build"), 30);
     assert_eq!(row_of(&glyphs), "✗ 127  1 min 12 s    build");
+}
+
+#[test]
+fn the_watched_bar_says_so_and_draws_a_square_stopping_it_at_the_right() {
+    let l = buttons_layout();
+    let mut watched = button_frame(1, None);
+    if let Some(bar) = &mut watched.cards[0].bar {
+        bar.watching = true;
+    }
+    let plain = build_base(&button_frame(1, None), &l, false, false);
+    let drawn = build_base(&watched, &l, false, false);
+    assert!(drawn.glyphs.len() > plain.glyphs.len(), "the label");
+
+    watched.cards[0].buttons = Some(CardButtons {
+        shown: BarButtons {
+            stop_watch: true,
+            ..BarButtons::default()
+        },
+        hovered: None,
+        rerun_disabled: false,
+    });
+    let with_button = build_base(&watched, &l, false, false).over;
+    let added: Vec<_> = with_button
+        .iter()
+        .filter(|rect| !drawn.over.contains(rect))
+        .collect();
+    let [stop] = added[..] else {
+        panic!("{added:?}");
+    };
+    assert_eq!(stop.size[0], stop.size[1]);
+    assert!(stop.position[0] >= l.cell_x(30 - 3), "{stop:?}");
+    assert!(
+        stop.position[0] + stop.size[0] <= l.grid_right(),
+        "{stop:?}"
+    );
 }

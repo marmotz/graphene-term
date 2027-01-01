@@ -1338,6 +1338,7 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::SettingsLink(incoming) => return self.follow_settings_link(incoming),
             UserEvent::Terminal(..)
             | UserEvent::Tmux(..)
+            | UserEvent::Watch(..)
             | UserEvent::Assistant(..)
             | UserEvent::AssistantLocality(..)
             | UserEvent::AssistantSettings(..)
@@ -1380,6 +1381,7 @@ impl ApplicationHandler<UserEvent> for App {
                 session.handle_terminal_event(pane, event, event_loop)
             }
             UserEvent::Tmux(pane, event) => session.handle_tmux_event(pane, &event),
+            UserEvent::Watch(pane, watch, signal) => session.watch_signal(pane, watch, signal),
             UserEvent::Assistant(pane, id, event) => session.assistant_event(pane, id, event),
             UserEvent::AssistantSettings(reply) => session.settings_reply(&reply),
             UserEvent::AssistantLocality(name, generation, locality) => {
@@ -1388,11 +1390,7 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::Control(command) => session.control(command, self.mode, event_loop),
             UserEvent::Watching(watching) => session.set_watched(watching, self.mode),
             UserEvent::Offered(window) => session.take_offered(window, &self.history),
-            UserEvent::Update(release) => {
-                session.banners.update.set(release);
-                // The banner may show or hide: the panes make room for it.
-                session.relayout();
-            }
+            UserEvent::Update(release) => session.show_update(release),
             UserEvent::NotificationClicked(pane) => session.notification_clicked(pane),
             // As the close button of the window: a running program asks first.
             UserEvent::QuitRequested => session.request_close(Target::Window, event_loop),

@@ -91,7 +91,10 @@ des espaces). `Entrée` démarre : première exécution immédiate. Nouvelle bo�
   ajoutés. Écarté : récursif puis filtrage, qui consomme des watches inotify sur `target/`
   ou `node_modules/`.
 - macOS : surveillance récursive (FSEvents) et filtrage des événements.
-- Rafale regroupée sur 200 ms, puis `UserEvent::FilesChanged(PaneId)`.
+- Rafale regroupée sur 200 ms, puis `UserEvent::Watch(PaneId, id, Signal)` ; le fil est dans
+  `terminal/watch/files.rs`, l'état pur dans `Timeline::watch`.
+- La surveillance s'arrête sur tout effacement de l'écran principal, y compris émis par la
+  commande surveillée.
 - Pendant l'exécution, les changements donnent une seule relance après `end`.
 - Échec de surveillance (limite inotify, dossier supprimé) : arrêt avec un message.
 

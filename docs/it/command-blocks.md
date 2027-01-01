@@ -143,6 +143,10 @@ pulsanti, ciascuno con il suo suggerimento:
 
 Alla loro destra, una casella [seleziona il blocco](#selezionare-un-blocco).
 
+Finché un blocco è [monitorato](#rieseguire-a-ogni-modifica), la sua riga di intestazione riporta
+**Monitorato**, con a destra un pulsante quadrato che interrompe il monitoraggio, visibile con o
+senza il puntatore. La riga c'è per questo blocco anche con tutti i suoi elementi disattivati.
+
 I pulsanti di copia prendono solo questo blocco, qualunque sia la selezione.
 
 L'ora di avvio è fornita dalla shell, quindi resta quando si riprende una finestra; su un
@@ -303,6 +307,49 @@ non può passare a un'altra directory per un solo comando: la finestra propone a
 qui**. Con bash il prompt non viene ridisegnato dopo il cambio di directory, quindi davanti al comando
 mostra ancora la directory corrente; il blocco registra quella giusta. zsh non esegue i tuoi hook di
 cambio directory (`chpwd`, e `direnv` con essi) per questo cambio.
+
+## Rieseguire a ogni modifica
+
+**Riesegui il blocco a ogni modifica**, nel menu del clic destro o nella palette dei comandi,
+riesegue il comando di un blocco ogni volta che un file cambia, per tenere aggiornato il risultato di
+test o di una compilazione. Non ha una scorciatoia: puoi assegnarne una a `watch_block`, e a
+`stop_watch` per interrompere.
+
+Una finestra chiede:
+
+- la **directory monitorata**, quella in cui il comando è stato eseguito se non ne scrivi un'altra.
+  Un percorso relativo parte da lì, e `~` è la tua cartella personale;
+- che cosa **ignorare anche**: modelli scritti come in un `.gitignore`, separati da spazi, per
+  esempio `*.md dist/`.
+
+`Tab` passa da un campo all'altro, `Invio` avvia ed `Esc` annulla. Il comando viene eseguito subito,
+poi dopo ogni modifica, quando i file sono fermi da un quinto di secondo. Le modifiche fatte mentre è
+in esecuzione danno una sola esecuzione in più dopo. Ogni esecuzione avviene nella directory del
+blocco, come con [**Directory originale**](#nella-directory-del-blocco), ed è un comando come gli
+altri: ha il suo blocco ed entra nella cronologia della shell.
+
+I file esclusi dai `.gitignore` sono ignorati, come tutto il contenuto di `.git`.
+
+Un comando che scrive in un file monitorato, come un formattatore o una compilazione il cui risultato
+non è ignorato, viene rieseguito di continuo. Interrompi il monitoraggio, poi riavvialo con questo
+file in **Ignora anche**.
+
+La dicitura **Monitorato** è sul blocco dell'ultima esecuzione. Il monitoraggio si interrompe:
+
+- con il suo pulsante, **Interrompi il monitoraggio** nel menu del clic destro o nella palette;
+- appena scrivi, incolli, rilasci un file o invii tasti nel pannello;
+- quando lo schermo viene cancellato (`clear`, `Ctrl+L`, o un comando monitorato che lo cancella);
+- quando la shell cambia host, con `ssh` o tornando indietro;
+- quando il pannello viene chiuso, o la finestra staccata o ripristinata;
+- quando la directory monitorata viene rimossa, o i file non possono più essere monitorati; su Linux
+  un albero grande può raggiungere il limite di sistema dei file monitorati
+  (`fs.inotify.max_user_watches`).
+
+Si possono monitorare solo blocchi locali, da un prompt locale. Un'esecuzione aspetta che la shell
+sia al prompt.
+
+La notifica di un comando lungo (vedi [Notifiche](configuration.md#notifications)) per un'esecuzione monitorata
+viene inviata solo quando si passa da un successo a un errore, o viceversa.
 
 ## Esportare blocchi
 

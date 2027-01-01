@@ -190,6 +190,10 @@ pub struct PaneContext {
     pub toggle_fold_all: bool,
     /// The target block has a command the shell can run now.
     pub rerun: bool,
+    /// The target block can be run on each file change.
+    pub watch_block: bool,
+    /// A watch is on.
+    pub stop_watch: bool,
     pub toggle_bookmark: bool,
     /// The target block has a structured format.
     pub structured_view: bool,
@@ -288,6 +292,10 @@ impl PaneContext {
             rerun: targets.last().is_some_and(|&id| {
                 rerun::command(timeline, id, prompt_state(timeline, *live.mode())).is_ok()
             }),
+            watch_block: targets.last().is_some_and(|&id| {
+                rerun::watchable(timeline, id, prompt_state(timeline, *live.mode())).is_ok()
+            }),
+            stop_watch: timeline.watch.is_some(),
             toggle_bookmark: targets
                 .iter()
                 .any(|id| timeline.is_bookmarkable(*id) || timeline.bookmark(*id).is_some()),
@@ -451,6 +459,8 @@ pub fn available<P>(
         Action::ToggleFold => pane.toggle_fold,
         Action::ToggleFoldAll => pane.toggle_fold_all,
         Action::RerunBlock => pane.rerun,
+        Action::WatchBlock => pane.watch_block,
+        Action::StopWatch => pane.stop_watch,
         Action::ToggleBookmark => pane.toggle_bookmark,
         Action::ToggleStructuredView => pane.structured_view,
         Action::ToggleFilter => pane.filter,

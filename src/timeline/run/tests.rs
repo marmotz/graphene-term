@@ -92,3 +92,21 @@ fn a_late_or_unasked_entered_runs_nothing() {
     run.entered(true, now);
     assert_eq!(run.take(true), None);
 }
+
+#[test]
+fn nothing_else_is_asked_until_the_line_is_back() {
+    let now = Instant::now();
+    let mut run = LineRun::default();
+    assert!(run.is_idle(now));
+    run.request("ls".to_owned(), None, now);
+    assert!(!run.is_idle(now));
+    assert!(run.is_idle(now + ANSWER_DELAY));
+    run.stashed(now);
+    assert!(!run.is_idle(now), "the command is not written yet");
+    run.take(true);
+    assert!(run.is_idle(now));
+    run.new_line(true);
+    assert!(!run.is_idle(now), "the line is not put back yet");
+    run.take(true);
+    assert!(run.is_idle(now));
+}

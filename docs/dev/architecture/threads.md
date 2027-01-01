@@ -60,6 +60,12 @@ Renderer::render(pane frames, interface rects)
   answer, `UserEvent::Filtered(PaneId, BlockId, Answer)`, is ignored when they changed
   since, or when the filter was closed. The text steps of a finished block without a jq
   step apply on the UI thread. The thread ends with the window.
+- A pane watching files (`terminal::watch::files`) has a `watch-files` thread, started with
+  the watch and stopped when its `FileWatcher` is dropped. It watches with `notify` one
+  directory at a time on Linux, so that ignored trees take no inotify watch, and the whole
+  tree on macOS, filtering the events with the `.gitignore` rules (`ignore` crate). It
+  debounces them (200 ms) and sends `UserEvent::Watch(PaneId, watch, Signal)`, ignored
+  when the watch it names was stopped since.
 - In a window connected to the multiplexing server, the `mux reader` thread of
   `mux::client` takes the place of the PTY threads: it parses the output of every pane
   of the window with the same `pty::OutputReader`, and `Terminal::write` / `resize`

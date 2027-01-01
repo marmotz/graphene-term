@@ -515,6 +515,12 @@ impl Session {
             return None;
         }
         let message = match button {
+            BarButton::StopWatch => {
+                let root = self.workspace.pane(pane)?.watched_root()?;
+                Msg::Terminal(TerminalMsg::WatchStopTooltip {
+                    path: root.display().to_string(),
+                })
+            }
             BarButton::Rerun => {
                 let unavailable = self
                     .hover

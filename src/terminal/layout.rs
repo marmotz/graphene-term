@@ -105,6 +105,8 @@ pub const BUTTON_COLUMNS: usize = 3;
 /// A button of the header bar of the hovered block.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BarButton {
+    /// Stops the watch, on the card of the watched block.
+    StopWatch,
     Rerun,
     CopyCommand,
     CopyOutput,
@@ -114,6 +116,8 @@ pub enum BarButton {
 /// The buttons a header bar offers, drawn in this order up to the right end of the grid.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct BarButtons {
+    /// The rightmost one, always shown while its block is watched.
+    pub stop_watch: bool,
     pub rerun: bool,
     pub copy_command: bool,
     pub copy_output: bool,
@@ -126,6 +130,7 @@ impl BarButtons {
     /// The buttons offered, from the rightmost one.
     pub fn right_to_left(self) -> impl Iterator<Item = BarButton> {
         [
+            (self.stop_watch, BarButton::StopWatch),
             (self.menu, BarButton::Menu),
             (self.copy_output, BarButton::CopyOutput),
             (self.copy_command, BarButton::CopyCommand),

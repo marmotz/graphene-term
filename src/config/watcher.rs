@@ -255,13 +255,13 @@ fn watched_file(path: &Path, dir: &Path) -> bool {
 
 /// Merges a burst of events into one: fires `delay` after the last one.
 #[derive(Debug)]
-struct Debounce {
+pub(crate) struct Debounce {
     delay: Duration,
     deadline: Option<Instant>,
 }
 
 impl Debounce {
-    fn new(delay: Duration) -> Self {
+    pub(crate) fn new(delay: Duration) -> Self {
         Self {
             delay,
             deadline: None,
@@ -269,19 +269,19 @@ impl Debounce {
     }
 
     /// Records an event at `now`, pushing the deadline back.
-    fn touch(&mut self, now: Instant) {
+    pub(crate) fn touch(&mut self, now: Instant) {
         self.deadline = Some(now + self.delay);
     }
 
     /// How long to wait for the next event before the deadline, `None` (forever)
     /// without pending event.
-    fn wait(&self, now: Instant) -> Option<Duration> {
+    pub(crate) fn wait(&self, now: Instant) -> Option<Duration> {
         self.deadline
             .map(|deadline| deadline.saturating_duration_since(now))
     }
 
     /// Whether the deadline has passed; clears it when it has.
-    fn fire(&mut self, now: Instant) -> bool {
+    pub(crate) fn fire(&mut self, now: Instant) -> bool {
         match self.deadline {
             Some(deadline) if deadline <= now => {
                 self.deadline = None;

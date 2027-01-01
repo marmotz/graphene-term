@@ -39,12 +39,14 @@ impl Session {
                 pane.terminal.wakeup_handled();
                 // A notice is always followed by a `Wakeup`: none is left behind.
                 let mut toasts = Vec::new();
+                let mut directory_failed = false;
                 let ssh_events = {
                     let mut timeline = pane::lock(&pane.terminal.timeline);
                     notices.extend(timeline.take_notices().into_iter().map(Notice::Pane));
                     if let Some(path) = timeline.line_run.take_failure() {
                         log::warn!("the block was not run again: cannot enter {path}");
                         toasts.push(ToastNotice::RerunDirectoryFailed { path });
+                        directory_failed = true;
                     }
                     timeline.take_ssh_events()
                 };
@@ -62,6 +64,10 @@ impl Session {
                 }
                 if self.first_frame.output() {
                     perf::mark("first PTY output");
+                }
+                // The watch runs in the directory of its block.
+                if directory_failed {
+                    pane.stop_watch();
                 }
                 pane.type_startup_line();
                 pane.validate_selection();
@@ -94,6 +100,7 @@ impl Session {
                 for (connection, host, from) in mode_requests {
                     self.ssh_mode_requested(id, connection, host, from);
                 }
+                self.drive_watch(id);
             }
             TermEvent::MouseCursorDirty | TermEvent::CursorBlinkingChange => {
                 if visible {
@@ -188,6 +195,7 @@ impl Session {
         let Some(pane) = self.workspace.pane_mut(id) else {
             return;
         };
+        pane.stop_watch();
         pane.mark_ended();
         match pane.hold.program_ended() {
             HoldStep::Close => self.close_pane(id, event_loop),

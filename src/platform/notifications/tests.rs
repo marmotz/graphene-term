@@ -31,6 +31,7 @@ fn program(title: Option<&str>, body: &str) -> Notice {
 
 fn finished(command: &str, status: Status, seconds: u64) -> Notice {
     Notice::Pane(PaneNotice::CommandFinished {
+        unchanged: false,
         command: command.to_owned(),
         status,
         duration: Duration::from_secs(seconds),
@@ -64,6 +65,7 @@ fn a_command_is_notified_from_the_threshold_on() {
     assert!(wanted(&finished("make", Status::Success, 10), &config));
     assert!(wanted(&finished("make", Status::Failure(1), 3600), &config));
     let just_below = Notice::Pane(PaneNotice::CommandFinished {
+        unchanged: false,
         command: "make".into(),
         status: Status::Success,
         duration: Duration::from_millis(9_999),
@@ -244,6 +246,7 @@ fn a_badge_goes_down_at_once_without_using_the_limit() {
 fn a_command_end_does_not_replace_the_unseen_notification_of_its_trigger() {
     let finished = |triggered| {
         Notice::Pane(PaneNotice::CommandFinished {
+            unchanged: false,
             command: "make".to_owned(),
             status: Status::Success,
             duration: Duration::from_secs(5),
@@ -254,4 +257,16 @@ fn a_command_end_does_not_replace_the_unseen_notification_of_its_trigger() {
     assert!(!superseded(&finished(true), 0), "already looked at");
     assert!(!superseded(&finished(false), 1));
     assert!(!superseded(&Notice::Bell, 1));
+}
+
+#[test]
+fn a_watched_run_with_the_same_result_is_not_notified() {
+    let notice = Notice::Pane(PaneNotice::CommandFinished {
+        unchanged: true,
+        command: "make".into(),
+        status: Status::Success,
+        duration: Duration::from_secs(60),
+        triggered: false,
+    });
+    assert!(!wanted(&notice, &config()));
 }

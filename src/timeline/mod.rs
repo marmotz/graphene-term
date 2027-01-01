@@ -51,6 +51,7 @@ use crate::state::history::Fingerprint;
 use crate::state::history::policy::{self, Candidate};
 use crate::state::history::writer::Sink;
 use crate::terminal::progress::Progress;
+use crate::terminal::watch;
 use crate::timeline::bookmarks::Bookmark;
 use crate::timeline::diagnosis::Diagnosis;
 use crate::timeline::filter::Filter;
@@ -366,6 +367,8 @@ pub enum PaneNotice {
         duration: Duration,
         /// A trigger of this command asked for a notification: its own says more.
         triggered: bool,
+        /// A run of a watch with the same result as the one before: nothing to tell.
+        unchanged: bool,
     },
     /// The output of the running command matched a trigger asking for a notification.
     Trigger {
@@ -457,6 +460,11 @@ pub struct Timeline {
     triggers: Triggers,
     /// The command Graphene runs for the user, and the typed line to put back.
     pub line_run: run::LineRun,
+    /// The command run again on each file change, see [`watch`]. The block carrying
+    /// its indicator always has a header bar.
+    pub watch: Option<watch::State>,
+    /// Why the timeline ended the watch, until the window is told.
+    watch_end: Option<watch::End>,
     /// Session token of the pane, see [`Timeline::set_token`].
     token: String,
     /// Where the finished blocks are recorded.
@@ -477,6 +485,8 @@ impl Timeline {
     pub fn new(scrollback: usize) -> Self {
         Timeline {
             line_run: run::LineRun::default(),
+            watch: None,
+            watch_end: None,
             blocks: VecDeque::new(),
             current: Current::new(BlockId(0), 0),
             next_id: 1,
@@ -648,11 +658,29 @@ impl Timeline {
     /// which ran one, when the bar shows something. A block capped too short shows
     /// none, see [`view::bar_shown`].
     pub fn has_bar(&self, id: BlockId) -> bool {
-        self.bar.has_bar()
-            && match self.block(id) {
-                Some(block) => !matches!(block.status, Status::Empty | Status::Cancelled),
-                None => id == self.current.id && self.current.phase == Phase::Running,
-            }
+        self.watches(id)
+            || self.bar.has_bar()
+                && match self.block(id) {
+                    Some(block) => !matches!(block.status, Status::Empty | Status::Cancelled),
+                    None => id == self.current.id && self.current.phase == Phase::Running,
+                }
+    }
+
+    /// Whether block `id` carries the indicator of the watch.
+    pub fn watches(&self, id: BlockId) -> bool {
+        self.watch.as_ref().is_some_and(|watch| watch.shown() == id)
+    }
+
+    /// Ends the watch for `end`, which the window tells the user.
+    fn end_watch(&mut self, end: watch::End) {
+        if self.watch.take().is_some() {
+            self.watch_end = Some(end);
+        }
+    }
+
+    /// Why the watch ended by itself since the last call.
+    pub fn take_watch_end(&mut self) -> Option<watch::End> {
+        self.watch_end.take()
     }
 
     /// The live duration of the running command, when `rows` show its header bar with
@@ -1288,7 +1316,10 @@ impl Timeline {
                 self.signal(term, origin, signal, self.offset, self.replaying, now);
             }
             Chunk::Clear if alt => {}
-            Chunk::Clear => self.clear(term),
+            Chunk::Clear => {
+                self.end_watch(watch::End::Cleared);
+                self.clear(term);
+            }
             Chunk::Notify(notice) => self.notices.push(PaneNotice::Program(notice)),
             // Shown at once, even on the alternate screen: full-screen programs report
             // progress too.
@@ -1338,6 +1369,9 @@ impl Timeline {
                 self.current.started = Some(now);
                 self.current.ran_from = offset;
                 self.current.replayed = replayed;
+                if let Some(watch) = &mut self.watch {
+                    watch.started(self.current.id);
+                }
                 // Without a `time` signal, Graphene's clock, which says nothing about a
                 // replayed command.
                 self.current.started_at = self
@@ -1360,11 +1394,13 @@ impl Timeline {
                 if !replayed {
                     self.scan_output_triggers(term);
                 }
+                let changed = self.watch.as_mut().and_then(|watch| watch.ended(status));
                 self.notices.push(PaneNotice::CommandFinished {
                     command: self.current.command.clone(),
                     status,
                     duration: duration.unwrap_or_default(),
                     triggered: self.current.triggered,
+                    unchanged: changed == Some(false),
                 });
                 let ran_from = self.current.ran_from;
                 let output = detach(term, self.scrollback);
@@ -1414,6 +1450,7 @@ impl Timeline {
                 self.current.prompt_indented = indented;
             }
             (Signal::Enter { id, host, home }, _) => {
+                self.end_watch(watch::End::HostChanged);
                 // The announced host, not what the host says of itself.
                 let level = Level {
                     host: self.link_host(id).unwrap_or_else(|| host.into()),
@@ -1429,7 +1466,10 @@ impl Timeline {
                     self.evict();
                 }
             }
-            (Signal::Leave { id, status }, _) => self.leave(term, id, status, offset, now),
+            (Signal::Leave { id, status }, _) => {
+                self.end_watch(watch::End::HostChanged);
+                self.leave(term, id, status, offset, now);
+            }
             (Signal::Cwd { path }, phase) => {
                 // While a command runs, the directory stays the one it started in: a
                 // `cwd` then says where the command left the shell.

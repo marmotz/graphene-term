@@ -72,6 +72,12 @@ impl LineRun {
         true
     }
 
+    /// Whether nothing waits nor is left to write: a new command can be requested
+    /// without crossing the one before.
+    pub fn is_idle(&self, now: Instant) -> bool {
+        !self.is_waiting(now) && self.ready.is_none() && !self.restore
+    }
+
     fn is_waiting(&self, now: Instant) -> bool {
         self.waiting
             .as_ref()

@@ -45,6 +45,8 @@ toggle-fold-all = Fold / unfold all blocks
 fold-block = Fold block
 unfold-block = Unfold block
 rerun-block = Rerun block
+watch-block = Rerun block on each change
+stop-watch = Stop watching
 toggle-bookmark = Bookmark / unbookmark block
 toggle-structured-view = Structured view / text
 show-as-format = Show as { $format }
@@ -97,6 +99,22 @@ rerun-directory-current = Prompt: { $path }
 rerun-here = Run here
 rerun-original = Original directory
 rerun-directory-failed = Command not run: cannot enter { $path }
+watch-remote = Files of a remote host cannot be watched.
+watch-no-thread = The files cannot be watched.
+watch-indicator = Watching
+watch-stop-tooltip = Stop watching { $path }
+watch-box-title = Rerun on each file change
+watch-box-directory = Watched directory
+watch-box-patterns = Also ignore
+watch-box-patterns-hint = Patterns as in .gitignore, separated by spaces. Files .gitignore excludes are already ignored.
+watch-box-keys = Enter: start   Tab: next field   Esc: cancel
+watch-no-directory = This directory does not exist.
+watch-invalid-pattern = Invalid pattern: { $pattern }
+watch-directory-gone = Watch stopped: the directory was removed.
+watch-limit = Watch stopped: the system limit of watched files is reached. Ignore more files or watch a smaller directory.
+watch-failed = Watch stopped: { $error }
+watch-stopped-cleared = Watch stopped: the screen was cleared.
+watch-stopped-host = Watch stopped: the shell changed host.
 blocks-selected = { $count ->
     [one] 1 block selected
    *[other] { $count } blocks selected
@@ -917,6 +935,8 @@ action-description = { $action ->
     [toggle-fold-all] Folds every finished block, or unfolds them all.
     [toggle-structured-view] Shows the output of the selected (or last) block as a tree or a table, or goes back to its text.
     [toggle-filter] Filters the output of the selected (or last) block with text or regex steps, or goes back to its text.
+    [watch-block] Runs the command of a block again on each file change.
+    [stop-watch] Stops running a block again on file changes.
     [rerun-block] Runs the command of the selected block, or of the last one, again.
     [toggle-bookmark] Marks the selected (or last) block, or removes its bookmark. Marked blocks stay when the history is full.
     [name-bookmark] Names the bookmark of the selected (or last) block, marking it first.

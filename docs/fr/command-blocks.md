@@ -145,6 +145,10 @@ ligne, chacun nommé par une infobulle :
 
 À leur droite, une case à cocher [sélectionne le bloc](#sélectionner-un-bloc).
 
+Tant qu'un bloc est [surveillé](#relancer-à-chaque-changement), sa ligne d'en-tête indique
+**Surveillé**, avec à droite un bouton carré qui arrête la surveillance, visible avec ou sans le
+pointeur. La ligne existe pour ce bloc même si tous ses éléments sont désactivés.
+
 Les boutons de copie prennent ce bloc seul, quelle que soit la sélection.
 
 C'est le shell qui donne l'heure de lancement : elle reste donc affichée quand une
@@ -304,6 +308,49 @@ pas changer de répertoire pour une seule commande : la boîte ne propose alors 
 bash, l'invite n'est pas redessinée après le changement de répertoire : elle montre encore le
 répertoire courant devant la commande ; le bloc enregistre le bon. zsh n'exécute pas vos hooks de
 changement de répertoire (`chpwd`, et `direnv` avec eux) pour ce changement.
+
+## Relancer à chaque changement
+
+**Relancer le bloc à chaque changement**, dans le menu du clic droit ou la palette de commandes,
+relance la commande d'un bloc dès qu'un fichier change, pour garder à jour le résultat de tests ou
+d'une compilation. Elle n'a pas de raccourci : vous pouvez en associer un à `watch_block`, et à
+`stop_watch` pour arrêter.
+
+Une boîte demande :
+
+- le **répertoire surveillé**, celui où la commande a été lancée sauf si vous en saisissez un autre.
+  Un chemin relatif part de celui-ci, et `~` désigne votre dossier personnel ;
+- ce qu'il faut **ignorer aussi** : des motifs écrits comme dans un `.gitignore`, séparés par des
+  espaces, par exemple `*.md dist/`.
+
+`Tab` passe d'un champ à l'autre, `Entrée` démarre et `Échap` annule. La commande est lancée tout de
+suite, puis après chaque changement, une fois les fichiers stables pendant un cinquième de seconde.
+Les changements faits pendant son exécution donnent une seule relance après elle. Chaque exécution a
+lieu dans le répertoire du bloc, comme avec [**Répertoire d'origine**](#dans-le-répertoire-du-bloc),
+et c'est une commande comme une autre : elle a son propre bloc et entre dans l'historique du shell.
+
+Les fichiers exclus par les `.gitignore` sont ignorés, comme tout le contenu de `.git`.
+
+Une commande qui écrit dans un fichier surveillé, comme un formateur ou une compilation dont la
+sortie n'est pas ignorée, se relance sans fin. Arrêtez la surveillance, puis redémarrez-la avec ce
+fichier dans **Ignorer aussi**.
+
+La mention **Surveillé** est sur le bloc de la dernière exécution. La surveillance s'arrête :
+
+- avec son bouton, **Arrêter la surveillance** dans le menu du clic droit ou la palette de commandes ;
+- dès que vous saisissez, collez, déposez un fichier ou envoyez des touches dans le panneau ;
+- quand l'écran est effacé (`clear`, `Ctrl+L`, ou une commande surveillée qui l'efface elle-même) ;
+- quand le shell change d'hôte, avec `ssh` ou en en revenant ;
+- quand le panneau est fermé, ou la fenêtre détachée ou restaurée ;
+- quand le répertoire surveillé est supprimé, ou que les fichiers ne peuvent plus être surveillés ;
+  sous Linux, une grande arborescence peut atteindre la limite système de fichiers surveillés
+  (`fs.inotify.max_user_watches`).
+
+Seuls les blocs locaux peuvent être surveillés, depuis une invite locale. Une exécution attend que le
+shell soit à son invite.
+
+La notification d'une commande longue (voir [Notifications](configuration.md#notifications)) n'est envoyée, pour
+une exécution surveillée, que si elle fait passer d'un succès à un échec, ou l'inverse.
 
 ## Exporter des blocs
 

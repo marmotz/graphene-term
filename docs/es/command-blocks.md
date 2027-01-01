@@ -143,6 +143,10 @@ línea, cada uno con su descripción emergente:
 
 A su derecha, una casilla [selecciona el bloque](#seleccionar-un-bloque).
 
+Mientras un bloque está [vigilado](#volver-a-ejecutar-con-cada-cambio), su línea de cabecera
+indica **Vigilando**, con un botón cuadrado a la derecha que detiene la vigilancia, visible con o
+sin el puntero. La línea existe para este bloque aunque todos sus elementos estén desactivados.
+
 Los botones de copia toman solo este bloque, sea cual sea la selección.
 
 La hora de inicio la da el shell, así que sigue ahí cuando se recupera una ventana; en un
@@ -302,6 +306,49 @@ ir a otro directorio para un solo comando: el cuadro solo ofrece entonces **Ejec
 el indicador no se vuelve a dibujar tras el cambio de directorio, así que sigue mostrando el
 directorio actual delante del comando; el bloque guarda el correcto. zsh no ejecuta sus hooks de
 cambio de directorio (`chpwd`, y `direnv` con ellos) en este cambio.
+
+## Volver a ejecutar con cada cambio
+
+**Volver a ejecutar el bloque con cada cambio**, en el menú del clic derecho o la paleta de
+comandos, vuelve a ejecutar el comando de un bloque cada vez que cambia un archivo, para mantener al
+día el resultado de unas pruebas o de una compilación. No tiene atajo: puede asignar uno a
+`watch_block`, y a `stop_watch` para detenerlo.
+
+Un cuadro pide:
+
+- el **directorio vigilado**, aquel en el que se ejecutó el comando salvo que escriba otro. Una ruta
+  relativa parte de él, y `~` es su carpeta personal;
+- lo que hay que **ignorar además**: patrones escritos como en un `.gitignore`, separados por
+  espacios, como `*.md dist/`.
+
+`Tab` pasa de un campo a otro, `Enter` empieza y `Escape` cancela. El comando se ejecuta enseguida y
+después con cada cambio, cuando los archivos llevan quietos una quinta parte de segundo. Los cambios
+hechos mientras se ejecuta dan una sola ejecución más después. Cada ejecución tiene lugar en el
+directorio del bloque, como con [**Directorio original**](#en-el-directorio-del-bloque), y es un
+comando como cualquier otro: tiene su propio bloque y entra en el historial del shell.
+
+Los archivos que excluyen los `.gitignore` se ignoran, igual que todo lo que hay en `.git`.
+
+Un comando que escribe en un archivo vigilado, como un formateador o una compilación cuya salida no
+se ignora, se ejecuta una y otra vez. Detenga la vigilancia y vuelva a empezarla con ese archivo en
+**Ignorar además**.
+
+La indicación **Vigilando** está en el bloque de la última ejecución. La vigilancia se detiene:
+
+- con su botón, **Detener la vigilancia** en el menú del clic derecho o la paleta de comandos;
+- en cuanto escribe, pega, suelta un archivo o envía teclas en el panel;
+- cuando se borra la pantalla (`clear`, `Ctrl+L`, o un comando vigilado que la borra él mismo);
+- cuando el shell cambia de host, con `ssh` o al volver;
+- cuando se cierra el panel, o se separa o restaura la ventana;
+- cuando se elimina el directorio vigilado, o ya no se pueden vigilar los archivos; en Linux, un
+  árbol grande puede alcanzar el límite del sistema de archivos vigilados
+  (`fs.inotify.max_user_watches`).
+
+Solo se pueden vigilar bloques locales, desde un indicador local. Una ejecución espera a que el shell
+esté en su indicador.
+
+La notificación de un comando largo (consulte [Notificaciones](configuration.md#notifications)) solo se envía, en
+una ejecución vigilada, cuando pasa de un éxito a un fallo, o al revés.
 
 ## Exportar bloques
 

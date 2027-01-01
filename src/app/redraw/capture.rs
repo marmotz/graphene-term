@@ -392,6 +392,8 @@ fn offer_controls(
     columns: usize,
     selecting: bool,
 ) {
+    // Before the hovered card, which gets all its buttons.
+    frame::offer_stop_watch(&mut frame.cards, timeline, rows, columns);
     if let Some(block) = key.hovered {
         frame::offer_bookmark(&mut frame.cards, timeline, rows, block);
         frame::offer_buttons(

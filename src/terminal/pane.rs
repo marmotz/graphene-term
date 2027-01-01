@@ -48,6 +48,7 @@ use crate::terminal::layout::{BarButton, GridLayout, Hit};
 use crate::terminal::links::{self, Link};
 use crate::terminal::progress::{self, Progress};
 use crate::terminal::tmux::session::ControlSession;
+use crate::terminal::watch::{self, files};
 use crate::terminal::{EventProxy, PaneId, Terminal};
 use crate::timeline::ShellEnv;
 use crate::timeline::block_actions::{self, Direction, Part};
@@ -214,6 +215,16 @@ pub struct Pane {
     pub explanations: Cell<Option<Lang>>,
     /// The live duration shown by the last frame, `None` without one.
     pub stopwatch: Cell<Option<Stopwatch>>,
+    /// The thread watching the files of [`Timeline::watch`].
+    watcher: Option<files::FileWatcher>,
+}
+
+/// Why a watch stopped by itself.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WatchStopped {
+    Ended(watch::End),
+    /// The command could no longer be run.
+    Refused(Unavailable),
 }
 
 /// `read`, kept in `last`; the last one kept when nothing could be read.
@@ -325,6 +336,7 @@ impl Pane {
             bar: Cell::default(),
             explanations: Cell::default(),
             stopwatch: Cell::default(),
+            watcher: None,
         }
     }
 
@@ -566,6 +578,7 @@ impl Pane {
     /// Sends bytes typed on the keyboard: like any keystroke, they clear the selection
     /// and bring the view back to the bottom.
     pub fn type_bytes(&mut self, bytes: Vec<u8>) {
+        self.stop_watch();
         self.clear_selection();
         self.scroll_to_bottom();
         self.terminal.write(bytes);
@@ -575,6 +588,7 @@ impl Pane {
     /// or `SelectAll` starts the keyboard selection; every command writes its private
     /// sequence, which the shell binds.
     pub fn run_editor_command(&mut self, command: EditorCommand) {
+        self.stop_watch();
         // Any command abandons a `SelectAll` still waiting for the buffer start.
         self.select_all_wait = None;
         match command {
@@ -610,6 +624,7 @@ impl Pane {
                 };
                 input_editor::replacement_bytes(&*term, term.grid().cursor.point, bounds, typed)
             };
+        self.stop_watch();
         self.clear_selection();
         self.scroll_to_bottom();
         self.terminal.write(bytes);
@@ -1170,6 +1185,7 @@ impl Pane {
     /// Sends a paste to the shell. Like a keystroke, it clears the selection.
     /// Returns whether control characters were removed from `text`.
     pub fn send_paste(&mut self, text: &str) -> bool {
+        self.stop_watch();
         self.clear_selection();
         let paste = input::paste_bytes(text, self.mode());
         self.scroll_to_bottom();
@@ -1195,6 +1211,7 @@ impl Pane {
     /// of this pane only. What is typed is put aside by the shell, which puts it back at
     /// the next prompt; the command is sent once it has (see [`crate::timeline::run`]).
     pub fn execute_command(&mut self, command: &str) -> Result<(), Refusal> {
+        self.stop_watch();
         self.run_line(command, None)
     }
 
@@ -1243,8 +1260,147 @@ impl Pane {
             let timeline = lock(&self.terminal.timeline);
             rerun::run(&timeline, id, prompt_state(&timeline, mode), place)?
         };
+        self.stop_watch();
         self.run_line(&run.command, run.directory)
             .map_err(Unavailable::Refused)
+    }
+
+    /// Why block `id` cannot be run on each file change now, `None` when it can.
+    pub fn watch_unavailable(&self, id: BlockId) -> Option<Unavailable> {
+        let mode = self.mode();
+        let timeline = lock(&self.terminal.timeline);
+        rerun::watchable(&timeline, id, prompt_state(&timeline, mode)).err()
+    }
+
+    /// The directory offered to watch for block `id`, and the home of relative paths:
+    /// where the block ran, else where the prompt is.
+    pub fn watch_directory(&self, id: BlockId) -> Option<PathBuf> {
+        let timeline = lock(&self.terminal.timeline);
+        timeline
+            .block(id)
+            .and_then(|block| block.directory.clone())
+            .or_else(|| timeline.current().directory.clone())
+    }
+
+    /// The directory watched.
+    pub fn watched_root(&self) -> Option<PathBuf> {
+        let timeline = lock(&self.terminal.timeline);
+        timeline.watch.as_ref().map(|watch| watch.root().clone())
+    }
+
+    /// Runs the command of block `id` now, then on each change of the files of `root`
+    /// but those of `patterns`. `signal` receives what the watching thread tells, with
+    /// the id of the watch. The watch before is stopped.
+    pub fn start_watch(
+        &mut self,
+        id: BlockId,
+        root: PathBuf,
+        patterns: Vec<String>,
+        signal: impl Fn(u64, files::Signal) + Send + 'static,
+    ) -> Result<(), Unavailable> {
+        self.stop_watch();
+        let mode = self.mode();
+        let state = {
+            let timeline = lock(&self.terminal.timeline);
+            let command = rerun::watchable(&timeline, id, prompt_state(&timeline, mode))?;
+            // `watchable` found the block.
+            let block = timeline.block(id).ok_or(Unavailable::NoCommand)?;
+            watch::State::new(
+                id,
+                command.to_owned(),
+                block
+                    .directory
+                    .clone()
+                    .or_else(|| timeline.current().directory.clone()),
+                root.clone(),
+                block.status,
+            )
+        };
+        let watch_id = state.id();
+        let watcher = files::spawn(root, patterns, move |told| signal(watch_id, told));
+        let watcher = match watcher {
+            Ok(watcher) => watcher,
+            Err(error) => {
+                log::warn!("cannot start the file watch: {error}");
+                return Err(Unavailable::NoThread);
+            }
+        };
+        self.watcher = Some(watcher);
+        let mut timeline = lock(&self.terminal.timeline);
+        // The end of a watch stopped before it was told.
+        timeline.take_watch_end();
+        timeline.watch = Some(state);
+        drop(timeline);
+        self.request_redraw();
+        Ok(())
+    }
+
+    /// Stops the watch, if one is on.
+    pub fn stop_watch(&mut self) {
+        if self.watcher.take().is_some() {
+            lock(&self.terminal.timeline).watch = None;
+            self.request_redraw();
+        }
+    }
+
+    /// The watched files of the watch `watch_id` changed.
+    pub fn files_changed(&mut self, watch_id: u64) {
+        let mut timeline = lock(&self.terminal.timeline);
+        if let Some(watch) = timeline.watch.as_mut().filter(|w| w.id() == watch_id) {
+            watch.changed();
+        }
+    }
+
+    /// Whether `watch_id` is the watch which is on.
+    pub fn is_watch(&self, watch_id: u64) -> bool {
+        let timeline = lock(&self.terminal.timeline);
+        timeline.watch.as_ref().is_some_and(|w| w.id() == watch_id)
+    }
+
+    /// Runs the watched command when a change waits for it and the shell can take it.
+    /// `Err` when the watch ended instead.
+    pub fn drive_watch(&mut self) -> Result<(), WatchStopped> {
+        let now = Instant::now();
+        let mode = self.mode();
+        let run = {
+            let mut timeline = lock(&self.terminal.timeline);
+            if let Some(end) = timeline.take_watch_end() {
+                drop(timeline);
+                self.watcher = None;
+                self.request_redraw();
+                return Err(WatchStopped::Ended(end));
+            }
+            let prompt = prompt_state(&timeline, mode);
+            let Some(watch) = timeline.watch.as_ref().filter(|watch| watch.due(now)) else {
+                return Ok(());
+            };
+            // Wait for the prompt, its line editor reading and the line put back.
+            if !(prompt.editing && prompt.bracketed && prompt.runnable)
+                || !timeline.line_run.is_idle(now)
+            {
+                return Ok(());
+            }
+            let run = rerun::watched_run(
+                &timeline,
+                watch.command(),
+                watch.directory().map(PathBuf::as_path),
+                prompt,
+            );
+            if run.is_ok()
+                && let Some(watch) = timeline.watch.as_mut()
+            {
+                watch.requested(now);
+            }
+            run
+        };
+        let result = run.and_then(|run| {
+            self.run_line(&run.command, run.directory)
+                .map_err(Unavailable::Refused)
+        });
+        result.map_err(|unavailable| {
+            self.stop_watch();
+            WatchStopped::Refused(unavailable)
+        })
     }
 
     /// Cleaned text of the selected blocks, or of the text selection.
@@ -2231,6 +2387,7 @@ impl Pane {
         };
         self.request_redraw();
         if !moves.is_empty() {
+            self.stop_watch();
             self.terminal.write(moves);
         }
         if let Some(text) = text.filter(|t| !t.is_empty()) {
@@ -2511,6 +2668,8 @@ fn block_menu_state(
         target,
         rerun_target,
         rerun_unavailable: rerun::command(timeline, rerun_target, prompt).err(),
+        watch_unavailable: rerun::watchable(timeline, rerun_target, prompt).err(),
+        watching: timeline.watch.is_some(),
         command_copyable: copyable(Part::Command),
         output_copyable: copyable(Part::Output),
         folded: ids.iter().all(|id| timeline.is_folded(*id)),

@@ -144,6 +144,8 @@ src/
     tmux.rs          tmux control mode: events of the gateways, tabs of the tmux windows, card of the
                      control panes and its clicks
     tmux_actions.rs  what the user does to the tabs and panes of tmux, as commands for tmux
+    watch.rs         blocks run on each file change: the box opened, the signals of the watches,
+                     the runs and the toasts of their ends
   assistant/
     mod.rs           Conversation of a pane: messages, draft, preview, state of the request (pure,
                      kept in memory only)
@@ -419,6 +421,7 @@ src/
       pane_bar.rs      pane title bar: bar / content split, title and close button layout,
                        hit-testing, press routing (pure)
       key_hints.rs     layout of the mode badge and of the list of the next keys (pure)
+      watch_box.rs     box asking what to watch: directory and ignored patterns, keys (pure)
       name_box.rs      box asking a name (tab, bookmark, layout): field, heading, keys
                        (pure)
       scene.rs         interface layer: dividers, active pane border, drop highlight,
@@ -608,6 +611,10 @@ src/
                      over those of the window, cached
     context.rs       RuleContext: user, host, directory and command of a pane, for the rules
     pane.rs          Pane: one shell and its view state (layout, scroll, selection, blocks)
+    watch.rs         state of a block run on each file change: when a run is due, the block of
+                     the latest one, what ends it (pure)
+    watch/files.rs   the watch-files thread: directory watched with notify, `.gitignore` rules
+                     and added patterns, debounce
     process.rs       /proc lookups (proc_pidinfo, proc_name on macOS): foreground process group,
                      program name, current directory
     progress.rs      OSC 9;4 progress: parsing, state, transitions and expiry (pure, time passed in)

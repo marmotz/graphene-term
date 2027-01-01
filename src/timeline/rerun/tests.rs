@@ -103,6 +103,8 @@ fn every_reason_is_a_sentence() {
         Unavailable::OtherHost,
         Unavailable::Refused(Refusal::NotAtPrompt),
         Unavailable::NoDirectoryChange,
+        Unavailable::Remote,
+        Unavailable::NoThread,
     ] {
         let text = crate::i18n::text(crate::i18n::Lang::EnUs, &unavailable.reason());
         assert!(text.ends_with('.'), "{text}");
@@ -187,4 +189,71 @@ fn only_the_original_directory_is_entered() {
     let mut session = moved(false);
     session.timeline.current.directory = Some("/work".into());
     assert_eq!(run_in(&session, RunIn::Original), planned(None));
+}
+
+#[test]
+fn a_local_block_can_be_watched_at_any_time() {
+    let mut session = one_block();
+    let busy = Prompt {
+        editing: false,
+        ..READY
+    };
+    assert_eq!(
+        watchable(&session.timeline, BlockId(0), READY),
+        Ok("make test")
+    );
+    // The run itself waits for the prompt.
+    assert_eq!(
+        watchable(&session.timeline, BlockId(0), busy),
+        Err(Unavailable::Refused(Refusal::NotAtPrompt))
+    );
+    session.timeline.blocks[0].host = Some("me@server".into());
+    assert_eq!(
+        watchable(&session.timeline, BlockId(0), READY),
+        Err(Unavailable::Remote)
+    );
+    session.timeline.blocks[0].host = None;
+    session.timeline.current.host = Some("me@server".into());
+    assert_eq!(
+        watchable(&session.timeline, BlockId(0), READY),
+        Err(Unavailable::Remote)
+    );
+}
+
+#[test]
+fn watching_from_elsewhere_needs_a_shell_able_to_go_there() {
+    assert_eq!(
+        watchable(&moved(false).timeline, BlockId(0), READY),
+        Err(Unavailable::NoDirectoryChange)
+    );
+    assert_eq!(
+        watchable(&moved(true).timeline, BlockId(0), READY),
+        Ok("make test")
+    );
+}
+
+#[test]
+fn a_watched_command_runs_in_the_directory_of_its_block() {
+    let session = moved(true);
+    let run = |directory: Option<&str>| {
+        watched_run(
+            &session.timeline,
+            "make test",
+            directory.map(Path::new),
+            READY,
+        )
+        .map(|run| run.directory)
+    };
+    assert_eq!(run(Some("/work")), Ok(Some("/work".to_owned())));
+    assert_eq!(run(Some("/home")), Ok(None));
+    assert_eq!(run(None), Ok(None));
+    assert_eq!(
+        watched_run(
+            &moved(false).timeline,
+            "make test",
+            Some(Path::new("/work")),
+            READY
+        ),
+        Err(Unavailable::NoDirectoryChange)
+    );
 }

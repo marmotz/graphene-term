@@ -809,6 +809,8 @@ fn the_export_entry_counts_the_selected_blocks() {
 fn pane_and_clipboard_actions_follow_the_context() {
     let ws = single_pane();
     let everything = PaneContext {
+        stop_watch: true,
+        watch_block: true,
         assistant_explain: true,
         assistant_fix: true,
         copy: true,

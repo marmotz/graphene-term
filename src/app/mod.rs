@@ -49,6 +49,7 @@ mod tips;
 mod tmux;
 mod tmux_actions;
 mod toast;
+mod watch;
 
 use std::sync::Arc;
 use std::sync::mpsc::Receiver;
@@ -87,6 +88,7 @@ use crate::renderer::chrome::dialog::{ConfirmClose, GuardRequest, RerunDirectory
 use crate::renderer::chrome::name_box::NameBox;
 use crate::renderer::chrome::tip::{TipHit, TipLayout};
 use crate::renderer::chrome::toast::ToastLayout;
+use crate::renderer::chrome::watch_box::WatchBox;
 use crate::renderer::cursor_blink::CursorBlink;
 use crate::renderer::egui_layer::EguiLayer;
 use crate::renderer::frame_cache::FrameCache;
@@ -222,6 +224,8 @@ enum Overlay {
     },
     /// The box renaming a tab, or naming the layout the window is saved as.
     Name(NameBox),
+    /// The box asking what to watch to run a block on each change.
+    Watch(Box<WatchBox>),
     /// The question before the layout of this name is replaced.
     ReplaceLayout(String),
     /// The form filling the parameters of a snippet.

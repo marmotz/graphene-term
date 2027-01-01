@@ -179,6 +179,18 @@ pub(super) fn field_shapes(ctx: &Context, view: &FieldView<'_>) -> Painted {
 /// Draws `field`, as wide as `ui`, with the text being composed by the input method;
 /// `hint` is shown dimmed while both are empty.
 pub fn text_field(ui: &mut Ui, field: &LineEdit, preedit: Option<&str>, hint: &str) -> TextField {
+    field_with_caret(ui, field, preedit, hint, true)
+}
+
+/// [`text_field`] of a box with several fields: only the one with the keyboard shows its
+/// `caret`.
+pub fn field_with_caret(
+    ui: &mut Ui,
+    field: &LineEdit,
+    preedit: Option<&str>,
+    hint: &str,
+    caret: bool,
+) -> TextField {
     let font = TextStyle::Body.resolve(ui.style());
     let line = ui.fonts_mut(|fonts| fonts.row_height(&font));
     // Not focusable: egui must not take the keyboard from the window.
@@ -203,7 +215,7 @@ pub fn text_field(ui: &mut Ui, field: &LineEdit, preedit: Option<&str>, hint: &s
                 selection: ui.visuals().selection.bg_fill,
             },
             radius: 4,
-            caret: true,
+            caret,
         },
     );
     // What is shown while composing is not the text of the model.

@@ -547,6 +547,7 @@ fn progress_is_kept_at_the_prompt() {
 
 fn finished(command: &str, status: Status, seconds: u64) -> PaneNotice {
     PaneNotice::CommandFinished {
+        unchanged: false,
         command: command.to_owned(),
         status,
         duration: Duration::from_secs(seconds),
@@ -1637,4 +1638,95 @@ fn revealing_a_summary_row_scrolls_to_it() {
 
     let rows = view::rows(&session.timeline, &session.term, 5);
     assert!(rows.iter().any(|row| row.source == RowSource::Summary(id)));
+}
+
+/// One finished command watched from the fresh prompt after it.
+fn watched() -> Session {
+    let mut session = Session::new(100);
+    session.command("make", &["ok"], 0);
+    session.feed("$ ");
+    session.timeline.watch = Some(watch::State::new(
+        BlockId(0),
+        "make".to_owned(),
+        None,
+        "/work".into(),
+        Status::Success,
+    ));
+    session
+}
+
+/// Runs the due command of the watch of `session`, ending with `status`.
+fn watched_command(session: &mut Session, status: i32) {
+    let now = session.now;
+    session.timeline.take_notices();
+    let watch = session.timeline.watch.as_mut().expect("a watch");
+    watch.changed();
+    watch.requested(now);
+    session.feed(&format!("make\r\n{}", start("make")));
+    session.now += Duration::from_secs(20);
+    session.feed(&end(status));
+}
+
+fn unchanged(session: &mut Session) -> bool {
+    match &session.timeline.take_notices()[..] {
+        [PaneNotice::CommandFinished { unchanged, .. }] => *unchanged,
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn a_watched_run_is_notified_only_when_its_status_changes() {
+    let mut session = watched();
+    watched_command(&mut session, 0);
+    assert!(unchanged(&mut session));
+    session.feed("$ ");
+    watched_command(&mut session, 1);
+    assert!(!unchanged(&mut session));
+    session.feed("$ ");
+    watched_command(&mut session, 2);
+    assert!(unchanged(&mut session));
+    // A command of another origin is notified.
+    session.timeline.watch = None;
+    session.timeline.take_notices();
+    session.feed("$ ");
+    session.command("ls", &[], 0);
+    assert!(!unchanged(&mut session));
+}
+
+#[test]
+fn the_indicator_has_its_bar_with_every_element_hidden_and_follows_the_runs() {
+    let mut session = watched();
+    assert!(session.timeline.watches(BlockId(0)));
+    assert!(session.timeline.has_bar(BlockId(0)));
+    watched_command(&mut session, 0);
+    let run = session.timeline.blocks()[1].id;
+    assert!(session.timeline.has_bar(run));
+    assert!(!session.timeline.has_bar(BlockId(0)));
+}
+
+#[test]
+fn clearing_the_screen_ends_the_watch() {
+    let mut session = watched();
+    session.feed("\x1b[H\x1b[2J$ ");
+    assert!(session.timeline.watch.is_none());
+    assert_eq!(session.timeline.take_watch_end(), Some(watch::End::Cleared));
+    assert_eq!(session.timeline.take_watch_end(), None);
+}
+
+#[test]
+fn a_full_screen_program_clearing_its_screen_keeps_the_watch() {
+    let mut session = watched();
+    session.feed("\x1b[?1049h\x1b[2J\x1b[?1049l");
+    assert!(session.timeline.watch.is_some());
+}
+
+#[test]
+fn a_change_of_host_ends_the_watch() {
+    let mut session = watched();
+    session.feed(&enter(1, "me@server"));
+    assert!(session.timeline.watch.is_none());
+    assert_eq!(
+        session.timeline.take_watch_end(),
+        Some(watch::End::HostChanged)
+    );
 }

@@ -440,6 +440,7 @@ fn a_card_button_takes_the_chevron_column_of_its_row() {
 }
 
 const ALL_BUTTONS: BarButtons = BarButtons {
+    stop_watch: false,
     rerun: false,
     copy_command: true,
     copy_output: true,
@@ -554,4 +555,34 @@ fn a_checkbox_takes_three_columns_of_its_row() {
     assert!(matches!(hit(13, Some(10)), Hit::Cell { .. }));
     assert!(matches!(hit(10, None), Hit::Cell { .. }));
     assert_eq!(checkbox.header_block(), None);
+}
+
+#[test]
+fn the_stop_button_of_a_watch_stays_rightmost_when_the_others_show() {
+    let watched = BarButtons {
+        stop_watch: true,
+        ..ALL_BUTTONS
+    };
+    for buttons in [
+        watched,
+        BarButtons {
+            stop_watch: true,
+            ..BarButtons::default()
+        },
+    ] {
+        assert!(matches!(
+            bar_hit(79, buttons),
+            Hit::Button {
+                button: BarButton::StopWatch,
+                ..
+            }
+        ));
+    }
+    assert!(matches!(
+        bar_hit(76, watched),
+        Hit::Button {
+            button: BarButton::Menu,
+            ..
+        }
+    ));
 }

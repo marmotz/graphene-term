@@ -94,6 +94,10 @@ pub enum Command {
     BlockFold(BlockTarget),
     /// Runs the command of this block again.
     BlockRerun(BlockId),
+    /// Runs the command of this block on each file change.
+    BlockWatch(BlockId),
+    /// Stops the watch of the pane.
+    StopWatch,
     /// Marks the blocks, or removes their bookmarks.
     BlockBookmark(BlockTarget),
     /// Names the bookmark of the clicked block.
@@ -266,6 +270,10 @@ pub struct BlockState {
     pub rerun_target: BlockId,
     /// Why it cannot be.
     pub rerun_unavailable: Option<Unavailable>,
+    /// Why it cannot be run on each file change.
+    pub watch_unavailable: Option<Unavailable>,
+    /// A watch is on in the pane.
+    pub watching: bool,
     pub command_copyable: bool,
     pub output_copyable: bool,
     pub folded: bool,
@@ -559,6 +567,15 @@ fn block_entries(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
         items.extend(view_entries(block, view, lang));
     }
     if let Some(block) = context.block {
+        if block.watching {
+            items.push(entry(
+                Msg::Action(ActionMsg::StopWatch),
+                keybindings.label(Action::StopWatch),
+                true,
+                Command::StopWatch,
+                lang,
+            ));
+        }
         if block.finished {
             let label = Msg::Action(ActionMsg::RerunBlock);
             let shortcut = keybindings.label(Action::RerunBlock);
@@ -568,6 +585,22 @@ fn block_entries(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
                     shortcut,
                     true,
                     Command::BlockRerun(block.rerun_target),
+                    lang,
+                ),
+                Some(unavailable) => Item::Unavailable {
+                    label: i18n::text(lang, &label),
+                    shortcut,
+                    reason: i18n::text(lang, &unavailable.reason()),
+                },
+            });
+            let label = Msg::Action(ActionMsg::WatchBlock);
+            let shortcut = keybindings.label(Action::WatchBlock);
+            items.push(match block.watch_unavailable {
+                None => entry(
+                    label,
+                    shortcut,
+                    true,
+                    Command::BlockWatch(block.rerun_target),
                     lang,
                 ),
                 Some(unavailable) => Item::Unavailable {

@@ -349,3 +349,49 @@ fn the_directory_dialog_lines_up_its_directories_and_buttons() {
         )))
     );
 }
+
+#[test]
+fn the_watch_box_stacks_its_labelled_fields_and_a_click_picks_one() {
+    let mut overlay = Overlay::Watch(Box::new(WatchBox::new(
+        PaneId(0),
+        BlockId(0),
+        Some("/work/project".into()),
+        None,
+    )));
+    assert!(overlay.is_modal());
+    let ctx = context();
+    let texts = settle(&ctx, &mut overlay);
+    let at = |start: &str| {
+        let found = texts.iter().find(|t| t.1.starts_with(start));
+        found.unwrap_or_else(|| panic!("{start} in {texts:?}")).0
+    };
+    let rows = [
+        "Rerun on each file change",
+        "Watched directory",
+        "/work/project",
+        "Also ignore",
+        "Patterns as in",
+        "Enter: start",
+    ]
+    .map(at);
+    for pair in rows.windows(2) {
+        assert!(pair[0].bottom() <= pair[1].top() + 0.5, "{rows:?}");
+        assert!((pair[0].left() - pair[1].left()).abs() < 0.5, "{rows:?}");
+    }
+    // The empty field of the patterns, under its label.
+    let patterns = pos2(
+        rows[3].left() + 2.0,
+        (rows[3].bottom() + rows[4].top()) / 2.0,
+    );
+    assert_eq!(
+        click(&ctx, &mut overlay, patterns),
+        Some(OverlayAsked::Watch(WatchAsked::Caret(
+            WatchField::Patterns,
+            0
+        )))
+    );
+    assert_eq!(
+        click(&ctx, &mut overlay, pos2(5.0, 5.0)),
+        Some(OverlayAsked::Watch(WatchAsked::Cancel))
+    );
+}

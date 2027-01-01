@@ -664,6 +664,16 @@ impl Session {
                     }
                 }
             }
+            MenuCommand::BlockWatch(block) => {
+                if let Some(pane) = self.workspace.active_pane_id() {
+                    self.open_watch_box(pane, Some(block));
+                }
+            }
+            MenuCommand::StopWatch => {
+                if let Some(pane) = self.workspace.active_pane_id() {
+                    self.stop_watch(pane);
+                }
+            }
             MenuCommand::BlockRerun(block) => {
                 if let Some(pane) = self.workspace.active_pane_id() {
                     self.rerun_block(pane, Some(block));

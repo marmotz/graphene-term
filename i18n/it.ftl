@@ -43,6 +43,8 @@ toggle-fold-all = Comprimi / espandi tutti i blocchi
 fold-block = Comprimi il blocco
 unfold-block = Espandi il blocco
 rerun-block = Riesegui il blocco
+watch-block = Riesegui il blocco a ogni modifica
+stop-watch = Interrompi il monitoraggio
 toggle-bookmark = Aggiungi / rimuovi segnalibro
 toggle-structured-view = Vista strutturata / testo
 show-as-format = Mostra come { $format }
@@ -95,6 +97,22 @@ rerun-directory-current = Prompt: { $path }
 rerun-here = Esegui qui
 rerun-original = Directory originale
 rerun-directory-failed = Comando non eseguito: impossibile entrare in { $path }
+watch-remote = I file di un host remoto non possono essere monitorati.
+watch-no-thread = I file non possono essere monitorati.
+watch-indicator = Monitorato
+watch-stop-tooltip = Interrompi il monitoraggio di { $path }
+watch-box-title = Riesegui a ogni modifica dei file
+watch-box-directory = Directory monitorata
+watch-box-patterns = Ignora anche
+watch-box-patterns-hint = Modelli come in .gitignore, separati da spazi. I file esclusi da .gitignore sono già ignorati.
+watch-box-keys = Invio: avvia   Tab: campo successivo   Esc: annulla
+watch-no-directory = Questa directory non esiste.
+watch-invalid-pattern = Modello non valido: { $pattern }
+watch-directory-gone = Monitoraggio interrotto: la directory è stata rimossa.
+watch-limit = Monitoraggio interrotto: è stato raggiunto il limite di sistema dei file monitorati. Ignora più file o monitora una directory più piccola.
+watch-failed = Monitoraggio interrotto: { $error }
+watch-stopped-cleared = Monitoraggio interrotto: lo schermo è stato cancellato.
+watch-stopped-host = Monitoraggio interrotto: la shell ha cambiato host.
 blocks-selected = { $count ->
     [one] 1 blocco selezionato
    *[other] { $count } blocchi selezionati
@@ -885,6 +903,8 @@ action-description = { $action ->
     [toggle-fold-all] Piega tutti i blocchi terminati, o li dispiega tutti.
     [toggle-structured-view] Mostra l'output del blocco selezionato (o dell'ultimo) come albero o tabella, o torna al testo.
     [toggle-filter] Filtra l'output del blocco selezionato (o dell'ultimo) con passaggi di testo o regex, o torna al testo.
+    [watch-block] Riesegue il comando di un blocco a ogni modifica dei file.
+    [stop-watch] Smette di rieseguire un blocco a ogni modifica dei file.
     [rerun-block] Riesegue il comando del blocco selezionato, o dell'ultimo.
     [toggle-bookmark] Contrassegna il blocco selezionato (o l'ultimo) o ne rimuove il segnalibro. I blocchi contrassegnati restano quando la cronologia è piena.
     [name-bookmark] Dà un nome al segnalibro del blocco selezionato (o dell'ultimo), aggiungendolo se serve.
