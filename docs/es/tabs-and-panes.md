@@ -33,8 +33,8 @@ Todos los atajos de abajo son los de por defecto; consulte
 | Reordenar las pestañas                 | Arrastrar una pestaña a lo largo de la barra     |
 | Separar la pestaña en una ventana nueva | Arrastrar la pestaña fuera de la ventana         |
 | Renombrar la pestaña                   | Doble clic en la pestaña, **Renombrar la pestaña** en su menú o en la paleta de comandos |
-| Mover la pestaña a otra ventana        | **Mover pestaña** en su menú, o la paleta de comandos ([ventanas](#ventanas)) |
-| Menú de la pestaña (nueva pestaña, cerrar, renombrar, color, icono, grupo, mover, ajustes, temas) | Clic derecho en una pestaña |
+| Mover la pestaña a otra ventana        | **Mover a la ventana** en su menú, o la paleta de comandos ([ventanas](#ventanas)) |
+| Menú de la pestaña (nueva pestaña, cerrar, mover, grupo, renombrar, color, icono, ajustes, temas, salir) | Clic derecho en una pestaña |
 
 La barra de pestañas se muestra siempre. Su primer hueco, un icono de controles
 deslizantes, no es una pestaña: abre la
@@ -100,8 +100,9 @@ marca y solo muestra un segundo icono cuando ha elegido uno.
 ### Grupos de pestañas
 
 Reúna en un grupo las pestañas que van juntas, con un nombre y un color: clic derecho en una
-pestaña, luego **Grupo**, **Nuevo grupo de pestañas**, y escriba el nombre. El mismo menú
-añade la pestaña a un grupo existente, o la saca del suyo con **Quitar del grupo**.
+pestaña, luego **Añadir a un grupo**, **Nuevo grupo de pestañas**, y escriba el nombre. El
+mismo submenú añade la pestaña a un grupo existente. En una pestaña de un grupo, **Mover al
+grupo** la pasa a otro, nuevo o no, y **Quitar del grupo** la saca.
 
 Las pestañas de un grupo siguen a su etiqueta y llevan su color en el borde inferior en una
 barra arriba o abajo de la ventana, y en el borde exterior en una barra lateral. Cada pestaña
@@ -148,7 +149,7 @@ pantalla completa no se recuerda: en el siguiente inicio la ventana se abre como
 macOS el atajo es `Ctrl+Cmd+F`.
 
 Una pestaña puede pasar a otra ventana mientras sus programas siguen en marcha. Haz clic
-derecho en la pestaña, abre **Mover pestaña** y elige **Ventana nueva** o una de las otras
+derecho en la pestaña, abre **Mover a la ventana** y elige **Ventana nueva** o una de las otras
 ventanas, nombradas según su pestaña activa y con su número de pestañas. En la paleta de
 comandos, **Mover la pestaña a una ventana nueva** y **Mover la pestaña a una ventana…**, que
 lista las ventanas, actúan sobre la pestaña activa. Ninguna tiene atajo por defecto.
@@ -159,7 +160,7 @@ los bordes de la pantalla, y arrastrar la única pestaña de una ventana mueve l
 sobre la barra de pestañas de una ventana de Graphene para mover allí la pestaña, entre las pestañas donde la sueltas: la que dejó para
 cancelar, u otra. La ventana arrastrada se vuelve translúcida sobre esa barra. Una marca en la barra muestra dónde quedará. En Wayland y macOS, la
 pestaña obtiene su propia ventana cuando la sueltas fuera de la ventana (la barra de título cuenta
-como fuera), y no se puede soltar sobre otra: usa **Mover pestaña**.
+como fuera), y no se puede soltar sobre otra: usa **Mover a la ventana**.
 
 La pestaña conserva sus divisiones, el historial, los bloques de comandos, los pliegues y los
 marcadores, y la ventana que la recibe la muestra y pasa al frente, cuando el sistema lo

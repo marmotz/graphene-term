@@ -12,7 +12,9 @@ move-tab-left = Sposta la scheda a sinistra
 move-tab-right = Sposta la scheda a destra
 move-tab-to-new-window = Sposta la scheda in una nuova finestra
 move-tab-to-window = Sposta la scheda in una finestra…
-move-tab = Sposta scheda
+move-tab = Sposta nella finestra
+add-to-tab-group = Aggiungi a un gruppo
+move-to-tab-group = Sposta nel gruppo
 move-to-new-window = Nuova finestra
 move-to-other-window = { $title } ({ $tabs ->
     [one] 1 scheda

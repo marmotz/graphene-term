@@ -1151,7 +1151,7 @@ fn move_entries(moves: &MoveTargets) -> Option<Vec<Option<Command>>> {
         Lang::EnUs,
     );
     items.iter().find_map(|item| match item {
-        Item::Submenu { label, entries } if label.as_str() == "Move tab" => Some(
+        Item::Submenu { label, entries } if label.as_str() == "Move to window" => Some(
             entries
                 .iter()
                 .map(|entry| match entry {
@@ -1434,42 +1434,137 @@ fn submenu<'a>(items: &'a [Item], name: &str) -> &'a [Item] {
         .unwrap()
 }
 
-#[test]
-fn the_group_submenu_of_a_tab_offers_the_groups_and_to_leave_its_own() {
-    let groups = [tab_group(1, "api", false), tab_group(2, "web", false)];
-    let choices = GroupChoices {
-        groups: &groups,
-        current: Some(Uuid::from_u128(2)),
-    };
-    let items = tab_menu(
+/// The tab menu of tab 3, offered `groups` and a window to move to.
+fn tab_menu_in(groups: &[TabGroup], current: Option<u128>) -> Vec<Item> {
+    tab_menu(
         3,
         &context(),
-        &MoveTargets::default(),
-        &choices,
+        &MoveTargets {
+            new_window: true,
+            windows: Vec::new(),
+        },
+        &GroupChoices {
+            groups,
+            current: current.map(Uuid::from_u128),
+        },
         &Keybindings::default(),
         Lang::EnUs,
-    );
-    let entries = submenu(&items, "Group");
+    )
+}
+
+#[test]
+fn the_tab_menu_of_a_tab_off_a_group_is_grouped_into_sections() {
+    let groups = [tab_group(1, "api", false), tab_group(2, "web", false)];
+    let items = tab_menu_in(&groups, None);
 
     assert_eq!(
-        rows(entries),
+        rows(&items),
         [
-            "New tab group",
-            "Remove from the group",
+            "New tab",
+            "Close the tab",
             "---",
-            "api",
-            "web"
+            "Move to window",
+            "---",
+            "Add to group",
+            "---",
+            "Rename the tab",
+            "Color",
+            "Icon",
+            "---",
+            "Settings",
+            "Themes",
+            "Quit Graphene"
         ]
     );
+    let entries = submenu(&items, "Add to group");
+    assert_eq!(rows(entries), ["New tab group", "---", "api", "web"]);
     assert!(matches!(
-        &entries[3],
+        &entries[2],
         Item::Entry {
             command: Command::AddTabToGroup { tab: 3, group, .. },
             ..
         } if *group == Uuid::from_u128(1)
     ));
+}
 
-    let none = tab_menu(
+#[test]
+fn the_tab_menu_of_a_tab_in_a_group_leaves_it_or_moves_to_another() {
+    let groups = [tab_group(1, "api", false), tab_group(2, "web", false)];
+    let items = tab_menu_in(&groups, Some(2));
+
+    assert_eq!(
+        rows(&items),
+        [
+            "New tab",
+            "Close the tab",
+            "---",
+            "Move to window",
+            "---",
+            "Remove from the group",
+            "Move to group",
+            "---",
+            "Rename the tab",
+            "Color",
+            "Icon",
+            "---",
+            "Settings",
+            "Themes",
+            "Quit Graphene"
+        ]
+    );
+    assert!(matches!(
+        entry_at(&items, "Remove from the group"),
+        Item::Entry {
+            command: Command::RemoveTabFromGroup(3),
+            ..
+        }
+    ));
+    assert_eq!(
+        rows(submenu(&items, "Move to group")),
+        ["New tab group", "---", "api"]
+    );
+}
+
+#[test]
+fn a_group_submenu_without_other_group_only_offers_a_new_one() {
+    let own = [tab_group(1, "api", false)];
+    for (groups, current, name) in [
+        (&own[..], Some(1), "Move to group"),
+        (&[], None, "Add to group"),
+    ] {
+        let items = tab_menu_in(groups, current);
+        assert_eq!(rows(submenu(&items, name)), ["New tab group"]);
+    }
+}
+
+#[test]
+fn the_group_submenu_draws_the_color_of_each_other_group() {
+    let groups = [tab_group(1, "api", false), tab_group(2, "web", false)];
+    let items = tab_menu_in(&groups, Some(2));
+    let index = items
+        .iter()
+        .position(|item| matches!(item, Item::Submenu { label, .. } if label == "Move to group"))
+        .expect("group submenu");
+    let mut menu = ContextMenu::new((0.0, 0.0), items);
+    let palette = Palette::default();
+    menu.set_tab_colors(TabColors::new(&palette, None));
+    menu.hover(MenuHit::Entry {
+        level: MenuLevel(0),
+        index,
+    });
+    let rows = color_rows(&menu);
+
+    assert!(rows[0].swatch.is_none());
+    let (color, square) = rows[1].swatch.expect("swatch");
+    assert_eq!(color, palette.indexed[NamedTabColor::Green.ansi_index()]);
+    assert!(square.x + square.width < rows[1].text_x, "before the label");
+    assert_eq!(rows[0].text_x, rows[1].text_x);
+    assert!(rows.iter().all(|row| !row.current));
+}
+
+#[test]
+fn the_tab_menu_has_no_move_section_without_a_target() {
+    let items = tab_menu(
         0,
         &context(),
         &MoveTargets::default(),
@@ -1477,7 +1572,10 @@ fn the_group_submenu_of_a_tab_offers_the_groups_and_to_leave_its_own() {
         &Keybindings::default(),
         Lang::EnUs,
     );
-    assert_eq!(labels(submenu(&none, "Group")), ["New tab group"]);
+    assert_eq!(
+        rows(&items)[..4],
+        ["New tab", "Close the tab", "---", "Add to group"]
+    );
 }
 
 #[test]

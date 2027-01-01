@@ -59,6 +59,10 @@ messages! {
         MoveTabToWindow => "move-tab-to-window",
         /// The submenu of the tab menu moving the tab.
         MoveTab => "move-tab",
+        /// The submenu of the tab menu putting a tab out of any group in one.
+        AddToTabGroup => "add-to-tab-group",
+        /// The submenu of the tab menu moving a tab of a group to another one.
+        MoveToTabGroup => "move-to-tab-group",
         /// The entry of that submenu moving the tab to a window of its own.
         MoveToNewWindow => "move-to-new-window",
         /// Another window the tab can move to: the title of its active tab, empty when

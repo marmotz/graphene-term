@@ -567,11 +567,9 @@ impl Session {
         let tab = &self.workspace.tabs()[index];
         let colors = TabColors::new(&self.palette, tab.color);
         let icon = tab.icon;
-        let group = tab.group;
         if let Some(Overlay::Menu(menu)) = &mut self.overlay {
             menu.set_tab_colors(colors);
             menu.set_tab_icon(icon);
-            menu.set_tab_group(group);
         }
     }
 

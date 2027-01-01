@@ -13,6 +13,9 @@ Part of the [architecture](../architecture.md).
   the others. The menu of a header bar button (`block_menu`) is stop watching and
   `block_sections` alone. A right press on a tab
   opens the tab menu (`tab_menu`), whose close and rename entries keep the clicked index.
+  Its sections are new and close, the move submenu, the group entries (`group_entries`:
+  Add to group off a group, else Remove from the group and Move to group without the
+  current one), rename, color and icon, then the application entries.
 - The menu is the session overlay (`Overlay::Menu`): it takes the keys and presses
   while open (a press outside closes it), the wheel does nothing, and entries
   the context disables (`MenuContext`: last pane, only tab...) cannot be chosen. A

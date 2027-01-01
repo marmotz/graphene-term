@@ -1,0 +1,6 @@
+type = "change"
+guide = "tabs-and-panes.md#tab-groups"
+
+en = """
+The right-click menu of a tab is grouped into sections. The move submenu is now **Move to window**, and the **Group** submenu becomes **Add to group** off a group, or **Remove from the group** and **Move to group** in one.
+"""

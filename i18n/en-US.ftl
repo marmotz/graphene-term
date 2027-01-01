@@ -13,7 +13,9 @@ move-tab-left = Move tab left
 move-tab-right = Move tab right
 move-tab-to-new-window = Move tab to a new window
 move-tab-to-window = Move tab to window…
-move-tab = Move tab
+move-tab = Move to window
+add-to-tab-group = Add to group
+move-to-tab-group = Move to group
 move-to-new-window = New window
 # $title: title of the window, $tabs: how many tabs it holds.
 move-to-other-window = { $title } ({ $tabs ->

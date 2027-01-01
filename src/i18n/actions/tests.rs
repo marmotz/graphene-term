@@ -197,6 +197,8 @@ pub(in crate::i18n) fn all_messages() -> Vec<ActionMsg> {
         ActionMsg::MoveTabToNewWindow,
         ActionMsg::MoveTabToWindow,
         ActionMsg::MoveTab,
+        ActionMsg::AddToTabGroup,
+        ActionMsg::MoveToTabGroup,
         ActionMsg::MoveToNewWindow,
         ActionMsg::MoveToOtherWindow {
             title: "~/dev".into(),

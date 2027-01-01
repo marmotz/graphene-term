@@ -32,8 +32,8 @@ them.
 | Reorder the tabs                       | Drag a tab along the bar                         |
 | Move the tab to a new window           | Drag the tab out of the window                   |
 | Rename the tab                         | Double click on the tab, **Rename the tab** in its menu or in the command palette |
-| Move the tab to another window         | **Move tab** in its menu, or the command palette ([windows](#windows)) |
-| Tab menu (new tab, close, rename, color, icon, group, move, settings, themes) | Right click on a tab |
+| Move the tab to another window         | **Move to window** in its menu, or the command palette ([windows](#windows)) |
+| Tab menu (new tab, close, move, group, rename, color, icon, settings, themes, quit) | Right click on a tab |
 
 The tab bar is always shown. Its first slot, a sliders icon, is not a tab: it opens the
 [settings window](configuration.md#settings-window).
@@ -93,8 +93,9 @@ icon when you picked one.
 ### Tab groups
 
 Put tabs that belong together in a group, with a name and a color: right click a tab,
-then **Group**, **New tab group**, and type the name. The same menu adds the tab to a
-group there is already, or takes it out of its own with **Remove from the group**.
+then **Add to group**, **New tab group**, and type the name. The same submenu adds the
+tab to a group there is already. On a tab in a group, **Move to group** moves it to another
+one, new or not, and **Remove from the group** takes it out.
 
 The tabs of a group follow its label and have its color along their bottom edge in a bar at
 the top or bottom of the window, along their outer edge in a side bar. Each tab keeps its own color
@@ -140,7 +141,7 @@ without borders, and gives it back its size the second time. Full screen is not 
 the next launch opens the window as it was before. On macOS the shortcut is `Ctrl+Cmd+F`.
 
 A tab can move to another window while its programs keep running. Right click the tab and
-open **Move tab**, then choose **New window** or one of the other windows, named after their
+open **Move to window**, then choose **New window** or one of the other windows, named after their
 active tab with their number of tabs. In the command palette, **Move tab to a new window**
 and **Move tab to window…**, which lists the windows, act on the active tab. Neither has a
 default shortcut.
@@ -151,7 +152,7 @@ included, and dragging the only tab of a window moves the window. Drop it on the
 Graphene window to move the tab there, between the tabs where you drop it: the one it left to cancel, or another one. The dragged window
 turns translucent over such a bar. A mark on the bar shows where it will go. On Wayland and macOS, the tab gets a window of its own when you
 release it outside the window (the title bar counts as outside), and cannot be dropped onto another
-one: use **Move tab**.
+one: use **Move to window**.
 
 The tab keeps its splits, scrollback, command blocks, folds and bookmarks, and the window
 that takes it shows it and comes to the front, where the system allows it. Moving the only

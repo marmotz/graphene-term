@@ -12,7 +12,9 @@ move-tab-left = Mover la pestaña a la izquierda
 move-tab-right = Mover la pestaña a la derecha
 move-tab-to-new-window = Mover la pestaña a una ventana nueva
 move-tab-to-window = Mover la pestaña a una ventana…
-move-tab = Mover pestaña
+move-tab = Mover a la ventana
+add-to-tab-group = Añadir a un grupo
+move-to-tab-group = Mover al grupo
 move-to-new-window = Ventana nueva
 move-to-other-window = { $title } ({ $tabs ->
     [one] 1 pestaña

@@ -12,7 +12,9 @@ move-tab-left = Tab nach links verschieben
 move-tab-right = Tab nach rechts verschieben
 move-tab-to-new-window = Tab in ein neues Fenster verschieben
 move-tab-to-window = Tab in ein Fenster verschieben…
-move-tab = Tab verschieben
+move-tab = In Fenster verschieben
+add-to-tab-group = Zu Gruppe hinzufügen
+move-to-tab-group = In Gruppe verschieben
 move-to-new-window = Neues Fenster
 move-to-other-window = { $title } ({ $tabs ->
     [one] 1 Tab

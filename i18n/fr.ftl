@@ -12,7 +12,9 @@ move-tab-left = Déplacer l'onglet à gauche
 move-tab-right = Déplacer l'onglet à droite
 move-tab-to-new-window = Déplacer l'onglet vers une nouvelle fenêtre
 move-tab-to-window = Déplacer l'onglet vers une fenêtre…
-move-tab = Déplacer l'onglet
+move-tab = Déplacer vers la fenêtre
+add-to-tab-group = Ajouter à un groupe
+move-to-tab-group = Déplacer vers le groupe
 move-to-new-window = Nouvelle fenêtre
 move-to-other-window = { $title } ({ $tabs ->
     [one] 1 onglet

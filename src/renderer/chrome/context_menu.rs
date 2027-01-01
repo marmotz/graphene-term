@@ -968,7 +968,7 @@ pub fn tab_menu(
     keybindings: &Keybindings,
     lang: Lang,
 ) -> Vec<Item> {
-    let mut items = vec![
+    let tabs = vec![
         action(
             Action::NewTab,
             Msg::Action(ActionMsg::NewTab),
@@ -983,6 +983,8 @@ pub fn tab_menu(
             Command::CloseTab(index),
             lang,
         ),
+    ];
+    let look = vec![
         entry(
             Msg::Action(ActionMsg::RenameTab),
             keybindings.label(Action::RenameTab),
@@ -992,10 +994,14 @@ pub fn tab_menu(
         ),
         color_menu(index, lang),
         icon_menu(index, context.theme_rows, lang),
-        group_choice_menu(index, groups, context.theme_rows, lang),
     ];
-    items.extend(move_menu(index, moves, lang));
-    sections(vec![items, common_tail(context, lang)])
+    sections(vec![
+        tabs,
+        move_menu(index, moves, lang).into_iter().collect(),
+        group_entries(index, groups, context.theme_rows, lang),
+        look,
+        common_tail(context, lang),
+    ])
 }
 
 /// The submenu coloring the tab `index`.
@@ -1030,43 +1036,51 @@ fn color_menu(index: usize, lang: Lang) -> Item {
     }
 }
 
-/// The submenu putting the tab `index` in a group, `rows` entries per menu at most.
-fn group_choice_menu(index: usize, choices: &GroupChoices<'_>, rows: usize, lang: Lang) -> Item {
+/// The entries about the group of the tab `index`: off a group, the submenu adding it to
+/// one, else leaving it and the submenu moving it to another, `rows` entries per menu at
+/// most.
+fn group_entries(index: usize, choices: &GroupChoices<'_>, rows: usize, lang: Lang) -> Vec<Item> {
     // First, so that it never ends up behind "More...".
-    let mut entries = vec![entry(
+    let new = entry(
         Msg::Action(ActionMsg::NewTabGroup),
         None,
         true,
         Command::NewTabGroup(index),
         lang,
-    )];
-    if choices.current.is_some() {
-        entries.push(entry(
+    );
+    let others = choices
+        .groups
+        .iter()
+        .filter(|group| Some(group.id) != choices.current)
+        .map(|group| Item::Entry {
+            label: UiText::user(group.name.clone()),
+            shortcut: None,
+            accelerator: None,
+            enabled: true,
+            command: Command::AddTabToGroup {
+                tab: index,
+                group: group.id,
+                color: group.color,
+            },
+        })
+        .collect();
+    let submenu = |label: ActionMsg| Item::Submenu {
+        label: i18n::text(lang, &Msg::Action(label)),
+        entries: pages(sections(vec![vec![new], others]), rows, lang),
+    };
+    if choices.current.is_none() {
+        return vec![submenu(ActionMsg::AddToTabGroup)];
+    }
+    vec![
+        entry(
             Msg::Action(ActionMsg::RemoveTabFromGroup),
             None,
             true,
             Command::RemoveTabFromGroup(index),
             lang,
-        ));
-    }
-    if !choices.groups.is_empty() {
-        entries.push(Item::Separator);
-    }
-    entries.extend(choices.groups.iter().map(|group| Item::Entry {
-        label: UiText::user(group.name.clone()),
-        shortcut: None,
-        accelerator: None,
-        enabled: true,
-        command: Command::AddTabToGroup {
-            tab: index,
-            group: group.id,
-            color: group.color,
-        },
-    }));
-    Item::Submenu {
-        label: i18n::text(lang, &Msg::Action(ActionMsg::TabGroupMenu)),
-        entries: pages(entries, rows, lang),
-    }
+        ),
+        submenu(ActionMsg::MoveToTabGroup),
+    ]
 }
 
 /// Builds the menu of the label of `group`; `collapsible` is false when collapsing it
@@ -1272,8 +1286,6 @@ pub struct ContextMenu {
     tab_colors: Option<TabColors>,
     /// The manual icon of the tab whose menu is open.
     tab_icon: Option<Option<TabIcon>>,
-    /// The group of the tab whose menu is open.
-    tab_group: Option<Uuid>,
     /// The level whose selection the pointer or the arrows moved last, so its theme is
     /// previewed: opening a submenu selects its first entry without previewing it.
     preview_level: Option<usize>,
@@ -1293,7 +1305,6 @@ impl ContextMenu {
             active_theme: None,
             tab_colors: None,
             tab_icon: None,
-            tab_group: None,
             preview_level: None,
             line_height: LINE_HEIGHT,
             layout: None,
@@ -1308,11 +1319,6 @@ impl ContextMenu {
     /// Sets the manual icon of the tab, which its submenu marks.
     pub fn set_tab_icon(&mut self, icon: Option<TabIcon>) {
         self.tab_icon = Some(icon);
-    }
-
-    /// Sets the group of the tab, which its submenu marks.
-    pub fn set_tab_group(&mut self, group: Option<Uuid>) {
-        self.tab_group = group;
     }
 
     /// Sets the line height of the texts of the rows, in points.
@@ -1692,7 +1698,6 @@ impl MenuLayout {
             active_theme: menu.active_theme.as_deref(),
             tab_colors: menu.tab_colors,
             tab_icon: menu.tab_icon,
-            tab_group: menu.tab_group,
         };
         let rows = layout_rows(
             &menu.items,
@@ -1851,7 +1856,6 @@ struct Marks<'a> {
     active_theme: Option<&'a str>,
     tab_colors: Option<TabColors>,
     tab_icon: Option<Option<TabIcon>>,
-    tab_group: Option<Uuid>,
 }
 
 impl Marks<'_> {
@@ -1865,10 +1869,6 @@ impl Marks<'_> {
                 command: Command::SetTabIcon { icon, .. },
                 ..
             } => self.tab_icon == Some(*icon),
-            Item::Entry {
-                command: Command::AddTabToGroup { group, .. },
-                ..
-            } => self.tab_group == Some(*group),
             Item::Entry { command, .. } => {
                 self.tab_colors.is_some_and(|colors| colors.marks(command))
             }
