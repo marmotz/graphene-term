@@ -55,6 +55,7 @@ pub(in crate::i18n) fn all_messages() -> Vec<ActionMsg> {
         ActionMsg::SelectUpToHere,
         ActionMsg::CopyCommand,
         ActionMsg::CopyOutput,
+        ActionMsg::CopyBlock,
         ActionMsg::ToggleFold,
         ActionMsg::ToggleFoldAll,
         ActionMsg::OpenSearch,

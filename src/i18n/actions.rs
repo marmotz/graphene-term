@@ -38,6 +38,7 @@ messages! {
         SelectUpToHere => "select-up-to-here",
         CopyCommand => "copy-command",
         CopyOutput => "copy-output",
+        CopyBlock => "copy-block",
         ToggleFold => "toggle-fold",
         ToggleFoldAll => "toggle-fold-all",
         /// The action opening the search bar of a pane.

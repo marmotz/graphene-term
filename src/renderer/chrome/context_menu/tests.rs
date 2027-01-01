@@ -250,6 +250,7 @@ fn the_menu_of_the_header_bar_button_only_acts_on_its_block() {
         [
             "Copy block command",
             "Copy block output",
+            "Copy block",
             "---",
             "Block >",
             "  Rerun block",
@@ -257,6 +258,7 @@ fn the_menu_of_the_header_bar_button_only_acts_on_its_block() {
             "  ---",
             "  Copy block command",
             "  Copy block output",
+            "  Copy block",
             "  Export block…",
             "  Fold block",
             "  ---",
@@ -1927,6 +1929,7 @@ fn the_pane_menu_on_a_block_groups_its_actions_in_submenus() {
             "---",
             "Copy block command",
             "Copy block output",
+            "Copy block",
             "---",
             "Block >",
             "  Rerun block",
@@ -1934,6 +1937,7 @@ fn the_pane_menu_on_a_block_groups_its_actions_in_submenus() {
             "  ---",
             "  Copy block command",
             "  Copy block output",
+            "  Copy block",
             "  Export block…",
             "  Fold block",
             "  ---",
@@ -1997,6 +2001,7 @@ fn the_pane_menu_of_a_structured_view_puts_its_copies_under_data() {
             "---",
             "Copy block command",
             "Copy block output",
+            "Copy block",
             "---",
             "Block >",
             "  Rerun block",
@@ -2004,6 +2009,7 @@ fn the_pane_menu_of_a_structured_view_puts_its_copies_under_data() {
             "  ---",
             "  Copy block command",
             "  Copy block output",
+            "  Copy block",
             "  Export block…",
             "  Fold block",
             "  ---",
@@ -2060,4 +2066,31 @@ fn sections_are_separated_once_and_the_empty_ones_dropped() {
     ]);
     assert_eq!(rows(&items), ["a", "---", "b", "c"]);
     assert!(sections(vec![Vec::new()]).is_empty());
+}
+
+#[test]
+fn copy_block_follows_the_output_copy_and_needs_a_command_or_an_output() {
+    let keys = Keybindings::default();
+    let mut ctx = context();
+    for (command_copyable, output_copyable) in [(true, false), (false, true), (false, false)] {
+        ctx.block = Some(BlockState {
+            command_copyable,
+            output_copyable,
+            ..finished_block()
+        });
+        let items = pane_menu(&ctx, &keys, Lang::EnUs);
+        for menu in [&items[..], submenu(&items, "Block")] {
+            let Item::Entry {
+                command, enabled, ..
+            } = entry_at(menu, "Copy block")
+            else {
+                panic!("Copy block is an entry");
+            };
+            assert_eq!(
+                *command,
+                Command::BlockCopyWhole(BlockTarget::One(BlockId(9)))
+            );
+            assert_eq!(*enabled, command_copyable || output_copyable);
+        }
+    }
 }

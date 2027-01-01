@@ -239,8 +239,8 @@ revient à un seul bloc, tout comme un raccourci de navigation, qui part du dern
 cliqué.
 
 Le menu du clic droit d’un bloc, et le menu du bouton de sa ligne d’en-tête, proposent la
-même chose sans le clavier. Tous deux commencent par **Copier la commande du bloc** et
-**Copier la sortie du bloc**, pour un bloc terminé, puis rangent le reste dans des
+même chose sans le clavier. Tous deux commencent par **Copier la commande du bloc**,
+**Copier la sortie du bloc** et **Copier le bloc** (la commande, puis sa sortie), pour un bloc terminé, puis rangent le reste dans des
 sous-menus : **Bloc** (relancer, copier, exporter, replier, vue structurée, filtre, signet
 et sélection), **Données** (les copies d’une [vue structurée](#vue-structurée)) et
 **Assistant**. **Sélectionner le bloc** l’ajoute à la sélection. **Sélectionner
@@ -262,6 +262,7 @@ sélectionné applique le menu à toute la sélection ; sur un autre bloc, à ce
 |----------------------------------------|-----------------------------------------------------|
 | La commande du bloc                    | `Ctrl+Shift+Alt+C`, ou **Copier la commande du bloc** dans le menu du clic droit |
 | La sortie du bloc                      | `Ctrl+Shift+Alt+O`, ou **Copier la sortie du bloc** dans le menu du clic droit  |
+| La commande et sa sortie               | **Copier le bloc** dans le menu du clic droit                                   |
 
 Les [boutons de la ligne d'en-tête](#ligne-den-tête) les copient aussi, à la souris.
 

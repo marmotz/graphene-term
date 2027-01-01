@@ -243,7 +243,7 @@ angeklickten Block ausgeht.
 
 Das Kontextmenü eines Blocks und das Menü der Schaltfläche seiner Kopfzeile bieten
 dasselbe ohne Tastatur. Beide beginnen bei einem beendeten Block mit **Befehl des Blocks
-kopieren** und **Ausgabe des Blocks kopieren** und fassen den Rest in Untermenüs zusammen:
+kopieren**, **Ausgabe des Blocks kopieren** und **Block kopieren** (Befehl, dann Ausgabe) und fassen den Rest in Untermenüs zusammen:
 **Block** (erneut ausführen, kopieren, exportieren, einklappen, strukturierte Ansicht,
 Filter, Lesezeichen und Auswahl), **Daten** (die Kopien einer [strukturierten
 Ansicht](#strukturierte-ansicht)) und **Assistent**. **Block auswählen** fügt ihn der
@@ -266,6 +266,7 @@ einen anderen Block nur auf diesen.
 |----------------------------------------|-----------------------------------------------------|
 | Den Befehl des Blocks                  | `Ctrl+Shift+Alt+C` oder **Befehl des Blocks kopieren** im Kontextmenü |
 | Die Ausgabe des Blocks                 | `Ctrl+Shift+Alt+O` oder **Ausgabe des Blocks kopieren** im Kontextmenü |
+| Der Befehl und seine Ausgabe           | **Block kopieren** im Kontextmenü                                      |
 
 Auch die [Schaltflächen der Kopfzeile](#kopfzeile) kopieren beides, mit der Maus.
 

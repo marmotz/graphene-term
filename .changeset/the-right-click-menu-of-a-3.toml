@@ -1,0 +1,5 @@
+type = "feature"
+
+en = """
+The right-click menu of a block and its header menu have a Copy block entry, which copies the command and its output.
+"""

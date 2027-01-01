@@ -1474,6 +1474,13 @@ impl Pane {
         block_actions::joined_text(&timeline, &targets, part)
     }
 
+    /// Command and output of the target blocks.
+    pub fn whole_blocks_text(&self) -> Option<String> {
+        let timeline = lock(&self.terminal.timeline);
+        let targets = block_actions::targets(&timeline, &self.block_selection);
+        block_actions::blocks_text(&timeline, &targets)
+    }
+
     /// The block entries of the context menu opened on finished block `id`.
     pub fn block_menu_state(&self, id: BlockId) -> Option<BlockState> {
         let mode = self.mode();
@@ -1563,6 +1570,11 @@ impl Pane {
     pub fn block_text_of(&self, id: BlockId, part: Part) -> Option<String> {
         let timeline = lock(&self.terminal.timeline);
         block_text_of(&timeline, id, part)
+    }
+
+    /// Command and output of block `id`, without changing either selection.
+    pub fn whole_block_text_of(&self, id: BlockId) -> Option<String> {
+        block_actions::block_text(&lock(&self.terminal.timeline), id)
     }
 
     /// Folds or unfolds finished block `id`, leaving the text and block selections

@@ -42,6 +42,7 @@ deselect-block = Deselect block
 select-up-to-here = Select up to here
 copy-command = Copy block command
 copy-output = Copy block output
+copy-block = Copy block
 toggle-fold = Fold / unfold block
 toggle-fold-all = Fold / unfold all blocks
 fold-block = Fold block

@@ -238,7 +238,7 @@ bloque en el que se hizo clic.
 
 El menú del clic derecho de un bloque, y el menú del botón de su línea de cabecera,
 ofrecen lo mismo sin el teclado. Ambos empiezan por **Copiar el comando del bloque** y
-**Copiar la salida del bloque**, en un bloque terminado, y agrupan el resto en submenús:
+**Copiar la salida del bloque** y **Copiar el bloque** (el comando y después su salida), en un bloque terminado, y agrupan el resto en submenús:
 **Bloque** (volver a ejecutar, copiar, exportar, plegar, vista estructurada, filtro,
 marcador y selección), **Datos** (las copias de una [vista
 estructurada](#vista-estructurada)) y **Asistente**. **Seleccionar el bloque** lo añade a
@@ -261,6 +261,7 @@ bloque.
 |----------------------------------------|-----------------------------------------------------|
 | El comando del bloque                  | `Ctrl+Shift+Alt+C`, o **Copiar el comando del bloque** en el menú del clic derecho |
 | La salida del bloque                   | `Ctrl+Shift+Alt+O`, o **Copiar la salida del bloque** en el menú del clic derecho |
+| El comando y su salida                 | **Copiar el bloque** en el menú del clic derecho                                  |
 
 Los [botones de la línea de cabecera](#línea-de-cabecera) también los copian, con el ratón.
 

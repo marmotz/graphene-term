@@ -238,7 +238,7 @@ blocco cliccato.
 
 Il menu del clic destro di un blocco, e il menu del pulsante della sua riga di
 intestazione, offrono le stesse cose senza la tastiera. Entrambi iniziano con **Copia il
-comando del blocco** e **Copia l'output del blocco**, per un blocco terminato, e
+comando del blocco**, **Copia l'output del blocco** e **Copia il blocco** (il comando, poi il suo output), per un blocco terminato, e
 raggruppano il resto in sottomenu: **Blocco** (rieseguire, copiare, esportare, comprimere,
 vista strutturata, filtro, segnalibro e selezione), **Dati** (le copie di una [vista
 strutturata](#vista-strutturata)) e **Assistente**. **Seleziona il blocco** lo aggiunge
@@ -261,6 +261,7 @@ blocco, solo a quello.
 |----------------------------------------|-----------------------------------------------------|
 | Il comando del blocco                  | `Ctrl+Shift+Alt+C`, o **Copia il comando del blocco** nel menu del clic destro |
 | L'output del blocco                    | `Ctrl+Shift+Alt+O`, o **Copia l'output del blocco** nel menu del clic destro |
+| Il comando e il suo output             | **Copia il blocco** nel menu del clic destro                                 |
 
 Anche i [pulsanti della riga di intestazione](#riga-di-intestazione) li copiano, con il mouse.
 

@@ -234,8 +234,8 @@ one block again, and so does a navigation shortcut, which starts from the last b
 clicked.
 
 The right-click menu of a block, and the menu of the button of its header line, offer the
-same without the keyboard. Both start with **Copy block command** and **Copy block
-output**, for a finished block, then group the rest in submenus: **Block** (rerun, copy,
+same without the keyboard. Both start with **Copy block command**, **Copy block
+output** and **Copy block** (the command, then its output), for a finished block, then group the rest in submenus: **Block** (rerun, copy,
 export, fold, structured view, filter, bookmark and selection), **Data** (the copies of a
 [structured view](#structured-view)) and **Assistant**. **Select block** adds it to the
 selection. **Select up to here** selects from the last block clicked or selected from the
@@ -256,6 +256,7 @@ alone.
 |----------------------------------------|-----------------------------------------------------|
 | The command of the block               | `Ctrl+Shift+Alt+C`, or **Copy block command** in the right-click menu |
 | The output of the block                | `Ctrl+Shift+Alt+O`, or **Copy block output** in the right-click menu  |
+| The command and its output             | **Copy block** in the right-click menu                                |
 
 The [buttons of the header line](#header-line) copy them too, with the mouse.
 

@@ -40,6 +40,7 @@ deselect-block = Deseleziona il blocco
 select-up-to-here = Seleziona fino a qui
 copy-command = Copia il comando del blocco
 copy-output = Copia l'output del blocco
+copy-block = Copia il blocco
 toggle-fold = Comprimi / espandi il blocco
 toggle-fold-all = Comprimi / espandi tutti i blocchi
 fold-block = Comprimi il blocco

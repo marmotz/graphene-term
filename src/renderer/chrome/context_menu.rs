@@ -91,6 +91,8 @@ pub enum Command {
     /// Selects from the anchor of the block selection to this block.
     BlockSelectUntil(BlockId),
     BlockCopy(BlockTarget, Part),
+    /// Copies the command and the output of the targets.
+    BlockCopyWhole(BlockTarget),
     BlockFold(BlockTarget),
     /// Runs the command of this block again.
     BlockRerun(BlockId),
@@ -631,7 +633,7 @@ fn block_sections(
     [copies, menus]
 }
 
-/// The copies of the command and output of the targets.
+/// The copies of the command, of the output and of both, of the targets.
 fn copy_entries(block: BlockState, lang: Lang) -> Vec<Item> {
     vec![
         entry(
@@ -646,6 +648,13 @@ fn copy_entries(block: BlockState, lang: Lang) -> Vec<Item> {
             None,
             block.output_copyable,
             Command::BlockCopy(block.target, Part::Output),
+            lang,
+        ),
+        entry(
+            Msg::Action(ActionMsg::CopyBlock),
+            None,
+            block.command_copyable || block.output_copyable,
+            Command::BlockCopyWhole(block.target),
             lang,
         ),
     ]

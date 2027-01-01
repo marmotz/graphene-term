@@ -654,6 +654,13 @@ impl Session {
                 });
                 self.set_clipboard(text);
             }
+            MenuCommand::BlockCopyWhole(target) => {
+                let text = self.workspace.active_pane().and_then(|pane| match target {
+                    BlockTarget::Selection => pane.whole_blocks_text(),
+                    BlockTarget::One(id) => pane.whole_block_text_of(id),
+                });
+                self.set_clipboard(text);
+            }
             MenuCommand::BlockFold(target) => {
                 if let Some(pane) = self.workspace.active_pane_mut() {
                     match target {
