@@ -1,4 +1,4 @@
-<!-- backlog-sync 2026-12-31T17:58Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
+<!-- backlog-sync 2027-01-01T15:44Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
 
 # Backlog
 
@@ -29,17 +29,6 @@ _tâches créées, voir [technical.md](features/block-diff/technical.md)_ — 0/
 | [ ]  | [#726](https://github.com/marmotz/graphene-term/issues/726) | Compare a block with its previous run or with a marked block            | #722             |
 | [ ]  | [#727](https://github.com/marmotz/graphene-term/issues/727) | Compare blocks with runs from the block history                         | #726, #627, #641 |
 
-## Relancer un bloc ·  [overview](features/block-rerun/overview.md)
-
-_terminé, voir [technical.md](features/block-rerun/technical.md)_ — 4/4 tasks done
-
-| Done | Issue                                                       | Title                                               | Blocked by |
-|------|-------------------------------------------------------------|-----------------------------------------------------|------------|
-| [x]  | [#684](https://github.com/marmotz/graphene-term/issues/684) | Rerun a block from its menu, palette and header bar | #599       |
-| [x]  | [#685](https://github.com/marmotz/graphene-term/issues/685) | Rerun a block in its original directory             | #684       |
-| [x]  | [#686](https://github.com/marmotz/graphene-term/issues/686) | Rerun a block on each file change                   | #685, #593 |
-| [x]  | [#687](https://github.com/marmotz/graphene-term/issues/687) | Keep a single block while rerunning on file changes | #686       |
-
 ## Runbooks : des blocs rejouables en Markdown ·  [overview](features/runbooks/overview.md)
 
 _tâches créées, voir [technical.md](features/runbooks/technical.md)_ — 0/6 tasks done
@@ -52,18 +41,6 @@ _tâches créées, voir [technical.md](features/runbooks/technical.md)_ — 0/6 
 | [ ]  | [#731](https://github.com/marmotz/graphene-term/issues/731) | feat: fill runbook parameters once for the whole document          | #730       |
 | [ ]  | [#732](https://github.com/marmotz/graphene-term/issues/732) | feat: show the status of each runbook command                      | #730       |
 | [ ]  | [#733](https://github.com/marmotz/graphene-term/issues/733) | feat: save blocks as a runbook from the export window              | —          |
-
-## Aperçu et valeurs par défaut dans les réglages ·  [overview](features/settings-preview-and-reset/overview.md)
-
-_terminé, voir [technical.md](features/settings-preview-and-reset/technical.md)_ — 5/5 tasks done
-
-| Done | Issue                                                       | Title                                                                          | Blocked by |
-|------|-------------------------------------------------------------|--------------------------------------------------------------------------------|------------|
-| [x]  | [#663](https://github.com/marmotz/graphene-term/issues/663) | fix(config): keep the comments above a removed key                             | —          |
-| [x]  | [#664](https://github.com/marmotz/graphene-term/issues/664) | feat(settings): mark the modified settings and reset them one by one           | #591, #663 |
-| [x]  | [#665](https://github.com/marmotz/graphene-term/issues/665) | feat(settings): reset a whole section to the default values                    | #664       |
-| [x]  | [#666](https://github.com/marmotz/graphene-term/issues/666) | feat(settings): filter the modified settings                                   | #664       |
-| [x]  | [#667](https://github.com/marmotz/graphene-term/issues/667) | feat(settings): preview a terminal next to the theme, font and cursor settings | —          |
 
 ## Gestionnaire d'hôtes SSH ·  [overview](features/ssh-hosts/overview.md)
 
@@ -100,15 +77,6 @@ _tâches créées, voir [technical.md](features/compressed-scrollback/technical.
 | [ ]  | [#692](https://github.com/marmotz/graphene-term/issues/692) | perf(mux): compressed pane journal bounded by the memory budget       | #690       |
 | [ ]  | [#693](https://github.com/marmotz/graphene-term/issues/693) | feat(mux): replay recent blocks first when a window is taken back     | #692       |
 
-## Alléger et fiabiliser les traductions ·  [overview](features/translations-workflow/overview.md)
-
-_terminé — voir [technical.md](features/translations-workflow/technical.md)_ — 2/2 tasks done
-
-| Done | Issue                                                       | Title                                                          | Blocked by |
-|------|-------------------------------------------------------------|----------------------------------------------------------------|------------|
-| [x]  | [#622](https://github.com/marmotz/graphene-term/issues/622) | Add a script listing and checking the translations of a branch | —          |
-| [x]  | [#624](https://github.com/marmotz/graphene-term/issues/624) | Drop the review status of translations                         | —          |
-
 ## Mode présentation ·  [overview](features/presentation-mode/overview.md)
 
 _tâches créées, voir [technical.md](features/presentation-mode/technical.md)_ — 0/5 tasks done
@@ -120,18 +88,6 @@ _tâches créées, voir [technical.md](features/presentation-mode/technical.md)_
 | [ ]  | [#739](https://github.com/marmotz/graphene-term/issues/739) | Show shortcuts and special keys in presentation mode | #735, #703 |
 | [ ]  | [#741](https://github.com/marmotz/graphene-term/issues/741) | Redact recognized secrets in terminal frames         | #658       |
 | [ ]  | [#743](https://github.com/marmotz/graphene-term/issues/743) | Mask secrets on screen in presentation mode          | #735, #741 |
-
-## Partager un bloc sans ses secrets ·  [overview](features/redacted-export/overview.md)
-
-_terminé — voir [technical.md](features/redacted-export/technical.md)_ — 5/5 tasks done
-
-| Done | Issue                                                       | Title                                                         | Blocked by |
-|------|-------------------------------------------------------------|---------------------------------------------------------------|------------|
-| [x]  | [#658](https://github.com/marmotz/graphene-term/issues/658) | feat: share secret detection and add export redaction         | —          |
-| [x]  | [#659](https://github.com/marmotz/graphene-term/issues/659) | refactor: build the exported picture from captured block rows | —          |
-| [x]  | [#660](https://github.com/marmotz/graphene-term/issues/660) | feat: hide secrets in block exports                           | #658, #659 |
-| [x]  | [#661](https://github.com/marmotz/graphene-term/issues/661) | feat: hide the user, host and home directory in block exports | #660       |
-| [x]  | [#662](https://github.com/marmotz/graphene-term/issues/662) | feat: restore or add redactions in the export preview         | #660       |
 
 ## Enregistrement de session ·  [overview](features/session-recording/overview.md)
 
@@ -148,3 +104,12 @@ _tâches créées, voir [technical.md](features/session-recording/technical.md)_
 | [ ]  | [#804](https://github.com/marmotz/graphene-term/issues/804) | Record the whole window                                      | #803             |
 | [ ]  | [#805](https://github.com/marmotz/graphene-term/issues/805) | Mask secrets drawn by the interface while recording a window | #804, #658       |
 | [ ]  | [#806](https://github.com/marmotz/graphene-term/issues/806) | Show the interface in the GIF of a window recording          | #802, #804, #805 |
+
+## Réorganiser le menu du clic droit ·  [overview](features/context-menu-reorg/overview.md)
+
+_tâches créées, voir [technical.md](features/context-menu-reorg/technical.md)_ — 0/2 tasks done
+
+| Done | Issue                                                       | Title                                                     | Blocked by             |
+|------|-------------------------------------------------------------|-----------------------------------------------------------|------------------------|
+| [ ]  | [#817](https://github.com/marmotz/graphene-term/issues/817) | Group the pane and block menus into sections and submenus | #684, #685, #686, #687 |
+| [ ]  | [#818](https://github.com/marmotz/graphene-term/issues/818) | Group the tab menu into sections                          | #817                   |
