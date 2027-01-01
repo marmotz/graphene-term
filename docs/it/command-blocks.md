@@ -30,9 +30,10 @@ piccolo script di integrazione che carica nella tua shell quando la avvia.
   vengono modificati, e vengono caricati come al solito. I temi del prompt come
   powerlevel10k continuano a funzionare.
 - **La shell avviata da Graphene** è integrata, e lo sono anche gli host che raggiungi
-  con `ssh` da lì (vedi [Sessioni SSH](#sessioni-ssh)). Una shell che avvii a mano
-  dentro Graphene (digitando `bash`) funziona come in qualsiasi terminale: i suoi
-  comandi non sono divisi in blocchi.
+  con `ssh` da lì (vedi [Sessioni SSH](#sessioni-ssh)). Una shell che avvii
+  al suo interno (digitando `bash`, `sudo -i` o `docker exec`) ha i blocchi quando invia i
+  marcatori standard (vedi
+  [Shell in una shell integrata](#shell-in-una-shell-integrata)).
 - **macOS**: la shell parte come shell di login, come in Terminal.app. La Bash di
   sistema (3.2) ha i blocchi ma non l'[editor di input](input-editor.md); zsh, la shell
   predefinita di macOS, è pienamente supportata.
@@ -63,8 +64,9 @@ blocchi in corrispondenza di questi marcatori.
   dell'intestazione del blocco.
 - Vengono letti solo l'inizio (`133;C`) e la fine (`133;D`) di un comando, mai i marcatori
   del prompt, che i temi del prompt riscrivono.
-- I marcatori sono ignorati in una shell con l'integrazione, che divide da sé i propri
-  blocchi. Una shell avviata a mano al suo interno non ha blocchi.
+- In una shell con l'integrazione, che divide da sé i propri blocchi, i marcatori che
+  invia sono ignorati. Vengono letti nelle
+  [shell avviate al suo interno](#shell-in-una-shell-integrata).
 - I marcatori non sono autenticati: anche un file che li contiene, mostrato a schermo,
   divide i blocchi.
 
@@ -86,6 +88,37 @@ Per disattivarlo, deseleziona **Blocchi dai marcatori standard** nella sezione *
 [finestra delle impostazioni](configuration.md#finestra-delle-impostazioni), oppure imposta
 [`scrollback.standard_marks`](configuration.md#scrollback) su `false`. Un blocco già aperto
 termina comunque al suo marcatore.
+
+### Shell in una shell integrata
+
+Anche una shell avviata da un comando di una shell integrata, come `sudo -i`, `docker exec`
+o `bash` digitato a mano, è divisa in blocchi quando invia i marcatori. Funziona anche in
+una [sessione SSH](#sessioni-ssh).
+
+- **Dal suo primo comando**: il blocco del comando esterno (`sudo -i`) termina lì, e i
+  blocchi successivi sono quelli della shell interna, fino alla fine del comando esterno.
+- **Cosa hanno i blocchi interni**: lo stesso di una
+  [shell senza l'integrazione](#shell-senza-lintegrazione).
+- **Notifica**: quella del comando esterno ne annuncia la fine, con lo stato e la durata
+  totale.
+- **Prima della prima divisione**: con un prompt su più righe, le righe superiori restano
+  alla fine del blocco del comando esterno, solo per il primo comando interno.
+- Un comando che non ha mostrato nulla prima del primo marcatore non viene diviso.
+
+nushell e fish 4 inviano i marcatori per impostazione predefinita. Un bash o uno zsh lì ha
+bisogno delle righe indicate sopra nel proprio file di avvio, perché Graphene non lo
+modifica:
+
+- dopo `sudo -i`, nel `~/.bashrc` o nel `~/.zshrc` di `root`;
+- in un container, nel `~/.bashrc` dell'utente dell'immagine, aggiunte nel suo `Dockerfile`
+  o digitate al prompt per una sola sessione:
+
+  ```bash
+  docker exec -it my-container bash
+  PS0='\e]133;C\a'
+  PROMPT_COMMAND='printf "\033]133;D;%s\007" "$?"'
+  ```
+
 
 ## Sessioni SSH
 

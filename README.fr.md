@@ -77,7 +77,7 @@ panneaux.
 - **Intégration shell automatique** pour zsh, bash et fish, sans modifier vos fichiers
   de configuration : [intégration shell](docs/fr/command-blocks.md#intégration-shell).
 - **Blocs dans les autres shells** : nushell et tout shell qui envoie les marques standard
-  OSC 133 ont aussi des blocs, avec leur statut et leur durée :
+  OSC 133 ont aussi des blocs, avec leur statut et leur durée, aussi dans `sudo -i` ou `docker exec` :
   [shells sans l'intégration](docs/fr/command-blocks.md#shells-sans-lintégration).
 - **Sessions SSH** : joignez un hôte avec `ssh` et gardez-y les blocs de commande et
   l'éditeur d'invite, sans rien y installer :

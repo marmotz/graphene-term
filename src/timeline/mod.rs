@@ -738,6 +738,7 @@ impl Timeline {
             self.current = Current::new(self.current.id, offset);
             self.levels.clear();
             self.pending.clear();
+            self.marks.forget_nesting();
         }
         self.tail = self.tail.max(offset);
         if let Some(bookmark) = self.restoring.get(&offset) {
@@ -754,6 +755,7 @@ impl Timeline {
             return;
         }
         self.progress = None;
+        self.marks.forget_nesting();
         match self.current.phase {
             Phase::Prompt => self.finish_prompt(term, Status::Cancelled, end),
             Phase::Running => {
@@ -1435,14 +1437,17 @@ impl Timeline {
         if !self.permits(&origin, &signal) {
             return;
         }
-        self.marks.integrate();
+        if self.integration_signal(term, &signal, offset, replayed, now) {
+            return;
+        }
         match (signal, self.current.phase) {
             (Signal::Time { time }, Phase::Prompt) => {
                 self.current.started_at = Some(time);
                 self.current.shell_time = Some(time);
             }
             (Signal::Start { command }, Phase::Prompt) => {
-                self.start_block(term, command, offset, replayed, now);
+                let header = detach_header(term, self.scrollback);
+                self.start_block(header, command, offset, replayed, now);
             }
             (Signal::Duration { duration }, Phase::Running) => {
                 self.current.duration = Some(duration);
@@ -1549,18 +1554,18 @@ impl Timeline {
         }
     }
 
-    /// `command` starts: the prompt drawn for the current block, with the typed line,
-    /// is frozen as its header. Its signal or mark ends at the offset `offset`.
-    fn start_block<L: EventListener>(
+    /// `command` starts: `header`, the prompt drawn for the current block with the typed
+    /// line, heads it. Its signal or mark ends at the offset `offset`.
+    fn start_block(
         &mut self,
-        term: &mut Term<L>,
+        header: Term<VoidListener>,
         command: String,
         offset: u64,
         replayed: bool,
         now: Instant,
     ) {
         self.line_run.new_line(false);
-        self.current.header = Some(detach_header(term, self.scrollback));
+        self.current.header = Some(header);
         self.current.command = command;
         self.current.phase = Phase::Running;
         self.current.editing = false;
@@ -1898,14 +1903,21 @@ fn detach_header<L: EventListener>(term: &mut Term<L>, scrollback: usize) -> Ter
     if lead == 0 {
         return header;
     }
-    let mut trimmed = empty_term_sized(grid.columns(), lines - lead);
-    let target = trimmed.grid_mut();
-    for line in 0..lines - lead {
-        target[Line(line as i32)] = grid[Line((line + lead) as i32)].clone();
+    copy_rows(grid, lead..lines)
+}
+
+/// A frozen terminal holding `rows` of the frozen `grid`, which are not empty.
+fn copy_rows(grid: &Grid<Cell>, rows: Range<usize>) -> Term<VoidListener> {
+    let lines = rows.len();
+    let mut term = empty_term_sized(grid.columns(), lines);
+    let target = term.grid_mut();
+    for line in 0..lines {
+        target[Line(line as i32)] = grid[Line((rows.start + line) as i32)].clone();
     }
     target.cursor = grid.cursor.clone();
-    target.cursor.point.line = Line((grid.cursor.point.line.0 - lead as i32).max(0));
-    trimmed
+    let cursor = grid.cursor.point.line.0 - rows.start as i32;
+    target.cursor.point.line = Line(cursor.clamp(0, lines as i32 - 1));
+    term
 }
 
 fn empty_term(columns: usize) -> Term<VoidListener> {

@@ -31,8 +31,9 @@ un pequeño script de integración que carga en su shell al iniciarlo.
   siguen funcionando.
 - **El shell que inicia Graphene** está integrado, y también los hosts a los que
   accede con `ssh` desde él (consulte [Sesiones SSH](#sesiones-ssh)). Un shell que
-  inicie a mano dentro de Graphene (escribiendo `bash`) funciona como en cualquier
-  terminal: sus comandos no se dividen en bloques.
+  inicie dentro de él (escribiendo `bash`, `sudo -i` o `docker exec`) tiene bloques cuando
+  envía las marcas estándar (consulte
+  [Shells dentro de un shell integrado](#shells-dentro-de-un-shell-integrado)).
 - **macOS**: el shell se inicia como shell de inicio de sesión, como en Terminal.app.
   El Bash del sistema (3.2) tiene bloques pero no el [editor de entrada](input-editor.md);
   zsh, el shell por defecto de macOS, tiene soporte completo.
@@ -62,8 +63,9 @@ en esas marcas.
   Copiar el comando toma la última línea de la cabecera del bloque.
 - Solo se leen el inicio (`133;C`) y el final (`133;D`) de un comando, nunca las marcas del
   prompt, que los temas de prompt reescriben.
-- Las marcas se ignoran en un shell con la integración, que separa sus propios bloques. Un
-  shell iniciado a mano dentro de él no tiene bloques.
+- En un shell con la integración, que separa sus propios bloques, las marcas que envía se
+  ignoran. Se leen en los
+  [shells iniciados dentro de él](#shells-dentro-de-un-shell-integrado).
 - Las marcas no están autenticadas: un archivo que las contenga, mostrado en pantalla,
   también separa bloques.
 
@@ -85,6 +87,36 @@ Para desactivarlo, desmarque **Bloques por las marcas estándar** en la sección
 [ventana de ajustes](configuration.md#ventana-de-ajustes), o ponga
 [`scrollback.standard_marks`](configuration.md#scrollback) en `false`. Un bloque ya abierto
 sigue terminando en su marca.
+
+### Shells dentro de un shell integrado
+
+Un shell iniciado por un comando de un shell integrado, como `sudo -i`, `docker exec` o
+`bash` escrito a mano, también se divide en bloques cuando envía las marcas. Esto funciona
+también dentro de una [sesión SSH](#sesiones-ssh).
+
+- **Desde su primer comando**: el bloque del comando externo (`sudo -i`) termina ahí, y
+  los bloques siguientes son los del shell interno, hasta que termina el comando externo.
+- **Lo que tienen los bloques internos**: lo mismo que en un
+  [shell sin la integración](#shells-sin-la-integración).
+- **Notificación**: la del comando externo avisa de su fin, con su estado y su duración
+  total.
+- **Antes de la primera separación**: con un prompt de varias líneas, sus primeras líneas
+  quedan al final del bloque del comando externo, solo para el primer comando interno.
+- Un comando que no mostró nada antes de la primera marca no se divide.
+
+nushell y fish 4 envían las marcas de forma predeterminada. Un bash o un zsh necesita allí
+las líneas indicadas arriba en su propio archivo de inicio, porque Graphene no lo modifica:
+
+- después de `sudo -i`, en el `~/.bashrc` o el `~/.zshrc` de `root`;
+- en un contenedor, en el `~/.bashrc` del usuario de la imagen, añadidas en su
+  `Dockerfile` o escritas en el prompt para una sola sesión:
+
+  ```bash
+  docker exec -it my-container bash
+  PS0='\e]133;C\a'
+  PROMPT_COMMAND='printf "\033]133;D;%s\007" "$?"'
+  ```
+
 
 ## Sesiones SSH
 

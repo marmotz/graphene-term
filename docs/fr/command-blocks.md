@@ -33,8 +33,9 @@ moment de le lancer.
   thèmes d'invite comme powerlevel10k continuent de fonctionner.
 - **Le shell lancé par Graphene** est intégré, ainsi que les hôtes que vous joignez
   avec `ssh` depuis celui-ci (voir [Sessions SSH](#sessions-ssh)). Un shell que vous
-  lancez à la main dans Graphene (en tapant `bash`) se comporte comme dans n'importe
-  quel terminal : ses commandes ne sont pas découpées en blocs.
+  lancez dedans (en tapant `bash`, `sudo -i` ou `docker exec`) a des blocs quand il envoie
+  les marques standard (voir
+  [Shells dans un shell intégré](#shells-dans-un-shell-intégré)).
 - **macOS** : le shell démarre comme shell de connexion, comme dans Terminal.app. Le
   Bash du système (3.2) a les blocs mais pas l'[éditeur de saisie](input-editor.md) ;
   zsh, le shell par défaut de macOS, est entièrement pris en charge.
@@ -64,8 +65,9 @@ les blocs à ces marques.
   commande prend la dernière ligne de l'en-tête du bloc.
 - Seuls le début (`133;C`) et la fin (`133;D`) d'une commande sont lus, jamais les marques
   de l'invite, que les thèmes d'invite réécrivent.
-- Les marques sont ignorées dans un shell avec l'intégration, qui découpe lui-même ses
-  blocs. Un shell lancé à la main dans celui-ci n'a pas de blocs.
+- Dans un shell avec l'intégration, qui découpe lui-même ses blocs, les marques qu'il
+  envoie sont ignorées. Elles sont lues dans les
+  [shells lancés dedans](#shells-dans-un-shell-intégré).
 - Les marques ne sont pas authentifiées : un fichier qui en contient, affiché à l'écran,
   découpe aussi des blocs.
 
@@ -87,6 +89,38 @@ Pour désactiver ce découpage, décochez **Blocs par les marques standard** dan
 [fenêtre des paramètres](configuration.md#fenêtre-des-paramètres), ou mettez
 [`scrollback.standard_marks`](configuration.md#scrollback) à `false`. Un bloc déjà ouvert
 se termine encore à sa marque.
+
+### Shells dans un shell intégré
+
+Un shell lancé par une commande d'un shell intégré, comme `sudo -i`, `docker exec` ou
+`bash` tapé à la main, est lui aussi découpé en blocs quand il envoie les marques. Cela
+fonctionne aussi dans une [session SSH](#sessions-ssh).
+
+- **Dès sa première commande** : le bloc de la commande externe (`sudo -i`) se termine là,
+  et les blocs suivants sont ceux du shell interne, jusqu'à la fin de la commande externe.
+- **Ce qu'ont les blocs internes** : la même chose que dans un
+  [shell sans l'intégration](#shells-sans-lintégration).
+- **Notification** : celle de la commande externe annonce sa fin, avec son statut et sa
+  durée totale.
+- **Avant la première coupe** : avec une invite sur plusieurs lignes, ses premières lignes
+  restent à la fin du bloc de la commande externe, pour la première commande interne
+  seulement.
+- Une commande qui n'a rien affiché avant la première marque n'est pas découpée.
+
+nushell et fish 4 envoient les marques par défaut. Un bash ou un zsh doit y recevoir les
+lignes données plus haut dans son propre fichier de démarrage, car Graphene ne le modifie
+pas :
+
+- après `sudo -i`, dans le `~/.bashrc` ou le `~/.zshrc` de `root` ;
+- dans un conteneur, dans le `~/.bashrc` de l'utilisateur de l'image, ajoutées dans son
+  `Dockerfile` ou tapées à l'invite pour une seule session :
+
+  ```bash
+  docker exec -it my-container bash
+  PS0='\e]133;C\a'
+  PROMPT_COMMAND='printf "\033]133;D;%s\007" "$?"'
+  ```
+
 
 ## Sessions SSH
 

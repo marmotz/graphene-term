@@ -631,6 +631,8 @@ impl Timeline {
         self.progress = None;
         let reconnect = self.reconnect_offer(id, status);
         let closed = self.current.id;
+        // A nesting on that host is over, its running block ending below.
+        self.marks.forget_nesting();
         if self.current.phase == Phase::Running {
             // The remote shell exited without its `end`: only Graphene timed it.
             self.current.duration = self.current.duration.or_else(|| self.current.measured(now));

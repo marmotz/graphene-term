@@ -57,10 +57,25 @@ Part of the [architecture](../architecture.md).
   signals since they have no `Origin`; `133;A` and `133;B` are not read. While no signal
   was received in the pane, they open and close blocks like `start` and `end`, with an
   empty command (so never recorded in the history) and no prompt (no input editor, no
-  rerun). The first signal turns them off for good, as fish and some prompt themes send
-  their own marks in an integrated shell. Marks on the alternate screen are dropped, not
-  held. `scrollback.standard_marks` (`Timeline::set_standard_marks`, given to each pane)
-  stops new blocks; the one open still ends at its mark.
+  rerun). After the first signal, they only cut in a nesting, as fish and some prompt
+  themes send their own marks in an integrated shell. Marks on the alternate screen are
+  dropped, not held. `scrollback.standard_marks` (`Timeline::set_standard_marks`, given to
+  each pane, and to the replay of a detached pane by the server) stops new blocks; the one
+  open still ends at its mark.
+- Nesting (`Marks::nested`), a shell run by a command of an integrated shell (`sudo -i`,
+  `docker exec`): a `133;C` received while that command runs and output is on the grid
+  opens it (the marks of the integrated shell itself come before any output). The live
+  grid is cut in two: what is above the last logical line ends the block of the outer
+  command as a success, recorded in the history as for `ssh`, and that line heads the
+  first inner block. Until the end of the nesting, the marks cut as without the
+  integration, and the inner blocks take the directory and `remote_output` of the outer
+  one. The signals of the outer shell are about the outer command: its `end` closes the
+  inner block left (running with that status, a prompt as empty) and queues the only
+  `CommandFinished` of the outer command, with its whole duration (`duration` is kept
+  for it, `cwd` sets the `end_directory` of its block). `prompt`, `cancel`, `time` and
+  `start` close a nesting whose `end` was missed; `enter`, the `leave` of its host, a
+  replay with a gap and `close_unfinished` drop it. Turning the setting off makes what
+  follows one running block up to the `end`.
 - Remote sessions (`timeline/ssh.rs`): five more signals carry a session over `ssh`.
   `enter;<id>;<user@host>;<home>` ends the running block as a success,
   without a `CommandFinished` notice, pushes a level (`Timeline::levels`, read by

@@ -566,7 +566,7 @@ settings-field-hint = { $field ->
     [on-close] Qué hace el cierre de una ventana con los programas aún en marcha. Predeterminado: preguntar.
     [remote-control] El comando graphene ctl puede listar las ventanas, pestañas y paneles. Predeterminado: activado.
     [scrollback-lines] Líneas de historial que guarda cada panel. Predeterminado: { $default }.
-    [standard-marks] Los shells sin la integración separan bloques con sus marcas OSC 133. Predeterminado: activado.
+    [standard-marks] Los shells sin la integración, también dentro de uno integrado (sudo -i, docker exec), separan bloques con sus marcas OSC 133. Predeterminado: activado.
     [history-enabled] Comandos y salidas, cifrados en este equipo, secretos reconocidos ocultos. Predeterminado: no.
     [history-max-size-mb] Al superarlo se eliminan los bloques más antiguos. Predeterminado: { $default }.
     [history-max-age-days] Se eliminan los bloques más antiguos. Predeterminado: { $default }.

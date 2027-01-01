@@ -30,9 +30,9 @@ integration script it loads into your shell when it starts it.
   not modified, and they are loaded as usual. Prompt themes such as powerlevel10k keep
   working.
 - **The shell Graphene starts** is integrated, and so are the hosts you reach with
-  `ssh` from it (see [SSH sessions](#ssh-sessions)). A shell you start by hand inside
-  Graphene (typing `bash`) runs as in any terminal: its commands are not split into
-  blocks.
+  `ssh` from it (see [SSH sessions](#ssh-sessions)). A shell you start inside it (typing
+  `bash`, `sudo -i` or `docker exec`) gets blocks when it sends the standard marks (see
+  [Shells inside an integrated shell](#shells-inside-an-integrated-shell)).
 - **macOS**: the shell starts as a login shell, like in Terminal.app. The system Bash
   (3.2) gets blocks but not the [input editor](input-editor.md); zsh, the macOS
   default, has full support.
@@ -62,8 +62,8 @@ marks.
   command takes the last line of the header of the block.
 - Only the start (`133;C`) and the end (`133;D`) of a command are read, never the marks
   of the prompt, which prompt themes rewrite.
-- Marks are ignored in a shell with the integration, which cuts its blocks itself. A
-  shell started by hand inside it gets no blocks.
+- In a shell with the integration, which cuts its blocks itself, the marks it sends are
+  ignored. They are read in the [shells started inside it](#shells-inside-an-integrated-shell).
 - The marks are not authenticated: a file holding them, shown on screen, cuts blocks too.
 
 For bash 4.4 or later, in `~/.bashrc`:
@@ -84,6 +84,35 @@ To turn this off, uncheck **Blocks from standard marks** in the **Scrollback** s
 the [settings window](configuration.md#settings-window), or set
 [`scrollback.standard_marks`](configuration.md#scrollback) to `false`. A block already
 open still ends at its mark.
+
+### Shells inside an integrated shell
+
+A shell started by a command of an integrated shell, such as `sudo -i`, `docker exec` or
+`bash` typed by hand, is split into blocks too when it sends the marks. This also works
+inside an [SSH session](#ssh-sessions).
+
+- **From its first command**: the block of the outer command (`sudo -i`) ends there, and
+  the next blocks are those of the inner shell, until the outer command ends.
+- **What the inner blocks have**: the same as in a
+  [shell without the integration](#shells-without-the-integration).
+- **Notification**: the one of the outer command tells when it ends, with its status and
+  total duration.
+- **Before the first cut**: with a prompt on several lines, its upper lines stay at the
+  end of the block of the outer command, for the first inner command only.
+- A command which printed nothing before the first mark is not split.
+
+nushell and fish 4 send the marks by default. A bash or zsh there needs the lines given
+above in its own startup file, as Graphene does not change it:
+
+- after `sudo -i`, in the `~/.bashrc` or `~/.zshrc` of `root`;
+- in a container, in the `~/.bashrc` of the user of the image, added in its `Dockerfile`
+  or typed at the prompt for one session:
+
+  ```bash
+  docker exec -it my-container bash
+  PS0='\e]133;C\a'
+  PROMPT_COMMAND='printf "\033]133;D;%s\007" "$?"'
+  ```
 
 ## SSH sessions
 

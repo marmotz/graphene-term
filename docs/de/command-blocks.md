@@ -32,8 +32,9 @@ kleinen Integrationsskript, das es beim Start in Ihre Shell lädt.
   funktionieren weiter.
 - **Die Shell, die Graphene startet**, ist integriert, ebenso die Hosts, die Sie von
   dort mit `ssh` erreichen (siehe [SSH-Sitzungen](#ssh-sitzungen)). Eine Shell, die Sie
-  in Graphene von Hand starten (durch Eingabe von `bash`), läuft wie in jedem Terminal:
-  Ihre Befehle werden nicht in Blöcke geteilt.
+  darin starten (durch Eingabe von `bash`, `sudo -i` oder `docker exec`), bekommt Blöcke,
+  wenn sie die Standardmarken sendet (siehe
+  [Shells in einer integrierten Shell](#shells-in-einer-integrierten-shell)).
 - **macOS**: Die Shell startet als Login-Shell, wie in Terminal.app. Die Bash des
   Systems (3.2) bekommt Blöcke, aber nicht den [Eingabeeditor](input-editor.md); zsh,
   der Standard von macOS, wird voll unterstützt.
@@ -64,8 +65,9 @@ Blöcke an diesen Marken.
   Beim Kopieren des Befehls wird die letzte Zeile des Blockkopfs genommen.
 - Gelesen werden nur der Beginn (`133;C`) und das Ende (`133;D`) eines Befehls, nie die
   Marken des Prompts, die Prompt-Themes umschreiben.
-- In einer Shell mit der Integration, die ihre Blöcke selbst trennt, werden die Marken
-  ignoriert. Eine darin von Hand gestartete Shell bekommt keine Blöcke.
+- In einer Shell mit der Integration, die ihre Blöcke selbst trennt, werden die Marken,
+  die sie sendet, ignoriert. Gelesen werden sie in den
+  [darin gestarteten Shells](#shells-in-einer-integrierten-shell).
 - Die Marken sind nicht authentifiziert: Eine Datei, die sie enthält und angezeigt wird,
   trennt ebenfalls Blöcke.
 
@@ -87,6 +89,36 @@ Zum Abschalten deaktivieren Sie **Blöcke aus Standardmarken** im Abschnitt **Ve
 [Einstellungsfensters](configuration.md#einstellungsfenster) oder setzen Sie
 [`scrollback.standard_marks`](configuration.md#scrollback) auf `false`. Ein bereits offener
 Block endet weiterhin an seiner Marke.
+
+### Shells in einer integrierten Shell
+
+Auch eine Shell, die ein Befehl einer integrierten Shell startet, etwa `sudo -i`,
+`docker exec` oder ein von Hand getipptes `bash`, wird in Blöcke geteilt, wenn sie die
+Marken sendet. Das funktioniert auch in einer [SSH-Sitzung](#ssh-sitzungen).
+
+- **Ab ihrem ersten Befehl**: Der Block des äußeren Befehls (`sudo -i`) endet dort, und die
+  folgenden Blöcke sind die der inneren Shell, bis der äußere Befehl endet.
+- **Was die inneren Blöcke haben**: dasselbe wie in einer
+  [Shell ohne die Integration](#shells-ohne-die-integration).
+- **Benachrichtigung**: Die des äußeren Befehls meldet sein Ende, mit Status und
+  Gesamtdauer.
+- **Vor der ersten Trennung**: Bei einem mehrzeiligen Prompt bleiben seine oberen Zeilen am
+  Ende des Blocks des äußeren Befehls, nur beim ersten inneren Befehl.
+- Ein Befehl, der vor der ersten Marke nichts ausgegeben hat, wird nicht geteilt.
+
+nushell und fish 4 senden die Marken standardmäßig. Ein bash oder zsh braucht dort die oben
+angegebenen Zeilen in seiner eigenen Startdatei, da Graphene sie nicht ändert:
+
+- nach `sudo -i` in der `~/.bashrc` oder `~/.zshrc` von `root`;
+- in einem Container in der `~/.bashrc` des Benutzers des Images, in dessen `Dockerfile`
+  ergänzt oder für eine einzelne Sitzung am Prompt eingegeben:
+
+  ```bash
+  docker exec -it my-container bash
+  PS0='\e]133;C\a'
+  PROMPT_COMMAND='printf "\033]133;D;%s\007" "$?"'
+  ```
+
 
 ## SSH-Sitzungen
 

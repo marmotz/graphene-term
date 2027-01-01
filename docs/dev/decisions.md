@@ -490,11 +490,20 @@ shell or a printed file never matter. The prompt is never wrapped or parsed.
 
 A shell without the integration (nushell, `GRAPHENE_SHELL_INTEGRATION=0`) had no blocks at
 all, so its `133;C` and `133;D` marks are read, and only there: a pane which received a
-signal of the integration ignores them for good, so the marks of themes still never
-matter in an integrated shell. The prompt marks (`A`, `B`) are not read, the themes
+signal of the integration ignores those of its own shell, so the marks of themes still
+never matter there. The prompt marks (`A`, `B`) are not read, the themes
 rewriting them being what broke the first implementation. The marks carry no token: a
 block cut at them has no command, no editor and no history entry. A setting
 (`scrollback.standard_marks`) turns them off.
+
+A shell run by a command of an integrated shell (`sudo -i`, `docker exec`) is cut at its
+marks too, up to the `end` of that command. The marks of the integrated shell (fish 4,
+powerlevel10k with its shell integration) are told apart by their place: its `133;C`
+comes before any output, the one of an inner shell after its prompt and typed line, and
+only a `133;C` opens a nesting. Reading the foreground process was rejected (no use for a
+replay or a remote host), as was turning the marks of the themes off from the integration
+scripts, which is the fragility of the first implementation again. The prompt of the inner
+shell is not delimited, so the first cut keeps only its last line as header.
 
 ### Durations measured by the shell
 
