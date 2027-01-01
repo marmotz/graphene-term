@@ -16,12 +16,17 @@ the last step.
 Last step of each ticket, before stopping for review, or before the last commit of the
 ticket when several tickets are implemented in a row:
 
-1. Translate the docs, `README.fr.md`, every `i18n/*.ftl` file (`en-GB` and `fr-CA`
-   included when they differ), `site/src/content/landing/*.yaml` and
-   `site/src/content/download/*.yaml`.
+1. Run `node scripts/translations.mjs list`, which shows each English section of
+   `docs/en/` and `README.md` and each message of `i18n/en-US.ftl` changed since
+   `develop`, with its diff and the places to translate (`en-GB` and `fr-CA` when they
+   hold the message). Translate them, and `site/src/content/landing/*.yaml` and
+   `site/src/content/download/*.yaml`, which the script does not cover.
 2. Add the changeset (English only).
-3. Run the full checks once: `cargo fmt`, `cargo clippy --all-targets` and `cargo test`,
-   plus `npm test && npm run build` in `site/` when `site/`, `docs/<lang>/` or a heading
+3. Run `node scripts/translations.mjs check`, which fails while a language is left
+   behind. An English fix without effect on the other languages (a typo) is declared with
+   `--skip <unit>`, the unit as `check` names it. Then run the full checks once:
+   `cargo fmt`, `cargo clippy --all-targets` and `cargo test`, plus
+   `npm test && npm run build` in `site/` when `site/`, `docs/<lang>/` or a heading
    they link to changed.
 
 The rules below describe the state of the ticket after this last step.

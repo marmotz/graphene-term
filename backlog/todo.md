@@ -102,11 +102,11 @@ _tâches créées, voir [technical.md](features/compressed-scrollback/technical.
 
 ## Alléger et fiabiliser les traductions ·  [overview](features/translations-workflow/overview.md)
 
-_tâches créées, voir [technical.md](features/translations-workflow/technical.md)_ — 0/2 tasks done
+_tâches créées, voir [technical.md](features/translations-workflow/technical.md)_ — 1/2 tasks done
 
 | Done | Issue                                                       | Title                                                          | Blocked by |
 |------|-------------------------------------------------------------|----------------------------------------------------------------|------------|
-| [ ]  | [#622](https://github.com/marmotz/graphene-term/issues/622) | Add a script listing and checking the translations of a branch | —          |
+| [x]  | [#622](https://github.com/marmotz/graphene-term/issues/622) | Add a script listing and checking the translations of a branch | —          |
 | [ ]  | [#624](https://github.com/marmotz/graphene-term/issues/624) | Drop the review status of translations                         | —          |
 
 ## Mode présentation ·  [overview](features/presentation-mode/overview.md)

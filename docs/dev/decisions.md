@@ -79,6 +79,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
 - [Project tooling](#project-tooling)
   - [Changesets: own Node.js script](#changesets-own-nodejs-script)
   - [Changelog: TOML source, generated Markdown, TOML changesets](#changelog-toml-source-generated-markdown-toml-changesets)
+  - [Translations: a local script, no AI and no stored state](#translations-a-local-script-no-ai-and-no-stored-state)
   - [Dependency audit: `cargo-deny`](#dependency-audit-cargo-deny)
 
 ## Stack
@@ -1578,6 +1579,19 @@ The script reads and writes a fixed subset of TOML (strings, integers, `[[versio
 A test has the `toml` crate, which the application uses, read what the script wrote, so
 the two readers cannot drift apart. The texts are written on their own lines inside `"""`,
 which adds an end of line that the readers trim.
+
+### Translations: a local script, no AI and no stored state
+
+Tests catch a missing message or page, not an English text changed without its
+translations. `scripts/translations.mjs` compares the sections of `docs/en/` and
+`README.md` and the messages of `en-US.ftl` between the base branch and the working tree,
+lists them for the author of the ticket to translate, then checks that each translation
+changed too. It does not judge the translation.
+
+Rejected: hashes of the English text stored in each translation (they also catch old
+delays, but every file would carry metadata to maintain), a call to an AI API from the
+script (a key and a cost, while the agent of the ticket can translate) and a CI job (the
+check runs before the commit, on the machine of the author).
 
 ### Dependency audit: `cargo-deny`
 

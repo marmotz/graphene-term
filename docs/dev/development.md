@@ -11,8 +11,9 @@ history is compiled with the OpenSSL it uses (see
 with CommonCrypto and needs neither.
 
 Node.js 22 or later is only needed to run `scripts/changeset.mjs` (see
-[Changesets](#changesets)), `scripts/screenshots.mjs` and `scripts/release.mjs`, never to
-build Graphene. Their tests are skipped without it.
+[Changesets](#changesets)), `scripts/translations.mjs` (see [Translations](#translations)),
+`scripts/screenshots.mjs` and `scripts/release.mjs`, never to build Graphene. Their tests
+are skipped without it.
 The [site](#site) needs Node.js 22.23.4 or later.
 
 ## Commands
@@ -259,7 +260,7 @@ in `src/input/keybindings.rs`.
   `config_prune_command.rs`) or the scripts of `scripts/` in a sandbox with stubbed
   external tools (`package_script.rs`, `macos_package_script.rs`,
   `arch_package_script.rs`, `publish_cask_script.rs`, `changeset_script.rs`,
-  `rerun_unstarted_jobs_script.rs`), and check invariants of the release
+  `translations_script.rs`, `rerun_unstarted_jobs_script.rs`), and check invariants of the release
   and Pages workflows (`release_workflow.rs`), the pinning of the actions in every workflow
   (`workflow_actions.rs`) and the policy of the [dependency audit](#dependency-audit)
   (`dependency_audit.rs`). `test_layout.rs` checks where the unit tests are written.
@@ -527,6 +528,25 @@ sources on macOS. With a Chinese (pinyin) or Japanese engine:
 8. `[keyboard] ime = false`, then the switch back on in the settings window: the input
    method stops and comes back without a restart. On macOS, check that dead keys no
    longer combine while it is off.
+
+## Translations
+
+`scripts/translations.mjs` tells which English texts a branch changed, and whether the
+translations followed (the [reason](decisions.md#translations-a-local-script-no-ai-and-no-stored-state)):
+
+```bash
+node scripts/translations.mjs list                          # diffs and places to translate
+node scripts/translations.mjs check                         # fails while a language is behind
+node scripts/translations.mjs check --base origin/develop   # another base than develop
+node scripts/translations.mjs check --skip en-US.ftl:copy   # an English typo, nothing to follow
+```
+
+It compares the working tree, uncommitted files included, with the commit the branch
+shares with the base: the sections of `docs/en/` (against `fr`, `es`, `de` and `it`) and of
+`README.md` (against `README.fr.md`), paired by their rank in the page, and the messages of
+`en-US.ftl` (`en-GB` and `fr-CA` only for those they hold). A translation is up to date
+when its text differs from the one of the base. The content of the site is not covered:
+its tests check it.
 
 ## Changesets
 
