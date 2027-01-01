@@ -93,7 +93,7 @@ Arrastre su borde izquierdo para cambiar su anchura.
 
 Con el asistente activado, puede preguntarle por lo que muestra el terminal:
 
-- El menú contextual de un bloque o de una selección ofrece **Explicar con el
+- El menú contextual de un bloque o de una selección tiene un submenú **Asistente** con **Explicar con el
   asistente**, **Hacer una pregunta al asistente** y, en un comando fallido, **Corregir
   con el asistente**.
 - Un comando fallido tiene un botón `?` a la derecha de su tarjeta, bajo el indicador de

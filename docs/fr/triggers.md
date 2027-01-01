@@ -38,7 +38,7 @@ suit chaque modification du motif.
 ### Créer un trigger depuis une sélection
 
 Sélectionnez du texte dans un panneau, puis **Créer un trigger** dans le
-[menu du clic droit](selection-and-clipboard.md#copier), sous **Copier**, ou dans la
+[menu du clic droit](selection-and-clipboard.md#copier), ou dans la
 [palette de commandes](tabs-and-panes.md#palette-de-commandes). L'éditeur s'ouvre sur un nouveau
 trigger dont le motif est la première ligne de la sélection, rognée, avec **Regex**
 désactivé : le texte est cherché tel quel. Donnez-lui un nom, choisissez ce qu'il fait et

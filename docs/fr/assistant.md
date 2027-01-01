@@ -96,7 +96,7 @@ laisser la place. Tirez son bord gauche pour changer sa largeur.
 
 Quand l'assistant est activé, vous pouvez l'interroger sur ce que le terminal affiche :
 
-- Le menu contextuel d'un bloc ou d'une sélection propose **Expliquer avec l’assistant**,
+- Le menu contextuel d'un bloc ou d'une sélection a un sous-menu **Assistant** qui propose **Expliquer avec l’assistant**,
   **Poser une question à l’assistant** et, sur une commande en échec, **Corriger avec
   l’assistant**.
 - Une commande en échec a un bouton `?` à droite de sa carte, sous le chevron de

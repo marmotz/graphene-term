@@ -33,8 +33,8 @@ sie zu ändern.
 | Die Tabs umordnen                      | Einen Tab entlang der Leiste ziehen              |
 | Den Tab in ein neues Fenster lösen     | Den Tab aus dem Fenster ziehen                   |
 | Den Tab umbenennen                     | Doppelklick auf den Tab, **Tab umbenennen** in seinem Menü oder in der Befehlspalette |
-| Den Tab in ein anderes Fenster verschieben | **Tab verschieben** in seinem Menü oder die Befehlspalette ([Fenster](#fenster)) |
-| Tab-Menü (neuer Tab, schließen, umbenennen, Farbe, Symbol, Gruppe, verschieben, Einstellungen, Designs) | Rechtsklick auf einen Tab |
+| Den Tab in ein anderes Fenster verschieben | **In Fenster verschieben** in seinem Menü oder die Befehlspalette ([Fenster](#fenster)) |
+| Tab-Menü (neuer Tab, schließen, verschieben, Gruppe, umbenennen, Farbe, Symbol, Einstellungen, Designs, beenden) | Rechtsklick auf einen Tab |
 
 Die Tableiste wird immer angezeigt. Ihr erster Platz, ein Schieberegler-Symbol, ist kein Tab: Er öffnet das
 [Einstellungsfenster](configuration.md#einstellungsfenster).
@@ -99,9 +99,10 @@ nur dann ein zweites Symbol, wenn Sie eines gewählt haben.
 ### Tab-Gruppen
 
 Fassen Sie zusammengehörige Tabs in einer Gruppe mit Namen und Farbe zusammen: Rechtsklick
-auf einen Tab, dann **Gruppe**, **Neue Tab-Gruppe**, und den Namen eingeben. Dasselbe Menü
-fügt den Tab einer vorhandenen Gruppe hinzu oder nimmt ihn mit **Aus der Gruppe entfernen**
-aus seiner.
+auf einen Tab, dann **Zu Gruppe hinzufügen**, **Neue Tab-Gruppe**, und den Namen eingeben.
+Dasselbe Untermenü fügt den Tab einer vorhandenen Gruppe hinzu. Bei einem Tab in einer Gruppe
+verschiebt ihn **In Gruppe verschieben** in eine andere, neue oder vorhandene, und **Aus der
+Gruppe entfernen** nimmt ihn heraus.
 
 Die Tabs einer Gruppe folgen ihrem Etikett und tragen ihre Farbe bei einer Leiste oben oder
 unten im Fenster an der unteren Kante, bei einer seitlichen Leiste an der äußeren Kante. Jeder Tab
@@ -150,7 +151,7 @@ nicht gemerkt: Beim nächsten Start öffnet sich das Fenster wie davor. Unter ma
 Tastenkürzel `Ctrl+Cmd+F`.
 
 Ein Tab kann in ein anderes Fenster wechseln, während seine Programme weiterlaufen. Klicken Sie
-mit der rechten Maustaste auf den Tab, öffnen Sie **Tab verschieben** und wählen Sie **Neues
+mit der rechten Maustaste auf den Tab, öffnen Sie **In Fenster verschieben** und wählen Sie **Neues
 Fenster** oder eines der anderen Fenster, benannt nach ihrem aktiven Tab und mit der Anzahl
 ihrer Tabs. In der Befehlspalette wirken **Tab in ein neues Fenster verschieben** und **Tab in
 ein Fenster verschieben…**, das die Fenster auflistet, auf den aktiven Tab. Keiner der beiden
@@ -163,7 +164,7 @@ Lassen Sie es über der Tableiste eines Graphene-Fensters los, um den Tab dorthi
 zurück in das verlassene Fenster, um abzubrechen, oder in ein anderes. Über einer solchen Leiste wird
 das gezogene Fenster durchscheinend. Eine Markierung auf der Leiste zeigt, wohin er kommt. Unter Wayland und macOS bekommt der Tab ein eigenes Fenster,
 wenn Sie ihn außerhalb des Fensters loslassen (die Titelleiste zählt als außerhalb), und kann nicht
-auf ein anderes gezogen werden: Verwenden Sie **Tab verschieben**.
+auf ein anderes gezogen werden: Verwenden Sie **In Fenster verschieben**.
 
 Der Tab behält seine Teilungen, den Verlauf, die Befehlsblöcke, die Einklappungen und die
 Lesezeichen, und das Fenster, das ihn übernimmt, zeigt ihn an und kommt in den Vordergrund,
@@ -227,14 +228,19 @@ angezeigt, als `benutzer@host:verzeichnis`.
 | Ziehen              | Den Bereich verschieben (siehe unten) |
 
 Das Bereichsmenü, das sich auch mit einem Rechtsklick in den Bereich öffnet, bietet
-Kopieren und Einfügen, Teilen, Schließen, Zoom, neuer Tab, Tab schließen,
-Einstellungen, Designs und Beenden (und im
-[Quick terminal](quick-terminal.md#das-quick-terminal-beenden) dessen Beenden). Bei
-einem Rechtsklick auf einen beendeten [Befehlsblock](command-blocks.md) bietet es auch
-an, seinen Befehl oder seine Ausgabe zu kopieren, ihn zu exportieren und ihn einzuklappen, für die ganze Blockauswahl, wenn der angeklickte Block dazugehört. Wo ein Programm
-die Maus verwendet (siehe
-[Auswahl und Zwischenablage](selection-and-clipboard.md#wenn-ein-programm-die-maus-verwendet)),
-halten Sie beim Rechtsklick in den Bereich `Shift` gedrückt.
+Kopieren und Einfügen, dann Teilen, Zoom und Schließen, dann Einstellungen, Designs und
+Beenden (und im [Quick terminal](quick-terminal.md#das-quick-terminal-beenden) dessen
+Beenden). Neuer Tab und Tab schließen stehen im Menü des Tabs. Solange ein Befehl [bei
+jeder Änderung erneut ausgeführt](command-blocks.md#bei-jeder-änderung-erneut-ausführen)
+wird, steht **Überwachung beenden** an erster Stelle. Bei einem Rechtsklick auf einen
+beendeten [Befehlsblock](command-blocks.md) bietet das Menü auch an, seinen Befehl oder
+seine Ausgabe zu kopieren, und fasst die übrigen Aktionen des Blocks in den Untermenüs
+**Block**, **Daten** und **Assistent** zusammen; sie gelten für die ganze Blockauswahl,
+wenn der angeklickte Block dazugehört. Außerhalb eines Blocks bietet eine Auswahl
+weiterhin **Assistent**, und ausgewählte Blöcke **Auswahl aufheben**. Wo ein Programm die
+Maus verwendet (siehe [Auswahl und
+Zwischenablage](selection-and-clipboard.md#wenn-ein-programm-die-maus-verwendet)), halten
+Sie beim Rechtsklick in den Bereich `Shift` gedrückt.
 
 Ein Schloss auf einer Titelleiste kennzeichnet einen [privaten Bereich](command-blocks.md#private-bereiche-und-tabs), dessen
 Befehle nicht im Blockverlauf aufgezeichnet werden.

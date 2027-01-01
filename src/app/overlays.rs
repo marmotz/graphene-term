@@ -508,6 +508,7 @@ impl Session {
                 single_pane_tab: tab.is_some_and(|tab| tab.is_single()),
                 zoomed: tab.is_some_and(|tab| tab.zoomed),
                 only_tab: self.workspace.tabs().len() == 1,
+                watching: pane.watched_root().is_some(),
                 block,
                 blocks_selected: pane.has_selected_blocks(),
                 assistant: assistant.flatten(),
@@ -540,6 +541,7 @@ impl Session {
             single_pane_tab: tab.is_single(),
             zoomed: tab.zoomed,
             only_tab: self.workspace.tabs().len() == 1,
+            watching: false,
             block: None,
             blocks_selected: false,
             assistant: None,
@@ -565,11 +567,9 @@ impl Session {
         let tab = &self.workspace.tabs()[index];
         let colors = TabColors::new(&self.palette, tab.color);
         let icon = tab.icon;
-        let group = tab.group;
         if let Some(Overlay::Menu(menu)) = &mut self.overlay {
             menu.set_tab_colors(colors);
             menu.set_tab_icon(icon);
-            menu.set_tab_group(group);
         }
     }
 
@@ -651,6 +651,13 @@ impl Session {
                 let text = self.workspace.active_pane().and_then(|pane| match target {
                     BlockTarget::Selection => pane.block_part_text(part),
                     BlockTarget::One(id) => pane.block_text_of(id, part),
+                });
+                self.set_clipboard(text);
+            }
+            MenuCommand::BlockCopyWhole(target) => {
+                let text = self.workspace.active_pane().and_then(|pane| match target {
+                    BlockTarget::Selection => pane.whole_blocks_text(),
+                    BlockTarget::One(id) => pane.whole_block_text_of(id),
                 });
                 self.set_clipboard(text);
             }

@@ -199,10 +199,10 @@ only be pressed at the prompt.
 | Add or remove a block            | `Ctrl` + click (`Cmd` on macOS) a header line or status bar |
 | Add or remove a block            | Click its checkbox; `Shift` + click selects a range         |
 | Select the previous / next block | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`                 |
-| Add or remove one block          | **Select block** / **Deselect block** in the right-click menu |
-| Select a range of blocks         | **Select up to here** in the right-click menu               |
+| Add or remove one block          | **Select block** / **Deselect block** in the **Block** submenu of the right-click menu |
+| Select a range of blocks         | **Select up to here** in the **Block** submenu              |
 | Select all blocks                | **Select all blocks** in the command palette                |
-| Deselect all                     | **Deselect all** in the right-click menu or the command palette |
+| Deselect all                     | **Deselect all** in the **Block** submenu, in the right-click menu off a block, or in the command palette |
 
 The header line is clickable outside its checkbox, buttons and icons. Dragging from it selects its
 text instead, and so does a drag with `Shift`, which extends the text selection.
@@ -234,11 +234,14 @@ one block again, and so does a navigation shortcut, which starts from the last b
 clicked.
 
 The right-click menu of a block, and the menu of the button of its header line, offer the
-same without the keyboard. **Select block** adds it to the selection. **Select up to here**
-selects from the last block clicked or selected from the menu, and is greyed out until
-there is one. **Select all blocks** takes the finished blocks and the running command.
-These two actions have no shortcut: you can bind one as `select_all_blocks` and
-`clear_block_selection` (see [Keybindings](keybindings.md)).
+same without the keyboard. Both start with **Copy block command**, **Copy block
+output** and **Copy block** (the command, then its output), for a finished block, then group the rest in submenus: **Block** (rerun, copy,
+export, fold, structured view, filter, bookmark and selection), **Data** (the copies of a
+[structured view](#structured-view)) and **Assistant**. **Select block** adds it to the
+selection. **Select up to here** selects from the last block clicked or selected from the
+menu, and is greyed out until there is one. **Select all blocks** takes the finished
+blocks and the running command. These two actions have no shortcut: you can bind one as
+`select_all_blocks` and `clear_block_selection` (see [Keybindings](keybindings.md)).
 
 The copy and fold shortcuts act on the selected blocks. Without a selected block, they
 act on the last finished block. With several blocks, their copied texts are put one
@@ -253,6 +256,7 @@ alone.
 |----------------------------------------|-----------------------------------------------------|
 | The command of the block               | `Ctrl+Shift+Alt+C`, or **Copy block command** in the right-click menu |
 | The output of the block                | `Ctrl+Shift+Alt+O`, or **Copy block output** in the right-click menu  |
+| The command and its output             | **Copy block** in the right-click menu                                |
 
 The [buttons of the header line](#header-line) copy them too, with the mouse.
 
@@ -263,7 +267,7 @@ The assistant can be asked about a block: see [From a block](assistant.md#from-a
 
 ## Rerunning a command
 
-**Rerun block**, in the right-click menu, the command palette or the
+**Rerun block**, in the **Block** submenu of the right-click menu, the command palette or the
 [buttons of the header line](#header-line), runs the command of a block again at the prompt. It has
 no shortcut: you can bind one as `rerun_block` (see [Keybindings](keybindings.md)). It acts on one
 block: with several selected, the most recent of them; without a selection, the last finished block.
@@ -304,7 +308,7 @@ the command; the block records the right one. zsh does not run your directory ho
 
 ## Rerunning on each change
 
-**Rerun block on each change**, in the right-click menu or the command palette, runs the command of
+**Rerun block on each change**, in the **Block** submenu of the right-click menu or the command palette, runs the command of
 a block again each time a file changes, to keep the result of tests or of a build up to date. It
 has no shortcut: you can bind `watch_block`, and `stop_watch` to stop it.
 
@@ -335,7 +339,8 @@ ignored, runs again and again. Stop the watch, then start it with this file in *
 
 The **Watching** line shows on the block of the latest run. The watch stops:
 
-- with its button, **Stop watching** in the right-click menu or the command palette;
+- with its button, **Stop watching** at the top of the right-click menu, wherever you click in the
+  pane, or in the command palette;
 - as soon as you type, paste, drop a file or send keys in the pane;
 - when the screen is cleared (`clear`, `Ctrl+L`, or a watched command which clears it itself);
 - when the shell changes host, with `ssh` or back from it;
@@ -351,7 +356,7 @@ watched run when it turns a success into a failure, or the reverse.
 
 ## Exporting blocks
 
-`Ctrl+Shift+Alt+S`, or **Export block…** in the right-click menu (**Export N blocks…** with several selected), opens a window that
+`Ctrl+Shift+Alt+S`, or **Export block…** in the **Block** submenu of the right-click menu (**Export N blocks…** with several selected), opens a window that
 copies or saves the selected blocks, or the last finished one, in the order of the terminal.
 Each block holds its command after a `$` (never the prompt) and its whole output,
 nothing else, except for what it [hides](#hiding-secrets). A command still running is not exported.
@@ -406,7 +411,7 @@ A folded block hides its output behind a single "n lines hidden" line.
 
 | Do this                                | With                                                |
 |----------------------------------------|-----------------------------------------------------|
-| Fold / unfold a block                  | Click the chevron at the top right of its card, `Ctrl+Shift+Z`, or **Fold block** / **Unfold block** in the right-click menu |
+| Fold / unfold a block                  | Click the chevron at the top right of its card, `Ctrl+Shift+Z`, or **Fold block** / **Unfold block** in the **Block** submenu |
 | Unfold a folded block                  | Click its "n lines hidden" line                     |
 | Fold all finished blocks, or unfold them all | `Ctrl+Shift+Alt+Z`                            |
 
@@ -419,10 +424,10 @@ Mark a block with a bookmark to find it again in a long history, and to keep it 
 
 | Do this                                | With                                                |
 |----------------------------------------|-----------------------------------------------------|
-| Mark a block, or remove its bookmark   | Click the ribbon icon left of the chevron, `Ctrl+Shift+M`, or **Bookmark block** / **Remove bookmark** in the right-click menu |
+| Mark a block, or remove its bookmark   | Click the ribbon icon left of the chevron, `Ctrl+Shift+M`, or **Bookmark block** / **Remove bookmark** in the **Block** submenu |
 | Select the previous / next bookmarked block | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown` |
 | List the bookmarked blocks                  | `Ctrl+Alt+B`                            |
-| Name a bookmark | **Name the bookmark** in the right-click menu or the command palette, or double-click the name |
+| Name a bookmark | **Name the bookmark** in the **Block** submenu or the command palette, or double-click the name |
 
 The list shows the marked blocks of the pane, the newest first: the name, or the
 command, with its exit status. Type to filter on the name or the command, then press
@@ -448,8 +453,8 @@ rows. Folding, scrolling, selecting and searching work as in the text.
 
 | Do this | With |
 |---|---|
-| Show the structured view | Click the label (`JSON`, `CSV`, `Table`...), `Ctrl+Shift+J`, or **Show as JSON** in the right-click menu |
-| Go back to the text | Click the **Text** label, `Ctrl+Shift+J`, or **Show the text** in the right-click menu |
+| Show the structured view | Click the label (`JSON`, `CSV`, `Table`...), `Ctrl+Shift+J`, or **Show as JSON** in the **Block** submenu |
+| Go back to the text | Click the **Text** label, `Ctrl+Shift+J`, or **Show the text** in the **Block** submenu |
 | Fold or unfold a node | Click its `▸` / `▾` line |
 | Sort a column: ascending, descending, none | Click its header |
 | Filter the rows or nodes | Click the **Filter:** line at the top of the view, then type |
@@ -473,7 +478,7 @@ nothing you type goes to the shell; `Escape`, `Enter` or a click elsewhere give 
 Elsewhere in the view, a click selects text as usual. Closing the view forgets the folds,
 the sort and the filter.
 
-Right-click in the view to copy what is under the pointer, or the whole output:
+Right-click in the view, then open **Data**, to copy what is under the pointer, or the whole output:
 
 | Entry | On a tree | On a table |
 |---|---|---|
@@ -499,8 +504,8 @@ of them, in their colors. The output itself is left as it was.
 
 | Do this | With |
 |---|---|
-| Open the filter | Click the **Filter** label, `Ctrl+Shift+L`, or **Filter the output** in the right-click menu |
-| Go back to the text | Click the **Text** label, `Ctrl+Shift+L`, or **Show the text** in the right-click menu |
+| Open the filter | Click the **Filter** label, `Ctrl+Shift+L`, or **Filter the output** in the **Block** submenu |
+| Go back to the text | Click the **Text** label, `Ctrl+Shift+L`, or **Show the text** in the **Block** submenu |
 | Add a text step | `Enter`, or click **+ text** |
 | Add a jq step, on JSON or JSON Lines | Click **+ jq** |
 | Remove a step | Click its `×` |
@@ -510,8 +515,8 @@ of them, in their colors. The output itself is left as it was.
 | Show lines around each match | Click **before** or **after**, then type a number |
 | Go to the next or previous field | `Tab`, `Shift+Tab` |
 | Give the keyboard back to the shell | `Escape`, or click elsewhere |
-| Copy the lines shown | **Copy result** in the right-click menu of the block |
-| Copy the matching shell command | **Copy as command** in the right-click menu of the block |
+| Copy the lines shown | **Copy result** in the **Block** submenu of the block |
+| Copy the matching shell command | **Copy as command** in the **Block** submenu of the block |
 
 Each step filters what the step before it leaves, like a chain of `grep`. A step matches
 text as typed, without regard to case, unless `.*` or `Aa` is on; a switch that is on is

@@ -33,8 +33,8 @@ Tutte le scorciatoie qui sotto sono quelle predefinite; vedi
 | Riordinare le schede                   | Trascinare una scheda lungo la barra             |
 | Staccare la scheda in una nuova finestra | Trascinare la scheda fuori dalla finestra        |
 | Rinominare la scheda                   | Doppio clic sulla scheda, **Rinomina la scheda** nel suo menu o nella tavolozza dei comandi |
-| Spostare la scheda in un'altra finestra | **Sposta scheda** nel suo menu, o la tavolozza dei comandi ([finestre](#finestre)) |
-| Menu della scheda (nuova scheda, chiudi, rinomina, colore, icona, gruppo, sposta, impostazioni, temi) | Clic destro su una scheda |
+| Spostare la scheda in un'altra finestra | **Sposta nella finestra** nel suo menu, o la tavolozza dei comandi ([finestre](#finestre)) |
+| Menu della scheda (nuova scheda, chiudi, sposta, gruppo, rinomina, colore, icona, impostazioni, temi, esci) | Clic destro su una scheda |
 
 La barra delle schede è sempre visibile. Il suo primo posto, un'icona a cursori, non è una scheda: apre la
 [finestra delle impostazioni](configuration.md#finestra-delle-impostazioni).
@@ -100,8 +100,9 @@ contrassegno e mostra una seconda icona solo se ne hai scelta una.
 ### Gruppi di schede
 
 Riunite in un gruppo le schede che vanno insieme, con un nome e un colore: clic destro su una
-scheda, poi **Gruppo**, **Nuovo gruppo di schede**, e scrivete il nome. Lo stesso menu aggiunge
-la scheda a un gruppo esistente, o la toglie dal suo con **Rimuovi dal gruppo**.
+scheda, poi **Aggiungi a un gruppo**, **Nuovo gruppo di schede**, e scrivete il nome. Lo stesso
+sottomenu aggiunge la scheda a un gruppo esistente. Su una scheda di un gruppo, **Sposta nel
+gruppo** la passa a un altro, nuovo o no, e **Rimuovi dal gruppo** la toglie.
 
 Le schede di un gruppo seguono la sua etichetta e ne portano il colore sul bordo inferiore in
 una barra in alto o in basso nella finestra, sul bordo esterno in una barra laterale. Ogni scheda
@@ -148,7 +149,7 @@ Lo schermo intero non viene ricordato: all'avvio successivo la finestra si apre 
 Su macOS la scorciatoia è `Ctrl+Cmd+F`.
 
 Una scheda può passare in un'altra finestra mentre i suoi programmi continuano a girare. Fai
-clic destro sulla scheda, apri **Sposta scheda** e scegli **Nuova finestra** oppure una delle
+clic destro sulla scheda, apri **Sposta nella finestra** e scegli **Nuova finestra** oppure una delle
 altre finestre, indicate con il nome della loro scheda attiva e il numero di schede. Nella
 tavolozza dei comandi, **Sposta la scheda in una nuova finestra** e **Sposta la scheda in una
 finestra…**, che elenca le finestre, agiscono sulla scheda attiva. Nessuna delle due ha una
@@ -160,7 +161,7 @@ compreso, e trascinare l'unica scheda di una finestra sposta la finestra. Rilasc
 schede di una finestra di Graphene per spostare lì la scheda, tra le schede nel punto di rilascio: quella che ha lasciato per annullare, o
 un'altra. Sopra una barra così la finestra trascinata diventa traslucida. Un segno sulla barra mostra dove andrà. Su Wayland e macOS la scheda
 ottiene una finestra tutta sua quando la rilasci fuori dalla finestra (la barra del titolo conta come
-esterno), e non può essere rilasciata su un'altra: usa **Sposta scheda**.
+esterno), e non può essere rilasciata su un'altra: usa **Sposta nella finestra**.
 
 La scheda conserva le sue divisioni, la cronologia, i blocchi di comandi, le parti ripiegate e
 i segnalibri, e la finestra che la riceve la mostra e passa in primo piano, dove il sistema lo
@@ -223,13 +224,18 @@ dell'host, come `utente@host:cartella`.
 | Trascinare             | Spostare il riquadro (vedi sotto)     |
 
 Il menu del riquadro, aperto anche da un clic destro dentro il riquadro, offre copia e
-incolla, dividi, chiudi, zoom, nuova scheda, chiudi la scheda, impostazioni, temi ed
-esci (e, nel [quick terminal](quick-terminal.md#uscire-dal-quick-terminal), l'uscita da
-esso). Con il clic destro su un [blocco di comando](command-blocks.md) terminato, offre
-anche di copiarne il comando o l'output, di esportarlo e di comprimerlo, per tutta la selezione di blocchi quando il blocco cliccato ne fa parte. Dove un programma usa il mouse
-(vedi
-[Selezione e appunti](selection-and-clipboard.md#quando-un-programma-usa-il-mouse)),
-tieni premuto `Shift` facendo clic destro dentro il riquadro.
+incolla, poi dividi, zoom e chiudi, poi impostazioni, temi ed esci (e, nel [quick
+terminal](quick-terminal.md#uscire-dal-quick-terminal), l'uscita da esso). Nuova scheda e
+chiudi la scheda sono nel menu della scheda. Finché un comando viene [rieseguito a ogni
+modifica](command-blocks.md#rieseguire-a-ogni-modifica), **Interrompi il monitoraggio**
+compare per primo. Con il clic destro su un [blocco di comando](command-blocks.md)
+terminato, il menu offre anche di copiarne il comando o l'output, e raccoglie le altre
+azioni del blocco nei sottomenu **Blocco**, **Dati** e **Assistente**; agiscono su tutta
+la selezione di blocchi quando il blocco cliccato ne fa parte. Fuori da un blocco, una
+selezione offre ancora **Assistente**, e i blocchi selezionati **Deseleziona tutto**. Dove
+un programma usa il mouse (vedi [Selezione e
+appunti](selection-and-clipboard.md#quando-un-programma-usa-il-mouse)), tieni premuto
+`Shift` facendo clic destro dentro il riquadro.
 
 Un lucchetto su una barra del titolo segnala un [riquadro privato](command-blocks.md#riquadri-e-schede-privati), i cui
 comandi non vengono registrati nella cronologia dei blocchi.

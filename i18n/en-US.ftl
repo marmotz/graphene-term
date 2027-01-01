@@ -13,7 +13,9 @@ move-tab-left = Move tab left
 move-tab-right = Move tab right
 move-tab-to-new-window = Move tab to a new window
 move-tab-to-window = Move tab to window…
-move-tab = Move tab
+move-tab = Move to window
+add-to-tab-group = Add to group
+move-to-tab-group = Move to group
 move-to-new-window = New window
 # $title: title of the window, $tabs: how many tabs it holds.
 move-to-other-window = { $title } ({ $tabs ->
@@ -40,6 +42,7 @@ deselect-block = Deselect block
 select-up-to-here = Select up to here
 copy-command = Copy block command
 copy-output = Copy block output
+copy-block = Copy block
 toggle-fold = Fold / unfold block
 toggle-fold-all = Fold / unfold all blocks
 fold-block = Fold block
@@ -47,6 +50,10 @@ unfold-block = Unfold block
 rerun-block = Rerun block
 watch-block = Rerun block on each change
 stop-watch = Stop watching
+# Submenu of the right-click menu holding the actions on the clicked block.
+block-submenu = Block
+# Submenu of the right-click menu holding the copies and exports of a structured view.
+data-submenu = Data
 toggle-bookmark = Bookmark / unbookmark block
 toggle-structured-view = Structured view / text
 show-as-format = Show as { $format }

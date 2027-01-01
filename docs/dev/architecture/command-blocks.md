@@ -267,7 +267,7 @@ Part of the [architecture](../architecture.md).
   gives its filter the keyboard (`Pane::structured_focused`); keys then edit
   `ViewState::filter` instead of reaching the shell, as for the search bar.
   `Timeline::change_view` draws the view again and keeps its rows in place.
-- A right click on a view adds copy entries for the zone under the pointer
+- A right click on a view adds a Data submenu with copy entries for the zone under the pointer
   (`timeline::structured::copy`: `ViewMenu`, `Extract`). The chosen entry makes a
   self-contained `copy::Job`; over `WARN_SIZE` of output, the `structured` thread makes it
   and answers with `UserEvent::StructuredCopy(text)` for the clipboard.
@@ -313,8 +313,8 @@ Part of the [architecture](../architecture.md).
   (`Card::bookmark`, `Shape::Bookmark`): filled on a marked block, outlined on the card
   under the pointer when its block can be marked (`Hover::card`, part of
   `FrameKey`, `frame::offer_bookmark`). A click on it (`Hit::Bookmark`) is always
-  Graphene's. The context menu also opens on the running command, with the bookmark
-  entry alone. A bookmark name is drawn in the grid font at the right of that first row
+  Graphene's. The context menu also opens on the running command, whose Block submenu only
+  holds the bookmark and selection entries. A bookmark name is drawn in the grid font at the right of that first row
   (`BookmarkMark::Set`, `frame::name_label`): over the free cells and at least a third of
   the columns, cut with an ellipsis. The cells under it are emptied before drawing, so
   only the card shows behind, and a host label goes left of it. Half a line separates two cards. The summary row of a folded block shows a dim

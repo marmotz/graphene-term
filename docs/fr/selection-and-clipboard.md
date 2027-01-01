@@ -50,7 +50,7 @@ fonctionne quand même.
 Pour coller un bloc de commande entier avec ses couleurs, ou en image, utilisez la
 [fenêtre d'export](command-blocks.md#exporter-des-blocs).
 
-Avec du texte sélectionné, **Créer un trigger**, sous **Copier** dans le menu du clic
+Avec du texte sélectionné, **Créer un trigger**, sous **Fermer le panneau** dans le menu du clic
 droit, crée un [trigger](triggers.md#créer-un-trigger-depuis-une-sélection) qui cherche sa
 première ligne.
 

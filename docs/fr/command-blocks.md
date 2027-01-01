@@ -203,10 +203,10 @@ et `graphene ctl` l'ignorent. Les boutons ne sont actifs qu'à l'invite.
 | Ajouter ou retirer un bloc               | `Ctrl` + clic (`Cmd` sous macOS) sur un en-tête ou une barre d’état |
 | Ajouter ou retirer un bloc               | Cliquez sur sa case ; `Maj` + clic sélectionne une suite de blocs   |
 | Sélectionner le bloc précédent / suivant | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`                         |
-| Ajouter ou retirer un bloc | **Sélectionner le bloc** / **Désélectionner le bloc** dans le menu du clic droit |
-| Sélectionner une suite de blocs | **Sélectionner jusqu’ici** dans le menu du clic droit |
+| Ajouter ou retirer un bloc | **Sélectionner le bloc** / **Désélectionner le bloc** dans le sous-menu **Bloc** du menu du clic droit |
+| Sélectionner une suite de blocs | **Sélectionner jusqu’ici** dans le sous-menu **Bloc** |
 | Sélectionner tous les blocs | **Sélectionner tous les blocs** dans la palette de commandes |
-| Tout désélectionner | **Tout désélectionner** dans le menu du clic droit ou la palette de commandes |
+| Tout désélectionner | **Tout désélectionner** dans le sous-menu **Bloc**, dans le menu du clic droit hors d’un bloc ou la palette de commandes |
 
 La ligne d’en-tête est cliquable en dehors de sa case, de ses boutons et de ses icônes. Faire glisser depuis
 cette ligne sélectionne son texte à la place, y compris avec `Maj`, qui étend la sélection
@@ -239,12 +239,16 @@ revient à un seul bloc, tout comme un raccourci de navigation, qui part du dern
 cliqué.
 
 Le menu du clic droit d’un bloc, et le menu du bouton de sa ligne d’en-tête, proposent la
-même chose sans le clavier. **Sélectionner le bloc** l’ajoute à la sélection.
-**Sélectionner jusqu’ici** sélectionne depuis le dernier bloc cliqué ou sélectionné par le
-menu, et reste grisé tant qu’il n’y en a pas. **Sélectionner tous les blocs** prend les
-blocs terminés et la commande en cours. Ces deux actions n’ont pas de raccourci : vous
-pouvez leur en associer un avec `select_all_blocks` et `clear_block_selection` (voir
-[Raccourcis clavier](keybindings.md)).
+même chose sans le clavier. Tous deux commencent par **Copier la commande du bloc**,
+**Copier la sortie du bloc** et **Copier le bloc** (la commande, puis sa sortie), pour un bloc terminé, puis rangent le reste dans des
+sous-menus : **Bloc** (relancer, copier, exporter, replier, vue structurée, filtre, signet
+et sélection), **Données** (les copies d’une [vue structurée](#vue-structurée)) et
+**Assistant**. **Sélectionner le bloc** l’ajoute à la sélection. **Sélectionner
+jusqu’ici** sélectionne depuis le dernier bloc cliqué ou sélectionné par le menu, et reste
+grisé tant qu’il n’y en a pas. **Sélectionner tous les blocs** prend les blocs terminés et
+la commande en cours. Ces deux actions n’ont pas de raccourci : vous pouvez leur en
+associer un avec `select_all_blocks` et `clear_block_selection` (voir [Raccourcis
+clavier](keybindings.md)).
 
 Les raccourcis de copie et de repli agissent sur les blocs sélectionnés. Sans bloc
 sélectionné, ils agissent sur le dernier bloc terminé. Avec plusieurs blocs, les textes
@@ -258,6 +262,7 @@ sélectionné applique le menu à toute la sélection ; sur un autre bloc, à ce
 |----------------------------------------|-----------------------------------------------------|
 | La commande du bloc                    | `Ctrl+Shift+Alt+C`, ou **Copier la commande du bloc** dans le menu du clic droit |
 | La sortie du bloc                      | `Ctrl+Shift+Alt+O`, ou **Copier la sortie du bloc** dans le menu du clic droit  |
+| La commande et sa sortie               | **Copier le bloc** dans le menu du clic droit                                   |
 
 Les [boutons de la ligne d'en-tête](#ligne-den-tête) les copient aussi, à la souris.
 
@@ -268,7 +273,7 @@ L'assistant peut être interrogé sur un bloc : voir [Depuis un bloc](assistant.
 
 ## Relancer une commande
 
-**Relancer le bloc**, dans le menu du clic droit, la palette de commandes ou les
+**Relancer le bloc**, dans le sous-menu **Bloc** du menu du clic droit, la palette de commandes ou les
 [boutons de la ligne d'en-tête](#ligne-den-tête), relance la commande d'un bloc à l'invite. Elle n'a
 pas de raccourci : vous pouvez en associer un à `rerun_block` (voir [Raccourcis](keybindings.md)).
 Elle agit sur un seul bloc : s'il y en a plusieurs sélectionnés, le plus récent ; sans sélection, le
@@ -311,7 +316,7 @@ changement de répertoire (`chpwd`, et `direnv` avec eux) pour ce changement.
 
 ## Relancer à chaque changement
 
-**Relancer le bloc à chaque changement**, dans le menu du clic droit ou la palette de commandes,
+**Relancer le bloc à chaque changement**, dans le sous-menu **Bloc** du menu du clic droit ou la palette de commandes,
 relance la commande d'un bloc dès qu'un fichier change, pour garder à jour le résultat de tests ou
 d'une compilation. Elle n'a pas de raccourci : vous pouvez en associer un à `watch_block`, et à
 `stop_watch` pour arrêter.
@@ -344,7 +349,7 @@ fichier dans **Ignorer aussi**.
 
 La mention **Surveillé** est sur le bloc de la dernière exécution. La surveillance s'arrête :
 
-- avec son bouton, **Arrêter la surveillance** dans le menu du clic droit ou la palette de commandes ;
+- avec son bouton, **Arrêter la surveillance** en tête du menu du clic droit, où que vous cliquiez dans le panneau, ou la palette de commandes ;
 - dès que vous saisissez, collez, déposez un fichier ou envoyez des touches dans le panneau ;
 - quand l'écran est effacé (`clear`, `Ctrl+L`, ou une commande surveillée qui l'efface elle-même) ;
 - quand le shell change d'hôte, avec `ssh` ou en en revenant ;
@@ -361,7 +366,7 @@ une exécution surveillée, que si elle fait passer d'un succès à un échec, o
 
 ## Exporter des blocs
 
-`Ctrl+Shift+Alt+S`, ou **Exporter le bloc…** dans le menu du clic droit (**Exporter les N blocs…** quand plusieurs sont sélectionnés), ouvre une
+`Ctrl+Shift+Alt+S`, ou **Exporter le bloc…** dans le sous-menu **Bloc** du menu du clic droit (**Exporter les N blocs…** quand plusieurs sont sélectionnés), ouvre une
 fenêtre qui copie ou enregistre les blocs sélectionnés, ou le dernier terminé, dans
 l'ordre du terminal. Chaque bloc contient sa commande après un `$` (jamais l'invite), toute sa
 sortie, rien d'autre, hormis ce qu'elle [masque](#masquer-les-secrets). Une commande en cours ne s'exporte pas.
@@ -419,7 +424,7 @@ Un bloc replié cache sa sortie derrière une seule ligne « n lignes masquées 
 
 | Pour                                   | Utilisez                                            |
 |----------------------------------------|-----------------------------------------------------|
-| Replier / déplier un bloc              | Cliquez sur le chevron en haut à droite de sa carte, `Ctrl+Shift+Z`, ou **Replier le bloc** / **Déplier le bloc** dans le menu du clic droit |
+| Replier / déplier un bloc              | Cliquez sur le chevron en haut à droite de sa carte, `Ctrl+Shift+Z`, ou **Replier le bloc** / **Déplier le bloc** dans le sous-menu **Bloc** |
 | Déplier un bloc replié                 | Cliquez sur sa ligne « n lignes masquées »          |
 | Replier tous les blocs terminés, ou tous les déplier | `Ctrl+Shift+Alt+Z`                    |
 
@@ -432,10 +437,10 @@ Marquez un bloc d'un signet pour le retrouver dans un long historique, et le gar
 
 | Pour                                   | Avec                                                |
 |----------------------------------------|-----------------------------------------------------|
-| Marquer un bloc, ou retirer son signet | Cliquez sur l'icône de ruban à gauche du chevron, `Ctrl+Shift+M`, ou **Marquer le bloc** / **Retirer le signet** dans le menu du clic droit |
+| Marquer un bloc, ou retirer son signet | Cliquez sur l'icône de ruban à gauche du chevron, `Ctrl+Shift+M`, ou **Marquer le bloc** / **Retirer le signet** dans le sous-menu **Bloc** |
 | Sélectionner le bloc marqué précédent / suivant | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown` |
 | Lister les blocs marqués                        | `Ctrl+Alt+B`                            |
-| Nommer un signet | **Nommer le signet** dans le menu du clic droit ou la palette de commandes, ou double-clic sur le nom |
+| Nommer un signet | **Nommer le signet** dans le sous-menu **Bloc** ou la palette de commandes, ou double-clic sur le nom |
 
 La liste montre les blocs marqués du panneau, le plus récent en premier : le nom, ou
 la commande, avec son statut. Saisissez du texte pour filtrer sur le nom ou la
@@ -462,8 +467,8 @@ le texte.
 
 | Pour | Utilisez |
 |---|---|
-| Afficher la vue structurée | Cliquez sur l'étiquette (`JSON`, `CSV`, `Tableau`...), `Ctrl+Shift+J`, ou **Afficher en JSON** dans le menu du clic droit |
-| Revenir au texte | Cliquez sur l'étiquette **Texte**, `Ctrl+Shift+J`, ou **Afficher le texte** dans le menu du clic droit |
+| Afficher la vue structurée | Cliquez sur l'étiquette (`JSON`, `CSV`, `Tableau`...), `Ctrl+Shift+J`, ou **Afficher en JSON** dans le sous-menu **Bloc** |
+| Revenir au texte | Cliquez sur l'étiquette **Texte**, `Ctrl+Shift+J`, ou **Afficher le texte** dans le sous-menu **Bloc** |
 | Replier ou déplier un nœud | Cliquez sur sa ligne `▸` / `▾` |
 | Trier une colonne : croissant, décroissant, aucun | Cliquez sur son en-tête |
 | Filtrer les lignes ou les nœuds | Cliquez sur la ligne **Filtre :** en tête de la vue, puis tapez |
@@ -490,7 +495,7 @@ shell ; `Échap`, `Entrée` ou un clic ailleurs le lui rendent. Ailleurs dans la
 clic sélectionne du texte comme d'habitude. Fermer la vue oublie les replis, le tri et le
 filtre.
 
-Un clic droit dans la vue copie ce qui est sous le pointeur, ou toute la sortie :
+Un clic droit dans la vue, puis **Données**, copie ce qui est sous le pointeur, ou toute la sortie :
 
 | Entrée | Sur un arbre | Sur un tableau |
 |---|---|---|
@@ -517,8 +522,8 @@ les passent toutes, avec leurs couleurs. La sortie elle-même reste telle quelle
 
 | Pour | Faites |
 |---|---|
-| Ouvrir le filtre | Cliquez sur l'étiquette **Filtrer**, `Ctrl+Shift+L`, ou **Filtrer la sortie** dans le menu du clic droit |
-| Revenir au texte | Cliquez sur l'étiquette **Texte**, `Ctrl+Shift+L`, ou **Afficher le texte** dans le menu du clic droit |
+| Ouvrir le filtre | Cliquez sur l'étiquette **Filtrer**, `Ctrl+Shift+L`, ou **Filtrer la sortie** dans le sous-menu **Bloc** |
+| Revenir au texte | Cliquez sur l'étiquette **Texte**, `Ctrl+Shift+L`, ou **Afficher le texte** dans le sous-menu **Bloc** |
 | Ajouter une étape texte | `Entrée`, ou cliquez sur **+ texte** |
 | Ajouter une étape jq, sur du JSON ou JSON Lines | Cliquez sur **+ jq** |
 | Retirer une étape | Cliquez sur son `×` |
@@ -528,8 +533,8 @@ les passent toutes, avec leurs couleurs. La sortie elle-même reste telle quelle
 | Afficher des lignes autour de chaque résultat | Cliquez sur **avant** ou **après**, puis saisissez un nombre |
 | Aller au champ suivant ou précédent | `Tab`, `Shift+Tab` |
 | Rendre le clavier au shell | `Échap`, ou cliquez ailleurs |
-| Copier les lignes affichées | **Copier le résultat** dans le menu du clic droit du bloc |
-| Copier la commande shell équivalente | **Copier en commande** dans le menu du clic droit du bloc |
+| Copier les lignes affichées | **Copier le résultat** dans le sous-menu **Bloc** du bloc |
+| Copier la commande shell équivalente | **Copier en commande** dans le sous-menu **Bloc** du bloc |
 
 Chaque étape filtre ce que laisse la précédente, comme une chaîne de `grep`. Une étape
 cherche le texte tel quel, sans tenir compte de la casse, sauf si `.*` ou `Aa` est activé ;

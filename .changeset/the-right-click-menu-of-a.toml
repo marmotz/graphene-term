@@ -1,0 +1,6 @@
+type = "change"
+guide = "tabs-and-panes.md#pane-title-bar"
+
+en = """
+The right-click menu of a pane is shorter: copy and paste come first, the other actions of a block are grouped in the **Block**, **Data** and **Assistant** submenus, and **Stop watching** shows wherever you click. New tab and close tab are now only in the tab menu.
+"""

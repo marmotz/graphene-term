@@ -35,7 +35,7 @@ pattern.
 ### Creating a trigger from a selection
 
 Select some text in a pane, then **Create a trigger** in the
-[right-click menu](selection-and-clipboard.md#copying), under **Copy**, or in the
+[right-click menu](selection-and-clipboard.md#copying), or in the
 [command palette](tabs-and-panes.md#command-palette). The editor opens on a new trigger
 whose pattern is the first line of the selection, trimmed, with **Regex** off: the text is
 looked for as written. Give it a name, choose what it does and save. The action is

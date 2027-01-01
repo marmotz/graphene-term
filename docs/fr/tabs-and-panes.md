@@ -33,8 +33,8 @@ Tous les raccourcis ci-dessous sont ceux par défaut ; voir
 | Réordonner les onglets                 | Faites glisser un onglet le long de la barre     |
 | Détacher l'onglet dans une nouvelle fenêtre | Faites glisser l'onglet hors de la fenêtre       |
 | Renommer l'onglet                      | Double-clic sur l'onglet, **Renommer l'onglet** dans son menu ou dans la palette de commandes |
-| Déplacer l'onglet vers une autre fenêtre | **Déplacer l'onglet** dans son menu, ou la palette de commandes ([fenêtres](#fenêtres)) |
-| Menu de l'onglet (nouvel onglet, fermer, renommer, couleur, icône, groupe, déplacer, paramètres, thèmes) | Clic droit sur un onglet |
+| Déplacer l'onglet vers une autre fenêtre | **Déplacer vers la fenêtre** dans son menu, ou la palette de commandes ([fenêtres](#fenêtres)) |
+| Menu de l'onglet (nouvel onglet, fermer, déplacer, groupe, renommer, couleur, icône, paramètres, thèmes, quitter) | Clic droit sur un onglet |
 
 La barre d'onglets est toujours affichée. Sa première case, une icône de réglages, est
 n'est pas un onglet : elle ouvre la
@@ -104,9 +104,10 @@ marque et n'affiche une seconde icône que si vous en avez choisi une.
 ### Groupes d'onglets
 
 Réunissez les onglets qui vont ensemble dans un groupe, avec un nom et une couleur : clic
-droit sur un onglet, puis **Groupe**, **Nouveau groupe d'onglets**, et saisissez le nom. Le
-même menu ajoute l'onglet à un groupe existant, ou le sort du sien avec **Retirer du
-groupe**.
+droit sur un onglet, puis **Ajouter à un groupe**, **Nouveau groupe d'onglets**, et saisissez
+le nom. Le même sous-menu ajoute l'onglet à un groupe existant. Sur un onglet d'un groupe,
+**Déplacer vers le groupe** le passe dans un autre, nouveau ou non, et **Retirer du groupe**
+l'en sort.
 
 Les onglets d'un groupe suivent son étiquette et portent sa couleur sur leur bord bas dans une
 barre en haut ou en bas de la fenêtre, sur leur bord extérieur dans une barre latérale. Chaque
@@ -153,7 +154,7 @@ retenu : au lancement suivant, la fenêtre s'ouvre comme avant. Sur macOS, le ra
 `Ctrl+Cmd+F`.
 
 Un onglet peut passer dans une autre fenêtre pendant que ses programmes continuent de tourner.
-Faites un clic droit sur l'onglet, ouvrez **Déplacer l'onglet**, puis choisissez **Nouvelle
+Faites un clic droit sur l'onglet, ouvrez **Déplacer vers la fenêtre**, puis choisissez **Nouvelle
 fenêtre** ou l'une des autres fenêtres, nommées d'après leur onglet actif avec leur nombre
 d'onglets. Dans la palette de commandes, **Déplacer l'onglet vers une nouvelle fenêtre** et
 **Déplacer l'onglet vers une fenêtre…**, qui liste les fenêtres, agissent sur l'onglet actif.
@@ -166,7 +167,7 @@ sur la barre d'onglets d'une fenêtre Graphene pour y déplacer l'onglet, entre 
 annuler, ou une autre. La fenêtre déplacée devient translucide au-dessus d'une telle barre. Un trait sur la barre montre où il ira. Sous
 Wayland et macOS, l'onglet obtient sa propre fenêtre quand vous le relâchez hors de la fenêtre (la
 barre de titre compte comme extérieure), et ne peut pas être déposé sur une autre : utilisez
-**Déplacer l'onglet**.
+**Déplacer vers la fenêtre**.
 
 L'onglet garde ses découpages, son historique, ses blocs de commandes, ses plis et ses
 signets, et la fenêtre qui le reçoit l'affiche et passe au premier plan, là où le système le
@@ -227,13 +228,18 @@ l'hôte, sous la forme `utilisateur@hôte:dossier`.
 | Clic droit            | Menu du panneau                       |
 | Glisser               | Déplace le panneau (voir plus bas)    |
 
-Le menu du panneau, qui s'ouvre aussi par un clic droit dans le panneau, propose de
-copier et coller, diviser, fermer, agrandir, ouvrir un nouvel onglet, fermer l'onglet,
-les paramètres, les thèmes et quitter (et, dans le
-[quick terminal](quick-terminal.md#quitter-le-quick-terminal), le quitter). Ouvert sur un [bloc de commande](command-blocks.md)
-terminé, il propose aussi de copier sa commande ou sa sortie, de l'exporter et de le replier, pour toute la sélection de blocs quand le bloc cliqué en fait partie. Là où un
-programme utilise la souris (voir
-[Sélection et presse-papiers](selection-and-clipboard.md#quand-un-programme-utilise-la-souris)),
+Le menu du panneau, qui s'ouvre aussi par un clic droit dans le panneau, propose de copier
+et coller, puis de diviser, agrandir et fermer, puis les paramètres, les thèmes et quitter
+(et, dans le [quick terminal](quick-terminal.md#quitter-le-quick-terminal), le quitter).
+Nouvel onglet et fermer l'onglet sont dans le menu de l'onglet. Tant qu'une commande est
+[relancée à chaque changement](command-blocks.md#relancer-à-chaque-changement), **Arrêter
+la surveillance** vient en premier. Ouvert sur un [bloc de commande](command-blocks.md)
+terminé, le menu propose aussi de copier sa commande ou sa sortie, et range les autres
+actions du bloc dans les sous-menus **Bloc**, **Données** et **Assistant** ; elles portent
+sur toute la sélection de blocs quand le bloc cliqué en fait partie. Hors d'un bloc, une
+sélection propose encore **Assistant**, et des blocs sélectionnés **Tout désélectionner**.
+Là où un programme utilise la souris (voir [Sélection et
+presse-papiers](selection-and-clipboard.md#quand-un-programme-utilise-la-souris)),
 maintenez `Shift` pendant le clic droit dans le panneau.
 
 Un cadenas sur une barre de titre signale un [panneau privé](command-blocks.md#panneaux-et-onglets-privés), dont les

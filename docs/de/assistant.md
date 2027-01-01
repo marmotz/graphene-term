@@ -96,7 +96,7 @@ an seinem linken Rand, um die Breite zu ändern.
 
 Ist der Assistent eingeschaltet, können Sie ihn zum Inhalt des Terminals befragen:
 
-- Das Kontextmenü eines Blocks oder einer Auswahl bietet **Vom Assistenten erklären
+- Das Kontextmenü eines Blocks oder einer Auswahl hat ein Untermenü **Assistent** mit **Vom Assistenten erklären
   lassen**, **Dem Assistenten eine Frage stellen** und bei einem fehlgeschlagenen Befehl
   **Vom Assistenten korrigieren lassen**.
 - Ein fehlgeschlagener Befehl hat rechts auf seiner Karte, unter dem Einklapp-Pfeil, eine

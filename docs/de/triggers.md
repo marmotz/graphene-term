@@ -39,7 +39,7 @@ Musters.
 ### Einen Trigger aus einer Auswahl erstellen
 
 Wählen Sie Text in einem Bereich aus und dann **Trigger erstellen** im
-[Rechtsklickmenü](selection-and-clipboard.md#kopieren), unter **Kopieren**, oder in der
+[Rechtsklickmenü](selection-and-clipboard.md#kopieren), oder in der
 [Befehlspalette](tabs-and-panes.md#befehlspalette). Der Editor öffnet sich mit einem neuen
 Trigger, dessen Muster die erste Zeile der Auswahl ohne Leerzeichen am Rand ist, mit
 ausgeschaltetem **Regex**: Der Text wird wörtlich gesucht. Geben Sie ihm einen Namen, wählen
