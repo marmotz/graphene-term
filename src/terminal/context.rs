@@ -14,6 +14,9 @@ pub struct RuleContext {
     pub user: Option<String>,
     /// The host of the ssh session the pane is in, `None` on this machine.
     pub host: Option<String>,
+    /// The name typed for that host, such as an alias of `~/.ssh/config`: the `host`
+    /// tests match either of the two.
+    pub host_alias: Option<String>,
     /// The current directory, on the host of an ssh session.
     pub dir: Option<String>,
     /// The home directory `~` stands for in `dir`.
@@ -34,6 +37,7 @@ impl RuleContext {
         Self {
             user: user.and_then(filled),
             host: filled(host),
+            host_alias: level.alias.as_deref().and_then(filled),
             dir: filled(&level.cwd),
             home: filled(&level.home),
             command: command_line.and_then(program_of),
@@ -102,6 +106,7 @@ impl Terminal {
         RuleContext {
             user,
             host: None,
+            host_alias: None,
             dir: self.title_dir().map(text),
             home: std::env::var_os("HOME").map(|home| text(home.into())),
             command,

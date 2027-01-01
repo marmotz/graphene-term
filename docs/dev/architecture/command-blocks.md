@@ -62,13 +62,17 @@ Part of the [architecture](../architecture.md).
   and of the current block: `Block::directory` at the prompt, `Block::end_directory`
   while the command runs. Each block records
   the host of the level it was opened in (`Block::host`).
-  `ssh-mode;<id>;<user@host>;<connection token>` and
+  `ssh-mode;<id>;<user@host>;<connection token>;<alias>` and
   `unsupported;<user@host>;<reason>` (reason cut at 64 characters, without control or
   invisible characters) are queued as `SshEvent`s for the UI thread, which
   answers the former (see below) and shows an error toast for the latter. A mode request carries
   `from`, the host of the connection which signed it (none from the local shell), that the
   dialog names under its title; announced hosts lose their control and invisible
-  characters, and the dialog cuts the middle of a long one. A journal replay
+  characters, and the dialog cuts the middle of a long one. `alias` is the destination as
+  typed, without `ssh://`, user, final `/` nor the port of a URL: `Link::alias` keeps it
+  (absent from older layouts and wrappers), `Level::alias` and `RuleContext::host_alias`
+  carry it to the rules of profiles, whose `host` tests match it or the `HostName`. The
+  displayed host and the keys of `[ssh.hosts]` stay those of `user@host`. A journal replay
   rebuilds the levels and drops the events. Text fields are base64, numbers decimal.
   An `ssh-mode` also marks the current block (`Block::remote_output`), where no path is
   detected: `ssh` started through an alias is not recognized from the command line, and a

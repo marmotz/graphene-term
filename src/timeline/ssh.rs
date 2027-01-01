@@ -5,7 +5,7 @@
 //! ([`crate::timeline::signals`]):
 //!
 //! ```text
-//! ESC ] 6973 ; <token> ; ssh-mode ; <id> ; <user@host, base64> ; <connection token> ST
+//! ESC ] 6973 ; <token> ; ssh-mode ; <id> ; <user@host, base64> ; <connection token> ; <alias, base64> ST
 //! ESC ] 6973 ; <token> ; enter ; <id> ; <user@host, base64> ; <home, base64> ST
 //! ESC ] 6973 ; <token> ; leave ; <id> ; <ssh exit status> ST
 //! ESC ] 6973 ; <token> ; cwd ; <directory, base64> ST
@@ -47,7 +47,7 @@ const TOKEN_LEN: usize = 32;
 /// Longest reason of an `unsupported` signal kept, in characters.
 pub(super) const MAX_REASON_LEN: usize = 64;
 
-/// Longest `user@host` kept, in characters.
+/// Longest `user@host`, or alias, kept, in characters.
 pub(super) const MAX_HOST_LEN: usize = 512;
 
 /// Most connections recorded for a pane: a host announces as many as it wants, and they
@@ -64,6 +64,10 @@ pub struct Link {
     parent: Option<u64>,
     /// `user@host`.
     host: String,
+    /// The name typed for the host, without user nor port; `None` in the layouts and
+    /// from the wrappers which predate it.
+    #[serde(default)]
+    alias: Option<String>,
     /// The home directory on the host, from `enter`; `None` before it.
     home: Option<String>,
     /// Ended by a `leave`: its token is worth nothing anymore.
@@ -77,6 +81,7 @@ impl fmt::Debug for Link {
             .field("id", &self.id)
             .field("parent", &self.parent)
             .field("host", &self.host)
+            .field("alias", &self.alias)
             .field("home", &self.home)
             .field("closed", &self.closed)
             .finish_non_exhaustive()
@@ -90,6 +95,8 @@ pub struct Level {
     pub id: u64,
     /// `user@host`.
     pub host: Arc<str>,
+    /// The name typed for the host, as announced by `ssh-mode`.
+    pub alias: Option<Arc<str>>,
     /// The home directory on the host.
     pub home: String,
     /// The current directory on the host, from the last `cwd` signal; empty before it.
@@ -126,6 +133,8 @@ pub(super) fn parse(kind: &[u8], value: &[u8]) -> Option<Signal> {
                 Some(token) => Some(connection_token(token)?),
                 None => None,
             },
+            // The integration does not depend on it: an invalid one is left out.
+            alias: field().and_then(host),
         }),
         b"enter" => Some(Signal::Enter {
             id: number(field()?)?,
@@ -248,6 +257,11 @@ impl Timeline {
         self.link(id).map(|link| link.host.as_str().into())
     }
 
+    /// The name typed for the host of the connection `id`, as announced by `ssh-mode`.
+    pub(super) fn link_alias(&self, id: u64) -> Option<Arc<str>> {
+        self.link(id)?.alias.as_deref().map(Into::into)
+    }
+
     /// The `user@host` of the open connection whose token is `token`.
     pub(super) fn token_host(&self, token: &str) -> Option<Arc<str>> {
         self.open_link(token).map(|link| link.host.as_str().into())
@@ -310,6 +324,7 @@ impl Timeline {
         id: u64,
         host: String,
         token: Option<String>,
+        alias: Option<String>,
     ) {
         let parent = match origin {
             Origin::Local => None,
@@ -340,6 +355,7 @@ impl Timeline {
                 token,
                 parent,
                 host: host.clone(),
+                alias,
                 home: None,
                 closed: false,
             });
@@ -478,6 +494,7 @@ impl Timeline {
             chain.push(Level {
                 id,
                 host: link.host.as_str().into(),
+                alias: link.alias.as_deref().map(Into::into),
                 home: home.clone(),
                 cwd: String::new(),
             });

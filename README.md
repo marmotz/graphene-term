@@ -114,7 +114,7 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
 - **Profiles**: named sets of command, directory, environment, theme, colors, font and tab color for a pane, with a
   default one: [profiles](docs/en/profiles-and-layouts.md). They and their rules are
   [edited in the settings](docs/en/profiles-and-layouts.md#editing-in-the-settings).
-- **Automatic profile switching**: a pane changes colors, font and tab color by rules on the user, the ssh host, the
+- **Automatic profile switching**: a pane changes colors, font and tab color by rules on the user, the ssh host (alias or `HostName`), the
   directory or the running command: [automatic switching](docs/en/profiles-and-layouts.md#automatic-switching).
 - **Layouts**: tabs with their colors, icons and groups, splits and what each pane starts, described in a file or captured from the window:
   [layouts](docs/en/profiles-and-layouts.md#layout-files). Edit them

@@ -150,7 +150,7 @@ when = 'dir ~ "~/slides/**" && !(command == "vim")'
 | Feld | Inhalt |
 |------|--------|
 | `user` | Der Benutzer des Programms im Vordergrund, `root` unter `sudo`. In einer ssh-Sitzung der, mit dem Sie verbunden sind. |
-| `host` | Der Rechner einer [ssh-Sitzung](command-blocks.md), ohne den Benutzer. Nur dort gesetzt. |
+| `host` | Der Rechner einer [ssh-Sitzung](command-blocks.md), ohne den Benutzer: sowohl sein `HostName` als auch der Name, den Sie dafür eingegeben haben, etwa ein Alias aus `~/.ssh/config`. Nur dort gesetzt. |
 | `dir` | Das aktuelle Verzeichnis, in einer ssh-Sitzung das auf dem Rechner. `~` am Anfang steht für das dortige Heimatverzeichnis. |
 | `command` | Das Programm im Vordergrund, am Prompt Ihre Shell. In einer ssh-Sitzung nur, während ein Befehl läuft. |
 
@@ -162,6 +162,11 @@ when = 'dir ~ "~/slides/**" && !(command == "vim")'
   und einen umgekehrten Schrägstrich.
 - Ein Test auf einen Wert, den der Bereich nicht hat, ist falsch, auch `!=` und `!~`:
   `host != "prod"` ist auf Ihrem Rechner falsch, `!(host == "prod")` ist wahr.
+- Ein `host`-Test mit `==` oder `~` ist wahr, wenn einer der beiden Namen passt: Nach
+  `ssh prod` mit `HostName 10.0.0.1` gelten sowohl `host ~ "prod*"` als auch
+  `host ~ "10.*"`. `!=` und `!~` sind das Gegenteil, wahr, wenn keiner passt. Die Namen sind
+  nur bekannt, wenn die [Shell-Integration](command-blocks.md#ssh-sitzungen) auf dem Rechner
+  aktiv ist, also nicht im Modus `off`.
 - Nur das Aussehen des Profils gilt: Design, Farben, Schrift und Tab-Farbe. Ein laufendes Programm
   behält Befehl, Verzeichnis und Variablen.
 - Treffen mehrere Regeln zu, addieren sie sich in der Reihenfolge der Datei: Die erste, die

@@ -103,6 +103,9 @@ only them.
 - The pane runs the shell of the default profile, without the command of that profile,
   and types `ssh host` in it: the integration above applies, the line is in the history
   of the shell, and the pane stays open after the disconnection.
+- The rules of [automatic switching](profiles-and-layouts.md#automatic-switching) apply
+  as for a typed `ssh`: `host` matches the name listed as well as its `HostName`, so
+  `host ~ "prod*"` can give your production hosts their own look.
 
 ## Blocks
 

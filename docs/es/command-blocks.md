@@ -106,6 +106,9 @@ para ver solo esos.
 - El panel ejecuta el shell del perfil predeterminado, sin el comando de ese perfil, y
   escribe en él `ssh host`: se aplica la integración descrita arriba, la línea queda en
   el historial del shell y el panel sigue abierto tras la desconexión.
+- Las reglas del [cambio automático](profiles-and-layouts.md#cambio-automático) se aplican
+  como con un `ssh` escrito: `host` coincide con el nombre de la lista y con su `HostName`,
+  así que `host ~ "prod*"` puede dar a sus hosts de producción un aspecto propio.
 
 ## Bloques
 

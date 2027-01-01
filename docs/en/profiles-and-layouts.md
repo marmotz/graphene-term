@@ -143,7 +143,7 @@ when = 'dir ~ "~/slides/**" && !(command == "vim")'
 | Field | What it holds |
 |-------|---------------|
 | `user` | Who the program in the foreground runs as, `root` under `sudo`. In an ssh session, the user you connected as. |
-| `host` | The host of an [ssh session](command-blocks.md), without the user. Only set there. |
+| `host` | The host of an [ssh session](command-blocks.md), without the user: both its `HostName` and the name you typed for it, such as an alias of `~/.ssh/config`. Only set there. |
 | `dir` | The current directory, on the host in an ssh session. `~` at the start stands for the home directory there. |
 | `command` | The program in the foreground, your shell at its prompt. In an ssh session, only while a command runs. |
 
@@ -154,6 +154,11 @@ when = 'dir ~ "~/slides/**" && !(command == "vim")'
   between double quotes, `\"` and `\\` standing for a quote and a backslash.
 - A test on a value the pane does not have is false, `!=` and `!~` included:
   `host != "prod"` is false on your machine, `!(host == "prod")` is true.
+- A `host` test with `==` or `~` is true when either of the two names matches: after
+  `ssh prod`, with `HostName 10.0.0.1`, both `host ~ "prod*"` and `host ~ "10.*"` apply.
+  `!=` and `!~` are the opposite, true when neither matches. The names are only known
+  with the [shell integration](command-blocks.md#ssh-sessions) active on the host, so not
+  in the `off` mode.
 - Only the appearance of the profile applies: theme, colors, font and tab color. A program that
   already runs keeps its command, directory and variables.
 - When several rules match, they add up in the order of the file: the first one setting a

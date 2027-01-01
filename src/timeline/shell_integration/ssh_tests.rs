@@ -277,6 +277,33 @@ fn mode_request(signals: &[Signal]) -> (u64, String) {
 }
 
 #[test]
+fn the_wrapper_announces_the_name_typed_for_the_host() {
+    let sandbox = Sandbox::new("alias");
+    fs::write(
+        sandbox.path("config"),
+        "user deploy\nhostname prod.example.com\n",
+    )
+    .unwrap();
+    for (args, expected) in [
+        (&["web"][..], "web"),
+        (&["root@web"], "web"),
+        (&["me@corp@web"], "web"),
+        (&["-p", "2222", "--", "web"], "web"),
+        (&["ssh://web"], "web"),
+        (&["ssh://root@web:2222/"], "web"),
+        (&["ssh://root@[::1]:2222"], "::1"),
+        (&["fe80::1"], "fe80::1"),
+    ] {
+        let signals = sandbox.run(args, &[], &[("off", Duration::ZERO)], None);
+        let Some(Signal::SshMode { host, alias, .. }) = signals.first() else {
+            panic!("{args:?}: {signals:?}");
+        };
+        assert_eq!(host, "deploy@prod.example.com", "{args:?}");
+        assert_eq!(alias.as_deref(), Some(expected), "{args:?}");
+    }
+}
+
+#[test]
 fn non_interactive_sessions_go_straight_to_ssh() {
     let sandbox = Sandbox::new("plain");
     for args in [

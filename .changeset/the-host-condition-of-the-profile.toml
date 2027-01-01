@@ -1,0 +1,6 @@
+type = "change"
+guide = "profiles-and-layouts.md#automatic-switching"
+
+en = """
+The `host` condition of the profile rules also matches the name you typed for an SSH host, such as an alias of `~/.ssh/config`, besides its `HostName`.
+"""

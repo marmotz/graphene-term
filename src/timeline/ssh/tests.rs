@@ -54,6 +54,8 @@ fn remote_signals_are_parsed() {
     let stream = [
         signal(&format!("ssh-mode;7;{host}")),
         signal(&format!("ssh-mode;8;{host};{TOKEN_A}")),
+        signal(&format!("ssh-mode;9;{host};{TOKEN_A};{}", b64("web"))),
+        signal(&format!("ssh-mode;10;{host};{TOKEN_A};!!")),
         signal(&format!("enter;7;{host};{}", b64("/home/me"))),
         signal("leave;7;255"),
         signal("leave;7"),
@@ -67,12 +69,27 @@ fn remote_signals_are_parsed() {
             Signal::SshMode {
                 id: 7,
                 host: "me@prod".to_owned(),
-                token: None
+                token: None,
+                alias: None
             },
             Signal::SshMode {
                 id: 8,
                 host: "me@prod".to_owned(),
-                token: Some(TOKEN_A.to_owned())
+                token: Some(TOKEN_A.to_owned()),
+                alias: None
+            },
+            Signal::SshMode {
+                id: 9,
+                host: "me@prod".to_owned(),
+                token: Some(TOKEN_A.to_owned()),
+                alias: Some("web".to_owned())
+            },
+            // The integration does not depend on the alias.
+            Signal::SshMode {
+                id: 10,
+                host: "me@prod".to_owned(),
+                token: Some(TOKEN_A.to_owned()),
+                alias: None
             },
             Signal::Enter {
                 id: 7,
@@ -865,4 +882,58 @@ fn the_home_directories_of_a_host_outlive_its_connection() {
     session.feed(&leave(1, 0));
     assert_eq!(homes(&session, "me@prod"), ["/home/me"]);
     assert!(homes(&session, "me@elsewhere").is_empty());
+}
+
+/// A session at the prompt of `me@prod`, typed as `web`.
+fn linked_by_alias() -> Session {
+    let mut session = connecting();
+    session.feed(&from(
+        TOKEN,
+        &format!("ssh-mode;1;{};{TOKEN_A};{}", b64("me@prod"), b64("web")),
+    ));
+    session.feed(&format!(
+        "Welcome\r\n{}{}$ ",
+        enter_from(TOKEN_A, 1, "me@prod"),
+        from(TOKEN_A, "prompt")
+    ));
+    session
+}
+
+fn alias(session: &Session) -> Option<&str> {
+    session.timeline.remote()?.alias.as_deref()
+}
+
+#[test]
+fn a_level_keeps_the_alias_announced_for_its_connection() {
+    assert_eq!(alias(&linked_by_alias()), Some("web"));
+    assert_eq!(alias(&linked()), None);
+}
+
+#[test]
+fn the_alias_survives_a_reattach() {
+    let saved = linked_by_alias();
+    let mut session = replaying(&saved);
+    session.feed("output\r\n");
+    session.timeline.set_replaying(false);
+    assert_eq!(alias(&session), Some("web"));
+}
+
+#[test]
+fn a_layout_saved_without_an_alias_is_read() {
+    let mut saved = serde_json::to_value(linked_by_alias().timeline.saved_links()).unwrap();
+    saved[0].as_object_mut().unwrap().remove("alias");
+    let links: Vec<Link> = serde_json::from_value(saved).unwrap();
+    assert_eq!(links[0].alias, None);
+    assert_eq!(links[0].host, "me@prod");
+}
+
+#[test]
+fn an_announced_alias_is_bounded() {
+    let mut session = connecting();
+    let alias = "a".repeat(MAX_HOST_LEN + 1);
+    session.feed(&from(
+        TOKEN,
+        &format!("ssh-mode;1;{};{TOKEN_A};{}", b64("me@prod"), b64(&alias)),
+    ));
+    assert_eq!(session.timeline.link_alias(1).unwrap().len(), MAX_HOST_LEN);
 }

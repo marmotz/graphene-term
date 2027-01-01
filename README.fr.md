@@ -121,7 +121,7 @@ panneaux.
   avec un profil par défaut : [profils](docs/fr/profiles-and-layouts.md). Eux et leurs règles se
   [modifient dans les réglages](docs/fr/profiles-and-layouts.md#modifier-dans-les-réglages).
 - **Changement de profil automatique** : un panneau change de couleurs, de police et de couleur d'onglet selon des règles sur
-  l'utilisateur, l'hôte ssh, le répertoire ou la commande :
+  l'utilisateur, l'hôte ssh (alias ou `HostName`), le répertoire ou la commande :
   [changement automatique](docs/fr/profiles-and-layouts.md#changement-automatique).
 - **Layouts** : onglets avec leurs couleurs, icônes et groupes, splits et ce que lance chaque panneau, décrits dans un fichier ou capturés depuis la fenêtre :
   [layouts](docs/fr/profiles-and-layouts.md#fichiers-de-layout). Modifiez-les

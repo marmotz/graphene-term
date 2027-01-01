@@ -107,6 +107,10 @@ Die [Befehlspalette](tabs-and-panes.md#befehlspalette) listet die Hosts aus
 - Der Bereich startet die Shell des Standardprofils ohne den Befehl dieses Profils und
   tippt dort `ssh host` ein: Die oben beschriebene Integration gilt, die Zeile steht im
   Verlauf der Shell, und der Bereich bleibt nach dem Trennen offen.
+- Die Regeln des [automatischen Wechsels](profiles-and-layouts.md#automatischer-wechsel)
+  gelten wie bei einem eingetippten `ssh`: `host` passt auf den aufgelisteten Namen und auf
+  seinen `HostName`, sodass `host ~ "prod*"` Ihren Produktionsrechnern ein eigenes Aussehen
+  geben kann.
 
 ## Blöcke
 

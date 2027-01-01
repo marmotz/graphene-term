@@ -1528,6 +1528,7 @@ impl Timeline {
                 // The announced host, not what the host says of itself.
                 let level = Level {
                     host: self.link_host(id).unwrap_or_else(|| host.into()),
+                    alias: self.link_alias(id),
                     id,
                     home,
                     cwd: String::new(),
@@ -1565,8 +1566,16 @@ impl Timeline {
                 };
                 *slot = Some(value);
             }
-            (Signal::SshMode { id, host, token }, _) => {
-                self.request_mode(&origin, id, host, token);
+            (
+                Signal::SshMode {
+                    id,
+                    host,
+                    token,
+                    alias,
+                },
+                _,
+            ) => {
+                self.request_mode(&origin, id, host, token, alias);
             }
             (Signal::Unsupported { host, reason }, _) => {
                 let host = match &origin {

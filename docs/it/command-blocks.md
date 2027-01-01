@@ -106,6 +106,9 @@ vedere solo quelli.
 - Il riquadro avvia la shell del profilo predefinito, senza il comando di quel profilo, e
   vi digita `ssh host`: si applica l'integrazione descritta sopra, la riga resta nella
   cronologia della shell e il riquadro rimane aperto dopo la disconnessione.
+- Le regole del [cambio automatico](profiles-and-layouts.md#cambio-automatico) si applicano
+  come per un `ssh` digitato: `host` corrisponde al nome elencato come al suo `HostName`,
+  così `host ~ "prod*"` può dare agli host di produzione un aspetto proprio.
 
 ## Blocchi
 

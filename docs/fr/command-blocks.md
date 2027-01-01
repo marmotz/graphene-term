@@ -108,6 +108,10 @@ pour ne voir qu'eux.
 - Le panneau lance le shell du profil par défaut, sans la commande de ce profil, et y
   tape `ssh hôte` : l'intégration ci-dessus s'applique, la ligne est dans l'historique du
   shell, et le panneau reste ouvert après la déconnexion.
+- Les règles du [changement automatique](profiles-and-layouts.md#changement-automatique)
+  s'appliquent comme pour un `ssh` saisi : `host` correspond au nom listé comme à son
+  `HostName`, si bien que `host ~ "prod*"` peut donner à vos hôtes de production leur
+  propre apparence.
 
 ## Blocs
 
