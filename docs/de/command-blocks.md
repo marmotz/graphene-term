@@ -457,6 +457,21 @@ Die Leiste bietet außerdem:
 | **Zurück** / **Weiter** | Springt zum vorherigen oder nächsten Unterschied, der links markiert wird, wie `p` und `n`. Die Zahl daneben zeigt, bei welchem Sie sind |
 | **Einspaltig** / **Nebeneinander** | Zeigt die entfernten Zeilen über den hinzugefügten in einer Spalte, oder die ältere Ausgabe links und die neuere rechts, die gemeinsam seitwärts scrollen. Ihre Wahl wird gemerkt |
 | **Seiten tauschen** | Setzt jede Ausgabe an die Stelle der anderen: Hinzugefügtes erscheint als entfernt |
+| **Datum, Dauer und Kennungen ignorieren** | Lässt beim Vergleich weg, was sich von einem Lauf zum nächsten ändert. Anfangs aus; Ihre Wahl wird gemerkt |
+
+Ist **Datum, Dauer und Kennungen ignorieren** angehakt, werden die Zeilen verglichen ohne:
+
+- Datumsangaben (`2027-01-31`, `31/01/2027`, Syslog `Jan  3 08:09:10`) und Uhrzeiten, samt
+  Sekundenbruchteil und Zeitzone;
+- Dauern wie `450ms`, `1.23s`, `2m 3s` oder `4.5 seconds`;
+- Kennungen: UUIDs, `0x…`-Adressen, Hashes aus mindestens sieben Hexadezimalzeichen mit
+  Ziffern und Buchstaben sowie Prozesskennungen (`pid=123` oder drei und mehr Ziffern in
+  eckigen Klammern wie `sshd[1234]`).
+
+Zeilen, die sich nur darin unterscheiden, erscheinen als identisch (die einspaltige Ansicht
+zeigt den Text der neueren Seite), und in einer geänderten Zeile werden diese Werte nicht
+hervorgehoben. Die Erkennung ist fest eingebaut: Sie hat keine Einstellung, und ein Wert, den
+sie nicht erkennt, bleibt ein Unterschied.
 
 Dieselben zwei Blöcke erneut zu vergleichen, zeigt ihren Tab. Ein Vergleich behält eine Kopie
 beider Blöcke, das Schließen ihres Bereichs ändert ihn also nicht. Schließen Sie ihn wie jeden

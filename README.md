@@ -54,7 +54,8 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   [exporting blocks](docs/en/command-blocks.md#exporting-blocks).
 - **Block comparison**: select two blocks and compare their outputs in a tab of its own,
   unified or side by side, with the changed characters highlighted, the identical lines
-  folded and `n` / `p` to move between differences:
+  folded, `n` / `p` to move between differences and, if asked, dates, durations and
+  identifiers ignored:
   [comparing blocks](docs/en/command-blocks.md#comparing-blocks).
 - **Structured view**: show JSON, YAML, TOML, CSV or column aligned outputs as a tree or a
   table inside their block, even while the command runs for line by line formats, with a label or `Ctrl+Shift+J`, then fold, sort and filter it, and copy or export from the right-click menu:

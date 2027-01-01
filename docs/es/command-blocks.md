@@ -448,6 +448,20 @@ La barra también ofrece:
 | **Anterior** / **Siguiente** | Va a la diferencia anterior o siguiente, marcada a su izquierda, como `p` y `n`. El contador de al lado indica en cuál está |
 | **Unificada** / **En paralelo** | Pone las líneas quitadas encima de las añadidas en una columna, o la salida anterior a la izquierda y la reciente a la derecha, desplazándose juntas hacia los lados. La elección se recuerda |
 | **Intercambiar lados** | Pone cada salida en el lugar de la otra: lo añadido aparece como quitado |
+| **Ignorar fechas, duraciones, identificadores** | Deja fuera de la comparación lo que cambia de una ejecución a otra. Desactivado al principio; la elección se recuerda |
+
+Con **Ignorar fechas, duraciones, identificadores** marcado, las líneas se comparan sin:
+
+- las fechas (`2027-01-31`, `31/01/2027`, formato syslog `Jan  3 08:09:10`) y las horas, con
+  su fracción y su zona horaria;
+- las duraciones, como `450ms`, `1.23s`, `2m 3s` o `4.5 seconds`;
+- los identificadores: UUID, direcciones `0x…`, hashes de al menos siete caracteres
+  hexadecimales que mezclan cifras y letras, e identificadores de proceso (`pid=123`, o tres
+  cifras o más entre corchetes, como `sshd[1234]`).
+
+Las líneas que solo difieren en esto se muestran como idénticas (la vista unificada muestra el
+texto del lado reciente), y en una línea modificada no se resaltan. La detección está
+integrada: no tiene ajustes, y un valor que no reconoce sigue siendo una diferencia.
 
 Comparar de nuevo los mismos dos bloques muestra su pestaña. Una comparación conserva una
 copia de ambos bloques, así que cerrar su panel no la cambia. Ciérrela como cualquier

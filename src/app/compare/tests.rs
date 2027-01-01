@@ -129,9 +129,9 @@ fn a_result_goes_to_its_tab_and_is_dropped_once_it_is_closed() {
     compares.close(0);
     let open = compares.open(pair(1, 2), None).expect("new tab");
 
-    compares.set_comparison(closed.id, 0, compare(&["a"], &["b"]));
+    compares.set_comparison(closed.id, 0, compare(&["a"], &["b"], false));
     assert!(compares.tabs()[0].comparison.is_none());
-    compares.set_comparison(open.id, 0, compare(&["a"], &["b"]));
+    compares.set_comparison(open.id, 0, compare(&["a"], &["b"], false));
     assert!(compares.tabs()[0].comparison.is_some());
 }
 
@@ -178,8 +178,19 @@ fn draw_as(
             },
             ..Default::default()
         };
+        let shown = CompareState {
+            view: mode,
+            ignore_noise: tab.ignore_noise,
+        };
         let mut output = ctx.run_ui(input, |ui| {
-            asked = asked.or(show(ui, screen, tab, mode, Lang::EnUs, &Palette::default()));
+            asked = asked.or(show(
+                ui,
+                screen,
+                tab,
+                shown,
+                Lang::EnUs,
+                &Palette::default(),
+            ));
         });
         output.textures_delta.clear();
         texts = output
@@ -218,7 +229,7 @@ fn tab(old: &[&str], new: &[&str]) -> CompareTab {
     let job = compares
         .open([side(1, old), side(2, new)], None)
         .expect("new tab");
-    compares.set_comparison(job.id, job.generation, compare(old, new));
+    compares.set_comparison(job.id, job.generation, compare(old, new, false));
     compares.tabs.remove(0)
 }
 
@@ -338,9 +349,9 @@ fn swapping_the_sides_computes_again_and_drops_the_outdated_result() {
     assert_eq!(compares.tabs()[0].newer().command.as_deref(), Some("run 2"));
     assert!(compares.tabs()[0].unfolded.is_empty());
     assert_eq!(compares.tabs()[0].current, None);
-    compares.set_comparison(first.id, first.generation, compare(&["a"], &["b"]));
+    compares.set_comparison(first.id, first.generation, compare(&["a"], &["b"], false));
     assert!(compares.tabs()[0].comparison.is_none(), "outdated");
-    compares.set_comparison(job.id, job.generation, compare(&["b"], &["a"]));
+    compares.set_comparison(job.id, job.generation, compare(&["b"], &["a"], false));
     assert!(compares.tabs()[0].comparison.is_some());
     // Still the tab of this pair.
     assert!(compares.open(pair(1, 2), None).is_none());
@@ -421,7 +432,14 @@ fn the_buttons_ask_for_the_other_view_and_the_swap() {
     let mut tab = tab(&["a"], &["b"]);
     let ctx = egui::Context::default();
     let texts = draw(&ctx, &mut tab, Vec::new());
-    let bar = ["Previous", "Next", "Unified", "Side by side", "Swap sides"];
+    let bar = [
+        "Previous",
+        "Next",
+        "Unified",
+        "Side by side",
+        "Swap sides",
+        NOISE_LABEL,
+    ];
     let tops: Vec<f32> = bar
         .iter()
         .map(|text| place(&texts, text).center().y)
@@ -436,7 +454,11 @@ fn the_buttons_ask_for_the_other_view_and_the_swap() {
     assert_eq!(asked, Some(Ask::View(ViewMode::SideBySide)));
     let (_, asked) = draw_as(&ctx, &mut tab, mode, click(place(&texts, "Swap sides")));
     assert_eq!(asked, Some(Ask::Swap));
+    let (_, asked) = draw_as(&ctx, &mut tab, mode, click(place(&texts, NOISE_LABEL)));
+    assert_eq!(asked, Some(Ask::IgnoreNoise(true)));
 }
+
+const NOISE_LABEL: &str = "Ignore dates, durations, identifiers";
 
 #[test]
 fn the_swapped_sides_keep_their_names() {
@@ -480,4 +502,44 @@ fn the_next_and_previous_differences_are_brought_into_view() {
         place(&texts, "first change");
         assert_eq!(tab.current, Some(0));
     }
+}
+
+#[test]
+fn lines_differing_by_noise_show_the_newer_text_and_say_it_is_ignored() {
+    let (old, new) = (["done in 1s"], ["done in 2s"]);
+    let mut tab = tab(&old, &new);
+    tab.ignore_noise = true;
+    tab.comparison = Some(compare(&old, &new, true));
+
+    let texts = draw(&egui::Context::default(), &mut tab, Vec::new());
+
+    place(
+        &texts,
+        "The two outputs are identical, dates, durations and identifiers aside.",
+    );
+    place(&texts, "done in 2s");
+    assert!(!texts.iter().any(|(text, _)| text == "done in 1s"));
+}
+
+#[test]
+fn changing_the_noise_choice_computes_every_comparison_again() {
+    let mut compares = Compares::default();
+    let first = compares.open(pair(1, 2), None).expect("new tab");
+    compares.open(pair(1, 3), None);
+    assert!(!first.ignore_noise, "off the first time");
+    compares.set_comparison(first.id, 0, compare(&["a"], &["b"], false));
+    compares.tabs[0].current = Some(0);
+
+    let remembered = compares.set_ignore_noise(true);
+    let jobs = compares.refresh();
+
+    assert!(remembered.ignore_noise);
+    assert_eq!(jobs.len(), 2);
+    assert!(jobs.iter().all(|job| job.ignore_noise));
+    assert_eq!((jobs[0].id, jobs[0].generation), (first.id, 1));
+    assert!(compares.tabs()[0].comparison.is_none());
+    assert_eq!(compares.tabs()[0].current, None);
+    assert!(compares.refresh().is_empty(), "up to date");
+    let opened = compares.open(pair(2, 3), None).expect("new tab");
+    assert!(opened.ignore_noise);
 }

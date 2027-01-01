@@ -60,8 +60,8 @@ Renderer::render(pane frames, interface rects)
   answer, `UserEvent::Filtered(PaneId, BlockId, Answer)`, is ignored when they changed
   since, or when the filter was closed. The text steps of a finished block without a jq
   step apply on the UI thread. The thread ends with the window.
-- Each computation of a comparison (`app::compare`), at its opening and when its sides are
-  swapped, has a `compare` thread, which diffs the two outputs and ends. The result comes
+- Each computation of a comparison (`app::compare`), at its opening, when its sides are
+  swapped and when the noise choice changes, has a `compare` thread, which diffs the two outputs and ends. The result comes
   back as `UserEvent::Compared(id, generation, Comparison)`, dropped when the tab was closed
   since or asked to compute anew.
 - A pane watching files (`terminal::watch::files`) has a `watch-files` thread, started with

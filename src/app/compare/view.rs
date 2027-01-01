@@ -18,7 +18,7 @@ use crate::platform::notifications::format_duration;
 use crate::renderer::chrome::command_palette::abbreviate;
 use crate::renderer::egui_layer::text::{Shown, Style, Texts};
 use crate::renderer::egui_layer::visuals;
-use crate::state::compare::ViewMode;
+use crate::state::compare::{CompareState, ViewMode};
 use crate::theme::palette::Palette;
 use crate::timeline::Status;
 use crate::timeline::compare::{Comparison, Half, Line, Pair, Row};
@@ -61,13 +61,13 @@ fn text(lang: Lang, msg: TerminalMsg) -> UiText {
     i18n::text(lang, &Msg::Terminal(msg))
 }
 
-/// Draws `tab` over `rect`, which it fills, laid out as `mode`. Returns what a button
+/// Draws `tab` over `rect`, which it fills, with the choices `shown`. Returns what a button
 /// asks of the session.
 pub(in crate::app) fn show(
     ui: &mut Ui,
     rect: Rect,
     tab: &mut CompareTab,
-    mode: ViewMode,
+    shown: CompareState,
     lang: Lang,
     palette: &Palette,
 ) -> Option<Ask> {
@@ -84,9 +84,9 @@ pub(in crate::app) fn show(
             ui.set_min_size(ui.available_size());
             header(ui, tab, lang, colors);
             ui.separator();
-            asked = bar(ui, tab, mode, lang, colors);
+            asked = bar(ui, tab, shown, lang, colors);
             ui.add_space(4.0);
-            body(ui, tab, mode, lang, colors);
+            body(ui, tab, shown.view, lang, colors);
         });
     });
     asked
@@ -172,12 +172,12 @@ fn details(side: &Side, today: Option<LocalDate>, lang: Lang) -> String {
     parts.into_iter().flatten().collect::<Vec<_>>().join(" · ")
 }
 
-/// The counter, the moves between differences, the layout and the swap, on one line
-/// which wraps in a narrow window.
+/// The counter, the moves between differences, the layout, the swap and the noise, on
+/// one line which wraps in a narrow window.
 fn bar(
     ui: &mut Ui,
     tab: &mut CompareTab,
-    mode: ViewMode,
+    shown: CompareState,
     lang: Lang,
     colors: Colors,
 ) -> Option<Ask> {
@@ -235,7 +235,7 @@ fn bar(
             (ViewMode::SideBySide, TerminalMsg::CompareSideBySide),
         ];
         for (choice, label) in modes {
-            let selected = choice == mode;
+            let selected = choice == shown.view;
             if ui.show_selectable(selected, text(lang, label)).clicked() && !selected {
                 asked = Some(Ask::View(choice));
             }
@@ -246,6 +246,12 @@ fn bar(
             .clicked()
         {
             asked = Some(Ask::Swap);
+        }
+        ui.separator();
+        let mut ignore_noise = shown.ignore_noise;
+        let label = text(lang, TerminalMsg::CompareIgnoreNoise).into_string();
+        if ui.checkbox(&mut ignore_noise, label).changed() {
+            asked = Some(Ask::IgnoreNoise(ignore_noise));
         }
     });
     asked
@@ -260,7 +266,12 @@ fn body(ui: &mut Ui, tab: &mut CompareTab, mode: ViewMode, lang: Lang, colors: C
         return;
     };
     if comparison.differences.is_empty() {
-        ui.show_label(text(lang, TerminalMsg::CompareIdentical).weak());
+        let message = if tab.ignore_noise {
+            TerminalMsg::CompareIdenticalNoise
+        } else {
+            TerminalMsg::CompareIdentical
+        };
+        ui.show_label(text(lang, message).weak());
         ui.add_space(4.0);
     }
     let lines = match mode {

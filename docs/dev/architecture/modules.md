@@ -583,7 +583,7 @@ src/
                      save, heartbeat), start (pick and adopt the snapshot to reopen, GRACE)
     window_state.rs  window.json state file: last window size and maximized state
                      (window.startup_mode)
-    compare.rs       compare.json state file: view of the comparisons (unified or side by side)
+    compare.rs       compare.json state file: choices of the comparisons (unified or side by side, noise ignored)
     export.rs        export.json state file: format of the last export
     assistant.rs     assistant.json state file: the provider used last
     help.rs          help.json state file: help panel width and shade, first steps window and tips seen,
@@ -711,6 +711,7 @@ src/
       mod.rs         whether two blocks compare; line diff (`similar` crate, 2 s at most): rows, replaced lines paired and
                      their changed characters, differences and folded identical stretches, unified and
                      side by side lines
+      noise.rs       dates, durations and identifiers of a line, left out of its comparison key
     export/          exported blocks (pure)
       mod.rs         Document::capture: command and styled lines of the
                      finished blocks; unstyled text

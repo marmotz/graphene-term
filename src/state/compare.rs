@@ -28,6 +28,8 @@ pub enum ViewMode {
 pub struct CompareState {
     /// The view chosen last.
     pub view: ViewMode,
+    /// Whether dates, durations and identifiers are left out of the comparisons.
+    pub ignore_noise: bool,
 }
 
 /// `compare.json` in the state directory ([`config::state_dir`]).

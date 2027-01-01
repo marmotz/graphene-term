@@ -1953,6 +1953,9 @@ narrower than the dragged tab, which could then not reach the places around it.
   the comparison is approximate instead of blocking.
 - Replaced lines are paired in order, without searching the closest one: a pair whose
   similarity is below 0.4 is shown as a removal and an addition.
+- Noise (dates, durations, identifiers) is replaced by one character in the keys the diff
+  compares, never in the lines: the characters are diffed on the keys too, then mapped back.
+  The patterns are built in (`timeline/compare/noise.rs`), with no setting.
 
 ## Comparison tabs outside the workspace
 

@@ -1,6 +1,9 @@
 //! Comparison of the outputs of two blocks: the rows of their line diff, the differences
 //! to move between and the identical stretches to fold. Pure: the lines are plain text.
 
+mod noise;
+
+use std::borrow::Cow;
 use std::collections::BTreeSet;
 use std::ops::Range;
 use std::time::{Duration, Instant};
@@ -245,16 +248,54 @@ fn face(removed: &mut Vec<Half>, added: &mut Vec<Half>, pairs: &mut Vec<Pair>) {
     added.clear();
 }
 
-/// Compares the lines of two outputs, their trailing blanks left out.
-pub fn compare<S: AsRef<str>>(old: &[S], new: &[S]) -> Comparison {
-    compare_until(old, new, Instant::now() + TIMEOUT)
+/// A line to compare.
+struct Source<'a> {
+    text: &'a str,
+    /// Its byte ranges left out of the comparison, none when noise is not ignored.
+    noise: Vec<Range<usize>>,
 }
 
-fn compare_until<S: AsRef<str>>(old: &[S], new: &[S], deadline: Instant) -> Comparison {
-    let old: Vec<&str> = old.iter().map(|line| line.as_ref().trim_end()).collect();
-    let new: Vec<&str> = new.iter().map(|line| line.as_ref().trim_end()).collect();
+impl<'a> Source<'a> {
+    fn new(line: &'a str, ignore_noise: bool) -> Self {
+        let text = line.trim_end();
+        let noise = if ignore_noise {
+            noise::ranges(text)
+        } else {
+            Vec::new()
+        };
+        Self { text, noise }
+    }
+
+    /// What is compared.
+    fn key(&self) -> Cow<'a, str> {
+        noise::key(self.text, &self.noise)
+    }
+}
+
+fn sources<S: AsRef<str>>(lines: &[S], ignore_noise: bool) -> Vec<Source<'_>> {
+    lines
+        .iter()
+        .map(|line| Source::new(line.as_ref(), ignore_noise))
+        .collect()
+}
+
+/// Compares the lines of two outputs, their trailing blanks left out, and their dates,
+/// durations and identifiers too with `ignore_noise`. Lines then equal are
+/// [`Row::Equal`], whatever their text.
+pub fn compare<S: AsRef<str>>(old: &[S], new: &[S], ignore_noise: bool) -> Comparison {
+    compare_until(old, new, ignore_noise, Instant::now() + TIMEOUT)
+}
+
+fn compare_until<S: AsRef<str>>(
+    old: &[S],
+    new: &[S],
+    ignore_noise: bool,
+    deadline: Instant,
+) -> Comparison {
     let mut config = TextDiff::configure();
     config.deadline(deadline);
+    let old = sources(old, ignore_noise);
+    let new = sources(new, ignore_noise);
     let rows = rows(&config, &old, &new);
     let differences = differences(&rows);
     let folds = folds(rows.len(), &differences);
@@ -265,11 +306,15 @@ fn compare_until<S: AsRef<str>>(old: &[S], new: &[S], deadline: Instant) -> Comp
     }
 }
 
-fn rows(config: &TextDiffConfig, old: &[&str], new: &[&str]) -> Vec<Row> {
+fn rows(config: &TextDiffConfig, old: &[Source], new: &[Source]) -> Vec<Row> {
     let mut rows = Vec::new();
     // The lines between two identical stretches, whatever operations describe them.
     let (mut removed, mut added) = (0..0, 0..0);
-    for op in config.diff_slices(old, new).ops() {
+    let old_keys: Vec<Cow<str>> = old.iter().map(Source::key).collect();
+    let new_keys: Vec<Cow<str>> = new.iter().map(Source::key).collect();
+    let old_keys: Vec<&str> = old_keys.iter().map(AsRef::as_ref).collect();
+    let new_keys: Vec<&str> = new_keys.iter().map(AsRef::as_ref).collect();
+    for op in config.diff_slices(&old_keys, &new_keys).ops() {
         if let DiffOp::Equal {
             old_index,
             new_index,
@@ -296,8 +341,8 @@ fn rows(config: &TextDiffConfig, old: &[&str], new: &[&str]) -> Vec<Row> {
 /// which are too different are grouped, removals first.
 fn replaced(
     config: &TextDiffConfig,
-    old: &[&str],
-    new: &[&str],
+    old: &[Source],
+    new: &[Source],
     removed: Range<usize>,
     added: Range<usize>,
     rows: &mut Vec<Row>,
@@ -307,7 +352,7 @@ fn replaced(
         let a = Some(removed.start + i).filter(|a| removed.contains(a));
         let b = Some(added.start + i).filter(|b| added.contains(b));
         if let (Some(a), Some(b)) = (a, b)
-            && let Some((old_changes, new_changes)) = changed_chars(config, old[a], new[b])
+            && let Some((old_changes, new_changes)) = changed_chars(config, &old[a], &new[b])
         {
             flush(&mut old_alone, &mut new_alone, rows);
             rows.push(Row::Modified {
@@ -332,19 +377,15 @@ fn flush(removed: &mut Vec<Row>, added: &mut Vec<Row>, rows: &mut Vec<Row>) {
 type Changes = (Vec<Range<usize>>, Vec<Range<usize>>);
 
 /// The byte ranges changed in each line, `None` when the lines are too different.
-fn changed_chars(config: &TextDiffConfig, old: &str, new: &str) -> Option<Changes> {
-    let diff = config.diff_chars(old, new);
+fn changed_chars(config: &TextDiffConfig, old: &Source, new: &Source) -> Option<Changes> {
+    let (old_key, new_key) = (old.key(), new.key());
+    let diff = config.diff_chars(old_key.as_ref(), new_key.as_ref());
     if diff.ratio() < MIN_RATIO {
         return None;
     }
-    // The operations count characters.
-    let offsets = |line: &str| -> Vec<usize> {
-        line.char_indices()
-            .map(|(offset, _)| offset)
-            .chain([line.len()])
-            .collect()
-    };
-    let (old_offsets, new_offsets) = (offsets(old), offsets(new));
+    // The operations count characters of the keys.
+    let old_offsets = noise::offsets(old.text, &old.noise);
+    let new_offsets = noise::offsets(new.text, &new.noise);
     let (mut old_changes, mut new_changes) = (Vec::new(), Vec::new());
     for op in diff.ops() {
         if matches!(op, DiffOp::Equal { .. }) {
@@ -354,7 +395,10 @@ fn changed_chars(config: &TextDiffConfig, old: &str, new: &str) -> Option<Change
         extend(&mut old_changes, old_offsets[a.start]..old_offsets[a.end]);
         extend(&mut new_changes, new_offsets[b.start]..new_offsets[b.end]);
     }
-    Some((old_changes, new_changes))
+    Some((
+        noise::outside(&old_changes, &old.noise),
+        noise::outside(&new_changes, &new.noise),
+    ))
 }
 
 /// Adds `range`, joined to the last one when they touch. An empty one is left out.

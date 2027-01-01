@@ -1296,11 +1296,13 @@ compare-no-command = No command
 compare-succeeded = Succeeded
 compare-computing = Comparing…
 compare-identical = The two outputs are identical.
+compare-identical-noise = The two outputs are identical, dates, durations and identifiers aside.
 # $count: identical lines hidden, two or more.
 compare-folded = { $count } identical lines
 compare-unified = Unified
 compare-side-by-side = Side by side
 compare-swap = Swap sides
+compare-ignore-noise = Ignore dates, durations, identifiers
 compare-previous = Previous
 compare-previous-tip = Previous difference (p)
 compare-next = Next

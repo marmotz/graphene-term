@@ -433,6 +433,20 @@ The bar also has:
 | **Previous** / **Next**     | Moves to the previous or next difference, marked on its left, as `p` and `n` do. The count beside them tells which one you are on |
 | **Unified** / **Side by side** | Puts the removed lines above the added ones in one column, or the older output on the left and the newer one on the right, both scrolling sideways together. Your choice is remembered |
 | **Swap sides**              | Puts each output in the place of the other: what was added shows as removed |
+| **Ignore dates, durations, identifiers** | Leaves out of the comparison what changes from one run to the next. Off at first; your choice is remembered |
+
+With **Ignore dates, durations, identifiers** checked, the lines are compared without:
+
+- dates (`2027-01-31`, `31/01/2027`, syslog `Jan  3 08:09:10`) and times of day, with their
+  fraction and time zone;
+- durations, such as `450ms`, `1.23s`, `2m 3s` or `4.5 seconds`;
+- identifiers: UUIDs, `0x…` addresses, hashes of at least seven hexadecimal characters
+  mixing digits and letters, and process ids (`pid=123`, or three digits and more in
+  brackets, as `sshd[1234]`).
+
+Lines which differ only by these show as identical (the unified view shows the text of the
+newer side), and in a changed line they are not highlighted. The detection is built in: it
+has no setting, and a value it does not recognize stays a difference.
 
 Comparing the same two blocks again shows their tab. A comparison holds a copy of both
 blocks, so closing their pane does not change it. Close it as any tab, with its `×`, a

@@ -448,6 +448,21 @@ La barra offre anche:
 | **Precedente** / **Successiva** | Va alla differenza precedente o successiva, segnata alla sua sinistra, come `p` e `n`. Il conteggio accanto indica su quale sei |
 | **Unificata** / **Affiancata** | Mette le righe rimosse sopra quelle aggiunte in una colonna, oppure l'output precedente a sinistra e il più recente a destra, che scorrono insieme di lato. La scelta viene ricordata |
 | **Scambia i lati** | Mette ogni output al posto dell'altro: ciò che era aggiunto appare rimosso |
+| **Ignora date, durate, identificativi** | Esclude dal confronto ciò che cambia da un'esecuzione all'altra. Disattivata all'inizio; la scelta viene ricordata |
+
+Con **Ignora date, durate, identificativi** selezionata, le righe sono confrontate senza:
+
+- le date (`2027-01-31`, `31/01/2027`, formato syslog `Jan  3 08:09:10`) e gli orari, con la
+  frazione e il fuso orario;
+- le durate, come `450ms`, `1.23s`, `2m 3s` o `4.5 seconds`;
+- gli identificativi: UUID, indirizzi `0x…`, hash di almeno sette caratteri esadecimali che
+  mescolano cifre e lettere, e identificativi di processo (`pid=123`, o tre o più cifre tra
+  parentesi quadre, come `sshd[1234]`).
+
+Le righe che differiscono solo per questi valori appaiono identiche (la vista unificata mostra
+il testo del lato più recente), e in una riga modificata non vengono evidenziati. Il
+riconoscimento è integrato: non ha impostazioni, e un valore che non riconosce resta una
+differenza.
 
 Confrontare di nuovo gli stessi due blocchi mostra la loro scheda. Un confronto conserva una
 copia dei due blocchi, quindi chiudere il loro riquadro non lo cambia. Chiudilo come una

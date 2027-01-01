@@ -448,6 +448,21 @@ La barre propose aussi :
 | **Précédent** / **Suivant** | Va à l'écart précédent ou suivant, marqué sur sa gauche, comme `p` et `n`. Le compte à côté indique sur lequel vous êtes |
 | **Unifiée** / **Côte à côte** | Place les lignes retirées au-dessus des lignes ajoutées dans une colonne, ou l'ancienne sortie à gauche et la récente à droite, les deux défilant ensemble sur le côté. Votre choix est mémorisé |
 | **Inverser les côtés** | Met chaque sortie à la place de l'autre : ce qui était ajouté apparaît retiré |
+| **Ignorer dates, durées, identifiants** | Écarte de la comparaison ce qui change d'une exécution à l'autre. Désactivé au départ ; votre choix est mémorisé |
+
+Avec **Ignorer dates, durées, identifiants** coché, les lignes sont comparées sans :
+
+- les dates (`2027-01-31`, `31/01/2027`, format syslog `Jan  3 08:09:10`) et les heures, avec
+  leur fraction et leur fuseau horaire ;
+- les durées, comme `450ms`, `1.23s`, `2m 3s` ou `4.5 seconds` ;
+- les identifiants : UUID, adresses `0x…`, empreintes d'au moins sept caractères hexadécimaux
+  mêlant chiffres et lettres, et numéros de processus (`pid=123`, ou trois chiffres et plus
+  entre crochets, comme `sshd[1234]`).
+
+Les lignes qui ne diffèrent que par ces valeurs s'affichent comme identiques (la vue unifiée
+montre le texte du côté récent), et dans une ligne modifiée elles ne sont pas surlignées. La
+détection est intégrée : elle n'a pas de réglage, et une valeur qu'elle ne reconnaît pas reste
+un écart.
 
 Comparer de nouveau les deux mêmes blocs affiche leur onglet. Une comparaison garde une copie
 des deux blocs : fermer leur panneau ne la change pas. Fermez-la comme un onglet, avec son

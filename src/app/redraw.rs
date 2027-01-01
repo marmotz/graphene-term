@@ -18,6 +18,7 @@ use crate::input::ime::Preedit;
 use crate::perf;
 use crate::renderer::scene::{card_rect, gpu_color};
 use crate::renderer::{PaneFrame, UiFont};
+use crate::state::compare::CompareState;
 use crate::terminal::PaneId;
 
 pub(super) use self::capture::{FrameKey, search_highlights};
@@ -200,12 +201,15 @@ impl Session {
         let modal = self.modal_open();
         let metrics = self.ui_metrics(UiFont::Chrome);
         let mut layer = self.egui.as_mut();
-        let comparison_view = self.compares.view();
+        let comparison_state = CompareState {
+            view: self.compares.view(),
+            ignore_noise: self.compares.ignores_noise(),
+        };
         let asked = layer
             .as_deref_mut()
             .map(|layer| {
                 let widgets = Widgets {
-                    comparison: self.compares.shown_mut().map(|tab| (tab, comparison_view)),
+                    comparison: self.compares.shown_mut().map(|tab| (tab, comparison_state)),
                     help: &mut self.help,
                     assistant: &mut self.assistant.panel,
                     overlay: &mut self.overlay,

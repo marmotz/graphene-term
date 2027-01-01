@@ -46,7 +46,7 @@ fn spawn(job: Job, proxy: EventLoopProxy<UserEvent>) {
     let thread = std::thread::Builder::new()
         .name("compare".to_owned())
         .spawn(move || {
-            let comparison = compare(&job.old, &job.new);
+            let comparison = compare(&job.old, &job.new, job.ignore_noise);
             // Only fails once the window is closed.
             #[expect(
                 clippy::let_underscore_must_use,
@@ -56,6 +56,15 @@ fn spawn(job: Job, proxy: EventLoopProxy<UserEvent>) {
         });
     if let Err(error) = thread {
         log::warn!("cannot start the comparison thread: {error}");
+    }
+}
+
+/// Keeps the choices made in a comparison for the next ones.
+fn remember(state: CompareState) {
+    if let Some(file) = compare_state::path()
+        && let Err(error) = state.save(&file)
+    {
+        log::warn!("cannot remember the choices of the comparisons: {error}");
     }
 }
 
@@ -81,6 +90,8 @@ impl Session {
         if let Some(file) = compare_state::path() {
             self.compares.remember(CompareState::load(&file));
         }
+        // Another window may have changed the choice.
+        self.recompare();
         if let Some(job) = self.compares.open(sides, Some(id)) {
             spawn(job, self.proxy.clone());
         }
@@ -120,11 +131,12 @@ impl Session {
         match ask {
             Ask::View(view) => {
                 let remembered = self.compares.set_view(view);
-                if let Some(file) = compare_state::path()
-                    && let Err(error) = remembered.save(&file)
-                {
-                    log::warn!("cannot remember the view of the comparisons: {error}");
-                }
+                remember(remembered);
+            }
+            Ask::IgnoreNoise(ignore_noise) => {
+                let remembered = self.compares.set_ignore_noise(ignore_noise);
+                remember(remembered);
+                self.recompare();
             }
             Ask::Swap => {
                 if let Some(job) = self.compares.swap() {
@@ -133,6 +145,13 @@ impl Session {
             }
         }
         self.window.request_redraw();
+    }
+
+    /// Computes again the comparisons made with another choice about the noise.
+    fn recompare(&mut self) {
+        for job in self.compares.refresh() {
+            spawn(job, self.proxy.clone());
+        }
     }
 
     /// Leaves the comparison once another pane became active.

@@ -144,6 +144,7 @@ messages! {
         CompareSucceeded => "compare-succeeded",
         CompareComputing => "compare-computing",
         CompareIdentical => "compare-identical",
+        CompareIdenticalNoise => "compare-identical-noise",
         /// A folded stretch of a comparison.
         CompareFolded { count: usize } => "compare-folded",
         /// The two layouts of a comparison.
@@ -151,6 +152,8 @@ messages! {
         CompareSideBySide => "compare-side-by-side",
         /// Button swapping the sides of a comparison.
         CompareSwap => "compare-swap",
+        /// Checkbox leaving dates, durations and identifiers out of the comparisons.
+        CompareIgnoreNoise => "compare-ignore-noise",
         /// Buttons moving between the differences, and their tooltips.
         ComparePrevious => "compare-previous",
         ComparePreviousTip => "compare-previous-tip",

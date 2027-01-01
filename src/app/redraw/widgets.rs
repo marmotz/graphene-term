@@ -42,7 +42,7 @@ use super::super::{Overlay, Session};
 use super::collect::Boxes;
 use super::interface::Bars;
 use super::overlay_view::{self, NameAsked, OverlayAsked, PaletteAsked, SnippetAsked, WatchAsked};
-use crate::state::compare::ViewMode;
+use crate::state::compare::CompareState;
 
 /// What the assistant panel shows, read from the session before the panes borrow it.
 pub(super) struct AssistantData {
@@ -74,7 +74,7 @@ pub(super) struct Areas {
 /// The state the egui panels change.
 pub(super) struct Widgets<'a> {
     /// The comparison covering the panes.
-    pub(super) comparison: Option<(&'a mut CompareTab, ViewMode)>,
+    pub(super) comparison: Option<(&'a mut CompareTab, CompareState)>,
     pub(super) help: &'a mut HelpPanel,
     pub(super) assistant: &'a mut AssistantPanel,
     pub(super) overlay: &'a mut Option<Overlay>,
@@ -469,11 +469,11 @@ pub(super) fn show_widgets(
         }
     };
     asked.links = layer.prepare(gpu, areas.area, chrome.views, base, |ui| {
-        if let Some((rect, (tab, view))) = areas.comparison.zip(comparison.as_mut()) {
+        if let Some((rect, (tab, state))) = areas.comparison.zip(comparison.as_mut()) {
             let rect = rect_in_points(rect, scale);
             asked.comparison = asked
                 .comparison
-                .or(compare::show(ui, rect, tab, *view, lang, palette));
+                .or(compare::show(ui, rect, tab, *state, lang, palette));
         }
         if let Some(rect) = areas.tabs {
             let rect = rect_in_points(rect, scale);

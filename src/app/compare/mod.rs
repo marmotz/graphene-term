@@ -125,6 +125,9 @@ pub(super) enum Ask {
     View(ViewMode),
     /// Put each side in the place of the other.
     Swap,
+    /// Leave dates, durations and identifiers out, or not, in every comparison and the
+    /// next ones.
+    IgnoreNoise(bool),
 }
 
 /// What a comparison thread is given to do. Its result comes back with `id` and
@@ -135,6 +138,7 @@ pub(super) struct Job {
     pub generation: u64,
     pub old: Vec<String>,
     pub new: Vec<String>,
+    pub ignore_noise: bool,
 }
 
 /// A comparison tab.
@@ -149,6 +153,8 @@ pub(super) struct CompareTab {
     pub new: Side,
     /// Whether the sides were swapped.
     pub swapped: bool,
+    /// Whether its computation was asked without dates, durations and identifiers.
+    pub ignore_noise: bool,
     /// `None` while it is computed.
     pub comparison: Option<Comparison>,
     /// The folds shown in full.
@@ -180,7 +186,19 @@ impl CompareTab {
             generation: self.generation,
             old: self.old.lines.clone(),
             new: self.new.lines.clone(),
+            ignore_noise: self.ignore_noise,
         }
+    }
+
+    /// Drops its result and what refers to it. Returns its new computation.
+    fn recompute(&mut self) -> Job {
+        self.generation += 1;
+        self.comparison = None;
+        // Folds and differences are counted from the former result.
+        self.unfolded.clear();
+        self.current = None;
+        self.jump = None;
+        self.job()
     }
 }
 
@@ -221,19 +239,37 @@ impl Compares {
         self.remembered
     }
 
+    pub fn ignores_noise(&self) -> bool {
+        self.remembered.ignore_noise
+    }
+
+    /// Leaves the noise out or not. Returns what is to be remembered; the tabs are then
+    /// [`refresh`](Self::refresh)ed.
+    pub fn set_ignore_noise(&mut self, ignore_noise: bool) -> CompareState {
+        self.remembered.ignore_noise = ignore_noise;
+        self.remembered
+    }
+
+    /// The computations of the tabs made with another choice than the remembered one.
+    pub fn refresh(&mut self) -> Vec<Job> {
+        let ignore_noise = self.remembered.ignore_noise;
+        self.tabs
+            .iter_mut()
+            .filter(|tab| tab.ignore_noise != ignore_noise)
+            .map(|tab| {
+                tab.ignore_noise = ignore_noise;
+                tab.recompute()
+            })
+            .collect()
+    }
+
     /// Puts each side of the shown tab in the place of the other. Returns its
     /// computation, the difference being another one.
     pub fn swap(&mut self) -> Option<Job> {
         let tab = self.shown_mut()?;
         std::mem::swap(&mut tab.old, &mut tab.new);
         tab.swapped = !tab.swapped;
-        tab.generation += 1;
-        tab.comparison = None;
-        // Folds and differences are counted from the former result.
-        tab.unfolded.clear();
-        tab.current = None;
-        tab.jump = None;
-        Some(tab.job())
+        Some(tab.recompute())
     }
 
     pub fn shown_mut(&mut self) -> Option<&mut CompareTab> {
@@ -267,6 +303,7 @@ impl Compares {
             old,
             new,
             swapped: false,
+            ignore_noise: self.remembered.ignore_noise,
             comparison: None,
             unfolded: BTreeSet::new(),
             scroll: None,

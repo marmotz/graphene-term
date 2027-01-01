@@ -13,7 +13,7 @@ fn equal(old: usize, new: usize) -> Row {
 
 /// The changed parts of the only modified row of two lines.
 fn changed<'a>(old: &'a str, new: &'a str) -> (Vec<&'a str>, Vec<&'a str>) {
-    match compare(&[old], &[new]).rows.as_slice() {
+    match compare(&[old], &[new], false).rows.as_slice() {
         [
             Row::Modified {
                 old_changes,
@@ -31,7 +31,7 @@ fn changed<'a>(old: &'a str, new: &'a str) -> (Vec<&'a str>, Vec<&'a str>) {
 #[test]
 fn identical_outputs_have_no_difference_and_fold_entirely() {
     let lines = numbered(5);
-    let comparison = compare(&lines, &lines);
+    let comparison = compare(&lines, &lines, false);
     assert_eq!(
         comparison.rows,
         (0..5).map(|i| equal(i, i)).collect::<Vec<_>>()
@@ -43,7 +43,7 @@ fn identical_outputs_have_no_difference_and_fold_entirely() {
 #[test]
 fn empty_outputs_give_nothing() {
     assert_eq!(
-        compare::<&str>(&[], &[]),
+        compare::<&str>(&[], &[], false),
         Comparison {
             rows: Vec::new(),
             differences: Vec::new(),
@@ -54,13 +54,13 @@ fn empty_outputs_give_nothing() {
 
 #[test]
 fn trailing_blanks_are_not_compared() {
-    let comparison = compare(&["same  ", "also\t"], &["same", "also"]);
+    let comparison = compare(&["same  ", "also\t"], &["same", "also"], false);
     assert!(comparison.differences.is_empty());
 }
 
 #[test]
 fn added_and_removed_lines_keep_the_index_of_their_side() {
-    let comparison = compare(&["a", "b", "c"], &["a", "c", "d"]);
+    let comparison = compare(&["a", "b", "c"], &["a", "c", "d"], false);
     assert_eq!(
         comparison.rows,
         vec![
@@ -78,6 +78,7 @@ fn replaced_lines_are_paired_in_order() {
     let comparison = compare(
         &["test alpha ... ok", "test beta ... ok"],
         &["test alpha ... FAILED", "test beta ... FAILED", "extra"],
+        false,
     );
     assert!(matches!(
         comparison.rows.as_slice(),
@@ -92,7 +93,7 @@ fn replaced_lines_are_paired_in_order() {
 
 #[test]
 fn lines_too_different_are_removed_then_added_without_highlight() {
-    let comparison = compare(&["aaaa", "bbbb"], &["cccc", "dddd"]);
+    let comparison = compare(&["aaaa", "bbbb"], &["cccc", "dddd"], false);
     assert_eq!(
         comparison.rows,
         vec![
@@ -107,10 +108,10 @@ fn lines_too_different_are_removed_then_added_without_highlight() {
 #[test]
 fn the_ratio_of_two_fifths_is_still_a_modification() {
     assert!(matches!(
-        compare(&["abxxx"], &["abyyy"]).rows.as_slice(),
+        compare(&["abxxx"], &["abyyy"], false).rows.as_slice(),
         [Row::Modified { .. }]
     ));
-    assert_eq!(compare(&["axxxx"], &["ayyyy"]).rows.len(), 2);
+    assert_eq!(compare(&["axxxx"], &["ayyyy"], false).rows.len(), 2);
 }
 
 #[test]
@@ -118,6 +119,7 @@ fn a_modified_line_between_unrelated_ones_keeps_the_order() {
     let comparison = compare(
         &["aaaa", "count: 12", "bbbb"],
         &["cccc", "count: 13", "dddd"],
+        false,
     );
     assert!(matches!(
         comparison.rows.as_slice(),
@@ -147,7 +149,7 @@ fn identical_stretches_are_folded_but_three_context_lines() {
     let mut new = old.clone();
     new[10] = "other 10".into();
     new[20] = "other 20".into();
-    let comparison = compare(&old, &new);
+    let comparison = compare(&old, &new, false);
     assert_eq!(comparison.differences, vec![10..11, 20..21]);
     assert_eq!(comparison.folds, vec![0..7, 14..17, 24..30]);
 }
@@ -159,14 +161,14 @@ fn a_single_identical_line_or_less_is_not_folded() {
     // 4 lines before, 7 between the two differences, 3 after.
     new[4] = "other 4".into();
     new[12] = "other 12".into();
-    assert!(compare(&old, &new).folds.is_empty());
+    assert!(compare(&old, &new, false).folds.is_empty());
 }
 
 #[test]
 fn past_the_deadline_every_line_is_still_reported() {
     let old = numbered(200);
     let new: Vec<String> = old.iter().rev().cloned().collect();
-    let comparison = compare_until(&old, &new, Instant::now());
+    let comparison = compare_until(&old, &new, false, Instant::now());
     let (mut seen_old, mut seen_new) = (Vec::new(), Vec::new());
     for row in &comparison.rows {
         match *row {
@@ -187,10 +189,11 @@ fn a_modified_line_counts_as_one_addition_and_one_removal() {
     let comparison = compare(
         &["kept", "value 1", "gone for good"],
         &["kept", "value 2", "zzz", "yyy"],
+        false,
     );
 
     assert_eq!(comparison.counts(), (3, 2));
-    assert_eq!(compare(&["a"], &["a"]).counts(), (0, 0));
+    assert_eq!(compare(&["a"], &["a"], false).counts(), (0, 0));
 }
 
 #[test]
@@ -198,6 +201,7 @@ fn the_unified_view_lists_the_removals_of_a_difference_before_its_additions() {
     let comparison = compare(
         &["value 1", "value 2", "kept"],
         &["value 3", "value 4", "kept"],
+        false,
     );
 
     assert_eq!(
@@ -217,7 +221,7 @@ fn a_folded_stretch_is_one_line_until_it_is_unfolded() {
     let mut old: Vec<String> = (0..10).map(|i| format!("line {i}")).collect();
     let new = old.clone();
     old.push("only before".to_owned());
-    let comparison = compare(&old, &new);
+    let comparison = compare(&old, &new, false);
 
     let folded = comparison.unified(&BTreeSet::new());
     let unfolded = comparison.unified(&BTreeSet::from([0]));
@@ -232,7 +236,7 @@ fn a_folded_stretch_is_one_line_until_it_is_unfolded() {
 fn side_by_side_faces_the_removed_and_added_lines_of_a_difference() {
     let old = ["same", "gone one", "gone two", "end"];
     let new = ["same", "###", "end"];
-    let comparison = compare(&old, &new);
+    let comparison = compare(&old, &new, false);
     let half = |line, row| Some(Half { line, row });
 
     assert_eq!(
@@ -258,7 +262,7 @@ fn side_by_side_puts_a_modified_line_face_to_its_new_text_and_folds() {
     old.push("value = 1".to_owned());
     let mut new = old.clone();
     new[10] = "value = 2".to_owned();
-    let comparison = compare(&old, &new);
+    let comparison = compare(&old, &new, false);
 
     let pairs = comparison.side_by_side(&BTreeSet::new());
 
@@ -275,4 +279,57 @@ fn side_by_side_puts_a_modified_line_face_to_its_new_text_and_folds() {
         comparison.side_by_side(&BTreeSet::from([0])).len(),
         comparison.rows.len()
     );
+}
+
+#[test]
+fn lines_differing_only_by_noise_are_identical_when_it_is_ignored() {
+    let old = [
+        "2027-01-01T10:00:00Z start pid=123",
+        "built 9fceb02d5a in 1.2s",
+    ];
+    let new = [
+        "2027-01-02T11:30:00Z start pid=4567",
+        "built 4b825dc642 in 2m 3s",
+    ];
+
+    let ignored = compare(&old, &new, true);
+
+    assert_eq!(ignored.rows, [equal(0, 0), equal(1, 1)]);
+    assert!(ignored.differences.is_empty());
+    assert_eq!(compare(&old, &new, false).differences.len(), 1);
+}
+
+#[test]
+fn the_noise_of_a_modified_line_is_not_highlighted() {
+    let old = ["12:00:01 test alpha ok in 10ms"];
+    let new = ["12:05:09 test alpha KO in 25ms"];
+
+    let comparison = compare(&old, &new, true);
+
+    let [
+        Row::Modified {
+            old_changes,
+            new_changes,
+            ..
+        },
+    ] = comparison.rows.as_slice()
+    else {
+        panic!("not one modified row: {:?}", comparison.rows);
+    };
+    let parts = |line: &str, changes: &[std::ops::Range<usize>]| -> String {
+        changes.iter().map(|range| &line[range.clone()]).collect()
+    };
+    assert_eq!(parts(old[0], old_changes), "ok");
+    assert_eq!(parts(new[0], new_changes), "KO");
+}
+
+#[test]
+fn a_duration_added_to_a_line_is_not_highlighted() {
+    let comparison = compare(&["é done"], &["é done 3s"], true);
+
+    let [Row::Modified { new_changes, .. }] = comparison.rows.as_slice() else {
+        panic!("not one modified row: {:?}", comparison.rows);
+    };
+    assert_eq!(new_changes.len(), 1);
+    assert_eq!(&"é done 3s"[new_changes[0].clone()], " ");
 }
