@@ -200,10 +200,10 @@ omiten. Los botones solo se pueden pulsar en el prompt.
 | Añadir o quitar un bloque                  | `Ctrl` + clic (`Cmd` en macOS) en un encabezado o barra de estado |
 | Añadir o quitar un bloque                  | Clic en su casilla; `Shift` + clic selecciona un rango            |
 | Seleccionar el bloque anterior / siguiente | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`                       |
-| Añadir o quitar un bloque | **Seleccionar el bloque** / **Deseleccionar el bloque** en el menú del clic derecho |
-| Seleccionar un rango de bloques | **Seleccionar hasta aquí** en el menú del clic derecho |
+| Añadir o quitar un bloque | **Seleccionar el bloque** / **Deseleccionar el bloque** en el submenú **Bloque** del menú del clic derecho |
+| Seleccionar un rango de bloques | **Seleccionar hasta aquí** en el submenú **Bloque** |
 | Seleccionar todos los bloques | **Seleccionar todos los bloques** en la paleta de comandos |
-| Deseleccionar todo | **Deseleccionar todo** en el menú del clic derecho o en la paleta de comandos |
+| Deseleccionar todo | **Deseleccionar todo** en el submenú **Bloque**, en el menú del clic derecho fuera de un bloque o en la paleta de comandos |
 
 La línea de encabezado se puede pulsar fuera de su casilla, sus botones e iconos. Arrastrar desde ella
 selecciona su texto, también con `Shift`, que amplía la selección de texto.
@@ -237,12 +237,16 @@ simple vuelve a un solo bloque, igual que un atajo de navegación, que parte del
 bloque en el que se hizo clic.
 
 El menú del clic derecho de un bloque, y el menú del botón de su línea de cabecera,
-ofrecen lo mismo sin el teclado. **Seleccionar el bloque** lo añade a la selección.
-**Seleccionar hasta aquí** selecciona desde el último bloque pulsado o seleccionado desde
-el menú, y aparece atenuado mientras no haya ninguno. **Seleccionar todos los bloques**
-toma los bloques terminados y el comando en ejecución. Estas dos acciones no tienen atajo:
-puede asignarles uno como `select_all_blocks` y `clear_block_selection` (véase
-[Atajos de teclado](keybindings.md)).
+ofrecen lo mismo sin el teclado. Ambos empiezan por **Copiar el comando del bloque** y
+**Copiar la salida del bloque**, en un bloque terminado, y agrupan el resto en submenús:
+**Bloque** (volver a ejecutar, copiar, exportar, plegar, vista estructurada, filtro,
+marcador y selección), **Datos** (las copias de una [vista
+estructurada](#vista-estructurada)) y **Asistente**. **Seleccionar el bloque** lo añade a
+la selección. **Seleccionar hasta aquí** selecciona desde el último bloque pulsado o
+seleccionado desde el menú, y aparece atenuado mientras no haya ninguno. **Seleccionar
+todos los bloques** toma los bloques terminados y el comando en ejecución. Estas dos
+acciones no tienen atajo: puede asignarles uno como `select_all_blocks` y
+`clear_block_selection` (véase [Atajos de teclado](keybindings.md)).
 
 Los atajos de copia y plegado actúan sobre los bloques seleccionados. Sin bloque
 seleccionado, actúan sobre el último bloque terminado. Con varios bloques, los textos
@@ -267,7 +271,7 @@ Se puede preguntar al asistente por un bloque: vea [Desde un bloque](assistant.m
 
 ## Volver a ejecutar un comando
 
-**Volver a ejecutar el bloque**, en el menú del clic derecho, la paleta de comandos o los
+**Volver a ejecutar el bloque**, en el submenú **Bloque** del menú del clic derecho, la paleta de comandos o los
 [botones de la línea de cabecera](#línea-de-cabecera), vuelve a ejecutar el comando de un bloque en el
 indicador. No tiene atajo: puede asignar uno a `rerun_block` (consulte [Atajos](keybindings.md)).
 Actúa sobre un solo bloque: con varios seleccionados, el más reciente; sin selección, el último bloque
@@ -309,7 +313,7 @@ cambio de directorio (`chpwd`, y `direnv` con ellos) en este cambio.
 
 ## Volver a ejecutar con cada cambio
 
-**Volver a ejecutar el bloque con cada cambio**, en el menú del clic derecho o la paleta de
+**Volver a ejecutar el bloque con cada cambio**, en el submenú **Bloque** del menú del clic derecho o la paleta de
 comandos, vuelve a ejecutar el comando de un bloque cada vez que cambia un archivo, para mantener al
 día el resultado de unas pruebas o de una compilación. No tiene atajo: puede asignar uno a
 `watch_block`, y a `stop_watch` para detenerlo.
@@ -342,7 +346,7 @@ se ignora, se ejecuta una y otra vez. Detenga la vigilancia y vuelva a empezarla
 
 La indicación **Vigilando** está en el bloque de la última ejecución. La vigilancia se detiene:
 
-- con su botón, **Detener la vigilancia** en el menú del clic derecho o la paleta de comandos;
+- con su botón, **Detener la vigilancia** al principio del menú del clic derecho, se pulse donde se pulse en el panel, o en la paleta de comandos;
 - en cuanto escribe, pega, suelta un archivo o envía teclas en el panel;
 - cuando se borra la pantalla (`clear`, `Ctrl+L`, o un comando vigilado que la borra él mismo);
 - cuando el shell cambia de host, con `ssh` o al volver;
@@ -359,7 +363,7 @@ una ejecución vigilada, cuando pasa de un éxito a un fallo, o al revés.
 
 ## Exportar bloques
 
-`Ctrl+Shift+Alt+S`, o **Exportar bloque…** en el menú del clic derecho (**Exportar N bloques…** con varios seleccionados), abre una ventana
+`Ctrl+Shift+Alt+S`, o **Exportar bloque…** en el submenú **Bloque** del menú del clic derecho (**Exportar N bloques…** con varios seleccionados), abre una ventana
 que copia o guarda los bloques seleccionados, o el último terminado, en el orden del
 terminal.
 Cada bloque contiene su comando tras un `$` (nunca el prompt), toda su salida, nada más, salvo
@@ -419,7 +423,7 @@ Un bloque plegado oculta su salida tras una sola línea "n líneas ocultas".
 
 | Hacer esto                             | Con                                                 |
 |----------------------------------------|-----------------------------------------------------|
-| Plegar / desplegar un bloque           | Clic en el chevron de arriba a la derecha de su tarjeta, `Ctrl+Shift+Z`, o **Plegar el bloque** / **Desplegar el bloque** en el menú del clic derecho |
+| Plegar / desplegar un bloque           | Clic en el chevron de arriba a la derecha de su tarjeta, `Ctrl+Shift+Z`, o **Plegar el bloque** / **Desplegar el bloque** en el submenú **Bloque** |
 | Desplegar un bloque plegado            | Clic en su línea "n líneas ocultas"                 |
 | Plegar todos los bloques terminados, o desplegarlos todos | `Ctrl+Shift+Alt+Z`               |
 
@@ -432,10 +436,10 @@ Ponga un marcador a un bloque para encontrarlo en un historial largo y conservar
 
 | Para                                   | Con                                                 |
 |----------------------------------------|-----------------------------------------------------|
-| Marcar un bloque o quitar su marcador  | Clic en el icono de cinta a la izquierda del chevron, `Ctrl+Shift+M`, o **Marcar el bloque** / **Quitar el marcador** en el menú del clic derecho |
+| Marcar un bloque o quitar su marcador  | Clic en el icono de cinta a la izquierda del chevron, `Ctrl+Shift+M`, o **Marcar el bloque** / **Quitar el marcador** en el submenú **Bloque** |
 | Seleccionar el bloque marcado anterior / siguiente | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown` |
 | Listar los bloques marcados                        | `Ctrl+Alt+B`                            |
-| Nombrar un marcador | **Nombrar el marcador** en el menú del clic derecho o la paleta de comandos, o doble clic en el nombre |
+| Nombrar un marcador | **Nombrar el marcador** en el submenú **Bloque** o la paleta de comandos, o doble clic en el nombre |
 
 La lista muestra los bloques marcados del panel, el más reciente primero: el nombre,
 o el comando, con su estado. Escribe para filtrar por el nombre o el comando y pulsa
@@ -462,8 +466,8 @@ en el texto.
 
 | Para | Con |
 |---|---|
-| Mostrar la vista estructurada | Haga clic en la etiqueta (`JSON`, `CSV`, `Tabla`...), `Ctrl+Shift+J` o **Mostrar como JSON** en el menú contextual |
-| Volver al texto | Haga clic en la etiqueta **Texto**, `Ctrl+Shift+J` o **Mostrar el texto** en el menú contextual |
+| Mostrar la vista estructurada | Haga clic en la etiqueta (`JSON`, `CSV`, `Tabla`...), `Ctrl+Shift+J` o **Mostrar como JSON** en el submenú **Bloque** |
+| Volver al texto | Haga clic en la etiqueta **Texto**, `Ctrl+Shift+J` o **Mostrar el texto** en el submenú **Bloque** |
 | Plegar o desplegar un nodo | Haga clic en su línea `▸` / `▾` |
 | Ordenar una columna: ascendente, descendente, ninguno | Haga clic en su encabezado |
 | Filtrar las filas o los nodos | Haga clic en la línea **Filtro:** al principio de la vista y escriba |
@@ -488,7 +492,7 @@ desplegados. Mientras el filtro tiene el teclado, nada de lo que escriba va al s
 `Esc`, `Intro` o un clic en otro sitio se lo devuelven. En el resto de la vista, un clic
 selecciona texto como siempre. Cerrar la vista olvida los pliegues, el orden y el filtro.
 
-Un clic derecho en la vista copia lo que está bajo el puntero, o toda la salida:
+Un clic derecho en la vista y después **Datos** copia lo que está bajo el puntero, o toda la salida:
 
 | Entrada | En un árbol | En una tabla |
 |---|---|---|
@@ -515,8 +519,8 @@ que superan todos, con sus colores. La salida en sí queda como estaba.
 
 | Para | Haga esto |
 |---|---|
-| Abrir el filtro | Haga clic en la etiqueta **Filtrar**, `Ctrl+Shift+L`, o **Filtrar la salida** en el menú del clic derecho |
-| Volver al texto | Haga clic en la etiqueta **Texto**, `Ctrl+Shift+L`, o **Mostrar el texto** en el menú del clic derecho |
+| Abrir el filtro | Haga clic en la etiqueta **Filtrar**, `Ctrl+Shift+L`, o **Filtrar la salida** en el submenú **Bloque** |
+| Volver al texto | Haga clic en la etiqueta **Texto**, `Ctrl+Shift+L`, o **Mostrar el texto** en el submenú **Bloque** |
 | Añadir un paso de texto | `Intro`, o haga clic en **+ texto** |
 | Añadir un paso jq, sobre JSON o JSON Lines | Haga clic en **+ jq** |
 | Quitar un paso | Haga clic en su `×` |
@@ -526,8 +530,8 @@ que superan todos, con sus colores. La salida en sí queda como estaba.
 | Mostrar líneas alrededor de cada resultado | Haga clic en **antes** o **después** y escriba un número |
 | Ir al campo siguiente o anterior | `Tab`, `Shift+Tab` |
 | Devolver el teclado al shell | `Escape`, o haga clic en otro sitio |
-| Copiar las líneas mostradas | **Copiar el resultado** en el menú del clic derecho del bloque |
-| Copiar el comando de shell equivalente | **Copiar como comando** en el menú del clic derecho del bloque |
+| Copiar las líneas mostradas | **Copiar el resultado** en el submenú **Bloque** del bloque |
+| Copiar el comando de shell equivalente | **Copiar como comando** en el submenú **Bloque** del bloque |
 
 Cada paso filtra lo que deja el anterior, como una cadena de `grep`. Un paso busca el texto
 tal cual, sin distinguir mayúsculas, salvo que `.*` o `Aa` estén activados; un interruptor

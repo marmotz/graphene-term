@@ -204,10 +204,10 @@ Kopien, Exporte und `graphene ctl` lassen ihn weg. Die Schaltflächen lassen sic
 | Einen Block hinzufügen oder entfernen     | `Ctrl` + Klick (`Cmd` unter macOS) auf eine Kopfzeile oder einen Statusbalken |
 | Einen Block hinzufügen oder entfernen     | Klick auf sein Kästchen; `Shift` + Klick wählt eine Reihe aus                 |
 | Den vorherigen / nächsten Block auswählen | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`                                   |
-| Einen Block hinzufügen oder entfernen | **Block auswählen** / **Block abwählen** im Kontextmenü |
-| Eine Reihe von Blöcken auswählen | **Bis hierher auswählen** im Kontextmenü |
+| Einen Block hinzufügen oder entfernen | **Block auswählen** / **Block abwählen** im Untermenü **Block** des Kontextmenüs |
+| Eine Reihe von Blöcken auswählen | **Bis hierher auswählen** im Untermenü **Block** |
 | Alle Blöcke auswählen | **Alle Blöcke auswählen** in der Befehlspalette |
-| Die Auswahl aufheben | **Auswahl aufheben** im Kontextmenü oder in der Befehlspalette |
+| Die Auswahl aufheben | **Auswahl aufheben** im Untermenü **Block**, im Kontextmenü außerhalb eines Blocks oder in der Befehlspalette |
 
 Die Kopfzeile ist außerhalb ihres Kästchens, ihrer Schaltflächen und Symbole anklickbar. Wird von ihr aus
 gezogen, wird stattdessen ihr Text ausgewählt, auch mit `Shift`, das die Textauswahl
@@ -242,12 +242,16 @@ Klick wählt wieder nur einen Block aus, ebenso ein Navigationskürzel, das vom 
 angeklickten Block ausgeht.
 
 Das Kontextmenü eines Blocks und das Menü der Schaltfläche seiner Kopfzeile bieten
-dasselbe ohne Tastatur. **Block auswählen** fügt ihn der Auswahl hinzu. **Bis hierher
-auswählen** wählt ab dem zuletzt angeklickten oder über das Menü ausgewählten Block aus
-und ist ausgegraut, solange es keinen gibt. **Alle Blöcke auswählen** nimmt die beendeten
-Blöcke und den laufenden Befehl. Diese beiden Aktionen haben kein Tastenkürzel: Sie können
-eines als `select_all_blocks` und `clear_block_selection` belegen (siehe
-[Tastenkürzel](keybindings.md)).
+dasselbe ohne Tastatur. Beide beginnen bei einem beendeten Block mit **Befehl des Blocks
+kopieren** und **Ausgabe des Blocks kopieren** und fassen den Rest in Untermenüs zusammen:
+**Block** (erneut ausführen, kopieren, exportieren, einklappen, strukturierte Ansicht,
+Filter, Lesezeichen und Auswahl), **Daten** (die Kopien einer [strukturierten
+Ansicht](#strukturierte-ansicht)) und **Assistent**. **Block auswählen** fügt ihn der
+Auswahl hinzu. **Bis hierher auswählen** wählt ab dem zuletzt angeklickten oder über das
+Menü ausgewählten Block aus und ist ausgegraut, solange es keinen gibt. **Alle Blöcke
+auswählen** nimmt die beendeten Blöcke und den laufenden Befehl. Diese beiden Aktionen
+haben kein Tastenkürzel: Sie können eines als `select_all_blocks` und
+`clear_block_selection` belegen (siehe [Tastenkürzel](keybindings.md)).
 
 Die Tastenkürzel zum Kopieren und Einklappen wirken auf die ausgewählten Blöcke. Ohne
 ausgewählten Block wirken sie auf den letzten beendeten Block. Bei mehreren Blöcken
@@ -272,7 +276,7 @@ Zu einem Block kann der Assistent befragt werden: siehe [Von einem Block aus](as
 
 ## Einen Befehl erneut ausführen
 
-**Block erneut ausführen** im Rechtsklickmenü, in der Befehlspalette oder bei den
+**Block erneut ausführen** im Untermenü **Block** des Rechtsklickmenüs, in der Befehlspalette oder bei den
 [Schaltflächen der Kopfzeile](#kopfzeile) führt den Befehl eines Blocks erneut am Prompt aus. Es gibt
 dafür kein Tastenkürzel: Sie können eines an `rerun_block` binden (siehe
 [Tastenkürzel](keybindings.md)). Die Aktion betrifft einen Block: Sind mehrere ausgewählt, den
@@ -315,7 +319,7 @@ Wechsel nicht aus.
 
 ## Bei jeder Änderung erneut ausführen
 
-**Block bei jeder Änderung erneut ausführen** im Rechtsklickmenü oder in der Befehlspalette führt
+**Block bei jeder Änderung erneut ausführen** im Untermenü **Block** des Rechtsklickmenüs oder in der Befehlspalette führt
 den Befehl eines Blocks jedes Mal erneut aus, wenn sich eine Datei ändert, damit das Ergebnis von
 Tests oder eines Builds aktuell bleibt. Es gibt dafür kein Tastenkürzel: Sie können eines an
 `watch_block` binden, und an `stop_watch` zum Beenden.
@@ -348,7 +352,7 @@ dieser Datei unter **Außerdem ignorieren**.
 
 Die Angabe **Überwacht** steht am Block des letzten Laufs. Die Überwachung endet:
 
-- mit ihrer Schaltfläche, **Überwachung beenden** im Rechtsklickmenü oder in der Befehlspalette;
+- mit ihrer Schaltfläche, **Überwachung beenden** oben im Rechtsklickmenü, wo immer Sie im Bereich klicken, oder in der Befehlspalette;
 - sobald Sie tippen, einfügen, eine Datei ablegen oder Tasten an den Bereich senden;
 - wenn der Bildschirm gelöscht wird (`clear`, `Ctrl+L` oder ein überwachter Befehl, der ihn selbst
   löscht);
@@ -366,7 +370,7 @@ einem überwachten Lauf nur gesendet, wenn aus einem Erfolg ein Fehlschlag wird 
 
 ## Blöcke exportieren
 
-`Ctrl+Shift+Alt+S` oder **Block exportieren…** im Kontextmenü (**N Blöcke exportieren…** bei mehreren ausgewählten) öffnet ein Fenster, das die
+`Ctrl+Shift+Alt+S` oder **Block exportieren…** im Untermenü **Block** des Kontextmenüs (**N Blöcke exportieren…** bei mehreren ausgewählten) öffnet ein Fenster, das die
 ausgewählten Blöcke oder den letzten beendeten in der Reihenfolge des Terminals kopiert
 oder speichert.
 Jeder Block enthält seinen Befehl nach einem `$` (nie den Prompt), seine ganze Ausgabe,
@@ -429,7 +433,7 @@ Ein eingeklappter Block verbirgt seine Ausgabe hinter einer einzigen Zeile
 
 | Aktion                                 | Mit                                                 |
 |----------------------------------------|-----------------------------------------------------|
-| Einen Block ein- / ausklappen          | Klick auf das Winkelsymbol oben rechts auf seiner Karte, `Ctrl+Shift+Z` oder **Block einklappen** / **Block ausklappen** im Kontextmenü |
+| Einen Block ein- / ausklappen          | Klick auf das Winkelsymbol oben rechts auf seiner Karte, `Ctrl+Shift+Z` oder **Block einklappen** / **Block ausklappen** im Untermenü **Block** |
 | Einen eingeklappten Block ausklappen   | Klick auf seine Zeile "n Zeilen ausgeblendet"       |
 | Alle beendeten Blöcke einklappen oder alle ausklappen | `Ctrl+Shift+Alt+Z`                   |
 
@@ -442,10 +446,10 @@ Setzen Sie ein Lesezeichen auf einen Block, um ihn in einem langen Verlauf wiede
 
 | Aktion                                 | Mit                                                 |
 |----------------------------------------|-----------------------------------------------------|
-| Einen Block markieren oder sein Lesezeichen entfernen | Klick auf das Bandsymbol links vom Winkelsymbol, `Ctrl+Shift+M` oder **Lesezeichen setzen** / **Lesezeichen entfernen** im Kontextmenü |
+| Einen Block markieren oder sein Lesezeichen entfernen | Klick auf das Bandsymbol links vom Winkelsymbol, `Ctrl+Shift+M` oder **Lesezeichen setzen** / **Lesezeichen entfernen** im Untermenü **Block** |
 | Den vorherigen / nächsten markierten Block auswählen | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown` |
 | Die markierten Blöcke auflisten                      | `Ctrl+Alt+B`                            |
-| Ein Lesezeichen benennen | **Lesezeichen benennen** im Rechtsklickmenü oder in der Befehlspalette, oder Doppelklick auf den Namen |
+| Ein Lesezeichen benennen | **Lesezeichen benennen** im Untermenü **Block** oder in der Befehlspalette, oder Doppelklick auf den Namen |
 
 Die Liste zeigt die markierten Blöcke des Bereichs, den neuesten zuerst: den Namen
 oder den Befehl, mit seinem Status. Tippen filtert nach Name oder Befehl, `Enter`
@@ -471,8 +475,8 @@ Tabelle für Zeilen. Einklappen, Blättern, Auswählen und Suchen funktionieren 
 
 | Aktion | Womit |
 |---|---|
-| Die strukturierte Ansicht anzeigen | Klicken Sie auf das Etikett (`JSON`, `CSV`, `Tabelle`...), `Ctrl+Shift+J` oder **Als JSON anzeigen** im Kontextmenü |
-| Zum Text zurückkehren | Klicken Sie auf das Etikett **Text**, `Ctrl+Shift+J` oder **Text anzeigen** im Kontextmenü |
+| Die strukturierte Ansicht anzeigen | Klicken Sie auf das Etikett (`JSON`, `CSV`, `Tabelle`...), `Ctrl+Shift+J` oder **Als JSON anzeigen** im Untermenü **Block** |
+| Zum Text zurückkehren | Klicken Sie auf das Etikett **Text**, `Ctrl+Shift+J` oder **Text anzeigen** im Untermenü **Block** |
 | Knoten ein- oder ausklappen | Klick auf seine Zeile `▸` / `▾` |
 | Spalte sortieren: aufsteigend, absteigend, gar nicht | Klick auf ihre Überschrift |
 | Zeilen oder Knoten filtern | Klick auf die Zeile **Filter:** oben in der Ansicht, dann tippen |
@@ -499,7 +503,7 @@ geht nichts Getipptes an die Shell; `Esc`, `Enter` oder ein Klick anderswo geben
 zurück. Sonst wählt ein Klick in der Ansicht wie gewohnt Text aus. Beim Schließen der
 Ansicht gehen Faltung, Sortierung und Filter verloren.
 
-Ein Rechtsklick in der Ansicht kopiert, was unter dem Zeiger liegt, oder die ganze Ausgabe:
+Ein Rechtsklick in der Ansicht und dann **Daten** kopiert, was unter dem Zeiger liegt, oder die ganze Ausgabe:
 
 | Eintrag | In einem Baum | In einer Tabelle |
 |---|---|---|
@@ -527,8 +531,8 @@ unverändert.
 
 | Aktion | So geht es |
 |---|---|
-| Den Filter öffnen | Klick auf das Etikett **Filter**, `Ctrl+Shift+L` oder **Ausgabe filtern** im Rechtsklick-Menü |
-| Zum Text zurückkehren | Klick auf das Etikett **Text**, `Ctrl+Shift+L` oder **Text anzeigen** im Rechtsklick-Menü |
+| Den Filter öffnen | Klick auf das Etikett **Filter**, `Ctrl+Shift+L` oder **Ausgabe filtern** im Untermenü **Block** |
+| Zum Text zurückkehren | Klick auf das Etikett **Text**, `Ctrl+Shift+L` oder **Text anzeigen** im Untermenü **Block** |
 | Einen Textschritt hinzufügen | `Enter` oder Klick auf **+ Text** |
 | Einen jq-Schritt hinzufügen, bei JSON oder JSON Lines | Klick auf **+ jq** |
 | Einen Schritt entfernen | Klick auf sein `×` |
@@ -538,8 +542,8 @@ unverändert.
 | Zeilen um jeden Treffer anzeigen | Klick auf **davor** oder **danach**, dann eine Zahl eingeben |
 | Zum nächsten oder vorherigen Feld | `Tab`, `Shift+Tab` |
 | Die Tastatur an die Shell zurückgeben | `Escape` oder Klick an eine andere Stelle |
-| Die angezeigten Zeilen kopieren | **Ergebnis kopieren** im Rechtsklick-Menü des Blocks |
-| Den entsprechenden Shell-Befehl kopieren | **Als Befehl kopieren** im Rechtsklick-Menü des Blocks |
+| Die angezeigten Zeilen kopieren | **Ergebnis kopieren** im Untermenü **Block** des Blocks |
+| Den entsprechenden Shell-Befehl kopieren | **Als Befehl kopieren** im Untermenü **Block** des Blocks |
 
 Jeder Schritt filtert, was der vorherige übrig lässt, wie eine Kette von `grep`. Ein
 Schritt sucht den Text wie eingegeben, ohne Groß- und Kleinschreibung zu beachten, außer

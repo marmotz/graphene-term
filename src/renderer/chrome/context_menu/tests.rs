@@ -12,6 +12,7 @@ fn context() -> MenuContext<'static> {
         single_pane_tab: false,
         zoomed: false,
         only_tab: false,
+        watching: false,
         block: None,
         blocks_selected: false,
         assistant: None,
@@ -103,7 +104,6 @@ fn the_menu_of_an_open_filter_copies_its_result_or_its_command() {
     let mut ctx = context();
     let mut block = BlockState {
         watch_unavailable: None,
-        watching: false,
         target: BlockTarget::One(BlockId(9)),
         command_copyable: true,
         output_copyable: true,
@@ -130,7 +130,7 @@ fn the_menu_of_an_open_filter_copies_its_result_or_its_command() {
         ] {
             assert!(
                 matches!(
-                    entry_at(&items, label),
+                    entry_at(submenu(&items, "Block"), label),
                     Item::Entry {
                         command: Command::FilterCopy(BlockId(9), copied),
                         enabled: shown,
@@ -144,7 +144,7 @@ fn the_menu_of_an_open_filter_copies_its_result_or_its_command() {
     block.filter = Some(FilterMenu::Closed);
     ctx.block = Some(block);
     assert!(
-        !block_menu(&ctx, &keys, Lang::EnUs)
+        !submenu(&block_menu(&ctx, &keys, Lang::EnUs), "Block")
             .iter()
             .any(|item| matches!(
                 item,
@@ -162,7 +162,6 @@ fn the_block_menu_marks_and_the_running_command_has_nothing_else() {
     let mut ctx = context();
     ctx.block = Some(BlockState {
         watch_unavailable: None,
-        watching: false,
         target: BlockTarget::One(BlockId(9)),
         command_copyable: true,
         output_copyable: false,
@@ -181,7 +180,7 @@ fn the_block_menu_marks_and_the_running_command_has_nothing_else() {
     });
     let running = pane_menu(&ctx, &keys, Lang::EnUs);
     assert!(matches!(
-        entry_at(&running, "Bookmark block"),
+        entry_at(submenu(&running, "Block"), "Bookmark block"),
         Item::Entry {
             command: Command::BlockBookmark(BlockTarget::One(BlockId(9))),
             enabled: true,
@@ -189,20 +188,29 @@ fn the_block_menu_marks_and_the_running_command_has_nothing_else() {
         }
     ));
     assert!(matches!(
-        entry_at(&running, "Name the bookmark"),
+        entry_at(submenu(&running, "Block"), "Name the bookmark"),
         Item::Entry {
             command: Command::BlockNameBookmark(BlockId(9)),
             enabled: true,
             ..
         }
     ));
-    assert!(matches!(running[2], Item::Separator));
+    assert_eq!(
+        tree(submenu(&running, "Block")),
+        [
+            "Bookmark block",
+            "Name the bookmark",
+            "---",
+            "Select block",
+            "Select up to here",
+        ]
+    );
     if let Some(block) = &mut ctx.block {
         block.bookmarked = true;
     }
     let marked = pane_menu(&ctx, &keys, Lang::EnUs);
     assert!(matches!(
-        entry_at(&marked, "Remove bookmark"),
+        entry_at(submenu(&marked, "Block"), "Remove bookmark"),
         Item::Entry { enabled: true, .. }
     ));
 }
@@ -212,7 +220,6 @@ fn the_menu_of_the_header_bar_button_only_acts_on_its_block() {
     let mut ctx = context();
     ctx.block = Some(BlockState {
         watch_unavailable: None,
-        watching: false,
         target: BlockTarget::One(BlockId(9)),
         command_copyable: true,
         output_copyable: true,
@@ -238,33 +245,34 @@ fn the_menu_of_the_header_bar_button_only_acts_on_its_block() {
     let items = block_menu(&ctx, &keys, Lang::EnUs);
     let pane = pane_menu(&ctx, &keys, Lang::EnUs);
 
-    assert_eq!(items.first(), pane.first());
-    assert!(items.len() < pane.len());
-    assert_eq!(items[..], pane[..items.len()]);
-    assert_ne!(items.last(), Some(&Item::Separator));
-    for item in &items {
-        assert!(
-            matches!(
-                item,
-                Item::Separator
-                    | Item::Unavailable { .. }
-                    | Item::Entry {
-                        command: Command::BlockCopy(..)
-                            | Command::BlockRerun(..)
-                            | Command::BlockWatch(..)
-                            | Command::BlockExport(..)
-                            | Command::BlockFold(..)
-                            | Command::BlockBookmark(..)
-                            | Command::BlockNameBookmark(..)
-                            | Command::BlockSelect(..)
-                            | Command::BlockSelectUntil(..)
-                            | Command::Assistant(..),
-                        ..
-                    }
-            ),
-            "{item:?}"
-        );
-    }
+    assert_eq!(
+        tree(&items),
+        [
+            "Copy block command",
+            "Copy block output",
+            "---",
+            "Block >",
+            "  Rerun block",
+            "  Rerun block on each change",
+            "  ---",
+            "  Copy block command",
+            "  Copy block output",
+            "  Export block…",
+            "  Fold block",
+            "  ---",
+            "  Bookmark block",
+            "  Name the bookmark",
+            "  ---",
+            "  Select block",
+            "  Select up to here",
+            "Assistant >",
+            "  Explain with the assistant",
+            "  Fix with the assistant",
+            "  Ask the assistant a question",
+        ]
+    );
+    // The same entries as in the middle of the pane menu.
+    assert!(pane.windows(items.len()).any(|part| part == items));
 }
 
 fn labels(items: &[Item]) -> Vec<String> {
@@ -284,7 +292,11 @@ fn view_items(menu: &ViewMenu) -> Vec<Item> {
         view: Some((BlockId(9), menu)),
         ..context()
     };
-    pane_menu(&ctx, &Keybindings::default(), Lang::EnUs)
+    submenu(
+        &pane_menu(&ctx, &Keybindings::default(), Lang::EnUs),
+        "Data",
+    )
+    .to_vec()
 }
 
 #[test]
@@ -386,7 +398,6 @@ fn the_block_menu_switches_the_structured_view_of_a_detected_output() {
     let mut ctx = context();
     let mut block = BlockState {
         watch_unavailable: None,
-        watching: false,
         target: BlockTarget::One(BlockId(9)),
         command_copyable: true,
         output_copyable: true,
@@ -412,7 +423,7 @@ fn the_block_menu_switches_the_structured_view_of_a_detected_output() {
         ctx.block = Some(block);
         let items = pane_menu(&ctx, &keys, Lang::EnUs);
         assert!(matches!(
-            entry_at(&items, label),
+            entry_at(submenu(&items, "Block"), label),
             Item::Entry {
                 command: Command::BlockStructured(BlockId(9)),
                 enabled: true,
@@ -424,7 +435,7 @@ fn the_block_menu_switches_the_structured_view_of_a_detected_output() {
     block.structured = None;
     ctx.block = Some(block);
     assert!(
-        !pane_menu(&ctx, &keys, Lang::EnUs)
+        !submenu(&pane_menu(&ctx, &keys, Lang::EnUs), "Block")
             .iter()
             .any(|item| matches!(
                 item,
@@ -455,7 +466,6 @@ fn pane_menu_has_context_sensitive_block_zoom_and_close_entries() {
 
     ctx.block = Some(BlockState {
         watch_unavailable: None,
-        watching: false,
         target: BlockTarget::One(BlockId(9)),
         command_copyable: false,
         output_copyable: true,
@@ -486,7 +496,7 @@ fn pane_menu_has_context_sensitive_block_zoom_and_close_entries() {
         Item::Entry { enabled: true, .. }
     ));
     assert!(matches!(
-        entry_at(&items, "Unfold block"),
+        entry_at(submenu(&items, "Block"), "Unfold block"),
         Item::Entry { enabled: true, .. }
     ));
     assert!(matches!(
@@ -497,10 +507,10 @@ fn pane_menu_has_context_sensitive_block_zoom_and_close_entries() {
         entry_at(&items, "Unzoom the pane"),
         Item::Entry { enabled: false, .. }
     ));
-    assert!(matches!(
-        entry_at(&items, "Close the tab"),
-        Item::Entry { enabled: false, .. }
-    ));
+    // The tabs are handled by their own menu.
+    for label in ["New tab", "Close the tab"] {
+        assert!(!rows(&items).iter().any(|row| row == label), "{label}");
+    }
     assert!(matches!(
         entry_at(&items, "Paste"),
         Item::Entry { enabled: true, .. }
@@ -539,18 +549,18 @@ fn tab_menu_keeps_clicked_index_and_respects_only_tab() {
 }
 
 #[test]
-fn create_a_trigger_follows_copy_only_with_a_selection() {
+fn create_a_trigger_ends_the_pane_actions_only_with_a_selection() {
     let keys = Keybindings::default();
-    let without = pane_menu(&context(), &keys, Lang::EnUs);
-    assert!(!labels(&without).contains(&"Create a trigger".to_owned()));
+    let without = rows(&pane_menu(&context(), &keys, Lang::EnUs));
+    assert!(!without.contains(&"Create a trigger".to_owned()));
     let selected = MenuContext {
         create_trigger: true,
         ..context()
     };
     let with = pane_menu(&selected, &keys, Lang::EnUs);
-    let all = labels(&with);
-    let copy = all.iter().position(|label| label == "Copy").unwrap();
-    assert_eq!(all[copy + 1], "Create a trigger");
+    let all = rows(&with);
+    let close = all.iter().position(|label| label == "Close pane").unwrap();
+    assert_eq!(all[close + 1], "Create a trigger");
     assert!(matches!(
         entry_at(&with, "Create a trigger"),
         Item::Entry {
@@ -1094,13 +1104,19 @@ fn the_assistant_entries_only_show_with_a_target() {
             assistant,
             ..context()
         };
-        pane_menu(&context, &Keybindings::default(), Lang::EnUs)
-            .into_iter()
+        let items = pane_menu(&context, &Keybindings::default(), Lang::EnUs);
+        items
+            .iter()
+            .filter_map(|item| match item {
+                Item::Submenu { label, entries } if label == "Assistant" => Some(entries),
+                _ => None,
+            })
+            .flatten()
             .filter_map(|item| match item {
                 Item::Entry {
                     command: Command::Assistant(action, clicked),
                     ..
-                } => Some((action, clicked)),
+                } => Some((*action, *clicked)),
                 _ => None,
             })
             .collect::<Vec<_>>()
@@ -1500,7 +1516,6 @@ fn the_block_menu_opens_and_closes_the_filter_of_an_output() {
     let mut ctx = context();
     let mut block = BlockState {
         watch_unavailable: None,
-        watching: false,
         target: BlockTarget::One(BlockId(9)),
         command_copyable: true,
         output_copyable: true,
@@ -1529,7 +1544,7 @@ fn the_block_menu_opens_and_closes_the_filter_of_an_output() {
         ctx.block = Some(block);
         let items = pane_menu(&ctx, &keys, Lang::EnUs);
         assert!(matches!(
-            entry_at(&items, label),
+            entry_at(submenu(&items, "Block"), label),
             Item::Entry {
                 command: Command::BlockFilter(BlockId(9)),
                 enabled: true,
@@ -1541,7 +1556,7 @@ fn the_block_menu_opens_and_closes_the_filter_of_an_output() {
     block.filter = None;
     ctx.block = Some(block);
     assert!(
-        !pane_menu(&ctx, &keys, Lang::EnUs)
+        !submenu(&pane_menu(&ctx, &keys, Lang::EnUs), "Block")
             .iter()
             .any(|item| matches!(
                 item,
@@ -1559,7 +1574,6 @@ fn the_block_menus_select_and_deselect_blocks() {
     let mut ctx = context();
     let mut block = BlockState {
         watch_unavailable: None,
-        watching: false,
         target: BlockTarget::One(BlockId(9)),
         command_copyable: true,
         output_copyable: true,
@@ -1591,7 +1605,7 @@ fn the_block_menus_select_and_deselect_blocks() {
 
     ctx.block = Some(block);
     for menu in [pane_menu, block_menu] {
-        let items = menu(&ctx, &keys, Lang::EnUs);
+        let items = submenu(&menu(&ctx, &keys, Lang::EnUs), "Block").to_vec();
         assert_eq!(
             command_of(&items, "Select block"),
             (Command::BlockSelect(BlockId(9)), true)
@@ -1607,7 +1621,7 @@ fn the_block_menus_select_and_deselect_blocks() {
     block.extendable = true;
     ctx.block = Some(block);
     ctx.blocks_selected = true;
-    let items = block_menu(&ctx, &keys, Lang::EnUs);
+    let items = submenu(&block_menu(&ctx, &keys, Lang::EnUs), "Block").to_vec();
     assert_eq!(
         command_of(&items, "Deselect block"),
         (Command::BlockSelect(BlockId(9)), true)
@@ -1638,7 +1652,6 @@ fn the_block_menu_reruns_its_block_or_tells_why_not() {
     let mut ctx = context();
     let mut block = BlockState {
         watch_unavailable: None,
-        watching: false,
         target: BlockTarget::Selection,
         command_copyable: true,
         output_copyable: true,
@@ -1657,7 +1670,10 @@ fn the_block_menu_reruns_its_block_or_tells_why_not() {
     };
     ctx.block = Some(block);
     assert!(matches!(
-        entry_at(&block_menu(&ctx, &keys, Lang::EnUs), "Rerun block"),
+        entry_at(
+            submenu(&block_menu(&ctx, &keys, Lang::EnUs), "Block"),
+            "Rerun block"
+        ),
         Item::Entry {
             command: Command::BlockRerun(BlockId(9)),
             enabled: true,
@@ -1670,20 +1686,23 @@ fn the_block_menu_reruns_its_block_or_tells_why_not() {
     ctx.block = Some(block);
     let items = block_menu(&ctx, &keys, Lang::EnUs);
     assert!(matches!(
-        entry_at(&items, "Rerun block"),
+        entry_at(submenu(&items, "Block"), "Rerun block"),
         Item::Unavailable { reason, .. }
             if reason.as_str() == "The prompt is not on the host this command ran on."
     ));
 
-    // Its reason shows on the row, which cannot be chosen.
+    // Its reason shows on the row of the submenu, which cannot be chosen.
+    let index = items
+        .iter()
+        .position(|item| matches!(item, Item::Submenu { label, .. } if label == "Block"))
+        .expect("block submenu");
     let mut menu = ContextMenu::new((0.0, 0.0), items);
-    let window = Rect {
-        x: 0.0,
-        y: 0.0,
-        width: 800.0,
-        height: 600.0,
-    };
-    let row = menu.lay_out(window, width).rows[0].clone();
+    menu.hover(MenuHit::Entry {
+        level: MenuLevel(0),
+        index,
+    });
+    let window = Rect::from_size(800, 600);
+    let row = menu.lay_out(window, width).submenus[0].rows[0].clone();
     assert!(!row.enabled);
     assert!(row.reason.is_some());
 }
@@ -1693,7 +1712,6 @@ fn a_block_is_watched_or_says_why_not_and_a_watch_can_be_stopped() {
     let mut ctx = context();
     ctx.block = Some(BlockState {
         watch_unavailable: Some(Unavailable::Remote),
-        watching: false,
         target: BlockTarget::One(BlockId(9)),
         command_copyable: true,
         output_copyable: true,
@@ -1713,7 +1731,7 @@ fn a_block_is_watched_or_says_why_not_and_a_watch_can_be_stopped() {
     let keys = Keybindings::default();
     let items = block_menu(&ctx, &keys, Lang::EnUs);
     assert!(matches!(
-        entry_at(&items, "Rerun block on each change"),
+        entry_at(submenu(&items, "Block"), "Rerun block on each change"),
         Item::Unavailable { .. }
     ));
     let stop = |items: &[Item]| {
@@ -1729,9 +1747,219 @@ fn a_block_is_watched_or_says_why_not_and_a_watch_can_be_stopped() {
     };
     assert!(!stop(&items));
     // A running command can still be stopped from watching.
+    ctx.watching = true;
     if let Some(block) = &mut ctx.block {
-        block.watching = true;
         block.finished = false;
     }
     assert!(stop(&block_menu(&ctx, &keys, Lang::EnUs)));
+    // Wherever the pane is clicked.
+    ctx.block = None;
+    assert!(stop(&pane_menu(&ctx, &keys, Lang::EnUs)));
+}
+
+/// Every row of `items` and of its submenus, indented under theirs.
+fn tree(items: &[Item]) -> Vec<String> {
+    let mut lines = Vec::new();
+    for item in items {
+        match item {
+            Item::Submenu { label, entries } if &**label != "Themes" => {
+                lines.push(format!("{label} >"));
+                lines.extend(tree(entries).iter().map(|line| format!("  {line}")));
+            }
+            item => lines.extend(rows(std::slice::from_ref(item))),
+        }
+    }
+    lines
+}
+
+fn finished_block() -> BlockState {
+    BlockState {
+        target: BlockTarget::One(BlockId(9)),
+        rerun_target: BlockId(9),
+        rerun_unavailable: None,
+        watch_unavailable: None,
+        command_copyable: true,
+        output_copyable: true,
+        folded: false,
+        exportable: 1,
+        finished: true,
+        bookmarkable: true,
+        bookmarked: false,
+        clicked: BlockId(9),
+        extendable: false,
+        nameable: true,
+        structured: None,
+        filter: None,
+    }
+}
+
+const PANE_ROWS: [&str; 7] = [
+    "Copy",
+    "Paste",
+    "---",
+    "Split vertically",
+    "Split horizontally",
+    "Zoom the pane",
+    "Close pane",
+];
+
+const APPLICATION_ROWS: [&str; 4] = ["---", "Settings", "Themes", "Quit Graphene"];
+
+/// The pane menu of `context`, which holds `before`, the clipboard and pane actions,
+/// `middle`, then the application entries.
+fn assert_pane_tree(context: &MenuContext<'_>, before: &[&str], middle: &[&str]) {
+    let items = pane_menu(context, &Keybindings::default(), Lang::EnUs);
+    let expected = [before, &PANE_ROWS, middle, &APPLICATION_ROWS].concat();
+    assert_eq!(tree(&items), expected);
+}
+
+#[test]
+fn the_pane_menu_on_a_block_groups_its_actions_in_submenus() {
+    let mut block = finished_block();
+    block.structured = Some((Format::Json, false));
+    block.filter = Some(FilterMenu::Closed);
+    let context = MenuContext {
+        block: Some(block),
+        ..context()
+    };
+    assert_pane_tree(
+        &context,
+        &[],
+        &[
+            "---",
+            "Copy block command",
+            "Copy block output",
+            "---",
+            "Block >",
+            "  Rerun block",
+            "  Rerun block on each change",
+            "  ---",
+            "  Copy block command",
+            "  Copy block output",
+            "  Export block…",
+            "  Fold block",
+            "  ---",
+            "  Show as JSON",
+            "  Filter the output",
+            "  ---",
+            "  Bookmark block",
+            "  Name the bookmark",
+            "  ---",
+            "  Select block",
+            "  Select up to here",
+        ],
+    );
+}
+
+#[test]
+fn the_pane_menu_off_a_block_keeps_what_acts_on_a_selection() {
+    assert_pane_tree(&context(), &[], &[]);
+    let selected = MenuContext {
+        watching: true,
+        blocks_selected: true,
+        assistant: Some(AssistantState {
+            clicked: None,
+            fix: false,
+        }),
+        ..context()
+    };
+    assert_pane_tree(
+        &selected,
+        &["Stop watching", "---"],
+        &[
+            "---",
+            "Assistant >",
+            "  Explain with the assistant",
+            "  Ask the assistant a question",
+            "Deselect all",
+        ],
+    );
+}
+
+#[test]
+fn the_pane_menu_of_a_structured_view_puts_its_copies_under_data() {
+    let view = ViewMenu {
+        spot: Spot::Other,
+        targets: vec![Target::Json],
+        shown: None,
+    };
+    let mut block = finished_block();
+    block.structured = Some((Format::Json, true));
+    block.target = BlockTarget::Selection;
+    let context = MenuContext {
+        block: Some(block),
+        blocks_selected: true,
+        view: Some((BlockId(9), &view)),
+        ..context()
+    };
+    assert_pane_tree(
+        &context,
+        &[],
+        &[
+            "---",
+            "Copy block command",
+            "Copy block output",
+            "---",
+            "Block >",
+            "  Rerun block",
+            "  Rerun block on each change",
+            "  ---",
+            "  Copy block command",
+            "  Copy block output",
+            "  Export block…",
+            "  Fold block",
+            "  ---",
+            "  Show the text",
+            "  ---",
+            "  Bookmark block",
+            "  Name the bookmark",
+            "  ---",
+            "  Deselect block",
+            "  Select up to here",
+            "  Deselect all",
+            "Data >",
+            "  Copy all",
+            "  Export data >",
+            "    JSON",
+        ],
+    );
+}
+
+#[test]
+fn the_pane_menu_on_the_running_command_only_marks_and_selects_it() {
+    let mut block = finished_block();
+    block.finished = false;
+    let context = MenuContext {
+        block: Some(block),
+        watching: true,
+        ..context()
+    };
+    assert_pane_tree(
+        &context,
+        &["Stop watching", "---"],
+        &[
+            "---",
+            "Block >",
+            "  Bookmark block",
+            "  Name the bookmark",
+            "  ---",
+            "  Select block",
+            "  Select up to here",
+        ],
+    );
+}
+
+#[test]
+fn sections_are_separated_once_and_the_empty_ones_dropped() {
+    let item = |label: &str| accelerated(label, None, true, Action::Copy);
+    let items = sections(vec![
+        Vec::new(),
+        vec![item("a")],
+        Vec::new(),
+        Vec::new(),
+        vec![item("b"), item("c")],
+        Vec::new(),
+    ]);
+    assert_eq!(rows(&items), ["a", "---", "b", "c"]);
+    assert!(sections(vec![Vec::new()]).is_empty());
 }

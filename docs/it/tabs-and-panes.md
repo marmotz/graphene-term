@@ -223,13 +223,18 @@ dell'host, come `utente@host:cartella`.
 | Trascinare             | Spostare il riquadro (vedi sotto)     |
 
 Il menu del riquadro, aperto anche da un clic destro dentro il riquadro, offre copia e
-incolla, dividi, chiudi, zoom, nuova scheda, chiudi la scheda, impostazioni, temi ed
-esci (e, nel [quick terminal](quick-terminal.md#uscire-dal-quick-terminal), l'uscita da
-esso). Con il clic destro su un [blocco di comando](command-blocks.md) terminato, offre
-anche di copiarne il comando o l'output, di esportarlo e di comprimerlo, per tutta la selezione di blocchi quando il blocco cliccato ne fa parte. Dove un programma usa il mouse
-(vedi
-[Selezione e appunti](selection-and-clipboard.md#quando-un-programma-usa-il-mouse)),
-tieni premuto `Shift` facendo clic destro dentro il riquadro.
+incolla, poi dividi, zoom e chiudi, poi impostazioni, temi ed esci (e, nel [quick
+terminal](quick-terminal.md#uscire-dal-quick-terminal), l'uscita da esso). Nuova scheda e
+chiudi la scheda sono nel menu della scheda. Finché un comando viene [rieseguito a ogni
+modifica](command-blocks.md#rieseguire-a-ogni-modifica), **Interrompi il monitoraggio**
+compare per primo. Con il clic destro su un [blocco di comando](command-blocks.md)
+terminato, il menu offre anche di copiarne il comando o l'output, e raccoglie le altre
+azioni del blocco nei sottomenu **Blocco**, **Dati** e **Assistente**; agiscono su tutta
+la selezione di blocchi quando il blocco cliccato ne fa parte. Fuori da un blocco, una
+selezione offre ancora **Assistente**, e i blocchi selezionati **Deseleziona tutto**. Dove
+un programma usa il mouse (vedi [Selezione e
+appunti](selection-and-clipboard.md#quando-un-programma-usa-il-mouse)), tieni premuto
+`Shift` facendo clic destro dentro il riquadro.
 
 Un lucchetto su una barra del titolo segnala un [riquadro privato](command-blocks.md#riquadri-e-schede-privati), i cui
 comandi non vengono registrati nella cronologia dei blocchi.

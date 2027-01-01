@@ -51,7 +51,7 @@ funktioniert trotzdem.
 Um einen ganzen Befehlsblock mit seinen Farben oder als Bild einzufügen, verwenden Sie
 das [Exportfenster](command-blocks.md#blöcke-exportieren).
 
-Bei ausgewähltem Text erstellt **Trigger erstellen**, unter **Kopieren** im
+Bei ausgewähltem Text erstellt **Trigger erstellen**, unter **Bereich schließen** im
 Rechtsklickmenü, einen [Trigger](triggers.md#einen-trigger-aus-einer-auswahl-erstellen),
 der nach dessen erster Zeile sucht.
 

@@ -5,10 +5,13 @@ Part of the [architecture](../architecture.md).
 ## Context menus
 
 - A right press on a pane (content or title bar) opens the pane menu
-  (`chrome::context_menu::pane_menu`): the block entries when the press hit a block
-  (copy command, copy output, fold or unfold), then copy, paste, splits, close, zoom,
-  new and close tab, settings, the theme submenu and quit (the quick terminal
-  adds `QuitQuickTerminal`). A right press on a tab
+  (`chrome::context_menu::pane_menu`): stop watching while a watch is on
+  (`MenuContext::watching`), copy and paste, the pane actions, the copies of a finished
+  block, the Block, Data and Assistant submenus (`block_sections`), then settings, the
+  theme submenu and quit (the quick terminal adds `QuitQuickTerminal`). Every menu is
+  assembled by `sections`, which drops the empty sections and puts a separator between
+  the others. The menu of a header bar button (`block_menu`) is stop watching and
+  `block_sections` alone. A right press on a tab
   opens the tab menu (`tab_menu`), whose close and rename entries keep the clicked index.
 - The menu is the session overlay (`Overlay::Menu`): it takes the keys and presses
   while open (a press outside closes it), the wheel does nothing, and entries

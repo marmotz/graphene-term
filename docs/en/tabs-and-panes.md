@@ -212,11 +212,16 @@ as `user@host:directory`.
 | Right click        | Pane menu                             |
 | Drag               | Move the pane (see below)             |
 
-The pane menu, also opened by a right click inside the pane, offers copy and paste,
-split, close, zoom, new tab, close tab, settings, themes and quit (and, in the
-[quick terminal](quick-terminal.md#quit-the-quick-terminal), quitting it). Right-clicked on a
-finished [command block](command-blocks.md), it also offers to copy its command or
-output, export it and fold it, for the whole block selection when the clicked block is part of it. Where a program uses the mouse (see
+The pane menu, also opened by a right click inside the pane, offers copy and paste, then
+split, zoom and close, then settings, themes and quit (and, in the
+[quick terminal](quick-terminal.md#quit-the-quick-terminal), quitting it). New tab and close
+tab are in the menu of the tab. While a command is
+[rerun on each change](command-blocks.md#rerunning-on-each-change), **Stop watching** comes
+first. Right-clicked on a finished [command block](command-blocks.md), the menu also offers to
+copy its command or output, and holds the other actions of the block in the **Block**,
+**Data** and **Assistant** submenus; they act on the whole block selection when the clicked
+block is part of it. Off a block, a selection still offers **Assistant**, and selected blocks
+**Deselect all**. Where a program uses the mouse (see
 [Selection and clipboard](selection-and-clipboard.md#when-a-program-uses-the-mouse)),
 hold `Shift` while right-clicking inside the pane.
 

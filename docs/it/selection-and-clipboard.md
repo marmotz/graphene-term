@@ -50,7 +50,7 @@ comunque.
 Per incollare un intero blocco di comando con i suoi colori, o come immagine, usa la
 [finestra di esportazione](command-blocks.md#esportare-blocchi).
 
-Con del testo selezionato, **Crea un trigger**, sotto **Copia** nel menu del clic destro,
+Con del testo selezionato, **Crea un trigger**, sotto **Chiudi il riquadro** nel menu del clic destro,
 crea un [trigger](triggers.md#creare-un-trigger-da-una-selezione) che cerca la sua prima
 riga.
 

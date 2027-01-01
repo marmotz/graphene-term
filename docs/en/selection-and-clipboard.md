@@ -49,7 +49,7 @@ Some Wayland desktops do not support the primary selection; the clipboard still 
 To paste a whole command block with its colors, or as a picture, use the
 [export window](command-blocks.md#exporting-blocks).
 
-With text selected, **Create a trigger** under **Copy** in the right-click menu starts a
+With text selected, **Create a trigger**, below **Close pane** in the right-click menu, starts a
 [trigger](triggers.md#creating-a-trigger-from-a-selection) that looks for its first line.
 
 ### Programs which copy text

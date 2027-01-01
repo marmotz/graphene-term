@@ -37,7 +37,7 @@ Segue ogni modifica del modello.
 ### Creare un trigger da una selezione
 
 Seleziona del testo in un pannello, poi **Crea un trigger** nel
-[menu del clic destro](selection-and-clipboard.md#copiare), sotto **Copia**, oppure nella
+[menu del clic destro](selection-and-clipboard.md#copiare), oppure nella
 [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi). L'editor si apre su un nuovo
 trigger il cui modello è la prima riga della selezione, senza spazi ai lati, con **Regex**
 disattivato: il testo viene cercato così com'è. Dagli un nome, scegli cosa fa e salva.

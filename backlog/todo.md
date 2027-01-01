@@ -107,9 +107,9 @@ _tâches créées, voir [technical.md](features/session-recording/technical.md)_
 
 ## Réorganiser le menu du clic droit ·  [overview](features/context-menu-reorg/overview.md)
 
-_tâches créées, voir [technical.md](features/context-menu-reorg/technical.md)_ — 0/2 tasks done
+_tâches créées, voir [technical.md](features/context-menu-reorg/technical.md)_ — 1/2 tasks done
 
 | Done | Issue                                                       | Title                                                     | Blocked by             |
 |------|-------------------------------------------------------------|-----------------------------------------------------------|------------------------|
-| [ ]  | [#817](https://github.com/marmotz/graphene-term/issues/817) | Group the pane and block menus into sections and submenus | #684, #685, #686, #687 |
+| [x]  | [#817](https://github.com/marmotz/graphene-term/issues/817) | Group the pane and block menus into sections and submenus | #684, #685, #686, #687 |
 | [ ]  | [#818](https://github.com/marmotz/graphene-term/issues/818) | Group the tab menu into sections                          | #817                   |

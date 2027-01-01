@@ -87,6 +87,8 @@ pub(in crate::i18n) fn all_messages() -> Vec<ActionMsg> {
         ActionMsg::RerunBlock,
         ActionMsg::WatchBlock,
         ActionMsg::StopWatch,
+        ActionMsg::BlockSubmenu,
+        ActionMsg::DataSubmenu,
         ActionMsg::ToggleBookmark,
         ActionMsg::ToggleStructuredView,
         ActionMsg::ShowAsText,

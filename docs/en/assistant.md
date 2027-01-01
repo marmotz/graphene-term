@@ -92,8 +92,9 @@ edge to change its width.
 
 With the assistant on, you can ask about what the terminal shows:
 
-- The context menu of a block or of a selection offers **Explain with the assistant**,
-  **Ask the assistant a question** and, on a failed command, **Fix with the assistant**.
+- The context menu of a block or of a selection has an **Assistant** submenu with
+  **Explain with the assistant**, **Ask the assistant a question** and, on a failed command,
+  **Fix with the assistant**.
 - A failed command has a `?` button on the right of its card, under the fold chevron: it
   asks for a fix.
 - The command palette lists **Explain with the assistant**, **Fix with the assistant** and

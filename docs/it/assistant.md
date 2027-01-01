@@ -92,7 +92,7 @@ bordo sinistro per cambiarne la larghezza.
 
 Con l'assistente attivo, puoi interrogarlo su ciò che mostra il terminale:
 
-- Il menu contestuale di un blocco o di una selezione propone **Spiega con
+- Il menu contestuale di un blocco o di una selezione ha un sottomenu **Assistente** con **Spiega con
   l’assistente**, **Fai una domanda all’assistente** e, su un comando fallito, **Correggi
   con l’assistente**.
 - Un comando fallito ha un pulsante `?` a destra della sua scheda, sotto la freccia di

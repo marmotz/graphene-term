@@ -227,14 +227,19 @@ angezeigt, als `benutzer@host:verzeichnis`.
 | Ziehen              | Den Bereich verschieben (siehe unten) |
 
 Das Bereichsmenü, das sich auch mit einem Rechtsklick in den Bereich öffnet, bietet
-Kopieren und Einfügen, Teilen, Schließen, Zoom, neuer Tab, Tab schließen,
-Einstellungen, Designs und Beenden (und im
-[Quick terminal](quick-terminal.md#das-quick-terminal-beenden) dessen Beenden). Bei
-einem Rechtsklick auf einen beendeten [Befehlsblock](command-blocks.md) bietet es auch
-an, seinen Befehl oder seine Ausgabe zu kopieren, ihn zu exportieren und ihn einzuklappen, für die ganze Blockauswahl, wenn der angeklickte Block dazugehört. Wo ein Programm
-die Maus verwendet (siehe
-[Auswahl und Zwischenablage](selection-and-clipboard.md#wenn-ein-programm-die-maus-verwendet)),
-halten Sie beim Rechtsklick in den Bereich `Shift` gedrückt.
+Kopieren und Einfügen, dann Teilen, Zoom und Schließen, dann Einstellungen, Designs und
+Beenden (und im [Quick terminal](quick-terminal.md#das-quick-terminal-beenden) dessen
+Beenden). Neuer Tab und Tab schließen stehen im Menü des Tabs. Solange ein Befehl [bei
+jeder Änderung erneut ausgeführt](command-blocks.md#bei-jeder-änderung-erneut-ausführen)
+wird, steht **Überwachung beenden** an erster Stelle. Bei einem Rechtsklick auf einen
+beendeten [Befehlsblock](command-blocks.md) bietet das Menü auch an, seinen Befehl oder
+seine Ausgabe zu kopieren, und fasst die übrigen Aktionen des Blocks in den Untermenüs
+**Block**, **Daten** und **Assistent** zusammen; sie gelten für die ganze Blockauswahl,
+wenn der angeklickte Block dazugehört. Außerhalb eines Blocks bietet eine Auswahl
+weiterhin **Assistent**, und ausgewählte Blöcke **Auswahl aufheben**. Wo ein Programm die
+Maus verwendet (siehe [Auswahl und
+Zwischenablage](selection-and-clipboard.md#wenn-ein-programm-die-maus-verwendet)), halten
+Sie beim Rechtsklick in den Bereich `Shift` gedrückt.
 
 Ein Schloss auf einer Titelleiste kennzeichnet einen [privaten Bereich](command-blocks.md#private-bereiche-und-tabs), dessen
 Befehle nicht im Blockverlauf aufgezeichnet werden.

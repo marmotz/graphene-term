@@ -97,6 +97,10 @@ messages! {
         RerunBlock => "rerun-block",
         WatchBlock => "watch-block",
         StopWatch => "stop-watch",
+        /// The submenu of the pane menu acting on the clicked block.
+        BlockSubmenu => "block-submenu",
+        /// The submenu of the pane menu copying from a structured view.
+        DataSubmenu => "data-submenu",
         ToggleBookmark => "toggle-bookmark",
         /// Name of the action switching the structured view.
         ToggleStructuredView => "toggle-structured-view",

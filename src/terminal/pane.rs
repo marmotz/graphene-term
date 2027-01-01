@@ -2669,7 +2669,6 @@ fn block_menu_state(
         rerun_target,
         rerun_unavailable: rerun::command(timeline, rerun_target, prompt).err(),
         watch_unavailable: rerun::watchable(timeline, rerun_target, prompt).err(),
-        watching: timeline.watch.is_some(),
         command_copyable: copyable(Part::Command),
         output_copyable: copyable(Part::Output),
         folded: ids.iter().all(|id| timeline.is_folded(*id)),

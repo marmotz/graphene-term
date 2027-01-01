@@ -201,10 +201,10 @@ escludono. I pulsanti si possono premere solo nel prompt.
 | Aggiungere o togliere un blocco               | `Ctrl` + clic (`Cmd` su macOS) su un’intestazione o barra di stato |
 | Aggiungere o togliere un blocco               | Clic sulla sua casella; `Shift` + clic seleziona un intervallo     |
 | Selezionare il blocco precedente / successivo | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`                        |
-| Aggiungere o togliere un blocco | **Seleziona il blocco** / **Deseleziona il blocco** nel menu del clic destro |
-| Selezionare un intervallo di blocchi | **Seleziona fino a qui** nel menu del clic destro |
+| Aggiungere o togliere un blocco | **Seleziona il blocco** / **Deseleziona il blocco** nel sottomenu **Blocco** del menu del clic destro |
+| Selezionare un intervallo di blocchi | **Seleziona fino a qui** nel sottomenu **Blocco** |
 | Selezionare tutti i blocchi | **Seleziona tutti i blocchi** nella tavolozza dei comandi |
-| Deselezionare tutto | **Deseleziona tutto** nel menu del clic destro o nella tavolozza dei comandi |
+| Deselezionare tutto | **Deseleziona tutto** nel sottomenu **Blocco**, nel menu del clic destro fuori da un blocco o nella tavolozza dei comandi |
 
 La riga di intestazione è cliccabile fuori dalla sua casella, dai pulsanti e dalle icone. Trascinando da essa
 se ne seleziona il testo, anche con `Shift`, che estende la selezione del testo.
@@ -237,8 +237,12 @@ torna a un solo blocco, come una scorciatoia di navigazione, che parte dall'ulti
 blocco cliccato.
 
 Il menu del clic destro di un blocco, e il menu del pulsante della sua riga di
-intestazione, offrono le stesse cose senza la tastiera. **Seleziona il blocco** lo
-aggiunge alla selezione. **Seleziona fino a qui** seleziona dall'ultimo blocco cliccato o
+intestazione, offrono le stesse cose senza la tastiera. Entrambi iniziano con **Copia il
+comando del blocco** e **Copia l'output del blocco**, per un blocco terminato, e
+raggruppano il resto in sottomenu: **Blocco** (rieseguire, copiare, esportare, comprimere,
+vista strutturata, filtro, segnalibro e selezione), **Dati** (le copie di una [vista
+strutturata](#vista-strutturata)) e **Assistente**. **Seleziona il blocco** lo aggiunge
+alla selezione. **Seleziona fino a qui** seleziona dall'ultimo blocco cliccato o
 selezionato dal menu, ed è disattivato finché non ce n'è uno. **Seleziona tutti i
 blocchi** prende i blocchi terminati e il comando in esecuzione. Queste due azioni non
 hanno scorciatoie: si può assegnarne una con `select_all_blocks` e `clear_block_selection`
@@ -267,7 +271,7 @@ L'assistente può essere interrogato su un blocco: vedi [Da un blocco](assistant
 
 ## Rieseguire un comando
 
-**Riesegui il blocco**, nel menu del clic destro, nella palette dei comandi o tra i
+**Riesegui il blocco**, nel sottomenu **Blocco** del menu del clic destro, nella palette dei comandi o tra i
 [pulsanti della riga di intestazione](#riga-di-intestazione), riesegue al prompt il comando di un
 blocco. Non ha una scorciatoia: puoi assegnarne una a `rerun_block` (vedi
 [Scorciatoie](keybindings.md)). Agisce su un solo blocco: se ne sono selezionati diversi, il più
@@ -310,7 +314,7 @@ cambio directory (`chpwd`, e `direnv` con essi) per questo cambio.
 
 ## Rieseguire a ogni modifica
 
-**Riesegui il blocco a ogni modifica**, nel menu del clic destro o nella palette dei comandi,
+**Riesegui il blocco a ogni modifica**, nel sottomenu **Blocco** del menu del clic destro o nella palette dei comandi,
 riesegue il comando di un blocco ogni volta che un file cambia, per tenere aggiornato il risultato di
 test o di una compilazione. Non ha una scorciatoia: puoi assegnarne una a `watch_block`, e a
 `stop_watch` per interrompere.
@@ -343,7 +347,7 @@ file in **Ignora anche**.
 
 La dicitura **Monitorato** è sul blocco dell'ultima esecuzione. Il monitoraggio si interrompe:
 
-- con il suo pulsante, **Interrompi il monitoraggio** nel menu del clic destro o nella palette;
+- con il suo pulsante, **Interrompi il monitoraggio** in cima al menu del clic destro, ovunque si clicchi nel riquadro, o nella palette;
 - appena scrivi, incolli, rilasci un file o invii tasti nel pannello;
 - quando lo schermo viene cancellato (`clear`, `Ctrl+L`, o un comando monitorato che lo cancella);
 - quando la shell cambia host, con `ssh` o tornando indietro;
@@ -360,7 +364,7 @@ viene inviata solo quando si passa da un successo a un errore, o viceversa.
 
 ## Esportare blocchi
 
-`Ctrl+Shift+Alt+S`, o **Esporta blocco…** nel menu del clic destro (**Esporta N blocchi…** con più blocchi selezionati), apre una finestra che
+`Ctrl+Shift+Alt+S`, o **Esporta blocco…** nel sottomenu **Blocco** del menu del clic destro (**Esporta N blocchi…** con più blocchi selezionati), apre una finestra che
 copia o salva i blocchi selezionati, o l'ultimo terminato, nell'ordine del terminale.
 Ogni blocco
 contiene il suo comando dopo un `$` (mai il prompt), tutto il suo output, nient'altro.
@@ -420,7 +424,7 @@ Un blocco compresso nasconde il suo output dietro un'unica riga "n righe nascost
 
 | Per fare questo                        | Con                                                 |
 |----------------------------------------|-----------------------------------------------------|
-| Comprimere / espandere un blocco       | Clic sulla freccia in alto a destra della sua card, `Ctrl+Shift+Z`, o **Comprimi il blocco** / **Espandi il blocco** nel menu del clic destro |
+| Comprimere / espandere un blocco       | Clic sulla freccia in alto a destra della sua card, `Ctrl+Shift+Z`, o **Comprimi il blocco** / **Espandi il blocco** nel sottomenu **Blocco** |
 | Espandere un blocco compresso          | Clic sulla sua riga "n righe nascoste"              |
 | Comprimere tutti i blocchi terminati, o espanderli tutti | `Ctrl+Shift+Alt+Z`                |
 
@@ -433,10 +437,10 @@ Aggiungete un segnalibro a un blocco per ritrovarlo in una cronologia lunga e co
 
 | Per                                    | Con                                                 |
 |----------------------------------------|-----------------------------------------------------|
-| Contrassegnare un blocco o rimuoverne il segnalibro | Clic sull'icona a nastro a sinistra della freccia, `Ctrl+Shift+M`, o **Aggiungi segnalibro al blocco** / **Rimuovi segnalibro** nel menu del clic destro |
+| Contrassegnare un blocco o rimuoverne il segnalibro | Clic sull'icona a nastro a sinistra della freccia, `Ctrl+Shift+M`, o **Aggiungi segnalibro al blocco** / **Rimuovi segnalibro** nel sottomenu **Blocco** |
 | Selezionare il blocco contrassegnato precedente / successivo | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown` |
 | Elencare i blocchi con segnalibro                            | `Ctrl+Alt+B`                            |
-| Dare un nome a un segnalibro | **Dai un nome al segnalibro** nel menu del clic destro o nella tavolozza dei comandi, o doppio clic sul nome |
+| Dare un nome a un segnalibro | **Dai un nome al segnalibro** nel sottomenu **Blocco** o nella tavolozza dei comandi, o doppio clic sul nome |
 
 L'elenco mostra i blocchi contrassegnati del riquadro, il più recente per primo: il
 nome, o il comando, con il suo stato. Digita per filtrare per nome o comando, poi
@@ -462,8 +466,8 @@ le righe. Compressione, scorrimento, selezione e ricerca funzionano come nel tes
 
 | Per | Con |
 |---|---|
-| Mostrare la vista strutturata | Fare clic sull'etichetta (`JSON`, `CSV`, `Tabella`...), `Ctrl+Shift+J` o **Mostra come JSON** nel menu contestuale |
-| Tornare al testo | Fare clic sull'etichetta **Testo**, `Ctrl+Shift+J` o **Mostra il testo** nel menu contestuale |
+| Mostrare la vista strutturata | Fare clic sull'etichetta (`JSON`, `CSV`, `Tabella`...), `Ctrl+Shift+J` o **Mostra come JSON** nel sottomenu **Blocco** |
+| Tornare al testo | Fare clic sull'etichetta **Testo**, `Ctrl+Shift+J` o **Mostra il testo** nel sottomenu **Blocco** |
 | Comprimere o espandere un nodo | Clic sulla sua riga `▸` / `▾` |
 | Ordinare una colonna: crescente, decrescente, nessuno | Clic sulla sua intestazione |
 | Filtrare le righe o i nodi | Clic sulla riga **Filtro:** in cima alla vista, poi digitare |
@@ -489,7 +493,7 @@ shell; `Esc`, `Invio` o un clic altrove la restituiscono. Altrove nella vista, u
 seleziona il testo come sempre. Chiudendo la vista si perdono le compressioni,
 l'ordinamento e il filtro.
 
-Un clic destro nella vista copia ciò che sta sotto il puntatore, o tutto l'output:
+Un clic destro nella vista, poi **Dati**, copia ciò che sta sotto il puntatore, o tutto l'output:
 
 | Voce | Su un albero | Su una tabella |
 |---|---|---|
@@ -516,8 +520,8 @@ tutti, con i loro colori. L'output in sé resta com'era.
 
 | Per | Fate così |
 |---|---|
-| Aprire il filtro | Cliccate sull'etichetta **Filtra**, `Ctrl+Shift+L`, o **Filtra l'output** nel menu del clic destro |
-| Tornare al testo | Cliccate sull'etichetta **Testo**, `Ctrl+Shift+L`, o **Mostra il testo** nel menu del clic destro |
+| Aprire il filtro | Cliccate sull'etichetta **Filtra**, `Ctrl+Shift+L`, o **Filtra l'output** nel sottomenu **Blocco** |
+| Tornare al testo | Cliccate sull'etichetta **Testo**, `Ctrl+Shift+L`, o **Mostra il testo** nel sottomenu **Blocco** |
 | Aggiungere un passaggio di testo | `Invio`, o cliccate su **+ testo** |
 | Aggiungere un passaggio jq, su JSON o JSON Lines | Cliccate su **+ jq** |
 | Rimuovere un passaggio | Cliccate sul suo `×` |
@@ -527,8 +531,8 @@ tutti, con i loro colori. L'output in sé resta com'era.
 | Mostrare righe intorno a ogni risultato | Cliccate su **prima** o **dopo**, poi scrivete un numero |
 | Andare al campo successivo o precedente | `Tab`, `Shift+Tab` |
 | Restituire la tastiera alla shell | `Esc`, o cliccate altrove |
-| Copiare le righe mostrate | **Copia il risultato** nel menu del clic destro del blocco |
-| Copiare il comando di shell equivalente | **Copia come comando** nel menu del clic destro del blocco |
+| Copiare le righe mostrate | **Copia il risultato** nel sottomenu **Blocco** del blocco |
+| Copiare il comando di shell equivalente | **Copia come comando** nel sottomenu **Blocco** del blocco |
 
 Ogni passaggio filtra ciò che lascia il precedente, come una catena di `grep`. Un
 passaggio cerca il testo così com'è, senza distinguere maiuscole e minuscole, a meno che

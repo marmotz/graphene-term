@@ -47,6 +47,10 @@ unfold-block = Unfold block
 rerun-block = Rerun block
 watch-block = Rerun block on each change
 stop-watch = Stop watching
+# Submenu of the right-click menu holding the actions on the clicked block.
+block-submenu = Block
+# Submenu of the right-click menu holding the copies and exports of a structured view.
+data-submenu = Data
 toggle-bookmark = Bookmark / unbookmark block
 toggle-structured-view = Structured view / text
 show-as-format = Show as { $format }

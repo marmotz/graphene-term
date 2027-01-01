@@ -272,8 +272,6 @@ pub struct BlockState {
     pub rerun_unavailable: Option<Unavailable>,
     /// Why it cannot be run on each file change.
     pub watch_unavailable: Option<Unavailable>,
-    /// A watch is on in the pane.
-    pub watching: bool,
     pub command_copyable: bool,
     pub output_copyable: bool,
     pub folded: bool,
@@ -330,6 +328,8 @@ pub struct MenuContext<'a> {
     pub single_pane_tab: bool,
     pub zoomed: bool,
     pub only_tab: bool,
+    /// A watch is on in the pane.
+    pub watching: bool,
     pub block: Option<BlockState>,
     /// The pane has selected blocks.
     pub blocks_selected: bool,
@@ -412,9 +412,24 @@ fn pages(mut entries: Vec<Item>, rows: usize, lang: Lang) -> Vec<Item> {
     entries
 }
 
+/// The non-empty `sections`, one separator between two of them.
+fn sections(sections: Vec<Vec<Item>>) -> Vec<Item> {
+    let mut items = Vec::new();
+    for section in sections {
+        if section.is_empty() {
+            continue;
+        }
+        if !items.is_empty() {
+            items.push(Item::Separator);
+        }
+        items.extend(section);
+    }
+    items
+}
+
+/// The entries about the application, closing the pane and tab menus.
 fn common_tail(context: &MenuContext<'_>, lang: Lang) -> Vec<Item> {
     let mut items = vec![
-        Item::Separator,
         entry(
             Msg::Action(ActionMsg::OpenSettings),
             None,
@@ -539,15 +554,14 @@ fn view_entries(block: BlockId, view: &ViewMenu, lang: Lang) -> Vec<Item> {
             ));
         }
     }
-    items.push(Item::Separator);
     items
 }
 
 /// Builds the menu of the button of a header bar: what acts on its block alone.
 pub fn block_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lang) -> Vec<Item> {
-    let mut items = block_entries(context, keybindings, lang);
-    items.pop_if(|item| *item == Item::Separator);
-    items
+    let mut parts = vec![stop_watch_entries(context, keybindings, lang)];
+    parts.extend(block_sections(context, keybindings, lang));
+    sections(parts)
 }
 
 /// The entry exporting `count` blocks, which names how many when there are several.
@@ -559,133 +573,206 @@ pub fn export_label(count: usize) -> Msg {
     })
 }
 
-/// The entries about the clicked block, each section closed by a separator.
-#[expect(clippy::too_many_lines, reason = "one block per menu entry")]
-fn block_entries(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lang) -> Vec<Item> {
-    let mut items = Vec::new();
-    if let Some((block, view)) = context.view {
-        items.extend(view_entries(block, view, lang));
+/// The entry stopping the watch of the pane, when one is on.
+fn stop_watch_entries(
+    context: &MenuContext<'_>,
+    keybindings: &Keybindings,
+    lang: Lang,
+) -> Vec<Item> {
+    if !context.watching {
+        return Vec::new();
     }
+    vec![entry(
+        Msg::Action(ActionMsg::StopWatch),
+        keybindings.label(Action::StopWatch),
+        true,
+        Command::StopWatch,
+        lang,
+    )]
+}
+
+/// The sections about what was clicked: the copies of a finished block, then the Block,
+/// Data and Assistant submenus. Off a block, the entries about a selection remain.
+fn block_sections(
+    context: &MenuContext<'_>,
+    keybindings: &Keybindings,
+    lang: Lang,
+) -> [Vec<Item>; 2] {
+    let submenu = |label: Msg, entries: Vec<Item>| {
+        (!entries.is_empty()).then(|| Item::Submenu {
+            label: i18n::text(lang, &label),
+            entries,
+        })
+    };
+    let copies = context
+        .block
+        .filter(|block| block.finished)
+        .map_or_else(Vec::new, |block| copy_entries(block, lang));
+    let mut menus = Vec::new();
     if let Some(block) = context.block {
-        if block.watching {
-            items.push(entry(
-                Msg::Action(ActionMsg::StopWatch),
-                keybindings.label(Action::StopWatch),
-                true,
-                Command::StopWatch,
-                lang,
-            ));
+        menus.extend(submenu(
+            Msg::Action(ActionMsg::BlockSubmenu),
+            block_entries(block, context, keybindings, lang),
+        ));
+    }
+    if let Some((block, view)) = context.view {
+        menus.extend(submenu(
+            Msg::Action(ActionMsg::DataSubmenu),
+            view_entries(block, view, lang),
+        ));
+    }
+    menus.extend(submenu(
+        Msg::Assistant(AssistantMsg::Title),
+        assistant_entries(context, keybindings, lang),
+    ));
+    if context.block.is_none() {
+        menus.extend(clear_selection_entry(context, keybindings, lang));
+    }
+    [copies, menus]
+}
+
+/// The copies of the command and output of the targets.
+fn copy_entries(block: BlockState, lang: Lang) -> Vec<Item> {
+    vec![
+        entry(
+            Msg::Action(ActionMsg::CopyCommand),
+            None,
+            block.command_copyable,
+            Command::BlockCopy(block.target, Part::Command),
+            lang,
+        ),
+        entry(
+            Msg::Action(ActionMsg::CopyOutput),
+            None,
+            block.output_copyable,
+            Command::BlockCopy(block.target, Part::Output),
+            lang,
+        ),
+    ]
+}
+
+/// The entries of the Block submenu.
+fn block_entries(
+    block: BlockState,
+    context: &MenuContext<'_>,
+    keybindings: &Keybindings,
+    lang: Lang,
+) -> Vec<Item> {
+    let (rerun, actions) = if block.finished {
+        let mut actions = copy_entries(block, lang);
+        actions.push(entry(
+            export_label(block.exportable),
+            keybindings.label(Action::ExportBlock),
+            block.exportable > 0,
+            Command::BlockExport(block.target),
+            lang,
+        ));
+        actions.push(entry(
+            if block.folded {
+                Msg::Action(ActionMsg::UnfoldBlock)
+            } else {
+                Msg::Action(ActionMsg::FoldBlock)
+            },
+            None,
+            true,
+            Command::BlockFold(block.target),
+            lang,
+        ));
+        (rerun_entries(block, keybindings, lang), actions)
+    } else {
+        (Vec::new(), Vec::new())
+    };
+    sections(vec![
+        rerun,
+        actions,
+        output_entries(block, keybindings, lang),
+        bookmark_entries(block, keybindings, lang),
+        selection_entries(block, context, keybindings, lang),
+    ])
+}
+
+/// Rerun and watch, greyed out with their reason when unavailable.
+fn rerun_entries(block: BlockState, keybindings: &Keybindings, lang: Lang) -> Vec<Item> {
+    let item = |label: ActionMsg,
+                shortcut: Option<String>,
+                unavailable: Option<Unavailable>,
+                command: Command| {
+        let label = Msg::Action(label);
+        match unavailable {
+            None => entry(label, shortcut, true, command, lang),
+            Some(unavailable) => Item::Unavailable {
+                label: i18n::text(lang, &label),
+                shortcut,
+                reason: i18n::text(lang, &unavailable.reason()),
+            },
         }
-        if block.finished {
-            let label = Msg::Action(ActionMsg::RerunBlock);
-            let shortcut = keybindings.label(Action::RerunBlock);
-            items.push(match block.rerun_unavailable {
-                None => entry(
-                    label,
-                    shortcut,
-                    true,
-                    Command::BlockRerun(block.rerun_target),
-                    lang,
-                ),
-                Some(unavailable) => Item::Unavailable {
-                    label: i18n::text(lang, &label),
-                    shortcut,
-                    reason: i18n::text(lang, &unavailable.reason()),
-                },
-            });
-            let label = Msg::Action(ActionMsg::WatchBlock);
-            let shortcut = keybindings.label(Action::WatchBlock);
-            items.push(match block.watch_unavailable {
-                None => entry(
-                    label,
-                    shortcut,
-                    true,
-                    Command::BlockWatch(block.rerun_target),
-                    lang,
-                ),
-                Some(unavailable) => Item::Unavailable {
-                    label: i18n::text(lang, &label),
-                    shortcut,
-                    reason: i18n::text(lang, &unavailable.reason()),
-                },
-            });
-            items.extend([
+    };
+    vec![
+        item(
+            ActionMsg::RerunBlock,
+            keybindings.label(Action::RerunBlock),
+            block.rerun_unavailable,
+            Command::BlockRerun(block.rerun_target),
+        ),
+        item(
+            ActionMsg::WatchBlock,
+            keybindings.label(Action::WatchBlock),
+            block.watch_unavailable,
+            Command::BlockWatch(block.rerun_target),
+        ),
+    ]
+}
+
+/// The structured view and the filter of the output of the clicked block.
+fn output_entries(block: BlockState, keybindings: &Keybindings, lang: Lang) -> Vec<Item> {
+    let mut items = Vec::new();
+    if let Some((format, open)) = block.structured {
+        items.push(entry(
+            if open {
+                Msg::Action(ActionMsg::ShowAsText)
+            } else {
+                Msg::Action(ActionMsg::ShowAsFormat {
+                    format: frame::format_name(format, lang),
+                })
+            },
+            keybindings.label(Action::ToggleStructuredView),
+            true,
+            Command::BlockStructured(block.clicked),
+            lang,
+        ));
+    }
+    if let Some(filter) = block.filter {
+        if let FilterMenu::Open { result, command } = filter {
+            let copy = |label, enabled, what| {
                 entry(
-                    Msg::Action(ActionMsg::CopyCommand),
+                    Msg::Action(label),
                     None,
-                    block.command_copyable,
-                    Command::BlockCopy(block.target, Part::Command),
+                    enabled,
+                    Command::FilterCopy(block.clicked, what),
                     lang,
-                ),
-                entry(
-                    Msg::Action(ActionMsg::CopyOutput),
-                    None,
-                    block.output_copyable,
-                    Command::BlockCopy(block.target, Part::Output),
-                    lang,
-                ),
-                entry(
-                    export_label(block.exportable),
-                    keybindings.label(Action::ExportBlock),
-                    block.exportable > 0,
-                    Command::BlockExport(block.target),
-                    lang,
-                ),
-            ]);
-            items.push(entry(
-                if block.folded {
-                    Msg::Action(ActionMsg::UnfoldBlock)
-                } else {
-                    Msg::Action(ActionMsg::FoldBlock)
-                },
-                None,
-                true,
-                Command::BlockFold(block.target),
-                lang,
-            ));
-        }
-        if let Some((format, open)) = block.structured {
-            items.push(entry(
-                if open {
-                    Msg::Action(ActionMsg::ShowAsText)
-                } else {
-                    Msg::Action(ActionMsg::ShowAsFormat {
-                        format: frame::format_name(format, lang),
-                    })
-                },
-                keybindings.label(Action::ToggleStructuredView),
-                true,
-                Command::BlockStructured(block.clicked),
-                lang,
-            ));
-        }
-        if let Some(filter) = block.filter {
-            if let FilterMenu::Open { result, command } = filter {
-                let copy = |label, enabled, what| {
-                    entry(
-                        Msg::Action(label),
-                        None,
-                        enabled,
-                        Command::FilterCopy(block.clicked, what),
-                        lang,
-                    )
-                };
-                items.push(copy(ActionMsg::CopyResult, result, FilterCopy::Result));
-                items.push(copy(ActionMsg::CopyAsCommand, command, FilterCopy::Command));
-            }
-            items.push(entry(
-                Msg::Action(if filter == FilterMenu::Closed {
-                    ActionMsg::FilterOutput
-                } else {
-                    ActionMsg::ShowAsText
-                }),
-                keybindings.label(Action::ToggleFilter),
-                true,
-                Command::BlockFilter(block.clicked),
-                lang,
-            ));
+                )
+            };
+            items.push(copy(ActionMsg::CopyResult, result, FilterCopy::Result));
+            items.push(copy(ActionMsg::CopyAsCommand, command, FilterCopy::Command));
         }
         items.push(entry(
+            Msg::Action(if filter == FilterMenu::Closed {
+                ActionMsg::FilterOutput
+            } else {
+                ActionMsg::ShowAsText
+            }),
+            keybindings.label(Action::ToggleFilter),
+            true,
+            Command::BlockFilter(block.clicked),
+            lang,
+        ));
+    }
+    items
+}
+
+fn bookmark_entries(block: BlockState, keybindings: &Keybindings, lang: Lang) -> Vec<Item> {
+    vec![
+        entry(
             if block.bookmarked {
                 Msg::Action(ActionMsg::RemoveBookmark)
             } else {
@@ -695,58 +782,26 @@ fn block_entries(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
             block.bookmarkable,
             Command::BlockBookmark(block.target),
             lang,
-        ));
-        items.push(entry(
+        ),
+        entry(
             Msg::Action(ActionMsg::NameBookmark),
             keybindings.label(Action::NameBookmark),
             block.nameable,
             Command::BlockNameBookmark(block.clicked),
             lang,
-        ));
-        items.push(Item::Separator);
-    }
-    items.extend(selection_entries(context, keybindings, lang));
-    if let Some(assistant) = context.assistant {
-        let ask = |label: Msg, shortcut: Option<String>, asked: Asked| {
-            entry(
-                label,
-                shortcut,
-                true,
-                Command::Assistant(asked, assistant.clicked),
-                lang,
-            )
-        };
-        items.push(ask(
-            Msg::Assistant(AssistantMsg::Explain),
-            keybindings.label(Action::AssistantExplain),
-            Asked::Explain,
-        ));
-        if assistant.fix {
-            items.push(ask(
-                Msg::Assistant(AssistantMsg::Fix),
-                keybindings.label(Action::AssistantFix),
-                Asked::Fix,
-            ));
-        }
-        items.push(ask(
-            Msg::Assistant(AssistantMsg::AskAbout),
-            None,
-            Asked::Ask,
-        ));
-        items.push(Item::Separator);
-    }
-    items
+        ),
+    ]
 }
 
-/// The entries which select blocks, closed by a separator when there are some.
+/// The entries which select blocks.
 fn selection_entries(
+    block: BlockState,
     context: &MenuContext<'_>,
     keybindings: &Keybindings,
     lang: Lang,
 ) -> Vec<Item> {
-    let mut items = Vec::new();
-    if let Some(block) = context.block {
-        items.push(entry(
+    let mut items = vec![
+        entry(
             Msg::Action(if block.target == BlockTarget::Selection {
                 ActionMsg::DeselectBlock
             } else {
@@ -756,50 +811,84 @@ fn selection_entries(
             true,
             Command::BlockSelect(block.clicked),
             lang,
-        ));
-        items.push(entry(
+        ),
+        entry(
             Msg::Action(ActionMsg::SelectUpToHere),
             None,
             block.extendable,
             Command::BlockSelectUntil(block.clicked),
             lang,
-        ));
-    }
-    if context.blocks_selected {
-        items.push(action(
+        ),
+    ];
+    items.extend(clear_selection_entry(context, keybindings, lang));
+    items
+}
+
+/// The entry dropping the block selection, when there is one.
+fn clear_selection_entry(
+    context: &MenuContext<'_>,
+    keybindings: &Keybindings,
+    lang: Lang,
+) -> Option<Item> {
+    context.blocks_selected.then(|| {
+        action(
             Action::ClearBlockSelection,
             Msg::Action(ActionMsg::ClearBlockSelection),
             true,
             keybindings,
             lang,
+        )
+    })
+}
+
+/// What the assistant can be asked, empty while it cannot be.
+fn assistant_entries(
+    context: &MenuContext<'_>,
+    keybindings: &Keybindings,
+    lang: Lang,
+) -> Vec<Item> {
+    let Some(assistant) = context.assistant else {
+        return Vec::new();
+    };
+    let ask = |label: Msg, shortcut: Option<String>, asked: Asked| {
+        entry(
+            label,
+            shortcut,
+            true,
+            Command::Assistant(asked, assistant.clicked),
+            lang,
+        )
+    };
+    let mut items = vec![ask(
+        Msg::Assistant(AssistantMsg::Explain),
+        keybindings.label(Action::AssistantExplain),
+        Asked::Explain,
+    )];
+    if assistant.fix {
+        items.push(ask(
+            Msg::Assistant(AssistantMsg::Fix),
+            keybindings.label(Action::AssistantFix),
+            Asked::Fix,
         ));
     }
-    if !items.is_empty() {
-        items.push(Item::Separator);
-    }
+    items.push(ask(
+        Msg::Assistant(AssistantMsg::AskAbout),
+        None,
+        Asked::Ask,
+    ));
     items
 }
 
 /// Builds the menu for a pane, with block actions only for a finished block.
 pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lang) -> Vec<Item> {
-    let mut items = block_entries(context, keybindings, lang);
-    items.extend([action(
-        Action::Copy,
-        Msg::Action(ActionMsg::Copy),
-        context.copyable,
-        keybindings,
-        lang,
-    )]);
-    if context.create_trigger {
-        items.push(action(
-            Action::CreateTrigger,
-            Msg::Action(ActionMsg::CreateTrigger),
-            true,
+    let clipboard = vec![
+        action(
+            Action::Copy,
+            Msg::Action(ActionMsg::Copy),
+            context.copyable,
             keybindings,
             lang,
-        ));
-    }
-    items.extend([
+        ),
         action(
             Action::Paste,
             Msg::Action(ActionMsg::Paste),
@@ -807,7 +896,8 @@ pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
             keybindings,
             lang,
         ),
-        Item::Separator,
+    ];
+    let mut pane = vec![
         action(
             Action::SplitRight,
             Msg::Action(ActionMsg::SplitVertical),
@@ -823,13 +913,6 @@ pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
             lang,
         ),
         action(
-            Action::ClosePane,
-            Msg::Action(ActionMsg::ClosePane),
-            !context.last_pane,
-            keybindings,
-            lang,
-        ),
-        action(
             Action::ToggleZoom,
             if context.zoomed {
                 Msg::Action(ActionMsg::UnzoomPane)
@@ -840,24 +923,32 @@ pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
             keybindings,
             lang,
         ),
-        Item::Separator,
         action(
-            Action::NewTab,
-            Msg::Action(ActionMsg::NewTab),
+            Action::ClosePane,
+            Msg::Action(ActionMsg::ClosePane),
+            !context.last_pane,
+            keybindings,
+            lang,
+        ),
+    ];
+    if context.create_trigger {
+        pane.push(action(
+            Action::CreateTrigger,
+            Msg::Action(ActionMsg::CreateTrigger),
             true,
             keybindings,
             lang,
-        ),
-        action(
-            Action::CloseTab,
-            Msg::Action(ActionMsg::CloseTab),
-            !context.only_tab,
-            keybindings,
-            lang,
-        ),
-    ]);
-    items.extend(common_tail(context, lang));
-    items
+        ));
+    }
+    let [copies, menus] = block_sections(context, keybindings, lang);
+    sections(vec![
+        stop_watch_entries(context, keybindings, lang),
+        clipboard,
+        pane,
+        copies,
+        menus,
+        common_tail(context, lang),
+    ])
 }
 
 /// The groups a tab menu offers.
@@ -904,8 +995,7 @@ pub fn tab_menu(
         group_choice_menu(index, groups, context.theme_rows, lang),
     ];
     items.extend(move_menu(index, moves, lang));
-    items.extend(common_tail(context, lang));
-    items
+    sections(vec![items, common_tail(context, lang)])
 }
 
 /// The submenu coloring the tab `index`.
@@ -1137,17 +1227,7 @@ pub fn new_tab_menu(
         Msg::Action(ActionMsg::SaveAsLayout),
         Launch::SaveLayout,
     )];
-    let mut items = Vec::new();
-    for section in [profiles, layouts, save] {
-        if section.is_empty() {
-            continue;
-        }
-        if !items.is_empty() {
-            items.push(Item::Separator);
-        }
-        items.extend(section);
-    }
-    items
+    sections(vec![profiles, layouts, save])
 }
 
 /// What a key or a selected menu row asks of the open menu.

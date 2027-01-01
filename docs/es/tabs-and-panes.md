@@ -221,10 +221,16 @@ host, como `usuario@host:directorio`.
 | Arrastrar             | Mover el panel (ver abajo)            |
 
 El menú del panel, que también abre un clic derecho dentro del panel, ofrece copiar y
-pegar, dividir, cerrar, zoom, nueva pestaña, cerrar la pestaña, ajustes, temas y salir
-(y, en el [quick terminal](quick-terminal.md#salir-del-quick-terminal), salir de él).
-Con clic derecho en un [bloque de comando](command-blocks.md) terminado, también ofrece
-copiar su comando o su salida, exportarlo y plegarlo, para toda la selección de bloques cuando el bloque pulsado forma parte de ella. Donde un programa usa el ratón (consulte
+pegar, después dividir, zoom y cerrar, y después ajustes, temas y salir (y, en el [quick
+terminal](quick-terminal.md#salir-del-quick-terminal), salir de él). Nueva pestaña y
+cerrar la pestaña están en el menú de la pestaña. Mientras un comando se [vuelve a
+ejecutar con cada cambio](command-blocks.md#volver-a-ejecutar-con-cada-cambio), **Detener
+la vigilancia** aparece primero. Con clic derecho en un [bloque de
+comando](command-blocks.md) terminado, el menú también ofrece copiar su comando o su
+salida, y reúne las demás acciones del bloque en los submenús **Bloque**, **Datos** y
+**Asistente**; actúan sobre toda la selección de bloques cuando el bloque pulsado forma
+parte de ella. Fuera de un bloque, una selección sigue ofreciendo **Asistente**, y los
+bloques seleccionados **Deseleccionar todo**. Donde un programa usa el ratón (consulte
 [Selección y portapapeles](selection-and-clipboard.md#cuando-un-programa-usa-el-ratón)),
 mantenga `Shift` al hacer clic derecho dentro del panel.
 
