@@ -54,6 +54,22 @@ pub(super) const MAX_HOST_LEN: usize = 512;
 /// are all saved in the window layout.
 pub(super) const MAX_LINKS: usize = 64;
 
+/// Longest command line kept to reconnect, in bytes; a longer one is not cut, which
+/// would run another command, but left out.
+pub(super) const MAX_COMMAND_LEN: usize = 4096;
+
+/// The exit status of `ssh` when the connection failed or dropped.
+const SSH_FAILED: i32 = 255;
+
+/// The offer to run again the `ssh` of a connection which failed or dropped.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Reconnect {
+    /// The command line which ran `ssh`.
+    pub command: String,
+    /// `user@host` of the shell it was typed in, `None` for the local one.
+    pub from: Option<Arc<str>>,
+}
+
 /// A connection announced by `ssh-mode`.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Link {
@@ -68,13 +84,17 @@ pub struct Link {
     /// from the wrappers which predate it.
     #[serde(default)]
     alias: Option<String>,
+    /// The command line which ran `ssh`, to reconnect; `None` when the shell sent none,
+    /// when it is too long, and in the older layouts.
+    #[serde(default)]
+    command: Option<String>,
     /// The home directory on the host, from `enter`; `None` before it.
     home: Option<String>,
     /// Ended by a `leave`: its token is worth nothing anymore.
     closed: bool,
 }
 
-/// Without the token, which must not reach the logs.
+/// Without the token nor the command line, which must not reach the logs.
 impl fmt::Debug for Link {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Link")
@@ -314,10 +334,22 @@ impl Timeline {
         }
     }
 
-    /// An `ssh-mode` sent with the token of `origin`: records the connection, marks the
-    /// current block as showing remote output and queues the request. Ignored when `id`
-    /// or `token` is already that of a connection; a repeated announce, as replayed, only
-    /// marks the block.
+    /// The offer to reconnect the connection `id`, which ended with `status`.
+    pub(super) fn reconnect_offer(&self, id: u64, status: Option<i32>) -> Option<Reconnect> {
+        if status != Some(SSH_FAILED) {
+            return None;
+        }
+        let link = self.link(id)?;
+        Some(Reconnect {
+            command: link.command.clone()?,
+            from: link.parent.and_then(|parent| self.link_host(parent)),
+        })
+    }
+
+    /// An `ssh-mode` sent with the token of `origin`: records the connection and the
+    /// command line running it, marks the current block as running it and showing remote
+    /// output, and queues the request. Ignored when `id` or `token` is already that of a
+    /// connection; a repeated announce, as replayed, only marks the block.
     pub(super) fn request_mode(
         &mut self,
         origin: &Origin,
@@ -341,8 +373,10 @@ impl Timeline {
                 .peekable();
             if taken.peek().is_some() {
                 // The block of a connection already recorded, replayed.
-                self.current.remote_output |=
-                    taken.any(|link| link.id == id && link.token == token);
+                if taken.any(|link| link.id == id && link.token == token) {
+                    self.current.remote_output = true;
+                    self.current.connection = Some(id);
+                }
                 return;
             }
             // Even without room to record it: `ssh` runs all the same.
@@ -350,12 +384,16 @@ impl Timeline {
             if self.links.len() >= MAX_LINKS && !self.forget_link() {
                 return;
             }
+            self.current.connection = Some(id);
+            let command = Some(self.current.command.clone())
+                .filter(|command| !command.is_empty() && command.len() <= MAX_COMMAND_LEN);
             self.links.push(Link {
                 id,
                 token,
                 parent,
                 host: host.clone(),
                 alias,
+                command,
                 home: None,
                 closed: false,
             });
@@ -551,7 +589,8 @@ impl Timeline {
     /// The connection `id` ended with `status`: its level closes, with the levels
     /// opened inside it, whose own `leave` is lost when the outer connection drops.
     /// Their tokens are worth nothing anymore. No level closes for a connection that
-    /// opened none.
+    /// opened none. A failed or dropped one leaves the offer to reconnect on the block
+    /// it closes, which also keeps the message of `ssh` at the prompt.
     pub(super) fn leave<L: EventListener>(
         &mut self,
         term: &mut Term<L>,
@@ -570,6 +609,8 @@ impl Timeline {
         };
         self.levels.truncate(depth);
         self.progress = None;
+        let reconnect = self.reconnect_offer(id, status);
+        let closed = self.current.id;
         if self.current.phase == Phase::Running {
             // The remote shell exited without its `end`: only Graphene timed it.
             self.current.duration = self.current.duration.or_else(|| self.current.measured(now));
@@ -577,7 +618,14 @@ impl Timeline {
             self.finish(term, output, Status::from_signal(status), offset);
             self.evict();
         } else {
-            self.finish_prompt(term, Status::Empty, offset);
+            let status = match status {
+                Some(SSH_FAILED) => Status::Failure(SSH_FAILED),
+                _ => Status::Empty,
+            };
+            self.finish_prompt(term, status, offset);
+        }
+        if let Some(block) = self.block_mut(closed) {
+            block.reconnect = reconnect;
         }
     }
 }

@@ -64,6 +64,9 @@ installer sur l'hôte. Un `ssh` lancé depuis l'hôte garde aussi l'intégration
   les scripts ne peuvent pas être écrits, un encart en bas à droite des panneaux indique
   **Blocs indisponibles sur utilisateur@hôte** avec la raison, et la session continue
   normalement. Un clic ferme l'encart.
+- **Connexion coupée** : quand la connexion est perdue à l'invite de l'hôte (`ssh` sort
+  avec le code 255), le bloc de cette invite est marqué en échec et garde le message de
+  `ssh`.
 - **`ssh` brut** : `command ssh hôte` contourne l'intégration pour une connexion. Une
   fonction `ssh` que vous avez définie l'emporte sur celle de Graphene. Une connexion
   avec une commande distante, sans terminal (`-T`, `-N`, `-W`, `-f`...), ou réglée

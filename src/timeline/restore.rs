@@ -155,6 +155,7 @@ fn blank(id: BlockId, kind: BlockKind) -> Block {
         bookmark: None,
         host: None,
         remote_output: false,
+        reconnect: None,
         structured: Structured::default(),
         filter: Filter::default(),
         diagnosis: None,

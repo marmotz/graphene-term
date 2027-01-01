@@ -63,6 +63,9 @@ installiert werden. Auch ein vom Host aus gestartetes `ssh` behält die Integrat
   wenn die Skripte nicht geschrieben werden können, meldet ein Hinweis in der Ecke der
   Bereiche **Befehlsblöcke auf benutzer@host nicht verfügbar** mit dem Grund, und die
   Sitzung läuft normal weiter. Ein Klick schließt den Hinweis.
+- **Abgebrochene Verbindung**: Geht die Verbindung an der Eingabeaufforderung des Hosts
+  verloren (`ssh` endet mit dem Code 255), wird der Block dieser Eingabeaufforderung als
+  fehlgeschlagen markiert und behält die Meldung von `ssh`.
 - **Reines `ssh`**: `command ssh host` umgeht die Integration für eine Verbindung. Eine
   eigene Funktion `ssh` hat Vorrang vor der von Graphene. Eine Verbindung mit einem
   entfernten Befehl, ohne Terminal (`-T`, `-N`, `-W`, `-f`...) oder so in

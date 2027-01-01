@@ -61,7 +61,7 @@ use crate::timeline::frozen_view::FrozenView;
 use crate::timeline::live_scan::LiveScan;
 use crate::timeline::private::{Privacy, PrivateSpan};
 use crate::timeline::signals::{Chunk, EnvName, Notice, Origin, Signal};
-use crate::timeline::ssh::{Level, Link, SshEvent};
+use crate::timeline::ssh::{Level, Link, Reconnect, SshEvent};
 use crate::timeline::stopwatch::Stopwatch;
 use crate::timeline::structured::copy::{self, Extract, Job, ViewMenu};
 use crate::timeline::structured::{Detection, Format, Structured, StructuredView};
@@ -192,6 +192,8 @@ pub struct Block {
     /// An `ssh` of the integration ran in the block: its output may come from another
     /// machine, so it names no local file.
     pub remote_output: bool,
+    /// Set when the `ssh` of the block, or of the host it was run on, failed or dropped.
+    pub reconnect: Option<Reconnect>,
     /// Structured data found in the output.
     pub structured: Structured,
     /// The filter of the output, see [`filter`].
@@ -273,6 +275,8 @@ pub struct Current {
     pub host: Option<Arc<str>>,
     /// See [`Block::remote_output`].
     pub remote_output: bool,
+    /// The connection whose `ssh` runs in the block, from its `ssh-mode`.
+    connection: Option<u64>,
     /// See [`Block::structured`].
     pub structured: Structured,
     /// See [`Block::filter`].
@@ -315,6 +319,7 @@ impl Current {
             bookmark: None,
             host: None,
             remote_output: false,
+            connection: None,
             structured: Structured::default(),
             filter: Filter::default(),
             printed: 0,
@@ -1477,8 +1482,17 @@ impl Timeline {
                     unchanged: changed == Some(false),
                 });
                 let ran_from = self.current.ran_from;
+                // The `ssh` of the block never opened a level: `enter` would have ended
+                // it.
+                let reconnect = self.current.connection.and_then(|id| {
+                    let Status::Failure(code) = status else {
+                        return None;
+                    };
+                    self.reconnect_offer(id, Some(code))
+                });
                 let output = detach(term, self.scrollback);
                 let block = self.finish(term, output, status, offset);
+                block.reconnect = reconnect;
                 // A `clear` command: its block is empty, the next prompt goes on top.
                 if block.pin_top && block.output_is_empty() {
                     block.pin_top = false;
@@ -1652,6 +1666,7 @@ impl Timeline {
             bookmark: current.bookmark,
             host: current.host,
             remote_output: current.remote_output,
+            reconnect: None,
             structured,
             filter: current.filter,
             diagnosis,

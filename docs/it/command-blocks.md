@@ -62,6 +62,9 @@ sull'host. Anche un `ssh` avviato dall'host mantiene l'integrazione.
   non è possibile scrivere gli script, una nota nell'angolo dei riquadri indica **Blocchi
   non disponibili su utente@host** con il motivo, e la sessione continua normalmente. Un
   clic chiude la nota.
+- **Connessione interrotta**: quando la connessione si perde al prompt dell'host (`ssh`
+  termina con il codice 255), il blocco di quel prompt è segnato come fallito e conserva
+  il messaggio di `ssh`.
 - **`ssh` semplice**: `command ssh host` salta l'integrazione per una connessione. Una
   tua funzione `ssh` ha la precedenza su quella di Graphene. Una connessione con un
   comando remoto, senza terminale (`-T`, `-N`, `-W`, `-f`...), o impostata così in

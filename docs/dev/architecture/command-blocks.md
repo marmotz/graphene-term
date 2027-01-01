@@ -80,6 +80,16 @@ Part of the [architecture](../architecture.md).
   does not, except for want of room in the registry.
   `path_lookup::blocks_link` applies the same notion of remote output to `file:` links:
   `Pane::link_at` drops them there, and `open_link` checks it again for the hint mode.
+- Connections to reconnect: `Link::command` keeps the command line running `ssh` (left out
+  past 4096 bytes, never cut; absent from older layouts), and the announce marks the
+  current block with the connection. When `ssh` exits with 255, `Block::reconnect` gets
+  the command and `from`, the host it was typed on (none for the local shell): on the
+  block `leave` closes during a remote command; at the remote prompt, on the block
+  `leave` ends as `Failure(255)` instead of empty, which keeps the message of `ssh`; and,
+  when no `enter` came (failed connection, mode `off`, dialog cancelled), on the marked
+  block at its `end`. A connection handed to `ssh` before `ssh-mode` offers nothing. A
+  remote shell which exits with the 255 of its last command is taken for a dropped
+  connection. A replay rebuilds the offers from the signals and the saved links.
 - Signal origins: a host never gets the session token. The wrapper draws a token of 32
   hex characters for each connection, announces it in `ssh-mode`, signed with the token
   of its own shell, and gives only that one to the host; `leave` keeps the token of the

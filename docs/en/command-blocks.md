@@ -61,6 +61,9 @@ An `ssh` started from the host keeps the integration too.
   when the scripts cannot be written, a note in the corner of the panes says **Command
   blocks unavailable on user@host** with the reason, and the session goes on as a plain
   one. A click closes the note.
+- **Dropped connection**: when the connection is lost at the prompt of the host (`ssh`
+  exits with the status 255), the block of that prompt is marked as failed and keeps the
+  message of `ssh`.
 - **Plain `ssh`**: `command ssh host` skips the integration for one connection. An
   `ssh` function of your own wins over Graphene's. A connection with a remote command,
   without a terminal (`-T`, `-N`, `-W`, `-f`...), or set so in `~/.ssh/config`

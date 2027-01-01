@@ -62,6 +62,9 @@ host. Un `ssh` iniciado desde el host también conserva la integración.
   pueden escribir los scripts, un aviso en la esquina de los paneles indica **Bloques no
   disponibles en usuario@host** con el motivo, y la sesión continúa con normalidad. Un
   clic cierra el aviso.
+- **Conexión cortada**: cuando la conexión se pierde en el prompt del host (`ssh` termina
+  con el código 255), el bloque de ese prompt se marca como fallido y conserva el mensaje
+  de `ssh`.
 - **`ssh` sin más**: `command ssh host` omite la integración en una conexión. Una
   función `ssh` propia tiene prioridad sobre la de Graphene. Una conexión con un comando
   remoto, sin terminal (`-T`, `-N`, `-W`, `-f`...), o configurada así en
