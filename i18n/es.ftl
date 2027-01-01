@@ -1230,6 +1230,7 @@ compare-folded = { $count } líneas idénticas
 compare-unified = Unificada
 compare-side-by-side = En paralelo
 compare-swap = Intercambiar lados
+compare-copy = Copiar el diff
 compare-ignore-noise = Ignorar fechas, duraciones, identificadores
 compare-previous = Anterior
 compare-previous-tip = Diferencia anterior (p)

@@ -2,6 +2,7 @@
 //! to move between and the identical stretches to fold. Pure: the lines are plain text.
 
 mod noise;
+mod unified;
 
 use std::borrow::Cow;
 use std::collections::BTreeSet;
@@ -11,6 +12,8 @@ use std::time::{Duration, Instant};
 use similar::{DiffOp, TextDiff, TextDiffConfig};
 
 use crate::timeline::{BlockId, Timeline, export};
+
+pub use unified::{Texts, unified_diff};
 
 /// Identical lines kept around a difference.
 const CONTEXT: usize = 3;

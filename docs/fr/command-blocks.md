@@ -449,6 +449,7 @@ La barre propose aussi :
 | **Unifiée** / **Côte à côte** | Place les lignes retirées au-dessus des lignes ajoutées dans une colonne, ou l'ancienne sortie à gauche et la récente à droite, les deux défilant ensemble sur le côté. Votre choix est mémorisé |
 | **Inverser les côtés** | Met chaque sortie à la place de l'autre : ce qui était ajouté apparaît retiré |
 | **Ignorer dates, durées, identifiants** | Écarte de la comparaison ce qui change d'une exécution à l'autre. Désactivé au départ ; votre choix est mémorisé |
+| **Copier le diff** | Copie toute la comparaison en diff unifié, du côté gauche vers le côté droit, chacun désigné par sa commande et son heure de lancement. Rien à copier quand les sorties sont identiques |
 
 Avec **Ignorer dates, durées, identifiants** coché, les lignes sont comparées sans :
 
@@ -463,6 +464,10 @@ Les lignes qui ne diffèrent que par ces valeurs s'affichent comme identiques (l
 montre le texte du côté récent), et dans une ligne modifiée elles ne sont pas surlignées. La
 détection est intégrée : elle n'a pas de réglage, et une valeur qu'elle ne reconnaît pas reste
 un écart.
+
+Le diff copié reprend les lignes telles qu'elles ont été écrites, avec trois lignes identiques
+autour de chaque écart, repliées ou non à l'écran. Avec le bruit ignoré, il ne contient que les
+écarts affichés : `patch` ne peut pas l'appliquer.
 
 Comparer de nouveau les deux mêmes blocs affiche leur onglet. Une comparaison garde une copie
 des deux blocs : fermer leur panneau ne la change pas. Fermez-la comme un onglet, avec son

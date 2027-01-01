@@ -449,6 +449,7 @@ La barra también ofrece:
 | **Unificada** / **En paralelo** | Pone las líneas quitadas encima de las añadidas en una columna, o la salida anterior a la izquierda y la reciente a la derecha, desplazándose juntas hacia los lados. La elección se recuerda |
 | **Intercambiar lados** | Pone cada salida en el lugar de la otra: lo añadido aparece como quitado |
 | **Ignorar fechas, duraciones, identificadores** | Deja fuera de la comparación lo que cambia de una ejecución a otra. Desactivado al principio; la elección se recuerda |
+| **Copiar el diff** | Copia toda la comparación como diff unificado, del lado izquierdo al derecho, cada uno designado por su orden y su hora de inicio. No hay nada que copiar cuando las salidas son idénticas |
 
 Con **Ignorar fechas, duraciones, identificadores** marcado, las líneas se comparan sin:
 
@@ -462,6 +463,10 @@ Con **Ignorar fechas, duraciones, identificadores** marcado, las líneas se comp
 Las líneas que solo difieren en esto se muestran como idénticas (la vista unificada muestra el
 texto del lado reciente), y en una línea modificada no se resaltan. La detección está
 integrada: no tiene ajustes, y un valor que no reconoce sigue siendo una diferencia.
+
+El diff copiado contiene las líneas tal como se escribieron, con tres líneas idénticas
+alrededor de cada diferencia, estén plegadas en pantalla o no. Con el ruido ignorado, solo
+contiene las diferencias mostradas, así que `patch` no puede aplicarlo.
 
 Comparar de nuevo los mismos dos bloques muestra su pestaña. Una comparación conserva una
 copia de ambos bloques, así que cerrar su panel no la cambia. Ciérrela como cualquier

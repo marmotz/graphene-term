@@ -449,6 +449,7 @@ La barra offre anche:
 | **Unificata** / **Affiancata** | Mette le righe rimosse sopra quelle aggiunte in una colonna, oppure l'output precedente a sinistra e il più recente a destra, che scorrono insieme di lato. La scelta viene ricordata |
 | **Scambia i lati** | Mette ogni output al posto dell'altro: ciò che era aggiunto appare rimosso |
 | **Ignora date, durate, identificativi** | Esclude dal confronto ciò che cambia da un'esecuzione all'altra. Disattivata all'inizio; la scelta viene ricordata |
+| **Copia il diff** | Copia tutto il confronto come diff unificato, dal lato sinistro a quello destro, ciascuno indicato con il suo comando e l'ora di avvio. Non c'è nulla da copiare quando gli output sono identici |
 
 Con **Ignora date, durate, identificativi** selezionata, le righe sono confrontate senza:
 
@@ -463,6 +464,10 @@ Le righe che differiscono solo per questi valori appaiono identiche (la vista un
 il testo del lato più recente), e in una riga modificata non vengono evidenziati. Il
 riconoscimento è integrato: non ha impostazioni, e un valore che non riconosce resta una
 differenza.
+
+Il diff copiato contiene le righe così come sono state scritte, con tre righe identiche intorno
+a ogni differenza, compresse o no sullo schermo. Con il rumore ignorato contiene solo le
+differenze mostrate, quindi `patch` non può applicarlo.
 
 Confrontare di nuovo gli stessi due blocchi mostra la loro scheda. Un confronto conserva una
 copia dei due blocchi, quindi chiudere il loro riquadro non lo cambia. Chiudilo come una

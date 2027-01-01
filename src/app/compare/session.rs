@@ -12,6 +12,7 @@ use crate::terminal::pane;
 use crate::timeline::compare::{Comparison, compare};
 
 use super::super::Session;
+use super::super::toast::ToastNotice;
 use super::{Ask, Job, Jump, Scroll};
 
 /// The scroll a key asks of the comparison, when no shortcut takes it.
@@ -138,6 +139,7 @@ impl Session {
                 remember(remembered);
                 self.recompare();
             }
+            Ask::Copy => self.copy_comparison(),
             Ask::Swap => {
                 if let Some(job) = self.compares.swap() {
                     spawn(job, self.proxy.clone());
@@ -145,6 +147,15 @@ impl Session {
             }
         }
         self.window.request_redraw();
+    }
+
+    /// Copies the shown comparison as a unified diff; a toast says it did.
+    fn copy_comparison(&mut self) {
+        let lang = self.lang;
+        let diff = self.compares.shown_mut().and_then(|tab| tab.diff(lang));
+        if self.set_clipboard(diff) {
+            self.show_toast(ToastNotice::Copied);
+        }
     }
 
     /// Computes again the comparisons made with another choice about the noise.

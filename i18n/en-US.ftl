@@ -1302,6 +1302,7 @@ compare-folded = { $count } identical lines
 compare-unified = Unified
 compare-side-by-side = Side by side
 compare-swap = Swap sides
+compare-copy = Copy the diff
 compare-ignore-noise = Ignore dates, durations, identifiers
 compare-previous = Previous
 compare-previous-tip = Previous difference (p)

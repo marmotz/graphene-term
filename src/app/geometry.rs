@@ -346,7 +346,10 @@ impl Session {
 
     /// Whether the pixel `(x, y)` is on the comparison covering the panes.
     pub(super) fn over_comparison(&self, x: f32, y: f32) -> bool {
-        self.comparing() && self.geometry().area.contains(x, y)
+        // A toast drawn over it takes its clicks.
+        self.comparing()
+            && self.geometry().area.contains(x, y)
+            && self.toast_under_mouse().is_none()
     }
 
     /// Layout of the shown tab: no pane while a comparison covers them.

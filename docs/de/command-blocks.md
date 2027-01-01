@@ -458,6 +458,7 @@ Die Leiste bietet außerdem:
 | **Einspaltig** / **Nebeneinander** | Zeigt die entfernten Zeilen über den hinzugefügten in einer Spalte, oder die ältere Ausgabe links und die neuere rechts, die gemeinsam seitwärts scrollen. Ihre Wahl wird gemerkt |
 | **Seiten tauschen** | Setzt jede Ausgabe an die Stelle der anderen: Hinzugefügtes erscheint als entfernt |
 | **Datum, Dauer und Kennungen ignorieren** | Lässt beim Vergleich weg, was sich von einem Lauf zum nächsten ändert. Anfangs aus; Ihre Wahl wird gemerkt |
+| **Diff kopieren** | Kopiert den ganzen Vergleich als Unified Diff, von der linken zur rechten Seite, jede mit ihrem Befehl und ihrer Startzeit benannt. Bei identischen Ausgaben gibt es nichts zu kopieren |
 
 Ist **Datum, Dauer und Kennungen ignorieren** angehakt, werden die Zeilen verglichen ohne:
 
@@ -472,6 +473,10 @@ Zeilen, die sich nur darin unterscheiden, erscheinen als identisch (die einspalt
 zeigt den Text der neueren Seite), und in einer geänderten Zeile werden diese Werte nicht
 hervorgehoben. Die Erkennung ist fest eingebaut: Sie hat keine Einstellung, und ein Wert, den
 sie nicht erkennt, bleibt ein Unterschied.
+
+Der kopierte Diff enthält die Zeilen so, wie sie ausgegeben wurden, mit drei identischen Zeilen
+um jeden Unterschied, ob sie auf dem Bildschirm eingeklappt sind oder nicht. Mit ignoriertem
+Rauschen enthält er nur die angezeigten Unterschiede, `patch` kann ihn also nicht anwenden.
 
 Dieselben zwei Blöcke erneut zu vergleichen, zeigt ihren Tab. Ein Vergleich behält eine Kopie
 beider Blöcke, das Schließen ihres Bereichs ändert ihn also nicht. Schließen Sie ihn wie jeden

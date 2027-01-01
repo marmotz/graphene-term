@@ -1231,6 +1231,7 @@ compare-folded = { $count } lignes identiques
 compare-unified = Unifiée
 compare-side-by-side = Côte à côte
 compare-swap = Inverser les côtés
+compare-copy = Copier le diff
 compare-ignore-noise = Ignorer dates, durées, identifiants
 compare-previous = Précédent
 compare-previous-tip = Écart précédent (p)

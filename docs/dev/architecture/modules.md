@@ -712,6 +712,7 @@ src/
                      their changed characters, differences and folded identical stretches, unified and
                      side by side lines
       noise.rs       dates, durations and identifiers of a line, left out of its comparison key
+      unified.rs     a comparison written as a unified diff, with the original lines
     export/          exported blocks (pure)
       mod.rs         Document::capture: command and styled lines of the
                      finished blocks; unstyled text

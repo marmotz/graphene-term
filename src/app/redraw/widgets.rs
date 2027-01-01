@@ -65,7 +65,7 @@ pub(super) struct Areas {
     assistant: Option<Rect>,
     tabs: Option<Rect>,
     /// The comparison covering the panes.
-    comparison: Option<Rect>,
+    pub(super) comparison: Option<Rect>,
     front: Side,
     /// The area of the egui texture: that of all of the above.
     area: Rect,
@@ -298,6 +298,8 @@ pub(super) struct ChromeView<'a> {
     pub(super) title_line_height: f32,
     /// Whether another egui view is shown.
     pub(super) views: bool,
+    /// Whether a comparison covers the panes.
+    pub(super) covering: bool,
     pub(super) boxes: &'a Boxes,
     /// Metrics of the interface font.
     pub(super) metrics: UiMetrics,
@@ -306,20 +308,26 @@ pub(super) struct ChromeView<'a> {
 }
 
 /// The bubbles of `boxes` under the views, then those over them, both bottom to top. In
-/// the hint mode the tip goes over the views with the help of the mode.
-fn bubble_order(boxes: &Boxes, hint_mode: bool) -> (Vec<Bubble<'_>>, Vec<Bubble<'_>>) {
+/// the hint mode the tip goes over the views with the help of the mode. The toasts go
+/// over a comparison `covering` the panes, which would hide them.
+fn bubble_order(
+    boxes: &Boxes,
+    hint_mode: bool,
+    covering: bool,
+) -> (Vec<Bubble<'_>>, Vec<Bubble<'_>>) {
     let tip = boxes.tip.as_ref().map(Bubble::Tip);
     let (low_tip, high_tip) = if hint_mode { (None, tip) } else { (tip, None) };
     let under = [boxes.key_hints.as_ref().map(Bubble::KeyHints), low_tip];
     let over = [high_tip, boxes.tooltip.as_ref().map(Bubble::Tooltip)];
-    (
-        under
-            .into_iter()
-            .flatten()
-            .chain(boxes.toasts.iter().map(Bubble::Toast))
-            .collect(),
-        over.into_iter().flatten().collect(),
-    )
+    let mut under: Vec<_> = under.into_iter().flatten().collect();
+    let mut over: Vec<_> = over.into_iter().flatten().collect();
+    let toasts = boxes.toasts.iter().map(Bubble::Toast);
+    if covering {
+        over.splice(0..0, toasts);
+    } else {
+        under.extend(toasts);
+    }
+    (under, over)
 }
 
 /// The shapes of the bubbles and banners of `chrome`, then those going over the views:
@@ -335,7 +343,9 @@ fn bubble_shapes(
         title: chrome.title_line_height,
     };
     let hint_help = chrome.bars.hint_help.as_ref();
-    let (under, over) = bubble_order(chrome.boxes, hint_help.is_some());
+    // A modal box is over everything: the toasts stay under it.
+    let covering = chrome.covering && !chrome.modal;
+    let (under, over) = bubble_order(chrome.boxes, hint_help.is_some(), covering);
     let mut shapes = bubbles::bubbles(ctx, &under, colors, lines, scale);
     shapes.extend(banner::banners(
         ctx,

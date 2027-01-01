@@ -172,8 +172,8 @@ fn details(side: &Side, today: Option<LocalDate>, lang: Lang) -> String {
     parts.into_iter().flatten().collect::<Vec<_>>().join(" · ")
 }
 
-/// The counter, the moves between differences, the layout, the swap and the noise, on
-/// one line which wraps in a narrow window.
+/// The counter, the moves between differences, the layout, the swap, the noise and the
+/// copy, on one line which wraps in a narrow window.
 fn bar(
     ui: &mut Ui,
     tab: &mut CompareTab,
@@ -252,6 +252,12 @@ fn bar(
         let label = text(lang, TerminalMsg::CompareIgnoreNoise).into_string();
         if ui.checkbox(&mut ignore_noise, label).changed() {
             asked = Some(Ask::IgnoreNoise(ignore_noise));
+        }
+        ui.separator();
+        // Identical outputs have no difference to copy.
+        let button = Button::new(text(lang, TerminalMsg::CompareCopy).into_string());
+        if ui.add_enabled(count > 0, button).clicked() {
+            asked = Some(Ask::Copy);
         }
     });
     asked

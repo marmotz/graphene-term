@@ -116,6 +116,7 @@ pub(in crate::i18n) fn all_messages() -> Vec<TerminalMsg> {
         TerminalMsg::CompareUnified,
         TerminalMsg::CompareSideBySide,
         TerminalMsg::CompareSwap,
+        TerminalMsg::CompareCopy,
         TerminalMsg::CompareIgnoreNoise,
         TerminalMsg::ComparePrevious,
         TerminalMsg::ComparePreviousTip,

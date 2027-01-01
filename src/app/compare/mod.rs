@@ -12,9 +12,11 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
+use crate::i18n::{self, Lang, Msg, TerminalMsg};
+use crate::platform::clock;
 use crate::state::compare::{CompareState, ViewMode};
 use crate::terminal::PaneId;
-use crate::timeline::compare::{Comparison, comparable};
+use crate::timeline::compare::{Comparison, Texts, comparable, unified_diff};
 use crate::timeline::export::Document;
 use crate::timeline::{BlockId, Status, Timeline};
 
@@ -57,6 +59,23 @@ impl Side {
             started_at: block.started_at,
             duration: block.duration,
         })
+    }
+
+    /// What the diff says of it: its command on one line, then when it ran.
+    fn label(&self, lang: Lang) -> String {
+        let command = match &self.command {
+            Some(command) => command.replace(['\n', '\r', '\t'], " "),
+            None => i18n::text(lang, &Msg::Terminal(TerminalMsg::CompareNoCommand)).into_string(),
+        };
+        match self.started_at.and_then(clock::local_datetime) {
+            Some(at) => format!(
+                "{command}\t{} {:02}:{:02}",
+                at.date.iso(),
+                at.hour,
+                at.minute
+            ),
+            None => command,
+        }
     }
 }
 
@@ -128,6 +147,8 @@ pub(super) enum Ask {
     /// Leave dates, durations and identifiers out, or not, in every comparison and the
     /// next ones.
     IgnoreNoise(bool),
+    /// Put the shown comparison in the clipboard as a unified diff.
+    Copy,
 }
 
 /// What a comparison thread is given to do. Its result comes back with `id` and
@@ -188,6 +209,21 @@ impl CompareTab {
             (&self.new.lines, new)
         };
         lines.get(index).map(String::as_str)
+    }
+
+    /// Its difference as a unified diff, from the left side to the right one. `None`
+    /// while it is computed and when there is none.
+    fn diff(&self, lang: Lang) -> Option<String> {
+        let labels = [self.old.label(lang), self.new.label(lang)];
+        unified_diff(
+            self.comparison.as_ref()?,
+            &Texts {
+                labels: [&labels[0], &labels[1]],
+                old: &self.old.lines,
+                new: &self.new.lines,
+                context_of_old: self.swapped,
+            },
+        )
     }
 
     /// The computation of its sides as they are now.

@@ -4,6 +4,7 @@ use egui::{Event, PointerButton, Pos2, Rect, vec2};
 
 use super::*;
 use crate::i18n::Lang;
+use crate::platform::clock;
 use crate::state::compare::{CompareState, ViewMode};
 use crate::theme::palette::Palette;
 use crate::timeline::compare::compare;
@@ -439,6 +440,7 @@ fn the_buttons_ask_for_the_other_view_and_the_swap() {
         "Side by side",
         "Swap sides",
         NOISE_LABEL,
+        "Copy the diff",
     ];
     let tops: Vec<f32> = bar
         .iter()
@@ -456,6 +458,41 @@ fn the_buttons_ask_for_the_other_view_and_the_swap() {
     assert_eq!(asked, Some(Ask::Swap));
     let (_, asked) = draw_as(&ctx, &mut tab, mode, click(place(&texts, NOISE_LABEL)));
     assert_eq!(asked, Some(Ask::IgnoreNoise(true)));
+    let (_, asked) = draw_as(&ctx, &mut tab, mode, click(place(&texts, "Copy the diff")));
+    assert_eq!(asked, Some(Ask::Copy));
+}
+
+#[test]
+fn identical_outputs_leave_nothing_to_copy() {
+    let mut tab = tab(&["a"], &["a"]);
+    let ctx = egui::Context::default();
+    let texts = draw(&ctx, &mut tab, Vec::new());
+
+    let mode = ViewMode::Unified;
+    let (_, asked) = draw_as(&ctx, &mut tab, mode, click(place(&texts, "Copy the diff")));
+
+    assert_eq!(asked, None);
+    assert_eq!(tab.diff(Lang::EnUs), None);
+}
+
+#[test]
+fn the_diff_goes_from_the_left_side_to_the_right_one_with_command_and_time() {
+    let mut tab = tab(&["a"], &["b"]);
+    let started = UNIX_EPOCH + Duration::from_secs(1_700_000_000);
+    tab.old.started_at = Some(started);
+    tab.old.command = Some("make\ntest".to_owned());
+    tab.new.command = None;
+
+    let diff = tab.diff(Lang::EnUs).expect("a difference");
+
+    let at = clock::local_datetime(started).expect("a local time");
+    let header = format!(
+        "--- make test\t{} {:02}:{:02}\n+++ No command\n",
+        at.date.iso(),
+        at.hour,
+        at.minute
+    );
+    assert_eq!(diff, format!("{header}@@ -1 +1 @@\n-a\n+b\n"));
 }
 
 const NOISE_LABEL: &str = "Ignore dates, durations, identifiers";

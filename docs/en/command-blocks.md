@@ -434,6 +434,7 @@ The bar also has:
 | **Unified** / **Side by side** | Puts the removed lines above the added ones in one column, or the older output on the left and the newer one on the right, both scrolling sideways together. Your choice is remembered |
 | **Swap sides**              | Puts each output in the place of the other: what was added shows as removed |
 | **Ignore dates, durations, identifiers** | Leaves out of the comparison what changes from one run to the next. Off at first; your choice is remembered |
+| **Copy the diff**           | Copies the whole comparison as a unified diff, from the left side to the right one, each named by its command and start time. Nothing to copy when the outputs are identical |
 
 With **Ignore dates, durations, identifiers** checked, the lines are compared without:
 
@@ -447,6 +448,10 @@ With **Ignore dates, durations, identifiers** checked, the lines are compared wi
 Lines which differ only by these show as identical (the unified view shows the text of the
 newer side), and in a changed line they are not highlighted. The detection is built in: it
 has no setting, and a value it does not recognize stays a difference.
+
+The copied diff holds the lines as they ran, with three identical lines around each
+difference, folded on screen or not. With noise ignored it holds the differences shown only,
+so `patch` cannot apply it.
 
 Comparing the same two blocks again shows their tab. A comparison holds a copy of both
 blocks, so closing their pane does not change it. Close it as any tab, with its `×`, a

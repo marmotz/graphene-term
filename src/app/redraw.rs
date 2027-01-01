@@ -226,6 +226,7 @@ impl Session {
                     line_height,
                     title_line_height,
                     views,
+                    covering: areas.comparison.is_some(),
                     boxes: &boxes,
                     metrics,
                     modal,

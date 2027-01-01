@@ -51,10 +51,18 @@ fn names(bubbles: &[Bubble<'_>]) -> Vec<&'static str> {
 #[test]
 fn the_tooltip_goes_over_the_views_and_the_tip_too_in_the_hint_mode() {
     let boxes = boxes();
-    let (under, over) = bubble_order(&boxes, false);
+    let (under, over) = bubble_order(&boxes, false, false);
     assert_eq!(names(&under), ["tip", "toast", "toast"]);
     assert_eq!(names(&over), ["tooltip"]);
-    let (under, over) = bubble_order(&boxes, true);
+    let (under, over) = bubble_order(&boxes, true, false);
     assert_eq!(names(&under), ["toast", "toast"]);
     assert_eq!(names(&over), ["tip", "tooltip"]);
+}
+
+#[test]
+fn the_toasts_go_over_a_comparison_covering_the_panes() {
+    let boxes = boxes();
+    let (under, over) = bubble_order(&boxes, false, true);
+    assert_eq!(names(&under), ["tip"]);
+    assert_eq!(names(&over), ["toast", "toast", "tooltip"]);
 }

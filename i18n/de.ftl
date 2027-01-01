@@ -1230,6 +1230,7 @@ compare-folded = { $count } identische Zeilen
 compare-unified = Einspaltig
 compare-side-by-side = Nebeneinander
 compare-swap = Seiten tauschen
+compare-copy = Diff kopieren
 compare-ignore-noise = Datum, Dauer und Kennungen ignorieren
 compare-previous = Zurück
 compare-previous-tip = Vorheriger Unterschied (p)

@@ -152,6 +152,7 @@ messages! {
         CompareSideBySide => "compare-side-by-side",
         /// Button swapping the sides of a comparison.
         CompareSwap => "compare-swap",
+        CompareCopy => "compare-copy",
         /// Checkbox leaving dates, durations and identifiers out of the comparisons.
         CompareIgnoreNoise => "compare-ignore-noise",
         /// Buttons moving between the differences, and their tooltips.
