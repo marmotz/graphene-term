@@ -651,6 +651,9 @@ remove-shortcut = Rimuovi questa scorciatoia
 no-shortcut = Nessuna scorciatoia
 # $value: the default value of the setting, as its control shows it.
 reset-to-default = Ripristina il valore predefinito ({ $value })
+modified-only = Solo modificate
+no-modified-settings = Nessuna impostazione differisce dal valore predefinito.
+no-modified-shown = Nessuna impostazione modificata da mostrare in questa sezione.
 reset-section = Ripristina la sezione…
 # $names: the names of the modified settings of the section, separated by commas.
 confirm-reset-section = Ripristinare il valore predefinito di queste impostazioni: { $names }?

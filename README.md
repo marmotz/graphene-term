@@ -220,7 +220,8 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   [quick terminal](docs/en/quick-terminal.md).
 - **Settings window** of its own, to place beside the terminal or on another screen and see
   each change live, with a search field, each setting explained with a link to its help, the
-  modified settings marked and reset to their default one by one or a section at a time,
+  modified settings marked, filtered and reset to their default one by one or a section at
+  a time,
   live config reload, unknown settings deleted in one click, remembered window size, update
   notification, restart on the version just
   installed with the tabs and programs kept, or on demand with

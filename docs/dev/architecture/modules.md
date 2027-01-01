@@ -524,7 +524,7 @@ src/
                      write (pure)
     model/draft.rs   the imported theme not saved yet, previewed and adjusted in memory
     search.rs        what the search field finds: Query, the sections holding a match and what
-                     matches in each (pure)
+                     matches in each; the settings the "Modified only" filter keeps (pure)
     assistant.rs     assistant section: the provider being edited and its problems (pure), the
                      keychain writes, the test request and the list of models, each on its own thread
     model/modes.rs   the modes of the keyboard section: rows and changes of keybindings.toml (pure)

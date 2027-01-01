@@ -149,6 +149,13 @@ hervorgehoben. Die anderen Einstellungen bleiben stehen. Das Feld hat beim Öffn
 die Tastatur, und `Ctrl+Shift+F` gibt sie ihm zurück. Das Kreuz im Feld oder `Escape` löscht
 die Suche; ist das Feld leer, schließt `Escape` das Fenster.
 
+**Nur geänderte**, unter dem Suchfeld, beschränkt das Fenster auf die Einstellungen, deren
+Wert vom Standard abweicht. Die Seitenleiste listet nur die Abschnitte auf, die eine solche
+enthalten, und eine Seite zeigt nur diese Einstellungen: keine Listen, keinen Theme-Editor
+und keine Tastenkürzel. Mit einer Suche dazu bleiben nur die geänderten Einstellungen, die
+sie findet. Eine bei aktivem Filter zurückgesetzte Einstellung verschwindet von der Seite.
+Ist keine geändert, sagt die Seite das.
+
 Die Suche umfasst auch den Abschnitt **Tastatur**: die Namen der Aktionen, ihrer Gruppen und
 der [Modi](keybindings.md#modi), die Tasten der Modi und was sie ausführen, aber nicht die
 Tastenkürzel der Aktionen. Findet sie Aktionen, behält die Liste der Tastenkürzel nur diese,

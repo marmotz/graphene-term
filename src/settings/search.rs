@@ -135,11 +135,7 @@ pub fn matches(model: &SettingsModel, lang: Lang, query: &Query) -> Matches {
             targets.extend(
                 fields
                     .filter(|&field| model.visible(field))
-                    .filter(|&field| {
-                        found(Msg::Settings(SettingsMsg::Field(field)))
-                            || found(Msg::Settings(SettingsMsg::FieldHint(field)))
-                            || model::key(field).is_some_and(|key| query.found_in(&key))
-                    })
+                    .filter(|&field| field_found(lang, query, field))
                     .map(Target::Field),
             );
             targets.extend(
@@ -165,6 +161,60 @@ pub fn matches(model: &SettingsModel, lang: Lang, query: &Query) -> Matches {
             }
         }
     }
+    Matches(matches)
+}
+
+/// Whether the label, the hint or the key of `field` holds the search.
+fn field_found(lang: Lang, query: &Query, field: Field) -> bool {
+    let found = |msg: Msg| query.found_in(&i18n::text(lang, &msg));
+    found(Msg::Settings(SettingsMsg::Field(field)))
+        || found(Msg::Settings(SettingsMsg::FieldHint(field)))
+        || model::key(field).is_some_and(|key| query.found_in(&key))
+}
+
+/// The settings of `section` the "Modified only" filter keeps: those shown whose value
+/// is not the default and, with a `query`, answering it by their own texts or by the
+/// name of their section, of its group or of their box.
+pub fn modified_shown(
+    model: &SettingsModel,
+    lang: Lang,
+    section: SettingsSection,
+    query: Option<&Query>,
+) -> Vec<Field> {
+    let found =
+        |query: &Query, msg: SettingsMsg| query.found_in(&i18n::text(lang, &Msg::Settings(msg)));
+    let named = query.is_some_and(|query| {
+        found(query, SettingsMsg::Section(section))
+            || SidebarGroup::ALL.iter().any(|&group| {
+                group.sections().contains(&section)
+                    && found(query, SettingsMsg::SidebarGroup(group))
+            })
+    });
+    model::section_groups(section)
+        .iter()
+        .flat_map(|&(title, fields)| {
+            let boxed = query.is_some_and(|query| {
+                title.is_some_and(|title| found(query, SettingsMsg::SettingsGroup(title)))
+            });
+            fields.iter().copied().filter(move |&field| {
+                model.visible(field)
+                    && model.is_modified(field)
+                    && query.is_none_or(|query| named || boxed || field_found(lang, query, field))
+            })
+        })
+        .collect()
+}
+
+/// The sections holding a setting the "Modified only" filter keeps, see
+/// [`modified_shown`], in the order of the sidebar.
+pub fn modified_matches(model: &SettingsModel, lang: Lang, query: Option<&Query>) -> Matches {
+    let sections = SidebarGroup::ALL.iter().flat_map(|group| group.sections());
+    let matches = sections
+        .filter_map(|&section| {
+            let fields = modified_shown(model, lang, section, query);
+            (!fields.is_empty()).then(|| (section, fields.into_iter().map(Target::Field).collect()))
+        })
+        .collect();
     Matches(matches)
 }
 

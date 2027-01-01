@@ -149,6 +149,13 @@ quand seule la clé du paramètre contient le texte. Les autres paramètres rest
 Le champ a le clavier à l'ouverture de la fenêtre, et `Ctrl+Shift+F` le lui redonne. La croix
 du champ ou `Échap` efface la recherche ; une fois le champ vide, `Échap` ferme la fenêtre.
 
+**Modifiés seulement**, sous le champ de recherche, réduit la fenêtre aux paramètres dont la
+valeur diffère du défaut. La barre latérale ne liste que les sections qui en contiennent un,
+et une page n'affiche que ces paramètres : ni listes, ni éditeur de thème, ni raccourcis.
+Avec une recherche en plus, seuls restent les paramètres modifiés qu'elle trouve. Un
+paramètre rétabli pendant que le filtre est actif quitte la page. Quand aucun n'est modifié,
+la page le dit.
+
 La recherche couvre aussi la section **Clavier** : les noms des actions, de leurs groupes et
 des [modes](keybindings.md#modes), les touches des modes et ce qu'elles lancent, mais pas
 les raccourcis des actions. Quand elle trouve des actions, la liste des raccourcis ne garde

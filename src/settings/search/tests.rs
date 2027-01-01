@@ -409,3 +409,46 @@ fn a_mac_mode_key_is_found_by_its_symbols_and_by_its_file_form() {
         );
     }
 }
+
+#[test]
+fn the_modified_filter_keeps_the_sections_of_the_modified_settings() {
+    let none = model("");
+    assert!(modified_matches(&none, Lang::EnUs, None).is_empty());
+
+    let some = model("font.size = 20\nscrollback.lines = 500\n");
+    let matches = modified_matches(&some, Lang::EnUs, None);
+    assert_eq!(matches.first(), Some(SettingsSection::Font));
+    assert_eq!(
+        targets(&matches, SettingsSection::Font),
+        [Target::Field(Field::FontSize)]
+    );
+    assert!(matches.contains(SettingsSection::Scrollback));
+    assert!(!matches.contains(SettingsSection::Window));
+}
+
+#[test]
+fn the_modified_filter_leaves_out_the_hidden_settings() {
+    let model = model(concat!(
+        "theme.light = \"graphene-day\"\n",
+        "theme.dark = \"graphene-night\"\n",
+        "theme.name = \"gruvbox-dark\"\n",
+    ));
+    assert_eq!(
+        modified_shown(&model, Lang::EnUs, SettingsSection::Theme, None),
+        [Field::ThemeFollow]
+    );
+}
+
+#[test]
+fn with_a_search_the_modified_filter_keeps_the_settings_answering_it() {
+    let model = model("font.size = 20\nfont.ligatures = false\n");
+    let shown = |typed: &str| {
+        let query = Query::new(typed).expect("a search");
+        modified_shown(&model, Lang::EnUs, SettingsSection::Font, Some(&query))
+    };
+    assert_eq!(shown("ligatures"), [Field::FontLigatures]);
+    // By its key, and by the name of its section.
+    assert_eq!(shown("font.size"), [Field::FontSize]);
+    assert_eq!(shown("font"), [Field::FontSize, Field::FontLigatures]);
+    assert_eq!(shown("scrollback"), []);
+}

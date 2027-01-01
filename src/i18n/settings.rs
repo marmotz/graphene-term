@@ -162,6 +162,12 @@ messages! {
         NoShortcut => "no-shortcut",
         /// Tooltip of the button giving a modified setting its default back.
         ResetToDefault { value: String } => "reset-to-default",
+        /// Checkbox under the search field showing the modified settings only.
+        ModifiedOnly => "modified-only",
+        /// The page under this filter while no setting is modified.
+        NoModifiedSettings => "no-modified-settings",
+        /// The page under this filter when the section has no modified setting to show.
+        NoModifiedShown => "no-modified-shown",
         /// Button asking to give every modified setting of a section its default back.
         ResetSection => "reset-section",
         /// Confirmation of this reset, naming the settings, separated by commas.

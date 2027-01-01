@@ -6145,3 +6145,203 @@ fn the_reset_of_the_effects_section_covers_the_settings_of_other_sections() {
         ]
     );
 }
+
+fn filter_label() -> String {
+    fr(Msg::Settings(SettingsMsg::ModifiedOnly))
+}
+
+fn field_label(field: Field) -> String {
+    fr(Msg::Settings(SettingsMsg::Field(field)))
+}
+
+/// `section` of `toml` drawn, then the "Modified only" checkbox clicked.
+fn filtered(
+    section: SettingsSection,
+    toml: &str,
+) -> (egui::Context, View, SettingsModel, egui::FullOutput) {
+    let mut view = View {
+        section,
+        ..View::default()
+    };
+    let (model, ctx) = (model(toml), context());
+    let output = redrawn(&ctx, &mut view, &model);
+    let filter = Msg::Settings(SettingsMsg::ModifiedOnly);
+    assert_eq!(click_text(&ctx, &mut view, &model, &output, filter), vec![]);
+    let output = redrawn(&ctx, &mut view, &model);
+    (ctx, view, model, output)
+}
+
+/// The names of the sections listed in the sidebar of `output`.
+fn listed(output: &egui::FullOutput) -> Vec<SettingsSection> {
+    let texts = drawn_texts(output);
+    SettingsSection::ALL
+        .into_iter()
+        .filter(|&section| {
+            let name = fr(Msg::Settings(SettingsMsg::Section(section)));
+            texts
+                .iter()
+                .any(|(text, rect)| *text == name && rect.left() < SIDEBAR_WIDTH)
+        })
+        .collect()
+}
+
+#[test]
+fn the_modified_filter_is_a_checkbox_between_the_search_field_and_the_sections() {
+    let texts = drawn_texts(&section_drawn(SettingsSection::Font, ""));
+    let hint = fr(Msg::Terminal(TerminalMsg::SearchPlaceholder));
+    let filter = rect_of(&texts, &filter_label());
+    let first_group = fr(Msg::Settings(SettingsMsg::SidebarGroup(
+        SidebarGroup::ALL[0],
+    )));
+    assert!(filter.top() > rect_of(&texts, &hint).bottom());
+    assert!(filter.bottom() < rect_of(&texts, &first_group).top());
+    assert!(filter.right() < SIDEBAR_WIDTH);
+}
+
+#[test]
+fn the_modified_filter_shows_the_modified_settings_and_their_sections_alone() {
+    let toml = "font.size = 20\nscrollback.lines = 500\n";
+    let (_, view, _, output) = filtered(SettingsSection::Window, toml);
+    // The section shown had nothing modified: the first one with something is.
+    assert_eq!(view.section, SettingsSection::Font);
+    assert_eq!(
+        listed(&output),
+        [SettingsSection::Font, SettingsSection::Scrollback]
+    );
+    let texts = drawn_texts(&output);
+    assert_eq!(count(&texts, &field_label(Field::FontSize)), 1);
+    assert_eq!(count(&texts, &field_label(Field::FontFamily)), 0);
+    assert_eq!(count(&texts, &field_label(Field::FontLigatures)), 0);
+    assert_eq!(mark_centers(&output).len(), 1);
+    assert_eq!(reset_glyphs(&output).len(), 1);
+    // The box of the fallback fonts is not a setting.
+    let fallback = fr(Msg::Settings(SettingsMsg::SettingsGroup(
+        SettingsGroup::FontFallback,
+    )));
+    assert_eq!(count(&texts, &fallback), 0);
+}
+
+#[test]
+fn the_modified_filter_draws_the_settings_of_the_sections_with_a_page_of_their_own() {
+    use SettingsSection as Section;
+    for (section, toml, field) in [
+        (
+            Section::Snippets,
+            "snippets.project = false\n",
+            Field::SnippetsProject,
+        ),
+        (
+            Section::Profiles,
+            "profiles.default = \"work\"\n",
+            Field::DefaultProfile,
+        ),
+        (
+            Section::Layouts,
+            "layouts.default = \"work\"\n",
+            Field::DefaultLayout,
+        ),
+        (
+            Section::Effects,
+            "effects.animated = true\n",
+            Field::EffectsAnimated,
+        ),
+        (
+            Section::Keyboard,
+            "keyboard.sequence_timeout_ms = 900\n",
+            Field::KeyboardSequenceTimeout,
+        ),
+    ] {
+        let (_, _, _, output) = filtered(section, toml);
+        let texts = drawn_texts(&output);
+        assert_eq!(count(&texts, &field_label(field)), 1, "{toml}");
+        assert_eq!(reset_glyphs(&output).len(), 1, "{toml}");
+        for own in [
+            SettingsMsg::ShortcutsTitle,
+            SettingsMsg::ModesTitle,
+            SettingsMsg::SettingsGroup(SettingsGroup::Rules),
+        ] {
+            assert_eq!(count(&texts, &fr(Msg::Settings(own))), 0, "{toml}");
+        }
+    }
+}
+
+#[test]
+fn the_modified_filter_hides_the_theme_editor() {
+    let (_, _, _, output) = filtered(
+        SettingsSection::Theme,
+        "theme.minimum_contrast = \"strong\"\n",
+    );
+    let texts = drawn_texts(&output);
+    assert_eq!(count(&texts, &field_label(Field::ThemeMinimumContrast)), 1);
+    let editor = fr(Msg::Settings(SettingsMsg::ThemeEditor));
+    assert_eq!(count(&texts, &editor), 0);
+}
+
+#[test]
+fn the_modified_filter_says_why_the_quick_terminal_settings_are_disabled() {
+    let (_, _, _, output) = filtered(
+        SettingsSection::QuickTerminal,
+        "quick_terminal.edge = \"left\"\n",
+    );
+    let texts = drawn_texts(&output);
+    let off = fr(Msg::Settings(SettingsMsg::QuickTerminalDisabled));
+    assert_eq!(count(&texts, &off), 1);
+}
+
+#[test]
+fn without_any_modified_setting_the_filtered_page_says_so_in_one_line() {
+    let (_, _, _, output) = filtered(SettingsSection::Font, "");
+    let texts = drawn_texts(&output);
+    let none = fr(Msg::Settings(SettingsMsg::NoModifiedSettings));
+    assert_eq!(count(&texts, &none), 1);
+    assert_eq!(count(&texts, &field_label(Field::FontSize)), 0);
+    assert_eq!(listed(&output), []);
+}
+
+#[test]
+fn a_setting_reset_under_the_filter_leaves_the_page_then_its_section_the_sidebar() {
+    let (ctx, mut view, _, output) = filtered(
+        SettingsSection::Font,
+        "font.size = 20\nscrollback.lines = 500\n",
+    );
+    let glyph = reset_glyphs(&output)[0];
+    let (before, reset) = (model("font.size = 20\n"), model("scrollback.lines = 500\n"));
+    assert_eq!(
+        click_at(&ctx, &mut view, &before, glyph.center()),
+        vec![removal(&["font", "size"])]
+    );
+    // The file is reloaded without the key: the page stays, and says it is empty.
+    let output = redrawn(&ctx, &mut view, &reset);
+    assert_eq!(view.section, SettingsSection::Font);
+    assert_eq!(listed(&output), [SettingsSection::Scrollback]);
+    let texts = drawn_texts(&output);
+    let shown = fr(Msg::Settings(SettingsMsg::NoModifiedShown));
+    assert_eq!(count(&texts, &shown), 1);
+    assert_eq!(count(&texts, &field_label(Field::FontSize)), 0);
+}
+
+#[test]
+fn a_search_narrows_the_modified_settings() {
+    let (ctx, mut view, model, _) = filtered(SettingsSection::Font, TWO_FONT_SETTINGS);
+    view.search = "ligatures".to_owned();
+    let output = redrawn(&ctx, &mut view, &model);
+    let texts = drawn_texts(&output);
+    assert_eq!(count(&texts, &field_label(Field::FontLigatures)), 1);
+    assert_eq!(count(&texts, &field_label(Field::FontSize)), 0);
+}
+
+#[test]
+fn the_filter_drops_the_confirmation_of_a_section_reset() {
+    let (ctx, mut view, model, output) = reset_asked(TWO_FONT_SETTINGS);
+    assert!(view.confirm_reset);
+    let filter = Msg::Settings(SettingsMsg::ModifiedOnly);
+    click_text(&ctx, &mut view, &model, &output, filter);
+    assert!(view.modified_only && !view.confirm_reset);
+}
+
+#[test]
+fn showing_a_section_clears_the_modified_filter() {
+    let (_, mut view, _, _) = filtered(SettingsSection::Font, TWO_FONT_SETTINGS);
+    view.show_section(SettingsSection::Triggers);
+    assert!(!view.modified_only);
+}

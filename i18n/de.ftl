@@ -651,6 +651,9 @@ remove-shortcut = Dieses Tastenkürzel entfernen
 no-shortcut = Kein Tastenkürzel
 # $value: the default value of the setting, as its control shows it.
 reset-to-default = Auf Standard zurücksetzen ({ $value })
+modified-only = Nur geänderte
+no-modified-settings = Keine Einstellung weicht von ihrem Standardwert ab.
+no-modified-shown = In diesem Abschnitt gibt es keine geänderte Einstellung anzuzeigen.
 reset-section = Abschnitt zurücksetzen…
 # $names: the names of the modified settings of the section, separated by commas.
 confirm-reset-section = Diese Einstellungen auf Standard zurücksetzen: { $names }?

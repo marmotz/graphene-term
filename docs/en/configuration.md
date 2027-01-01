@@ -139,6 +139,12 @@ when only the key of the setting holds the text. The other settings stay in plac
 has the keyboard when the window opens, and `Ctrl+Shift+F` gives it back. The cross in the
 field or `Escape` clears the search; once it is empty, `Escape` closes the window.
 
+**Modified only**, under the search field, narrows the window to the settings whose value
+differs from the default. The sidebar only lists the sections holding one, and a page only
+shows those settings: no list, no theme editor and no shortcuts. With a search too, only the
+modified settings it finds stay. A setting reset while the filter is on leaves the page.
+When none is modified, the page says so.
+
 The search also covers the **Keyboard** section: the names of the actions, of their groups
 and of the [modes](keybindings.md#modes), the keys of the modes and what they run, but not
 the shortcuts of the actions. When it finds actions, the shortcuts list only keeps them, as

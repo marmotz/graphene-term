@@ -1,6 +1,6 @@
 # Aperçu et valeurs par défaut dans les réglages
 
-**Statut** : tâches créées, voir [technical.md](technical.md)
+**Statut** : terminé, voir [technical.md](technical.md)
 
 ## Contexte
 

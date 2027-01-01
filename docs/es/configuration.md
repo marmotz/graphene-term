@@ -146,6 +146,13 @@ solo la clave del ajuste contiene el texto. Los demás ajustes siguen en su siti
 tiene el teclado al abrir la ventana, y `Ctrl+Shift+F` se lo devuelve. La cruz del campo o
 `Escape` borra la búsqueda; con el campo vacío, `Escape` cierra la ventana.
 
+**Solo modificados**, bajo el campo de búsqueda, reduce la ventana a los ajustes cuyo valor
+difiere del predeterminado. La barra lateral solo muestra las secciones que contienen alguno,
+y una página solo muestra esos ajustes: ni listas, ni editor de temas, ni atajos. Con una
+búsqueda además, solo quedan los ajustes modificados que encuentra. Un ajuste restablecido
+con el filtro activo desaparece de la página. Cuando no hay ninguno modificado, la página lo
+indica.
+
 La búsqueda abarca también la sección **Teclado**: los nombres de las acciones, de sus
 grupos y de los [modos](keybindings.md#modos), las teclas de los modos y lo que ejecutan,
 pero no los atajos de las acciones. Cuando encuentra acciones, la lista de atajos solo

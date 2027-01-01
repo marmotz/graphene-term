@@ -148,6 +148,13 @@ loro posto. Il campo ha la tastiera all'apertura della finestra, e `Ctrl+Shift+F
 La croce del campo o `Escape` cancella la ricerca; quando il campo è vuoto, `Escape` chiude
 la finestra.
 
+**Solo modificate**, sotto il campo di ricerca, riduce la finestra alle impostazioni il cui
+valore differisce da quello predefinito. La barra laterale elenca solo le sezioni che ne
+contengono una, e una pagina mostra solo quelle impostazioni: niente elenchi, editor dei temi
+né scorciatoie. Con anche una ricerca, restano solo le impostazioni modificate che trova.
+Un'impostazione ripristinata mentre il filtro è attivo lascia la pagina. Quando nessuna è
+modificata, la pagina lo dice.
+
 La ricerca copre anche la sezione **Tastiera**: i nomi delle azioni, dei loro gruppi e delle
 [modalità](keybindings.md#modalità), i tasti delle modalità e ciò che eseguono, ma non le
 scorciatoie delle azioni. Quando trova delle azioni, l'elenco delle scorciatoie tiene solo

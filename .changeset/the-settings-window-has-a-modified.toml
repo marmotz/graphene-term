@@ -1,0 +1,6 @@
+type = "feature"
+guide = "configuration.md#settings-window"
+
+en = """
+The settings window has a "Modified only" checkbox under its search field, showing only the settings changed from their default and the sections holding them.
+"""

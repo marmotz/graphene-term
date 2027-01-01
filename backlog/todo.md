@@ -55,14 +55,14 @@ _tâches créées, voir [technical.md](features/runbooks/technical.md)_ — 0/6 
 
 ## Aperçu et valeurs par défaut dans les réglages ·  [overview](features/settings-preview-and-reset/overview.md)
 
-_tâches créées, voir [technical.md](features/settings-preview-and-reset/technical.md)_ — 4/5 tasks done
+_terminé, voir [technical.md](features/settings-preview-and-reset/technical.md)_ — 5/5 tasks done
 
 | Done | Issue                                                       | Title                                                                          | Blocked by |
 |------|-------------------------------------------------------------|--------------------------------------------------------------------------------|------------|
 | [x]  | [#663](https://github.com/marmotz/graphene-term/issues/663) | fix(config): keep the comments above a removed key                             | —          |
 | [x]  | [#664](https://github.com/marmotz/graphene-term/issues/664) | feat(settings): mark the modified settings and reset them one by one           | #591, #663 |
 | [x]  | [#665](https://github.com/marmotz/graphene-term/issues/665) | feat(settings): reset a whole section to the default values                    | #664       |
-| [ ]  | [#666](https://github.com/marmotz/graphene-term/issues/666) | feat(settings): filter the modified settings                                   | #664       |
+| [x]  | [#666](https://github.com/marmotz/graphene-term/issues/666) | feat(settings): filter the modified settings                                   | #664       |
 | [x]  | [#667](https://github.com/marmotz/graphene-term/issues/667) | feat(settings): preview a terminal next to the theme, font and cursor settings | —          |
 
 ## Gestionnaire d'hôtes SSH ·  [overview](features/ssh-hosts/overview.md)
