@@ -17,6 +17,21 @@ fn screen() -> Rect {
     Rect::from_min_size(Pos2::ZERO, vec2(900.0, 600.0))
 }
 
+/// The shapes of a frame showing `overlay`.
+fn shapes(ctx: &egui::Context, overlay: &mut Overlay) -> (OverlayFrame, Vec<Shape>) {
+    let input = RawInput {
+        screen_rect: Some(screen()),
+        ..RawInput::default()
+    };
+    let mut shown = OverlayFrame::default();
+    let mut output = ctx.run_ui(input, |ui| {
+        shown = show(ui, overlay, Lang::EnUs, None, &Palette::blank());
+    });
+    output.textures_delta.clear();
+    let shapes = output.shapes.into_iter().map(|c| c.shape).collect();
+    (shown, shapes)
+}
+
 /// Runs a frame showing `overlay`: what it gave and the texts drawn.
 fn frame(
     ctx: &egui::Context,
@@ -416,11 +431,22 @@ fn the_watch_box_stacks_its_labelled_fields_and_a_click_picks_one() {
             "*.md\n".len()
         )))
     );
+}
 
+#[test]
+fn the_ignored_patterns_scroll_past_twelve_rows() {
+    let mut overlay = Overlay::Watch(Box::new(WatchBox::new(
+        PaneId(0),
+        BlockId(0),
+        Some("/work/project".into()),
+        None,
+    )));
+    let ctx = context();
     // Twelve rows are shown at most, scrolled to the line of the caret.
     let Overlay::Watch(watch) = &mut overlay else {
         unreachable!()
     };
+    watch.click(WatchField::Patterns, 0);
     watch.edit(|field| {
         field.select_all();
         let lines: Vec<String> = (0..20).map(|n| format!("p{n:02}")).collect();
@@ -433,4 +459,63 @@ fn the_watch_box_stacks_its_labelled_fields_and_a_click_picks_one() {
         .collect::<Vec<_>>();
     assert_eq!(shown.len(), 12, "{shown:?}");
     assert_eq!(shown.last().map(String::as_str), Some("p19"));
+
+    // The wheel over the area scrolls it, and a move of the caret brings its line back.
+    let first_row = |texts: &[(Rect, String)]| {
+        let row = texts.iter().find(|t| t.1.starts_with('p'));
+        row.map(|t| (t.0.center(), t.1.clone())).expect("a row")
+    };
+    let (over, _) = first_row(&settle(&ctx, &mut overlay));
+    let wheel = |y| Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Line,
+        delta: vec2(0.0, y),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
+        modifiers: Modifiers::NONE,
+    };
+    frame(&ctx, &mut overlay, None, vec![Event::PointerMoved(over)]);
+    frame(&ctx, &mut overlay, None, vec![wheel(3.0)]);
+    assert_eq!(first_row(&settle(&ctx, &mut overlay)).1, "p05");
+    frame(&ctx, &mut overlay, None, vec![wheel(100.0)]);
+    assert_eq!(first_row(&settle(&ctx, &mut overlay)).1, "p00");
+    let Overlay::Watch(watch) = &mut overlay else {
+        unreachable!()
+    };
+    watch.edit(|field| field.insert("x"));
+    assert_eq!(first_row(&settle(&ctx, &mut overlay)).1, "p08");
+
+    // The scrollbar on the right shows where the text stands and drags it, without
+    // moving the caret.
+    let bar = |ctx: &egui::Context, overlay: &mut Overlay| {
+        let (_, output) = shapes(ctx, overlay);
+        output
+            .into_iter()
+            .find_map(|shape| match shape {
+                Shape::Rect(rect) if rect.rect.width() == 6.0 => Some(rect.rect),
+                _ => None,
+            })
+            .expect("a scrollbar")
+    };
+    settle(&ctx, &mut overlay);
+    let bottom = bar(&ctx, &mut overlay);
+    let press = |at, pressed| Event::PointerButton {
+        pos: at,
+        button: PointerButton::Primary,
+        pressed,
+        modifiers: Modifiers::NONE,
+    };
+    let up = pos2(bottom.center().x, bottom.top() - 500.0);
+    let grab = bottom.center();
+    frame(
+        &ctx,
+        &mut overlay,
+        None,
+        vec![Event::PointerMoved(grab), press(grab, true)],
+    );
+    let dragged = frame(&ctx, &mut overlay, None, vec![Event::PointerMoved(up)]).0;
+    assert_eq!(dragged.asked, None);
+    let released = frame(&ctx, &mut overlay, None, vec![press(up, false)]).0;
+    assert_eq!(released.asked, None);
+    assert_eq!(first_row(&settle(&ctx, &mut overlay)).1, "p00");
+    assert!(bar(&ctx, &mut overlay).top() < bottom.top());
 }

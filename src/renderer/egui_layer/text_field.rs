@@ -5,8 +5,8 @@
 use std::ops::Range;
 
 use egui::{
-    Color32, Context, CornerRadius, CursorIcon, FontId, Pos2, Rect, Sense, Shape, Stroke,
-    TextStyle, Ui, Vec2, pos2, vec2,
+    Color32, Context, CornerRadius, CursorIcon, Event, FontId, MouseWheelUnit, Pos2, Rect,
+    Response, Sense, Shape, Stroke, TextStyle, Ui, Vec2, pos2, vec2,
 };
 
 use crate::input::line_edit::{self, LineEdit};
@@ -265,8 +265,103 @@ fn within(range: &Range<usize>, line: &Range<usize>) -> Option<Range<usize>> {
     (from < to).then(|| from - line.start..to - line.start)
 }
 
+/// Where a [`text_area`] is scrolled, kept from one frame to the next.
+#[derive(Clone, Copy, Default)]
+struct AreaScroll {
+    /// The first shown row, a fraction of a row being left by a touchpad.
+    first: f32,
+    /// The caret and the length of the text when last drawn: a change of either brings
+    /// the line of the caret back into view.
+    seen: (usize, usize),
+}
+
+/// The rows the wheel turns of the frame scroll by, a row being `line` points of a
+/// touchpad and a page `page` rows. Positive goes down the text.
+fn wheel_rows(ui: &Ui, line: f32, page: f32) -> f32 {
+    ui.input(|input| {
+        input
+            .events
+            .iter()
+            .filter_map(|event| match event {
+                Event::MouseWheel { unit, delta, .. } => Some(match unit {
+                    MouseWheelUnit::Line => -delta.y,
+                    MouseWheelUnit::Point => -delta.y / line,
+                    MouseWheelUnit::Page => -delta.y * page,
+                }),
+                _ => None,
+            })
+            .sum()
+    })
+}
+
+/// Width of the scrollbar of a [`text_area`] and its distance from the right edge.
+const BAR_WIDTH: f32 = 6.0;
+const BAR_MARGIN: f32 = 3.0;
+
+/// Where a [`text_area`] stands in its text.
+struct Scrolled {
+    /// The first shown row.
+    first: usize,
+    /// The thumb of the scrollbar, `None` when every line fits.
+    thumb: Option<Rect>,
+}
+
+/// Scrolls a [`text_area`] of `total` lines drawn by `response`: where the wheel or the
+/// scrollbar left it, brought back to the line of the caret when `seen` changed.
+fn area_scroll(
+    ui: &Ui,
+    response: &Response,
+    seen: (usize, usize),
+    caret_line: usize,
+    total: usize,
+    line: f32,
+) -> Scrolled {
+    let rows = total.clamp(*AREA_ROWS.start(), *AREA_ROWS.end());
+    let hidden = total.saturating_sub(rows) as f32;
+    let mut scroll: AreaScroll = ui.data(|data| data.get_temp(response.id).unwrap_or_default());
+    if scroll.seen != seen {
+        // As little as needed to show the line of the caret.
+        let lowest = (caret_line + 1).saturating_sub(rows);
+        scroll.first = scroll.first.clamp(lowest as f32, caret_line as f32);
+        scroll.seen = seen;
+    }
+    if response.contains_pointer() {
+        scroll.first += wheel_rows(ui, line, rows as f32);
+    }
+    let rect = response.rect;
+    let track = Rect::from_min_max(
+        pos2(
+            rect.right() - BAR_MARGIN - BAR_WIDTH,
+            rect.top() + BAR_MARGIN,
+        ),
+        pos2(rect.right() - BAR_MARGIN, rect.bottom() - BAR_MARGIN),
+    );
+    let height = track.height() * rows as f32 / total.max(rows) as f32;
+    let travel = track.height() - height;
+    if hidden > 0.0 {
+        // Over the text, so that a press on the bar does not move the caret.
+        let bar = ui.interact(
+            track.expand(BAR_MARGIN),
+            response.id.with("scrollbar"),
+            Sense::click_and_drag() - Sense::FOCUSABLE,
+        );
+        if let Some(at) = bar.interact_pointer_pos() {
+            // The middle of the thumb follows the pointer.
+            scroll.first = (at.y - track.top() - height / 2.0) / travel * hidden;
+        }
+    }
+    scroll.first = scroll.first.clamp(0.0, hidden);
+    ui.data_mut(|data| data.insert_temp(response.id, scroll));
+    let first = scroll.first.round() as usize;
+    let thumb = (hidden > 0.0).then(|| {
+        let top = track.top() + travel * first as f32 / hidden;
+        Rect::from_min_size(pos2(track.left(), top), vec2(BAR_WIDTH, height))
+    });
+    Scrolled { first, thumb }
+}
+
 /// [`field_with_caret`] for a field of several lines: it grows with its text, then
-/// scrolls to keep the line of the caret shown.
+/// scrolls with the wheel over it or its scrollbar, and back to the line of the caret when that moves.
 pub fn text_area(ui: &mut Ui, field: &LineEdit, preedit: Option<&str>, caret: bool) -> TextField {
     let font = TextStyle::Body.resolve(ui.style());
     let line = ui.fonts_mut(|fonts| fonts.row_height(&font));
@@ -286,12 +381,13 @@ pub fn text_area(ui: &mut Ui, field: &LineEdit, preedit: Option<&str>, caret: bo
         .iter()
         .position(|range| shown.caret <= range.end)
         .unwrap_or(0);
-    let first = (caret_line + 1).saturating_sub(rows);
     let (rect, response) = ui.allocate_exact_size(
         vec2(ui.available_width(), rows as f32 * line + 2.0 * ROW_PADDING),
         Sense::click() - Sense::FOCUSABLE,
     );
     let response = response.on_hover_cursor(CursorIcon::Text);
+    let seen = (shown.caret, shown.text.len());
+    let Scrolled { first, thumb } = area_scroll(ui, &response, seen, caret_line, lines.len(), line);
     let colors = FieldColors {
         text: ui.visuals().text_color(),
         hint: ui.visuals().weak_text_color(),
@@ -358,6 +454,13 @@ pub fn text_area(ui: &mut Ui, field: &LineEdit, preedit: Option<&str>, caret: bo
                     width(ui.ctx(), &font, text)
                 })
         });
+    if let Some(thumb) = thumb {
+        shapes.push(Shape::rect_filled(
+            thumb,
+            CornerRadius::same(3),
+            colors.hint,
+        ));
+    }
     ui.painter().with_clip_rect(rect).extend(shapes);
     TextField { clicked, ime_area }
 }
