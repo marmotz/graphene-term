@@ -701,6 +701,8 @@ src/
       markdown.rs    Markdown, a `console` code block per command
       html.rs        HTML with inline styles, colors of the active theme
       ansi.rs        text with SGR sequences, from the colors the program set
+      redact.rs      secrets and identity of the user masked, and the values masked or
+                     restored by hand, with the marks of each line
     fold_animation.rs  fold chevron animations, per pane (pure, time passed in)
     frozen_view.rs   history view held still while output arrives: copy of the current block,
                      later blocks ignored by view.rs (pure)

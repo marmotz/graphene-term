@@ -267,3 +267,15 @@ fn ranges_give_each_secret_and_its_number() {
     assert_eq!(masker.value(2), Some("abcdef99"));
     assert_eq!(masker.ranges("nothing"), []);
 }
+
+#[test]
+fn spans_remember_nothing_and_a_registered_value_is_known() {
+    let mut masker = Masker::default();
+
+    assert_eq!(masker.spans("TOKEN=abcdef99").first(), Some(&(6..14)));
+    assert_eq!(masker.value(1), None);
+    assert_eq!(masker.register("abcdef99"), 1);
+    assert_eq!(masker.register("by hand"), 2);
+    assert_eq!(masker.register("abcdef99"), 1);
+    assert_eq!(masker.spans("by hand").first(), Some(&(0..7)));
+}

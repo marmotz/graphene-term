@@ -175,14 +175,15 @@ impl Masker {
         self.spans(text)
             .into_iter()
             .map(|span| {
-                let number = self.number(&text[span.clone()]);
+                let number = self.register(&text[span.clone()]);
                 (span, number)
             })
             .collect()
     }
 
-    /// Secret parts of `text`, in order, the overlapping ones merged.
-    fn spans(&self, text: &str) -> Vec<Range<usize>> {
+    /// Secret parts of `text`, in order, the overlapping ones merged. Unlike
+    /// [`Masker::ranges`], nothing is remembered.
+    pub fn spans(&self, text: &str) -> Vec<Range<usize>> {
         let mut spans = Vec::new();
         for (regex, check) in PATTERNS.iter() {
             for captures in regex.captures_iter(text) {
@@ -214,7 +215,9 @@ impl Masker {
         merged
     }
 
-    fn number(&mut self, value: &str) -> usize {
+    /// Remembers `value` as a secret and gives its number, the one it already has if it
+    /// is known.
+    pub fn register(&mut self, value: &str) -> usize {
         match self.values.iter().position(|known| known == value) {
             Some(index) => index + 1,
             None => {

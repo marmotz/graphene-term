@@ -605,6 +605,17 @@ masking the SGR text, where a sequence may cut a secret. Detection is not exhaus
 the guide says. The fingerprint is taken on the command before masking, from what the shell
 said, so that a replayed command stays the same whatever the detection recognises.
 
+### Export: redaction of a copy, with marks by line
+
+The secret detection lives in `timeline::secrets`, a family the assistant already depends
+on; the export would otherwise depend on the assistant, and a `privacy` family would hold a
+single module. `timeline::export::redact` masks a `Document` and gives the marks of each of
+its original lines, since the preview and the picture cannot find a replaced part again by
+searching (`~` occurs by itself). It reads the whole document twice, so that a value
+recognised in a later block is masked in the earlier ones. A value spanning several lines
+leaves its placeholder on the first one and the lines it covers whole are dropped.
+Overlapping values are hidden as one, so that no part of either shows.
+
 ### Block history: replayed blocks are dated by the shell, checked by the writer
 
 The commands finished while no window watched are read again from the journal when a window
