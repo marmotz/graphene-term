@@ -566,7 +566,7 @@ settings-field-hint = { $field ->
     [on-close] Cosa fa la chiusura di una finestra ai programmi ancora in esecuzione. Predefinito: chiedi.
     [remote-control] Il comando graphene ctl può elencare finestre, schede e riquadri. Predefinito: attivo.
     [scrollback-lines] Righe di cronologia tenute da ogni riquadro. Predefinito: { $default }.
-    [standard-marks] Le shell senza l'integrazione, anche dentro una integrata (sudo -i, docker exec), dividono i blocchi con i loro marcatori OSC 133. Predefinito: attivo.
+    [standard-marks] Le shell senza l'integrazione, anche dentro una integrata (sudo -i, docker exec), dividono i blocchi con i loro marcatori OSC 133 e comunicano la loro directory con OSC 7. Predefinito: attivo.
     [history-enabled] Comandi e output, cifrati su questo computer, segreti riconosciuti nascosti. Predefinito: no.
     [history-max-size-mb] Oltre questa vengono rimossi i blocchi più vecchi. Predefinito: { $default }.
     [history-max-age-days] I blocchi più vecchi vengono rimossi. Predefinito: { $default }.

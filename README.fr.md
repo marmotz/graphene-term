@@ -79,6 +79,8 @@ panneaux.
 - **Blocs dans les autres shells** : nushell et tout shell qui envoie les marques standard
   OSC 133 ont aussi des blocs, avec leur statut et leur durée, aussi dans `sudo -i` ou `docker exec` :
   [shells sans l'intégration](docs/fr/command-blocks.md#shells-sans-lintégration).
+  Le [répertoire courant](docs/fr/command-blocks.md#répertoire-courant) qu'ils envoient avec
+  OSC 7 sert aux titres, aux nouveaux onglets et aux chemins.
 - **Sessions SSH** : joignez un hôte avec `ssh` et gardez-y les blocs de commande et
   l'éditeur d'invite, sans rien y installer :
   [sessions SSH](docs/fr/command-blocks.md#sessions-ssh).

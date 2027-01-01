@@ -11,8 +11,12 @@
 //! command, and the `end` signal of the integrated shell closes it. The marks fish and
 //! some prompt themes send for the integrated shell itself come before any output, so
 //! they open nothing.
+//!
+//! The directory of OSC 7 is read where the marks cut: `/proc` only tells the one of
+//! the shell Graphene started.
 
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use alacritty_terminal::event::{EventListener, VoidListener};
@@ -21,11 +25,31 @@ use alacritty_terminal::index::{Column, Line};
 use alacritty_terminal::term::Term;
 use alacritty_terminal::term::cell::Flags;
 
+use crate::platform::opener;
+use crate::terminal::links::is_local_host;
 use crate::timeline::signals::{Mark, Signal};
 use crate::timeline::{
     BlockId, Ending, PaneNotice, Phase, Status, Timeline, content_rows, copy_rows, detach,
     detach_header, empty_term,
 };
+
+/// The directory the shell of a pane told with OSC 7, shared so it is read without
+/// locking the [`Timeline`].
+#[derive(Debug, Clone, Default)]
+pub struct MarkedDir(Arc<Mutex<Option<PathBuf>>>);
+
+impl MarkedDir {
+    pub fn get(&self) -> Option<PathBuf> {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    fn set(&self, directory: Option<PathBuf>) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = directory;
+    }
+}
 
 /// What the marks of a pane do.
 #[derive(Debug)]
@@ -36,6 +60,8 @@ pub(super) struct Marks {
     integrated: bool,
     /// The nesting in the running command of the integrated shell.
     nested: Option<Nested>,
+    /// The last directory accepted from OSC 7.
+    directory: MarkedDir,
 }
 
 /// What is kept of the command of the integrated shell during a nesting.
@@ -63,6 +89,7 @@ impl Default for Marks {
             enabled: true,
             integrated: false,
             nested: None,
+            directory: MarkedDir::default(),
         }
     }
 }
@@ -70,12 +97,18 @@ impl Default for Marks {
 impl Marks {
     /// The integration is active: from now on, it cuts the blocks of its shell.
     fn integrate(&mut self) {
+        // Its marks told a directory nothing will update any more.
+        if !self.integrated {
+            self.directory.set(None);
+        }
         self.integrated = true;
     }
 
-    /// Drops the nesting, its command being over or out of reach.
+    /// Drops the nesting, its command being over or out of reach, and the marked
+    /// directory.
     pub(super) fn forget_nesting(&mut self) {
         self.nested = None;
+        self.directory.set(None);
     }
 
     /// Whether a mark may start or end a command.
@@ -85,12 +118,20 @@ impl Marks {
 }
 
 impl Timeline {
+    /// The directory told by OSC 7, following later changes.
+    pub fn marked_dir(&self) -> MarkedDir {
+        self.marks.directory.clone()
+    }
+
     /// Whether the marks of the next bytes cut blocks (`scrollback.standard_marks`).
     /// A block already opened by a mark is still closed by the next end mark. An open
     /// nesting is closed: what follows is one block, up to the end of the command of
     /// the integrated shell.
     pub fn set_standard_marks(&mut self, enabled: bool) {
         self.marks.enabled = enabled;
+        if !enabled {
+            self.marks.directory.set(None);
+        }
         if !enabled && let Some(nested) = self.marks.nested.as_mut().filter(|nested| nested.open) {
             nested.open = false;
             self.current.phase = Phase::Running;
@@ -121,9 +162,30 @@ impl Timeline {
                 self.end_block(term, status, offset, replayed, now);
                 self.inherit();
             }
+            (Mark::Directory { host, path }, phase) => {
+                self.marked_directory(&host, path, phase);
+            }
             // A start while running, an end at the prompt (an empty command line).
             _ => {}
         }
+    }
+
+    /// Takes the directory of OSC 7, when it is one of this machine told where the
+    /// marks cut.
+    fn marked_directory(&mut self, host: &str, path: PathBuf, phase: Phase) {
+        // On a connected host, an empty host name or `localhost` is not this machine.
+        if !self.marks.enabled
+            || !self.marks.cuts()
+            || !self.levels.is_empty()
+            || !is_local_host(host, opener::hostname().as_deref())
+        {
+            return;
+        }
+        match phase {
+            Phase::Prompt => self.current.directory = Some(path.clone()),
+            Phase::Running => self.current.end_directory = Some(path.clone()),
+        }
+        self.marks.directory.set(Some(path));
     }
 
     /// The first start mark of a shell run by the running command: its block ends with
@@ -170,11 +232,15 @@ impl Timeline {
         self.start_block(header, String::new(), offset, replayed, now);
     }
 
-    /// Gives the current block of a nesting what it takes from the outer command.
+    /// Gives a new block what it takes from the outer command of a nesting, and the
+    /// directory of OSC 7, which wins: not every shell repeats it at each prompt.
     fn inherit(&mut self) {
         if let Some(nested) = &self.marks.nested {
             self.current.directory = nested.directory.clone();
             self.current.remote_output = nested.remote_output;
+        }
+        if let Some(directory) = self.marks.directory.get() {
+            self.current.directory = Some(directory);
         }
     }
 
@@ -243,6 +309,7 @@ impl Timeline {
         let Some(nested) = self.marks.nested.take() else {
             return;
         };
+        self.marks.forget_nesting();
         let measured = nested
             .started
             .map(|started| now.saturating_duration_since(started));

@@ -795,3 +795,31 @@ fn a_scanner_without_token_finds_the_marks() {
             .any(|chunk| chunk == Chunk::Mark(Mark::CommandStart))
     );
 }
+
+#[test]
+fn a_directory_mark_gives_its_host_and_decoded_path() {
+    assert_eq!(
+        events(&[b"\x1b]7;file://box/a%20b/%C3%A9\x07\x1b]7;FILE:///tmp\x1b\\"]),
+        [
+            Seen::Mark(Mark::Directory {
+                host: "box".into(),
+                path: "/a b/\u{e9}".into(),
+            }),
+            Seen::Mark(Mark::Directory {
+                host: String::new(),
+                path: "/tmp".into(),
+            }),
+        ]
+    );
+}
+
+#[test]
+fn other_directory_sequences_are_ignored() {
+    assert_eq!(
+        events(&[
+            b"\x1b]7;\x07\x1b]7;/tmp\x07\x1b]7;file://box\x07\x1b]7;http://box/tmp\x07",
+            b"\x1b]7;file://box/a%00b\x07\x1b]7;file://box/a%1Bb\x07\x1b]7;file://box/a%0Ab\x07",
+        ]),
+        []
+    );
+}

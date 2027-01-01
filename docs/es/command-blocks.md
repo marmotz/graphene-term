@@ -118,6 +118,35 @@ las líneas indicadas arriba en su propio archivo de inicio, porque Graphene no 
   ```
 
 
+### Directorio actual
+
+Graphene lee el directorio actual del shell que ha iniciado. Un shell ejecutado dentro
+puede estar en otro lugar: indica su directorio con la secuencia estándar OSC 7,
+`file://host/ruta`, que nushell envía de forma predeterminada (salvo en Windows). Ese
+directorio se usa entonces en los títulos de los paneles y las pestañas, en las pestañas y
+los paneles nuevos y en las rutas de los bloques.
+
+- **Dónde se lee**: en un shell sin la integración, y en un
+  [shell dentro de un shell integrado](#shells-dentro-de-un-shell-integrado), desde su
+  primer corte hasta que termina.
+- **Solo esta máquina**: el host debe estar vacío, ser `localhost` o el nombre de esta
+  máquina, así que se ignora el directorio de un contenedor o de un host remoto.
+- **Directorio en el que no puede entrar** (`/root` después de `sudo -i`): no se usa en los
+  títulos ni en las pestañas nuevas, que conservan el directorio del shell que Graphene
+  inició.
+- Se desactiva junto con los bloques por las marcas estándar.
+
+Para que un bash o un zsh indique su directorio, sustituya la línea que envía la marca de
+fin:
+
+```bash
+PROMPT_COMMAND='printf "\033]133;D;%s\007\033]7;file://%s%s\007" "$?" "$HOSTNAME" "$PWD"'
+```
+
+```zsh
+precmd() { print -n "\e]133;D;$?\a\e]7;file://$HOST$PWD\a" }
+```
+
 ## Sesiones SSH
 
 Escriba `ssh host` como siempre en un shell integrado: los comandos que ejecute en el

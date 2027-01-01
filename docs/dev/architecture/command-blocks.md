@@ -76,6 +76,17 @@ Part of the [architecture](../architecture.md).
   `start` close a nesting whose `end` was missed; `enter`, the `leave` of its host, a
   replay with a gap and `close_unfinished` drop it. Turning the setting off makes what
   follows one running block up to the `end`.
+- Directory of OSC 7: the scanner reports `7;file://<host>/<path>`, decoded, absolute and
+  without control characters, as `Mark::Directory`. It is taken where the marks cut,
+  outside a connected host, when `links::is_local_host` accepts its host. It sets
+  `directory` or `end_directory` of the current block like `cwd`, and `MarkedDir`
+  (`Timeline::marked_dir`), which also wins over the directory inherited from the outer
+  command of a nesting. `MarkedDir` is shared with the `Terminal`, which reads it without
+  locking the timeline (path lookups hold that lock) and prefers it to `/proc` in
+  `title_dir` and `current_dir` when the directory can be entered, except for a tmux
+  pane. It is cleared with the nesting, when the setting is turned off and at the first
+  signal of the integration (fish sends OSC 7 before its first prompt). The control
+  command of the server keeps `/proc`.
 - Remote sessions (`timeline/ssh.rs`): five more signals carry a session over `ssh`.
   `enter;<id>;<user@host>;<home>` ends the running block as a success,
   without a `CommandFinished` notice, pushes a level (`Timeline::levels`, read by

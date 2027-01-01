@@ -505,6 +505,10 @@ replay or a remote host), as was turning the marks of the themes off from the in
 scripts, which is the fragility of the first implementation again. The prompt of the inner
 shell is not delimited, so the first cut keeps only its last line as header.
 
+`/proc` gives the directory of the shell Graphene started, which is wrong in a shell run
+inside it, so OSC 7 is read there. As any program can print it, only a directory of this
+machine is taken, and only where the marks cut: an integrated shell already sends `cwd`.
+
 ### Durations measured by the shell
 
 A window taken back replays the whole journal of a pane at once, so a command timed by

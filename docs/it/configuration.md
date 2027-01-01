@@ -301,7 +301,7 @@ provengono ancora dal font.
 | Impostazione | Predefinito | Valori                                          |
 |--------------|-------------|-------------------------------------------------|
 | `lines` | `10000` | Numero di righe di cronologia da conservare, fino a 100000. I blocchi contrassegnati hanno un secondo limite della stessa dimensione (vedere [Segnalibri](command-blocks.md#segnalibri)). |
-| `standard_marks` | `true` | `true` o `false`. Divide i [blocchi di comandi](command-blocks.md#shell-senza-lintegrazione) ai marcatori OSC 133 di una shell senza l'integrazione, come nushell o una shell di un container. |
+| `standard_marks` | `true` | `true` o `false`. Divide i [blocchi di comandi](command-blocks.md#shell-senza-lintegrazione) ai marcatori OSC 133 di una shell senza l'integrazione, come nushell o una shell di un container. Legge anche la [directory corrente](command-blocks.md#directory-corrente) che inviano con OSC 7. |
 
 ### `[blocks]`
 

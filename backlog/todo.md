@@ -56,13 +56,13 @@ _terminé — voir [technical.md](features/ssh-hosts/technical.md)_ — 5/5 task
 
 ## Blocs avec les marques standard OSC 133 et OSC 7 ·  [overview](features/standard-shell-marks/overview.md)
 
-_tâches créées — voir [technical.md](features/standard-shell-marks/technical.md)_ — 0/3 tasks done
+_tâches créées — voir [technical.md](features/standard-shell-marks/technical.md)_ — 1/3 tasks done
 
 | Done | Issue                                                       | Title                                                             | Blocked by |
 |------|-------------------------------------------------------------|-------------------------------------------------------------------|------------|
 | [ ]  | [#673](https://github.com/marmotz/graphene-term/issues/673) | feat: command blocks from OSC 133 marks without shell integration | —          |
 | [ ]  | [#674](https://github.com/marmotz/graphene-term/issues/674) | feat: split blocks in shells run inside an integrated shell       | #673       |
-| [ ]  | [#676](https://github.com/marmotz/graphene-term/issues/676) | feat: take the current directory from OSC 7                       | #674       |
+| [x]  | [#676](https://github.com/marmotz/graphene-term/issues/676) | feat: take the current directory from OSC 7                       | #674       |
 
 ## Historique plus long et compressé ·  [overview](features/compressed-scrollback/overview.md)
 

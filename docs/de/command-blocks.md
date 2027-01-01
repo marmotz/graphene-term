@@ -120,6 +120,35 @@ angegebenen Zeilen in seiner eigenen Startdatei, da Graphene sie nicht ändert:
   ```
 
 
+### Aktuelles Verzeichnis
+
+Graphene liest das aktuelle Verzeichnis von der Shell, die es gestartet hat. Eine darin
+gestartete Shell kann anderswo sein: Sie teilt ihr Verzeichnis mit der Standardsequenz
+OSC 7 mit, `file://host/pfad`, die nushell standardmäßig sendet (außer unter Windows).
+Dieses Verzeichnis gilt dann für die Titel der Bereiche und Tabs, für neue Tabs und
+Bereiche und für die Pfade der Blöcke.
+
+- **Wo es gelesen wird**: in einer Shell ohne die Integration und in einer
+  [Shell in einer integrierten Shell](#shells-in-einer-integrierten-shell), von ihrem
+  ersten Schnitt bis zu ihrem Ende.
+- **Nur dieser Rechner**: Der Host muss leer, `localhost` oder der Name dieses Rechners
+  sein, das Verzeichnis eines Containers oder eines entfernten Hosts wird also ignoriert.
+- **Verzeichnis, das Sie nicht betreten können** (`/root` nach `sudo -i`): Es gilt weder
+  für die Titel noch für neue Tabs, die das Verzeichnis der von Graphene gestarteten Shell
+  behalten.
+- Wird zusammen mit den Blöcken aus Standardmarken abgeschaltet.
+
+Damit eine bash oder zsh ihr Verzeichnis mitteilt, ersetzen Sie die Zeile, die die
+Endemarke sendet:
+
+```bash
+PROMPT_COMMAND='printf "\033]133;D;%s\007\033]7;file://%s%s\007" "$?" "$HOSTNAME" "$PWD"'
+```
+
+```zsh
+precmd() { print -n "\e]133;D;$?\a\e]7;file://$HOST$PWD\a" }
+```
+
 ## SSH-Sitzungen
 
 Tippen Sie in einer integrierten Shell wie gewohnt `ssh host`: Die Befehle, die Sie auf

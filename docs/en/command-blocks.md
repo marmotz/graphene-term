@@ -114,6 +114,32 @@ above in its own startup file, as Graphene does not change it:
   PROMPT_COMMAND='printf "\033]133;D;%s\007" "$?"'
   ```
 
+### Current directory
+
+Graphene reads the current directory from the shell it started. A shell run inside it may
+be elsewhere: it tells its directory with the standard OSC 7 sequence,
+`file://host/path`, which nushell sends by default (except on Windows). That directory
+then serves the pane and tab titles, new tabs and panes, and the paths of the blocks.
+
+- **Where it is read**: in a shell without the integration, and in a
+  [shell inside an integrated one](#shells-inside-an-integrated-shell), from its first
+  cut until it ends.
+- **This machine only**: the host must be empty, `localhost` or the name of this machine,
+  so the directory of a container or of a remote host is ignored.
+- **Directory you cannot enter** (`/root` after `sudo -i`): it does not serve the titles
+  nor new tabs, which keep the directory of the shell Graphene started.
+- Turned off with the blocks from standard marks.
+
+For a bash or zsh to tell its directory, replace the line which sends the end mark:
+
+```bash
+PROMPT_COMMAND='printf "\033]133;D;%s\007\033]7;file://%s%s\007" "$?" "$HOSTNAME" "$PWD"'
+```
+
+```zsh
+precmd() { print -n "\e]133;D;$?\a\e]7;file://$HOST$PWD\a" }
+```
+
 ## SSH sessions
 
 Type `ssh host` as usual in an integrated shell: the commands you run on the host form

@@ -764,6 +764,7 @@ src/
     marks.rs         blocks cut at the standard OSC 133 marks, in a shell without the integration,
                      also one run by a command of an integrated shell (pure)
     signals.rs       incremental scanner of the private block signals, standard command marks,
+                     directory marks of OSC 7,
                      screen clears, OSC 9 / 777 notifications, OSC 9;4 progress, xterm modifyOtherKeys requests and
                      XTVERSION query (pure)
     view.rs          view rows over the timeline: source grid and line of each row, caps, block and

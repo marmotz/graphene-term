@@ -29,7 +29,8 @@
 //! The standard marks of a command, `ESC ] 133 ; C [; ...] ST` (it starts) and
 //! `ESC ] 133 ; D [; <status> [; ...]] ST` (it ends), are reported as [`Chunk::Mark`],
 //! whatever the token: other shells send them (see [`crate::timeline::marks`]). The
-//! prompt marks (`A`, `B`) are ignored.
+//! prompt marks (`A`, `B`) are ignored. The directory of a shell, `ESC ] 7 ;
+//! file://<host>/<percent-encoded path> ST`, is reported as a mark too.
 //!
 //! `vte` drops unknown OSC without calling any handler, so the signals are found here,
 //! before the parser. The same goes for the desktop notifications programs send with
@@ -43,7 +44,12 @@
 //! reads is still found) and never consumes bytes: every byte, signals included, comes
 //! back as [`Chunk::Bytes`] so the `vte` parser still sees the whole stream.
 
+use std::ffi::OsString;
+use std::os::unix::ffi::OsStringExt;
+use std::path::PathBuf;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use percent_encoding::percent_decode;
 
 use crate::terminal::progress::{ProgressReport, parse_progress};
 use crate::timeline::ssh;
@@ -65,6 +71,9 @@ const MAX_SIGNAL_LEN: usize = MAX_COMMAND_LEN.div_ceil(3) * 4 + 256;
 
 /// Start of the payload of a standard mark.
 const MARK_PREFIX: &[u8] = b"133;";
+
+/// Start of the payload of a directory mark.
+const DIRECTORY_PREFIX: &[u8] = b"7;";
 
 /// Longest title or body of a notification, in characters.
 pub const MAX_NOTICE_LEN: usize = 256;
@@ -154,14 +163,17 @@ pub enum EnvName {
     Editor,
 }
 
-/// A standard OSC 133 mark about a command. Not a [`Signal`]: any program can send it,
-/// it carries no [`Origin`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// A standard mark about a command (OSC 133) or the directory of a shell (OSC 7). Not
+/// a [`Signal`]: any program can send it, it carries no [`Origin`].
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Mark {
     /// `133;C`: a command starts.
     CommandStart,
     /// `133;D`: the command ended, with its exit status when given.
     CommandEnd { status: Option<i32> },
+    /// `7;file://<host>/<path>`: the directory of the shell on `host`, which may be
+    /// empty. The path is decoded, absolute and holds no control character.
+    Directory { host: String, path: PathBuf },
 }
 
 /// A desktop notification requested by a program.
@@ -427,6 +439,8 @@ impl Scanner {
             self.signal()
         } else if let Some(mark) = parse_mark(&self.payload) {
             Some(Event::Mark(mark))
+        } else if let Some(mark) = parse_directory(&self.payload) {
+            Some(Event::Mark(mark))
         } else if let Some(report) = parse_progress(&self.payload) {
             Some(Event::Progress(report))
         } else {
@@ -603,6 +617,24 @@ fn parse_mark(payload: &[u8]) -> Option<Mark> {
         }
         _ => None,
     }
+}
+
+/// Parses an OSC payload as a directory: `7;file://<host>/<path>`.
+fn parse_directory(payload: &[u8]) -> Option<Mark> {
+    let uri = payload.strip_prefix(DIRECTORY_PREFIX)?;
+    let (scheme, rest) = uri.split_at_checked(b"file://".len())?;
+    if !scheme.eq_ignore_ascii_case(b"file://") {
+        return None;
+    }
+    let slash = rest.iter().position(|&b| b == b'/')?;
+    let (host, path) = rest.split_at(slash);
+    let host = std::str::from_utf8(host).ok()?.to_owned();
+    let path: Vec<u8> = percent_decode(path).collect();
+    if String::from_utf8_lossy(&path).chars().any(char::is_control) {
+        return None;
+    }
+    let path = PathBuf::from(OsString::from_vec(path));
+    path.is_absolute().then_some(Mark::Directory { host, path })
 }
 
 /// Parses an OSC payload as a notification: `9;<text>` or

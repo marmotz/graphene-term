@@ -122,6 +122,34 @@ pas :
   ```
 
 
+### Répertoire courant
+
+Graphene lit le répertoire courant auprès du shell qu'il a lancé. Un shell lancé dedans
+peut être ailleurs : il indique son répertoire avec la séquence standard OSC 7,
+`file://hôte/chemin`, que nushell envoie par défaut (sauf sous Windows). Ce répertoire
+sert alors aux titres des panneaux et des onglets, aux nouveaux onglets et panneaux et aux
+chemins des blocs.
+
+- **Où il est lu** : dans un shell sans l'intégration, et dans un
+  [shell dans un shell intégré](#shells-dans-un-shell-intégré), de sa première coupe à sa
+  fin.
+- **Cette machine seulement** : l'hôte doit être vide, `localhost` ou le nom de cette
+  machine, le répertoire d'un conteneur ou d'un hôte distant est donc ignoré.
+- **Répertoire où vous ne pouvez pas entrer** (`/root` après `sudo -i`) : il ne sert ni aux
+  titres ni aux nouveaux onglets, qui gardent le répertoire du shell lancé par Graphene.
+- Désactivé avec les blocs par les marques standard.
+
+Pour qu'un bash ou un zsh indique son répertoire, remplacez la ligne qui envoie la marque
+de fin :
+
+```bash
+PROMPT_COMMAND='printf "\033]133;D;%s\007\033]7;file://%s%s\007" "$?" "$HOSTNAME" "$PWD"'
+```
+
+```zsh
+precmd() { print -n "\e]133;D;$?\a\e]7;file://$HOST$PWD\a" }
+```
+
 ## Sessions SSH
 
 Tapez `ssh hôte` comme d'habitude dans un shell intégré : les commandes lancées sur

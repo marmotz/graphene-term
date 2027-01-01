@@ -58,7 +58,7 @@
 # [scrollback]
 ## Number of history lines to keep, up to 100000.
 # lines = 10000
-## Command blocks from the OSC 133 marks of a shell without the integration, such as nushell or a shell of a container (true or false).
+## Command blocks from the OSC 133 marks of a shell without the integration, such as nushell or a shell of a container, and the current directory they send with OSC 7 (true or false).
 # standard_marks = true
 
 # [blocks]

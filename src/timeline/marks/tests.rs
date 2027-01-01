@@ -414,3 +414,99 @@ fn a_replay_cut_short_forgets_its_nesting() {
     assert_eq!(session.timeline.current().phase, Phase::Prompt);
     assert_eq!(session.timeline.blocks().len(), 2);
 }
+
+fn cd(path: &str) -> String {
+    format!("\x1b]7;file://localhost{path}\x07")
+}
+
+fn marked(session: &Session) -> Option<PathBuf> {
+    session.timeline.marked_dir().get()
+}
+
+#[test]
+fn a_shell_without_the_integration_tells_its_directory() {
+    let mut session = Session::new(100);
+    session.feed(&cd("/a"));
+    assert_eq!(marked(&session), Some("/a".into()));
+    session.feed(&format!("> cd /b\r\n{C}\r\n{}{}", cd("/b"), d(0)));
+    let block = &session.timeline.blocks()[0];
+    assert_eq!(block.directory, Some("/a".into()));
+    assert_eq!(block.end_directory, Some("/b".into()));
+    // Kept for the next block, told again or not.
+    assert_eq!(session.timeline.current().directory, Some("/b".into()));
+}
+
+#[test]
+fn only_the_directory_of_this_machine_is_taken() {
+    let mut session = Session::new(100);
+    session.feed("\x1b]7;file://elsewhere.invalid/a\x07");
+    assert_eq!(marked(&session), None);
+    session.feed("\x1b]7;file:///b\x07");
+    assert_eq!(marked(&session), Some("/b".into()));
+    let name = crate::platform::opener::hostname().expect("hostname");
+    session.feed(&format!("\x1b]7;file://{name}/c\x07"));
+    assert_eq!(marked(&session), Some("/c".into()));
+}
+
+#[test]
+fn the_setting_ignores_and_forgets_the_marked_directory() {
+    let mut session = Session::new(100);
+    session.feed(&cd("/a"));
+    session.timeline.set_standard_marks(false);
+    assert_eq!(marked(&session), None);
+    session.feed(&cd("/b"));
+    assert_eq!(marked(&session), None);
+}
+
+#[test]
+fn an_integrated_shell_is_not_told_its_directory() {
+    let mut session = Session::new(100);
+    // fish tells it before its first prompt signal.
+    session.feed(&cd("/a"));
+    session.feed(&prompt());
+    assert_eq!(marked(&session), None);
+    session.feed(&cd("/b"));
+    assert_eq!(marked(&session), None);
+    assert_ne!(session.timeline.current().directory, Some("/b".into()));
+}
+
+#[test]
+fn the_directory_of_a_nesting_wins_over_the_outer_one_and_ends_with_it() {
+    let mut session = Session::new(100);
+    session.feed(&format!(
+        "{}{}$ sh\r\n{}",
+        signal(&format!("cwd;{}", base64(b"/outer"))),
+        prompt(),
+        start("sh")
+    ));
+    session.feed(&cd("/early"));
+    assert_eq!(marked(&session), None);
+    session.feed(&format!("> cd\r\n{C}\r\n{}{}", d(0), cd("/inner")));
+    assert_eq!(marked(&session), Some("/inner".into()));
+    assert_eq!(session.timeline.current().directory, Some("/inner".into()));
+    command(&mut session, "ls", "a", 0);
+    assert_eq!(session.timeline.current().directory, Some("/inner".into()));
+    session.feed(&end(0));
+    assert_eq!(marked(&session), None);
+}
+
+#[test]
+fn a_missed_end_of_a_nesting_forgets_its_directory() {
+    for missed in [prompt(), cancel(), start("ls")] {
+        let mut session = integrated("sh");
+        session.feed(&format!("> a\r\n{C}b\r\n{}", cd("/inner")));
+        assert_eq!(marked(&session), Some("/inner".into()));
+        session.feed(&missed);
+        assert_eq!(marked(&session), None);
+    }
+}
+
+#[test]
+fn a_replay_cut_short_forgets_the_marked_directory() {
+    let mut session = Session::new(100);
+    session.feed(&format!("{}> a", cd("/a")));
+    session
+        .timeline
+        .close_unfinished(&mut session.term, u64::MAX);
+    assert_eq!(marked(&session), None);
+}

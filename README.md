@@ -80,6 +80,8 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
 - **Blocks in other shells**: nushell and any shell sending the standard OSC 133 marks get
   blocks too, with their status and duration, also inside `sudo -i` or `docker exec`:
   [shells without the integration](docs/en/command-blocks.md#shells-without-the-integration).
+  The [current directory](docs/en/command-blocks.md#current-directory) they send with
+  OSC 7 serves titles, new tabs and paths.
 - **SSH sessions**: `ssh` to a host and keep command blocks and the prompt editor
   there, with nothing to install on it:
   [SSH sessions](docs/en/command-blocks.md#ssh-sessions).

@@ -307,6 +307,13 @@ fn scheme(uri: &str) -> Option<&str> {
     valid.then_some(scheme)
 }
 
+/// Whether the host of a `file` URI names this machine, `hostname` being its name.
+pub fn is_local_host(host: &str, hostname: Option<&str>) -> bool {
+    host.is_empty()
+        || host.eq_ignore_ascii_case("localhost")
+        || hostname.is_some_and(|name| name.eq_ignore_ascii_case(host))
+}
+
 /// What may be done with `link`, `hostname` being the local host name. The `http`,
 /// `https`, `mailto` and `file` schemes open, `file` URIs only on this machine (empty
 /// host, `localhost` or the local host name); any other scheme asks first for an OSC 8
@@ -333,10 +340,7 @@ pub fn may_open(link: &Link, hostname: Option<&str>) -> Verdict {
         return Verdict::Open;
     };
     let host = &rest[..rest.find('/').unwrap_or(rest.len())];
-    let local = host.is_empty()
-        || host == "localhost"
-        || hostname.is_some_and(|name| name.eq_ignore_ascii_case(host));
-    if local {
+    if is_local_host(host, hostname) {
         Verdict::Open
     } else {
         Verdict::Refuse(Refusal::RemoteFile)

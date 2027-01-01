@@ -120,6 +120,34 @@ modifica:
   ```
 
 
+### Directory corrente
+
+Graphene legge la directory corrente dalla shell che ha avviato. Una shell eseguita al suo
+interno può trovarsi altrove: comunica la sua directory con la sequenza standard OSC 7,
+`file://host/percorso`, che nushell invia per impostazione predefinita (tranne su
+Windows). Quella directory serve allora ai titoli dei pannelli e delle schede, alle nuove
+schede e ai nuovi pannelli e ai percorsi dei blocchi.
+
+- **Dove viene letta**: in una shell senza l'integrazione, e in una
+  [shell in una shell integrata](#shell-in-una-shell-integrata), dal suo primo taglio fino
+  al suo termine.
+- **Solo questa macchina**: l'host deve essere vuoto, `localhost` o il nome di questa
+  macchina, quindi la directory di un container o di un host remoto viene ignorata.
+- **Directory in cui non si può entrare** (`/root` dopo `sudo -i`): non serve ai titoli né
+  alle nuove schede, che mantengono la directory della shell avviata da Graphene.
+- Si disattiva insieme ai blocchi dai marcatori standard.
+
+Perché una bash o una zsh comunichi la sua directory, sostituite la riga che invia il
+marcatore di fine:
+
+```bash
+PROMPT_COMMAND='printf "\033]133;D;%s\007\033]7;file://%s%s\007" "$?" "$HOSTNAME" "$PWD"'
+```
+
+```zsh
+precmd() { print -n "\e]133;D;$?\a\e]7;file://$HOST$PWD\a" }
+```
+
 ## Sessioni SSH
 
 Digita `ssh host` come al solito in una shell integrata: i comandi eseguiti sull'host
