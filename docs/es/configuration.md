@@ -180,6 +180,15 @@ la ubicación y las carpetas plegadas antes.
   desactivar o eliminar.
 - **Snippets**: el interruptor de las carpetas de proyecto, las carpetas que añade y un
   editor de los archivos de snippets. Consulte [Editar los snippets](snippets.md#editar-los-snippets).
+- Un ajuste cuyo valor difiere del predeterminado lleva un punto delante de su etiqueta y,
+  después de su control, un botón **Restablecer el valor predeterminado**, cuya descripción
+  emergente indica ese valor. El botón quita la clave del archivo, conservando los
+  comentarios que la rodean, de modo que el ajuste sigue los valores predeterminados de las
+  versiones siguientes. Una clave escrita con el valor predeterminado no se marca. **Seguir
+  la apariencia del sistema** quita a la vez el tema claro y el oscuro. Un ajuste atenuado
+  porque no se aplica no se puede restablecer hasta que se aplique. Las listas (reglas de
+  apertura, patrones de hints, triggers, hosts SSH) no tienen marca, y los atajos de teclado
+  conservan su propio botón **Restablecer**.
 - Los números se muestran en el formato del idioma de la interfaz (`1,280` en inglés,
   `1 280` en francés). Escríbalos con su separador decimal o con un punto; los
   separadores de miles se ignoran, y el archivo siempre conserva el punto.

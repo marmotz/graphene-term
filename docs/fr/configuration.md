@@ -184,6 +184,15 @@ et les dossiers repliés avant.
   désactiver ou supprimer.
 - **Snippets** : l'interrupteur des dossiers de projet, les dossiers que vous ajoutez et un
   éditeur des fichiers de snippets. Voir [Modifier les snippets](snippets.md#modifier-les-snippets).
+- Un paramètre dont la valeur diffère du défaut porte un point devant son libellé et, après
+  son contrôle, un bouton **Rétablir la valeur par défaut**, dont l'infobulle nomme ce
+  défaut. Le bouton retire la clé du fichier, en gardant les commentaires autour d'elle : le
+  paramètre suit alors les valeurs par défaut des versions suivantes. Une clé écrite avec la
+  valeur par défaut n'est pas marquée. **Suivre l'apparence du système** retire à la fois
+  le thème clair et le thème sombre. Un paramètre grisé parce qu'il ne s'applique pas ne peut
+  être rétabli que lorsqu'il s'applique. Les listes (règles d'ouverture, motifs des hints,
+  triggers, hôtes SSH) n'ont pas de marque, et les raccourcis clavier gardent leur propre
+  bouton **Rétablir**.
 - Les nombres s'affichent au format de la langue de l'interface (`1,280` en anglais,
   `1 280` en français). Saisissez-les avec son séparateur décimal ou un point ; les
   séparateurs de milliers sont ignorés, et le fichier garde toujours le point.

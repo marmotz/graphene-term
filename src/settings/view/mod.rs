@@ -102,6 +102,14 @@ const MATCH_MARGIN: f32 = 60.0;
 /// Space under a box, in points.
 const GROUP_GAP: f32 = 12.0;
 
+/// Width of the column of the mark of a modified setting, before its label, in points.
+const MARK_WIDTH: f32 = 12.0;
+/// Radius of the mark of a modified setting, in points.
+const MARK_RADIUS: f32 = 3.0;
+/// Glyph of the button giving a setting its default back, a counter-clockwise arrow of
+/// the [`fonts::ICONS`] family, drawn by `scripts/subset-icon-font.py`.
+const RESET_ICON: char = '\u{f002}';
+
 /// Switches of the effects section, drawn under its lists.
 const EFFECT_SWITCHES: [Field; 2] = [Field::EffectsAnimated, Field::EffectsReducedMotion];
 /// Switches heading their section, above the rest and outside the boxes.
@@ -191,9 +199,10 @@ pub struct View {
     import: theme_import::ImportUi,
     /// What is pending in the triggers section.
     triggers: triggers::TriggersUi,
-    /// Whether the fields are drawn without their links to the help panel, which the
-    /// first steps window covers.
-    help_links_hidden: bool,
+    /// Whether the fields are drawn outside the settings window, in the first steps
+    /// window: without their links to the help panel, which it covers, nor the marks and
+    /// reset buttons of the modified settings.
+    outside_settings: bool,
     /// Vertical scroll offset of the section as drawn last, which the tests read.
     #[cfg(test)]
     scroll: f32,
@@ -928,7 +937,7 @@ impl View {
                 error_label(ui, message);
             }
         }
-        self.help_links_hidden = true;
+        self.outside_settings = true;
         let label_width = label_width(ui, lang, model, fields);
         ui.add_enabled_ui(model.locked().is_none(), |ui| {
             group(ui, None, |ui| {
@@ -971,7 +980,7 @@ impl View {
         for message in model.section_errors(section) {
             error_label(ui, message);
         }
-        self.help_links_hidden = true;
+        self.outside_settings = true;
         ui.add_enabled_ui(model.locked().is_none(), |ui| {
             let (changes, help) = (&mut edits.changes, &mut edits.help);
             self.switch(ui, lang, model, Field::HelpTips, changes, help);
@@ -991,7 +1000,8 @@ impl View {
         changes: &mut Vec<Change>,
         help: &mut Option<Field>,
     ) {
-        let label_width = label_width(ui, lang, model, model::section_fields(self.section));
+        let label_width =
+            MARK_WIDTH + label_width(ui, lang, model, model::section_fields(self.section));
         for (index, &(title, fields)) in model::section_groups(self.section).iter().enumerate() {
             if let [field] = *fields
                 && HEAD_SWITCHES.contains(&field)
@@ -1041,7 +1051,12 @@ impl View {
         changes: &mut Vec<Change>,
         help: &mut Option<Field>,
     ) {
-        self.marks.label(ui, self.marks.field(lang, field));
+        ui.horizontal(|ui| {
+            if !self.outside_settings {
+                modified_mark(ui, model.is_modified(field));
+            }
+            self.marks.label(ui, self.marks.field(lang, field));
+        });
         ui.vertical(|ui| {
             ui.add_enabled_ui(model.field_enabled(field), |ui| {
                 self.field(ui, lang, model, field, changes);
@@ -1058,7 +1073,7 @@ impl View {
         // gives the label column the same width in every box.
         ui.allocate_space(egui::vec2(label_width, 0.0));
         ui.vertical(|ui| {
-            let linked = !self.help_links_hidden;
+            let linked = !self.outside_settings;
             field_hint(ui, &self.marks, lang, field, linked.then_some(help));
             ui.add_space(HINT_GAP);
         });
@@ -1078,24 +1093,95 @@ impl View {
     ) {
         let mut on = model.on(field);
         let text = self.marks.field(lang, field).strong();
-        if self.marks.checkbox(ui, &mut on, text).changed() {
-            self.write_input(model, field, Input::Toggle(on), changes);
-        }
-        ui.indent((field, "hint"), |ui| {
-            let linked = !self.help_links_hidden;
-            field_hint(ui, &self.marks, lang, field, linked.then_some(help));
+        ui.horizontal(|ui| {
+            if !self.outside_settings {
+                modified_mark(ui, model.is_modified(field));
+            }
+            if self.marks.checkbox(ui, &mut on, text).changed() {
+                self.write_input(model, field, Input::Toggle(on), changes);
+            }
+            self.reset_button(ui, lang, model, field, changes);
         });
-        if field == Field::QuickTerminalEnabled && model.quick_terminal_disabled(self.section) {
-            ui.indent((field, "disabled"), |ui| {
-                ui.show_label(
-                    i18n::text(lang, &Msg::Settings(SettingsMsg::QuickTerminalDisabled))
-                        .weak()
-                        .small(),
-                );
+        // Under the checkbox, past the column of the mark.
+        let mark = if self.outside_settings {
+            0.0
+        } else {
+            MARK_WIDTH
+        };
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 0.0;
+            ui.add_space(mark);
+            ui.vertical(|ui| {
+                ui.indent((field, "hint"), |ui| {
+                    let linked = !self.outside_settings;
+                    field_hint(ui, &self.marks, lang, field, linked.then_some(help));
+                });
+                if field == Field::QuickTerminalEnabled
+                    && model.quick_terminal_disabled(self.section)
+                {
+                    ui.indent((field, "disabled"), |ui| {
+                        ui.show_label(
+                            i18n::text(lang, &Msg::Settings(SettingsMsg::QuickTerminalDisabled))
+                                .weak()
+                                .small(),
+                        );
+                    });
+                }
+                for message in model.field_errors(field) {
+                    error_label(ui, message);
+                }
             });
+        });
+    }
+
+    /// The button giving the modified `field` its default back, after its control;
+    /// returns whether it was clicked.
+    fn reset_button(
+        &mut self,
+        ui: &mut Ui,
+        lang: Lang,
+        model: &SettingsModel,
+        field: Field,
+        changes: &mut Vec<Change>,
+    ) -> bool {
+        if self.outside_settings || !model.is_modified(field) {
+            return false;
         }
-        for message in model.field_errors(field) {
-            error_label(ui, message);
+        let value = default_text(lang, model, field);
+        let hint = i18n::text(lang, &Msg::Settings(SettingsMsg::ResetToDefault { value }));
+        let side = ui.spacing().interact_size.y;
+        let font = FontId::new(
+            TextStyle::Button.resolve(ui.style()).size,
+            FontFamily::Name(fonts::ICONS.into()),
+        );
+        let icon = RichText::new(RESET_ICON).font(font);
+        let response = ui
+            .scope(|ui| {
+                ui.spacing_mut().button_padding = Vec2::ZERO;
+                ui.add(
+                    Button::new(icon)
+                        .frame_when_inactive(false)
+                        .min_size(Vec2::splat(side)),
+                )
+            })
+            .inner;
+        response.widget_info(|| WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), &*hint));
+        let clicked = response.on_hover_text(hint).clicked();
+        if clicked {
+            self.forget_input(field);
+            changes.extend(model.reset(field));
+        }
+        clicked
+    }
+
+    /// Drops what is being typed or captured for `field`.
+    fn forget_input(&mut self, field: Field) {
+        self.editing.remove(&field);
+        self.input_errors.remove(&field);
+        self.sliding.remove(&field);
+        self.shader_fields.remove(&field);
+        if self.capturing == Some(Capture::Field(field)) {
+            self.capturing = None;
         }
     }
 
@@ -1115,18 +1201,23 @@ impl View {
             written.clone()
         };
         let mut shown = current.clone();
-        if let Some(picked) = choice(ui, lang, model, field, current) {
-            self.editing.remove(&field);
-            self.input_errors.remove(&field);
-            if picked == FILE_CHOICE {
-                self.shader_fields.insert(field);
-            } else {
-                self.shader_fields.remove(&field);
-            }
-            shown.clone_from(&picked);
-            self.write_input(model, field, Input::Choice(picked), changes);
-        }
-        if shown != FILE_CHOICE {
+        let reset = ui
+            .horizontal(|ui| {
+                if let Some(picked) = choice(ui, lang, model, field, current) {
+                    self.editing.remove(&field);
+                    self.input_errors.remove(&field);
+                    if picked == FILE_CHOICE {
+                        self.shader_fields.insert(field);
+                    } else {
+                        self.shader_fields.remove(&field);
+                    }
+                    shown.clone_from(&picked);
+                    self.write_input(model, field, Input::Choice(picked), changes);
+                }
+                self.reset_button(ui, lang, model, field, changes)
+            })
+            .inner;
+        if reset || shown != FILE_CHOICE {
             return;
         }
         let path = if written == FILE_CHOICE {
@@ -1151,7 +1242,29 @@ impl View {
             self.effect_field(ui, lang, model, field, changes);
             return;
         }
-        let input = match model::widget(field) {
+        if model::widget(field) == Widget::Shortcut {
+            if let Some(input) = self.shortcut_field(ui, lang, model, field, changes) {
+                self.write_input(model, field, input, changes);
+            }
+            return;
+        }
+        ui.horizontal(|ui| {
+            if let Some(input) = self.control(ui, lang, model, field) {
+                self.write_input(model, field, input, changes);
+            }
+            self.reset_button(ui, lang, model, field, changes);
+        });
+    }
+
+    /// The control of a field shown on one line; returns what the user did to it.
+    fn control(
+        &mut self,
+        ui: &mut Ui,
+        lang: Lang,
+        model: &SettingsModel,
+        field: Field,
+    ) -> Option<Input> {
+        match model::widget(field) {
             Widget::Choice => {
                 choice(ui, lang, model, field, model.selected(field)).map(Input::Choice)
             }
@@ -1162,7 +1275,8 @@ impl View {
                     .then_some(Input::Toggle(on))
             }
             Widget::Text | Widget::Number(_) => self.text_field(ui, field, model.text(field), ""),
-            Widget::Shortcut => self.shortcut_field(ui, lang, model, field),
+            // Drawn by `shortcut_field`, which takes more than one line.
+            Widget::Shortcut => None,
             Widget::Slider { min, max, step } => {
                 let mut value = self
                     .sliding
@@ -1184,9 +1298,6 @@ impl View {
                     Input::Number(value)
                 })
             }
-        };
-        if let Some(input) = input {
-            self.write_input(model, field, input, changes);
         }
     }
 
@@ -1247,6 +1358,7 @@ impl View {
         lang: Lang,
         model: &SettingsModel,
         field: Field,
+        changes: &mut Vec<Change>,
     ) -> Option<Input> {
         let label = |msg: Msg| i18n::text(lang, &msg);
         let text = model.text(field);
@@ -1289,11 +1401,55 @@ impl View {
                     self.conflict = None;
                 }
             }
+            self.reset_button(ui, lang, model, field, changes);
         });
         if capturing {
             ui.show_label(label(Msg::Settings(SettingsMsg::PressShortcut)).weak());
         }
         input
+    }
+}
+
+/// The column of the mark of a modified setting: a dot in the accent color when
+/// `modified`, its width kept otherwise so that the labels do not move.
+fn modified_mark(ui: &mut Ui, modified: bool) {
+    let spacing = std::mem::replace(&mut ui.spacing_mut().item_spacing.x, 0.0);
+    let size = Vec2::new(MARK_WIDTH, 2.0 * MARK_RADIUS);
+    let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
+    ui.spacing_mut().item_spacing.x = spacing;
+    if modified {
+        let center = Pos2::new(rect.left() + MARK_RADIUS, rect.center().y);
+        let color = ui.visuals().hyperlink_color;
+        ui.painter().circle_filled(center, MARK_RADIUS, color);
+    }
+}
+
+/// The default of `field` as its control would show it.
+fn default_text(lang: Lang, model: &SettingsModel, field: Field) -> String {
+    let message = |msg: SettingsMsg| i18n::text(lang, &Msg::Settings(msg)).into_string();
+    let value = model.default_value(field);
+    match value {
+        model::Value::Bool(true) => message(SettingsMsg::DefaultOn),
+        model::Value::Bool(false) => message(SettingsMsg::DefaultOff),
+        _ => {
+            let value = model.value_text(value);
+            if model::widget(field) == Widget::Shortcut {
+                return match Shortcut::parse(&value) {
+                    Ok(shortcut) => shortcut.display_on(model.platform()),
+                    Err(_) if value.is_empty() => message(SettingsMsg::NoShortcut),
+                    Err(_) => value,
+                };
+            }
+            let choice = model
+                .choices(field)
+                .into_iter()
+                .find(|choice| choice.value == value);
+            match choice.and_then(|choice| choice.label) {
+                Some(label) => i18n::text(lang, &label).into_string(),
+                None if value.is_empty() => message(SettingsMsg::DefaultEmpty),
+                None => value,
+            }
+        }
     }
 }
 

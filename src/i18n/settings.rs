@@ -160,6 +160,14 @@ messages! {
         RemoveShortcut => "remove-shortcut",
         /// An action without shortcut.
         NoShortcut => "no-shortcut",
+        /// Tooltip of the button giving a modified setting its default back.
+        ResetToDefault { value: String } => "reset-to-default",
+        /// A switch on, as the default of a setting.
+        DefaultOn => "default-on",
+        /// A switch off, as the default of a setting.
+        DefaultOff => "default-off",
+        /// An empty text, as the default of a setting.
+        DefaultEmpty => "default-empty",
         /// Shown while the next key press is captured as a shortcut.
         PressShortcut => "press-shortcut",
         PressKeys => "press-keys",

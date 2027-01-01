@@ -1,0 +1,6 @@
+type = "feature"
+guide = "configuration.md#settings-window"
+
+en = """
+The settings window marks each setting changed from its default, with a button resetting it: its key is removed from the file, so that it follows the defaults of the next versions.
+"""

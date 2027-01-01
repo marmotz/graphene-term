@@ -674,6 +674,11 @@ add-shortcut-hint = Add shortcut
 change-shortcut = Change
 remove-shortcut = Remove this shortcut
 no-shortcut = No shortcut
+# $value: the default value of the setting, as its control shows it.
+reset-to-default = Reset to default ({ $value })
+default-on = on
+default-off = off
+default-empty = empty
 press-shortcut = Press a shortcut · Esc to cancel
 press-keys = Press the keys · Enter to confirm · Esc to cancel
 # $shortcut: key names of the captured shortcut, $action: label of the other action.

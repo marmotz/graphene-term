@@ -649,6 +649,11 @@ add-shortcut-hint = Tastenkürzel hinzufügen
 change-shortcut = Ändern
 remove-shortcut = Dieses Tastenkürzel entfernen
 no-shortcut = Kein Tastenkürzel
+# $value: the default value of the setting, as its control shows it.
+reset-to-default = Auf Standard zurücksetzen ({ $value })
+default-on = ein
+default-off = aus
+default-empty = leer
 press-shortcut = Drücken Sie ein Tastenkürzel · Esc zum Abbrechen
 press-keys = Drücken Sie die Tasten · Eingabe zum Bestätigen · Esc zum Abbrechen
 already-used-by = { $shortcut }: Bereits verwendet von { $action }

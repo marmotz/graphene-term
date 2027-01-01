@@ -519,8 +519,9 @@ src/
                        requests of other processes arrive
       geometry.rs      size and place of the window, in settings-window.json
     testing.rs       those fields without a window, for the tests of the views showing them
-    model.rs         SettingsModel: field values from Config, errors by key, locked state, edits ->
-                     changes to write (pure)
+    model.rs         SettingsModel: field values from Config, errors by key, locked state, modified
+                     fields and their reset, edits -> changes to
+                     write (pure)
     model/draft.rs   the imported theme not saved yet, previewed and adjusted in memory
     search.rs        what the search field finds: Query, the sections holding a match and what
                      matches in each (pure)

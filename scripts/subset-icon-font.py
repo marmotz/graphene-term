@@ -12,6 +12,7 @@ command palette, `toast_icon` of the bubbles and `TabIcon::glyph` in step. The g
 as the source to add one.
 """
 
+import math
 import struct
 import sys
 
@@ -63,6 +64,7 @@ CODE_POINTS = [
     0xEB7A,  # scroll
     0xF000,  # robot, drawn below
     0xF001,  # command block, drawn below
+    0xF002,  # reset arrow, drawn below
 ]
 
 
@@ -81,6 +83,31 @@ def box(left, bottom, right, top, hole=False, cut=0):
     if not cut:
         points = points[::2]
     return points[::-1] if hole else points
+
+
+def turning_arrow(x, y, radius, thickness, start, end, head):
+    """A ring sector from the angle `start` clockwise to `end`, in degrees, with an arrow
+    head at `start` pointing counter-clockwise."""
+
+    def at(angle, distance):
+        turn = math.radians(angle)
+        return (
+            round(x + distance * math.cos(turn)),
+            round(y + distance * math.sin(turn)),
+        )
+
+    steps = 24
+    angles = [start + (end - start) * step / steps for step in range(steps + 1)]
+    ring = [at(angle, radius) for angle in angles]
+    ring += [at(angle, radius - thickness) for angle in reversed(angles)]
+    middle = radius - thickness / 2
+    base_x, base_y = at(start, middle)
+    turn = math.radians(start)
+    tip = (
+        round(base_x - head * math.sin(turn)),
+        round(base_y + head * math.cos(turn)),
+    )
+    return [ring, [at(start, middle - 0.75 * head), tip, at(start, middle + 0.75 * head)]]
 
 
 # Glyphs drawn here, on the 1024 units grid of the font: the contours of each.
@@ -103,6 +130,8 @@ DRAWN = {
         box(272, 408, 688, 472),
         box(272, 264, 560, 328),
     ],
+    # Reset: a counter-clockwise arrow.
+    0xF002: turning_arrow(528, 448, 368, 88, 140, -170, 224),
 }
 
 

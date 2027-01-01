@@ -649,6 +649,11 @@ add-shortcut-hint = Aggiungi una scorciatoia
 change-shortcut = Modifica
 remove-shortcut = Rimuovi questa scorciatoia
 no-shortcut = Nessuna scorciatoia
+# $value: the default value of the setting, as its control shows it.
+reset-to-default = Ripristina il valore predefinito ({ $value })
+default-on = attivo
+default-off = disattivo
+default-empty = vuoto
 press-shortcut = Premi una scorciatoia · Esc per annullare
 press-keys = Premi i tasti · Invio per confermare · Esc per annullare
 already-used-by = { $shortcut }: già usata da { $action }

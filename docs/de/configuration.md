@@ -184,6 +184,16 @@ Speicherort und die vorher eingeklappten Ordner wieder her.
   Ein-, Ausschalten oder Löschen.
 - **Snippets**: der Schalter für die Projektordner, die Ordner, die Sie hinzufügen, und ein
   Editor für die Snippet-Dateien. Siehe [Snippets bearbeiten](snippets.md#snippets-bearbeiten).
+- Eine Einstellung, deren Wert vom Standard abweicht, hat einen Punkt vor ihrer
+  Beschriftung und hinter ihrem Steuerelement eine Schaltfläche **Auf Standard
+  zurücksetzen**, deren Tooltip den Standard nennt. Die Schaltfläche entfernt den Schlüssel
+  aus der Datei und behält die Kommentare darum, sodass die Einstellung den Standardwerten
+  künftiger Versionen folgt. Ein Schlüssel, der mit dem Standardwert geschrieben ist, wird
+  nicht markiert. **Dem Erscheinungsbild des Systems folgen** entfernt sowohl das helle als
+  auch das dunkle Theme. Eine ausgegraute Einstellung, die nicht gilt, lässt sich erst
+  zurücksetzen, wenn sie gilt. Die Listen (Öffnungsregeln, Hint-Muster, Trigger, SSH-Hosts)
+  haben keine Markierung, und die Tastenkürzel behalten ihre eigene Schaltfläche
+  **Wiederherstellen**.
 - Zahlen werden im Format der Sprache der Oberfläche angezeigt (`1,280` auf Englisch,
   `1 280` auf Französisch). Geben Sie sie mit deren Dezimaltrennzeichen oder einem Punkt
   ein; Tausendertrennzeichen werden ignoriert, und die Datei behält immer den Punkt.

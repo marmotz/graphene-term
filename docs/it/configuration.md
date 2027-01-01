@@ -183,6 +183,15 @@ prima.
   attivare, disattivare o eliminare.
 - **Snippet**: l'interruttore delle cartelle di progetto, le cartelle che aggiungi e un
   editor dei file degli snippet. Vedi [Modificare gli snippet](snippets.md#modificare-gli-snippet).
+- Un'impostazione il cui valore differisce da quello predefinito ha un punto davanti alla
+  sua etichetta e, dopo il suo controllo, un pulsante **Ripristina il valore predefinito**,
+  il cui suggerimento indica quel valore. Il pulsante toglie la chiave dal file,
+  conservando i commenti attorno, così che l'impostazione segua i valori predefiniti delle
+  versioni successive. Una chiave scritta con il valore predefinito non è contrassegnata.
+  **Segui l'aspetto del sistema** toglie sia il tema chiaro sia quello scuro.
+  Un'impostazione disattivata perché non si applica può essere ripristinata solo quando si
+  applica. Gli elenchi (regole di apertura, motivi degli hint, trigger, host SSH) non hanno
+  contrassegni, e le scorciatoie da tastiera mantengono il proprio pulsante **Ripristina**.
 - I numeri sono mostrati nel formato della lingua dell'interfaccia (`1,280` in inglese,
   `1 280` in francese). Digitali con il suo separatore decimale o con un punto; i
   separatori delle migliaia vengono ignorati, e il file mantiene sempre il punto.

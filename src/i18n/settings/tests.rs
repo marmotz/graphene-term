@@ -212,6 +212,10 @@ pub(in crate::i18n) fn all_messages() -> Vec<SettingsMsg> {
         SettingsMsg::ChangeShortcut,
         SettingsMsg::RemoveShortcut,
         SettingsMsg::NoShortcut,
+        SettingsMsg::ResetToDefault { value: "14".into() },
+        SettingsMsg::DefaultOn,
+        SettingsMsg::DefaultOff,
+        SettingsMsg::DefaultEmpty,
         SettingsMsg::PressShortcut,
         SettingsMsg::AlreadyUsedBy {
             shortcut: "Ctrl+C".into(),

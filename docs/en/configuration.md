@@ -170,6 +170,14 @@ clearing the search gives back the location and the folders closed before.
   ones, to add, edit with a live preview, turn on, off or delete.
 - **Snippets**: the switch for the project folders, the folders you add, and an editor
   for the snippet files. See [Editing snippets](snippets.md#editing-snippets).
+- A setting whose value differs from its default has a dot before its label and a
+  **Reset to default** button after its control, whose tooltip names the default. The
+  button removes the key from the file, keeping the comments around it, so that the setting
+  follows the defaults of the next versions. A key written with the default value is not
+  marked. **Follow the system appearance** removes both the light and the dark theme. A
+  setting greyed out because it does not apply cannot be reset until it does. The lists
+  (open rules, hint patterns, triggers, SSH hosts) have no mark, and the keyboard shortcuts
+  keep their own **Restore** button.
 - Numbers are shown in the format of the interface language (`1,280` in English,
   `1 280` in French). Type them with its decimal separator or a point; group separators
   are ignored, and the file always keeps the point.

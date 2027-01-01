@@ -650,6 +650,11 @@ add-shortcut-hint = Ajouter un raccourci
 change-shortcut = Modifier
 remove-shortcut = Supprimer ce raccourci
 no-shortcut = Aucun raccourci
+# $value: the default value of the setting, as its control shows it.
+reset-to-default = Rétablir la valeur par défaut ({ $value })
+default-on = activé
+default-off = désactivé
+default-empty = vide
 press-shortcut = Appuyez sur un raccourci · Échap pour annuler
 press-keys = Appuyez sur les touches · Entrée pour valider · Échap pour annuler
 already-used-by = { $shortcut } : Déjà utilisé par { $action }
