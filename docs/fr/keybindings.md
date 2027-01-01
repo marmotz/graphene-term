@@ -229,7 +229,7 @@ raccourci l'indique : lancez-la depuis la palette de commandes.
 - Tapez dans le champ de filtre pour ne garder que les lignes dont le nom ou un raccourci
   contient le texte, sans tenir compte de la casse ni des accents : les groupes qui ont un
   résultat se déplient, les autres restent repliés avec un compte à 0.
-- **Modifier** ouvre la section **Clavier** de l'onglet paramètres, pour les
+- **Modifier** ouvre la section **Clavier** de la fenêtre des paramètres, pour les
   changer.
 
 `Ctrl+Shift+?` s'écrit `Ctrl+?` dans `keybindings.toml` et dans la palette de commandes :
