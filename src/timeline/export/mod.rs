@@ -1,9 +1,11 @@
 //! Content of exported blocks: a copy of finished blocks taken from the timeline, rendered
-//! as Markdown, HTML or ANSI text. Pure: no window, clipboard or file access.
+//! as Markdown, HTML or ANSI text, [`redact`] hiding what must not be shared. Pure: no window, clipboard or file access.
 
 pub mod ansi;
 pub mod html;
+pub mod lines;
 pub mod markdown;
+pub mod redact;
 
 use std::time::{Duration, SystemTime};
 

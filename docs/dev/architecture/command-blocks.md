@@ -346,18 +346,29 @@ Part of the [architecture](../architecture.md).
   window. It takes the keyboard, the presses and the wheel before the terminal and the help
   panel (key releases still reach the window), `Escape` closes it. It works on copies taken
   when it opens (`Document`, colors, and the picture's `Frame` unless the lines alone
-  cannot fit a picture), so what the terminal does next does not change it. Only the
-  visible preview lines are laid out. A copy that succeeds closes it and writes
-  `export.json`.
+  cannot fit a picture, even once masked), so what the terminal does next does not change it.
+  The preview, the copy and the save read the `Document` masked by `timeline/export/redact`,
+  the original being kept to mask it again when a choice changes, which also builds the
+  picture's `Frame` again. The identity to hide is collected when the window opens: the
+  local user, machine and `HOME`, the `user@host` of the exported remote blocks and the
+  homes their connections entered (`Timeline::remote_homes`); the history records no
+  remote home. A save writes what was shown when its dialog was asked for. Only
+  the visible preview lines are laid out. A copy that succeeds closes it and writes
+  `export.json` (format and choices).
   Save opens `rfd`'s `AsyncFileDialog::save_file` from the main thread (a macOS
   requirement) with the window as parent; a `save-dialog` thread waits for it and sends
   `UserEvent::ExportPath`, which carries the id of the export window so a closed or
   reopened one ignores it. The file is written with `write_atomic`. A quick terminal does
   not hide on focus loss while the dialog is open.
-- Block picture (`renderer/export`): `Frame::export` lays each block of the `Document` out
-  as the command, the output rows of the block (reflowed to the pane's width), the status
-  and a card, without cursor, selection, fold, scroll or host label, with the images of
-  the output. It is captured with the `Document`. `Renderer::export_png` draws it on the
+- Block picture (`renderer/export`): with the `Document`, `CapturedBlocks::capture`
+  (`renderer/frame/export`) copies the output rows of each block, reflowed to the pane's
+  width and grouped by logical line (`WRAPLINE`), with the same line indices as the
+  document. `Frame::export` builds the picture from that copy: the command, the output
+  rows, the status and a card, without cursor, selection, fold, scroll or host label,
+  with the images of the output, looked up in the pane's `ImageStore` the window keeps.
+  Given the marks of `timeline/export/redact`, it replaces the marked parts and wraps
+  those lines again, the others being drawn as captured, so the frame can be built again
+  without the timeline. `Renderer::export_png` draws it on the
   window's device with layers of its own in `Rgba8UnormSrgb` (the window's follow its
   surface format) and fonts copied from the window's (`Glyphs::detached`), reads it back
   through `OffscreenTarget` and encodes it. A side over

@@ -135,6 +135,10 @@
 ## Your own hint targets, as a list of tables such as { name = "ticket", regex = "[A-Z]+-[0-9]+" }, in the syntax of the regex search. A regex that matches an empty text is rejected.
 # patterns = []
 
+# [secrets]
+## Your changes to the rules recognising secrets, masked by the export window, the history and the assistant, as a list of tables such as { name = "my-token", regex = "MYT-[0-9a-f]{32}" }. A "name" of a built-in rule (see "Settings" in the guide) replaces the keys given, "enabled = false" turns it off; "ignore" is an expression leaving in clear the secrets it finds.
+# rules = []
+
 # [profiles]
 ## Profile of the panes opened without one: a file name of the profiles folder without ".toml"; empty for none.
 # default = ""

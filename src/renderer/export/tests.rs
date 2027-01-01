@@ -4,6 +4,7 @@ use alacritty_terminal::vte::ansi::Rgb;
 use super::*;
 use crate::i18n::Lang;
 use crate::renderer::Headless;
+use crate::renderer::frame::CapturedBlocks;
 use crate::renderer::graphics::ImageStore;
 use crate::theme::palette::Palette;
 use crate::timeline::Status;
@@ -19,11 +20,10 @@ const CELL: CellSize = CellSize {
 fn capture(session: &mut Session, columns: usize) -> Frame {
     let document = document(session);
     Frame::export(
-        &mut session.timeline,
-        &document,
+        &CapturedBlocks::capture(&mut session.timeline, &document, columns),
+        &[],
         &Palette::default(),
         &Colors::default(),
-        columns,
         Lang::EnUs,
         &ImageStore::default(),
     )
@@ -178,12 +178,12 @@ fn a_block_of_the_history_is_drawn_from_its_replayed_output() {
         )],
     };
 
+    let mut screen = crate::state::history::replay::screen(output, 20);
     let frame = Frame::export(
-        &mut crate::state::history::replay::screen(output, 20),
-        &document,
+        &CapturedBlocks::capture(&mut screen, &document, 20),
+        &[],
         &Palette::default(),
         &Colors::default(),
-        20,
         Lang::EnUs,
         &ImageStore::default(),
     );

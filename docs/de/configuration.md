@@ -133,7 +133,7 @@ Die Seitenleiste zeigt die Abschnitte in Gruppen:
 | Gruppe | Abschnitte |
 |---|---|
 | Darstellung | **Design**, **Schrift**, **Cursor**, **Effekte**, **Fenster**, **Tabs** |
-| Terminal | **Verlauf**, **Blöcke**, **Blockverlauf**, **Auswahl**, **Links**, **Hints**, **Benachrichtigungen** |
+| Terminal | **Verlauf**, **Blöcke**, **Blockverlauf**, **Auswahl**, **Links**, **Hints**, **Geheimnisse**, **Benachrichtigungen** |
 | Tastatur und Automatisierung | **Tastatur**, **Snippets**, **Trigger**, **Quick terminal** |
 | Sitzungen | **Profile**, **Layouts**, **SSH** |
 | Anwendung | **Sprache**, **Aktualisierungen**, **Hilfe** |
@@ -596,6 +596,27 @@ patterns = [
 ```
 
 Die Muster lassen sich auch im Bereich **Hints** der Einstellungen bearbeiten, in einer Tabelle mit einer Zeile je Muster. Eine Zeile wird geschrieben, sobald sie einen Namen und einen gültigen Ausdruck hat. Das Bearbeiten der Tabelle schreibt die Liste neu: Kommentare darin und als ungültig ignorierte Muster werden entfernt.
+
+### `[secrets]`
+
+`rules` ändert und ergänzt die Regeln, die Geheimnisse erkennen. Sie gelten für das [Exportfenster](command-blocks.md#geheimnisse-verbergen), den [Blockverlauf](command-blocks.md#blockverlauf) und den [Assistenten](assistant.md#was-gesendet-wird). Die eingebauten Regeln werden mit Graphene ausgeliefert, ein Update bringt also die neuen mit: Deine Datei enthält nur deine Änderungen.
+
+| Schlüssel | Werte |
+|---|---|
+| `name` | Erforderlich. Der Name einer eingebauten Regel ändert diese; ein anderer Name fügt eine Regel hinzu. |
+| `regex` | Der Ausdruck, für eigene Regeln erforderlich. Das Geheimnis ist die Gruppe namens `v`, `d`, `s`, `od` oder `os`, sonst der ganze Treffer. |
+| `ignore` | Ein Ausdruck: Ein Geheimnis, das er findet, bleibt lesbar. `""` ignoriert keines. Die eingebauten Regeln ignorieren Verweise und Platzhalter wie `$NAME`, `<name>` oder `***`. |
+| `enabled` | `false` schaltet die Regel ab. |
+
+```toml
+[secrets]
+rules = [
+  { name = "jwt", enabled = false },
+  { name = "my-token", regex = "MYT-[0-9a-f]{32}" },
+]
+```
+
+Die eingebauten Regeln sind `private-key`, `github-token`, `github-fine-grained-token`, `gitlab-token`, `aws-access-key`, `slack-token`, `stripe-key`, `openai-anthropic-key`, `google-api-key`, `npm-token`, `hugging-face-token`, `jwt`, `authorization-header`, `url-password`, `assignment`, `pass-assignment`, `secret-option` und `curl-user`. Der Abschnitt **Geheimnisse** der Einstellungen listet alle auf, links auf, jede mit einem Kästchen zum Abschalten. Rechts steht die gewählte Regel mit ihrem ganzen Ausdruck, den ignorierten Werten und, wenn sie geändert ist, einem Knopf zum Zurücksetzen. **Regel hinzufügen** fügt eigene Regeln hinzu. Eine ungültige Regel wird gemeldet und ignoriert.
 
 ### `[ai]`
 

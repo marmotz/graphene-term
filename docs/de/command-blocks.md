@@ -370,7 +370,8 @@ einem überwachten Lauf nur gesendet, wenn aus einem Erfolg ein Fehlschlag wird 
 ausgewählten Blöcke oder den letzten beendeten in der Reihenfolge des Terminals kopiert
 oder speichert.
 Jeder Block enthält seinen Befehl nach einem `$` (nie den Prompt), seine ganze Ausgabe,
-sonst nichts. Ein noch laufender Befehl wird nicht exportiert.
+sonst nichts, außer dem, was es [verbirgt](#geheimnisse-verbergen). Ein noch
+laufender Befehl wird nicht exportiert.
 In einem Bild behält der Balken jedes Blocks die Farbe seines Status.
 
 | Format                                 | Was in die Zwischenablage geht                      |
@@ -388,6 +389,38 @@ und schließt das Fenster; kann die Datei nicht geschrieben werden, meldet das F
 `Escape` oder **Schließen** lässt die Zwischenablage und Ihre Dateien unverändert. Ein für
 die Grafikkarte zu großes Bild wird nicht gezeichnet: Exportieren Sie weniger Blöcke oder
 wählen Sie ein Textformat.
+
+### Geheimnisse verbergen
+
+**Geheimnisse verbergen**, beim ersten Mal angehakt, ersetzt Token, Schlüssel und Passwörter der
+Befehle und ihrer Ausgabe durch `[secret 1]`, `[secret 2]`…, mit derselben Nummer für denselben
+Wert. Das gilt für die Vorschau und für alle Formate, auch für das Bild, und das Fenster merkt
+sich Ihre Wahl wie das Format. Der Inhalt der in einer Ausgabe angezeigten Bilder wird nicht
+verborgen. Die [Regeln](configuration.md#secrets), die Geheimnisse erkennen, lassen sich ändern und ergänzen.
+
+**Meine Identität verbergen**, beim ersten Mal nicht angehakt und auf dieselbe Weise gemerkt,
+ersetzt Ihren Benutzernamen durch `[user]`, den Namen des Rechners durch `[host]` und Ihr
+persönliches Verzeichnis durch `~`. Bei den Blöcken eines entfernten Hosts werden auch dessen
+Benutzer, Rechner und persönliches Verzeichnis verborgen; ein aus dem
+[Verlauf](#blockverlauf) exportierter Block hat kein entferntes persönliches Verzeichnis, da
+es nicht aufgezeichnet wird. Namen werden als ganze Wörter mit derselben Groß- und
+Kleinschreibung gesucht; `root` und Namen mit weniger als drei Zeichen bleiben stehen.
+
+Die Vorschau der Textformate unterstreicht, was verborgen ist, und Sie können es korrigieren:
+
+| Um                                               | Tun Sie dies                                      |
+|--------------------------------------------------|---------------------------------------------------|
+| Den ursprünglichen Wert zu lesen                 | Auf eine unterstrichene Stelle zeigen             |
+| Den Wert anzuzeigen, dann gestrichelt unterstrichen | Darauf klicken                                 |
+| Ihn wieder zu verbergen                          | Auf den gestrichelt unterstrichenen Wert klicken  |
+| Eine Passage zu verbergen                        | Sie markieren, dann **Auswahl verbergen**         |
+
+Eine Korrektur gilt für jedes Vorkommen des Werts, in allen Formaten und nur für den laufenden
+Export: Der nächste beginnt wieder mit den beiden Kästchen. Das Bild lässt sich nicht
+korrigieren: Korrigieren Sie in einem Textformat und wählen Sie dann **PNG-Bild**.
+
+Die Erkennung findet nicht alles: Prüfen Sie die Vorschau vor dem Teilen. Das Kopieren eines
+Befehls oder seiner Ausgabe außerhalb dieses Fensters verbirgt nichts.
 
 ## Einklappen
 

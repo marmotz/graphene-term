@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#hiding-secrets"
+
+en = """
+The export window hides the tokens, keys and passwords it recognizes, ticked by default, in every format, the PNG image included.
+"""

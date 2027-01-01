@@ -30,7 +30,8 @@ mod terminal;
 pub use actions::ActionMsg;
 pub use assistant::AssistantMsg;
 pub use errors::{
-    ConfigMsg, ErrorMsg, HintPatternError, OpenRuleError, RuleError, TriggerError, ValueError,
+    ConfigMsg, ErrorMsg, HintPatternError, OpenRuleError, RuleError, SecretRuleError, TriggerError,
+    ValueError,
 };
 use format::format_fluent_number;
 pub use format::{DurationMsg, format_date, format_number, format_start_time, parse_number};

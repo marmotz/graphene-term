@@ -5,9 +5,9 @@
 use std::collections::BTreeSet;
 
 use crate::assistant::Action;
-use crate::assistant::secrets::Masker;
 use crate::timeline::block_actions::{self, Part};
 use crate::timeline::block_selection::BlockSelection;
+use crate::timeline::secrets::Masker;
 use crate::timeline::{BlockId, Status, Timeline};
 
 /// Length above which an output or a selection is cut.

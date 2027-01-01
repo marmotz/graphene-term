@@ -354,7 +354,7 @@ watched run when it turns a success into a failure, or the reverse.
 `Ctrl+Shift+Alt+S`, or **Export block…** in the right-click menu (**Export N blocks…** with several selected), opens a window that
 copies or saves the selected blocks, or the last finished one, in the order of the terminal.
 Each block holds its command after a `$` (never the prompt) and its whole output,
-nothing else. A command still running is not exported.
+nothing else, except for what it [hides](#hiding-secrets). A command still running is not exported.
 In a picture, the bar of each block keeps the color of its status.
 
 | Format                                 | What goes to the clipboard                          |
@@ -370,6 +370,35 @@ dialog, proposed as `graphene-export.md`, `.html`, `.ansi` or `.png`, writes the
 format to it and closes the window; a file that cannot be written is reported in the
 window. `Escape` or **Close** leaves the clipboard and your files as they were. A picture
 too large for the graphics card is not drawn: export fewer blocks, or choose a text format.
+
+### Hiding secrets
+
+**Hide secrets**, ticked the first time, replaces tokens, keys and passwords of the commands and
+their output with `[secret 1]`, `[secret 2]`…, the same number for the same value. It applies to
+the preview and to every format, the picture included, and the window remembers your choice like
+the format. The content of the images shown in an output is not masked. The [rules](configuration.md#secrets) recognizing secrets can be changed and completed.
+
+**Hide my identity**, unticked the first time and remembered the same way, replaces your user
+name with `[user]`, the name of the machine with `[host]` and your home folder with `~`. For the
+blocks of a remote host, its user, machine and home folder are hidden too; a block exported from
+the [history](#block-history) has no remote home folder, which is not recorded. Names are matched
+as whole words, with the same case; `root` and names under three characters are left as they are.
+
+The preview of the text formats underlines what is hidden, and you can correct it:
+
+| Do this                                          | To                                                |
+|--------------------------------------------------|---------------------------------------------------|
+| Point at an underlined part                      | Read the original value                           |
+| Click it                                         | Show the value, then dashed underlined            |
+| Click a dashed underlined value                  | Hide it again                                     |
+| Select a passage, then **Hide selection**        | Hide it                                           |
+
+A correction applies to every occurrence of the value, in every format, and to the export in
+progress only: the next one starts from the two boxes again. The picture takes no correction:
+make it from a text format, then choose **PNG image**.
+
+The detection does not find everything: check the preview before sharing. Copying a command or
+its output outside this window hides nothing.
 
 ## Folding
 

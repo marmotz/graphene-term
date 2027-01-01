@@ -362,7 +362,8 @@ una ejecución vigilada, cuando pasa de un éxito a un fallo, o al revés.
 `Ctrl+Shift+Alt+S`, o **Exportar bloque…** en el menú del clic derecho (**Exportar N bloques…** con varios seleccionados), abre una ventana
 que copia o guarda los bloques seleccionados, o el último terminado, en el orden del
 terminal.
-Cada bloque contiene su comando tras un `$` (nunca el prompt), toda su salida, nada más.
+Cada bloque contiene su comando tras un `$` (nunca el prompt), toda su salida, nada más, salvo
+lo que [oculta](#ocultar-secretos).
 Un comando en ejecución no se exporta.
 En una imagen, la barra de cada bloque conserva el color de su estado.
 
@@ -380,6 +381,37 @@ archivo en el cuadro de diálogo del sistema, con el nombre propuesto `graphene-
 archivo que no se puede escribir se señala en la ventana. `Escape` o **Cerrar** deja el
 portapapeles y sus archivos como estaban. Una imagen demasiado grande para la tarjeta
 gráfica no se dibuja: exporte menos bloques o elija un formato de texto.
+
+### Ocultar secretos
+
+**Ocultar secretos**, marcada la primera vez, sustituye los tokens, las claves y las contraseñas
+de los comandos y de su salida por `[secret 1]`, `[secret 2]`…, con el mismo número para el mismo
+valor. Se aplica a la vista previa y a todos los formatos, la imagen incluida, y la ventana
+recuerda su elección como el formato. El contenido de las imágenes mostradas en una salida no se
+oculta. Las [reglas](configuration.md#secrets) que reconocen los secretos se pueden modificar y completar.
+
+**Ocultar mi identidad**, desmarcada la primera vez y recordada del mismo modo, sustituye su
+nombre de usuario por `[user]`, el nombre de la máquina por `[host]` y su carpeta personal por
+`~`. En los bloques de un host remoto, también se ocultan su usuario, su máquina y su carpeta
+personal; un bloque exportado desde el [historial](#historial-de-bloques) no tiene carpeta
+personal remota, que no se registra. Los nombres se buscan como palabras completas, con las
+mismas mayúsculas; `root` y los nombres de menos de tres caracteres se dejan tal cual.
+
+La vista previa de los formatos de texto subraya lo que está oculto, y puede corregirlo:
+
+| Para                                             | Haga esto                                         |
+|--------------------------------------------------|---------------------------------------------------|
+| Leer el valor original                           | Pase el puntero sobre una parte subrayada         |
+| Mostrar el valor, entonces subrayado con guiones | Haga clic en ella                                 |
+| Ocultarlo de nuevo                               | Haga clic en el valor subrayado con guiones       |
+| Ocultar un pasaje                                | Selecciónelo y pulse **Ocultar selección**        |
+
+Una corrección se aplica a todas las apariciones del valor, en todos los formatos, y solo a la
+exportación en curso: la siguiente parte de nuevo de las dos casillas. La imagen no admite
+correcciones: hágalas desde un formato de texto y elija después **Imagen PNG**.
+
+La detección no lo encuentra todo: revise la vista previa antes de compartir. Copiar un comando o
+su salida fuera de esta ventana no oculta nada.
 
 ## Plegado
 

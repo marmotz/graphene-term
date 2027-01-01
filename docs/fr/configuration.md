@@ -134,7 +134,7 @@ La barre latérale présente les sections par groupes :
 | Groupe | Sections |
 |---|---|
 | Apparence | **Thème**, **Police**, **Curseur**, **Effets**, **Fenêtre**, **Onglets** |
-| Terminal | **Historique**, **Blocs**, **Historique des blocs**, **Sélection**, **Liens**, **Hints**, **Notifications** |
+| Terminal | **Historique**, **Blocs**, **Historique des blocs**, **Sélection**, **Liens**, **Hints**, **Secrets**, **Notifications** |
 | Clavier et automatisation | **Clavier**, **Snippets**, **Triggers**, **Quick terminal** |
 | Sessions | **Profils**, **Layouts**, **SSH** |
 | Application | **Langue**, **Mises à jour**, **Aide** |
@@ -596,6 +596,27 @@ patterns = [
 ```
 
 Les motifs se modifient aussi dans la section **Hints** des réglages, dans un tableau avec une ligne par motif. Une ligne est écrite dès qu’elle a un nom et une expression valide. Modifier le tableau réécrit la liste : les commentaires qu’elle contient et les motifs ignorés car non valides sont retirés.
+
+### `[secrets]`
+
+`rules` modifie et complète les règles qui reconnaissent les secrets, utilisées par la [fenêtre d'export](command-blocks.md#masquer-les-secrets), l'[historique des blocs](command-blocks.md#historique-des-blocs) et l'[assistant](assistant.md#ce-qui-est-envoyé). Les règles fournies sont livrées avec Graphene, une mise à jour apporte donc les nouvelles : votre fichier ne contient que vos changements.
+
+| Clé | Valeurs |
+|---|---|
+| `name` | Obligatoire. Le nom d'une règle fournie la modifie ; un autre nom ajoute une règle. |
+| `regex` | L'expression, obligatoire pour vos règles. Le secret est le groupe nommé `v`, `d`, `s`, `od` ou `os`, sinon toute la correspondance. |
+| `ignore` | Une expression : un secret qu'elle trouve reste en clair. `""` n'en ignore aucun. Les règles fournies ignorent les références et les emplacements comme `$NAME`, `<name>` ou `***`. |
+| `enabled` | `false` désactive la règle. |
+
+```toml
+[secrets]
+rules = [
+  { name = "jwt", enabled = false },
+  { name = "my-token", regex = "MYT-[0-9a-f]{32}" },
+]
+```
+
+Les règles fournies sont `private-key`, `github-token`, `github-fine-grained-token`, `gitlab-token`, `aws-access-key`, `slack-token`, `stripe-key`, `openai-anthropic-key`, `google-api-key`, `npm-token`, `hugging-face-token`, `jwt`, `authorization-header`, `url-password`, `assignment`, `pass-assignment`, `secret-option` et `curl-user`. La section **Secrets** des réglages les liste toutes, à gauche, chacune avec une case pour la désactiver ; la règle choisie s'affiche à droite, avec son expression entière et les valeurs qu'elle ignore, et un bouton pour la rétablir si elle est modifiée. **Ajouter une règle** ajoute les vôtres. Une règle non valide est signalée et ignorée.
 
 ### `[ai]`
 

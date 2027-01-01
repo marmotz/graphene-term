@@ -213,6 +213,21 @@ messages! {
         /// Title of the export window, by the number of blocks.
         ExportTitle { count: usize } => "export-title",
         ExportFormat(format: Format) => export_format_id,
+        /// Checkbox of the export window hiding the detected secrets.
+        ExportMaskSecrets => "export-mask-secrets",
+        /// Checkbox of the export window hiding the user, the machine and the home
+        /// directory.
+        ExportMaskIdentity => "export-mask-identity",
+        /// Under the checkboxes: the detection is not exhaustive.
+        ExportMaskHint => "export-mask-hint",
+        /// Button of the export window hiding the text selected in its preview.
+        ExportMaskSelection => "export-mask-selection",
+        /// Under the value of a hidden part, in its tooltip.
+        ExportMarkRestore => "export-mark-restore",
+        /// Under a value shown again, in its tooltip.
+        ExportMarkHide => "export-mark-hide",
+        /// Above the picture of the export window.
+        ExportPictureCorrections => "export-picture-corrections",
         /// Why there is no picture: over the `max` pixels of the graphics card.
         ExportTooLarge { max: u32 } => "export-too-large",
         ExportPictureFailed { error: String } => "export-picture-failed",

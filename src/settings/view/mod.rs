@@ -12,6 +12,7 @@ mod naming;
 mod open_rules;
 mod profiles;
 mod rows;
+mod secret_rules;
 mod shortcuts;
 mod snippets;
 mod ssh;
@@ -189,6 +190,9 @@ pub struct View {
     open_rules: open_rules::OpenRulesUi,
     /// The rows of the patterns table of the hints section.
     hint_patterns: hint_patterns::HintPatternsUi,
+    secret_rules: secret_rules::SecretRulesUi,
+    /// The row of the secret rule shown, `None` for the first of the list.
+    secret_selected: Option<u64>,
     /// The provider being edited in the assistant section.
     assistant: assistant::AssistantUi,
     /// Whether "Erase all" of the history section waits for its confirmation.
@@ -1053,6 +1057,9 @@ impl View {
         }
         if self.section == SettingsSection::Hints {
             self.hint_patterns(ui, lang, model, changes);
+        }
+        if self.section == SettingsSection::Secrets {
+            self.secret_rules(ui, lang, model, changes);
         }
         if self.section == SettingsSection::Ssh {
             self.ssh_hosts(ui, lang, model, changes);
@@ -1998,6 +2005,7 @@ fn section_icon(section: SettingsSection) -> char {
         SettingsSection::Selection => '\u{e69a}',     // selection
         SettingsSection::Links => '\u{e2e2}',         // link
         SettingsSection::Hints => '\u{e478}',         // tag
+        SettingsSection::Secrets => '\u{e4e2}',       // warning-circle
         SettingsSection::Tabs => '\u{e778}',          // tabs
         SettingsSection::Theme => '\u{e6c8}',         // palette
         SettingsSection::Profiles => '\u{e4c2}',      // user

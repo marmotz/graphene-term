@@ -23,6 +23,7 @@ pub mod private;
 pub mod rerun;
 pub mod restore;
 pub mod run;
+pub mod secrets;
 pub mod shell_integration;
 pub mod signals;
 pub mod ssh;

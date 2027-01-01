@@ -12,6 +12,7 @@ settings-group = { $group ->
     [profile-list] Profiles
     [open-rules] Open rules
     [hint-patterns] Custom patterns
+    [secret-rules] Detection rules
     [rules] Rules
     [startup] Startup
     [appearance] Appearance

@@ -597,13 +597,24 @@ matched exactly against the `user@host` announced by the `ssh` wrapper; there is
 excluded hosts. A leading `~` of an excluded directory is the home of this computer: the
 timeline does not keep the home of a remote block.
 
-Secrets are masked with the `Masker` of the assistant, a new one per block, so that the
+Secrets are masked with the `Masker` of `timeline::secrets`, a new one per block, so that the
 numbers say nothing about other blocks. It reads the text of the command, header and
 output (a private key spans several lines), twice, so that a value recognised in one place
 is masked in the others, and the ranges are then replaced in the styled lines. Rejected:
 masking the SGR text, where a sequence may cut a secret. Detection is not exhaustive, which
 the guide says. The fingerprint is taken on the command before masking, from what the shell
 said, so that a replayed command stays the same whatever the detection recognises.
+
+### Export: redaction of a copy, with marks by line
+
+The secret detection lives in `timeline::secrets`, a family the assistant already depends
+on; the export would otherwise depend on the assistant, and a `privacy` family would hold a
+single module. `timeline::export::redact` masks a `Document` and gives the marks of each of
+its original lines, since the preview and the picture cannot find a replaced part again by
+searching (`~` occurs by itself). It reads the whole document twice, so that a value
+recognised in a later block is masked in the earlier ones. A value spanning several lines
+leaves its placeholder on the first one and the lines it covers whole are dropped.
+Overlapping values are hidden as one, so that no part of either shows.
 
 ### Block history: replayed blocks are dated by the shell, checked by the writer
 

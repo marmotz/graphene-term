@@ -25,7 +25,8 @@ use crate::config::profiles;
 use crate::config::profiles::Profile;
 use crate::config::{
     self, BuiltinEffect, Config, ConfigError, ConfigErrorKind, EffectSource, FaceStyle, FontFace,
-    HintPattern, OpenMode, OpenRule, QuickTerminalScreen, Slant, SshMode, TriggerConfig,
+    HintPattern, OpenMode, OpenRule, QuickTerminalScreen, SecretRegexError, SecretRule, Slant,
+    SshMode, TriggerConfig,
 };
 use crate::i18n::{
     self, AiText, ChoiceMsg, HintPatternError, Lang, LayoutMsg, Msg, ProfileMsg,
@@ -172,6 +173,8 @@ pub enum Value {
     Rules(Vec<OpenRule>),
     /// The patterns of `hints.patterns`, written as inline tables, one per line.
     HintPatterns(Vec<HintPattern>),
+    /// The changed and added rules of `secrets.rules`, written as inline tables.
+    SecretRules(Vec<SecretRule>),
 }
 
 impl From<Value> for toml_edit::Value {
@@ -184,6 +187,7 @@ impl From<Value> for toml_edit::Value {
             Value::List(items) => toml_edit::Value::Array(items.into_iter().collect()),
             Value::Rules(rules) => toml_edit::Value::Array(rules_array(rules)),
             Value::HintPatterns(patterns) => toml_edit::Value::Array(patterns_array(patterns)),
+            Value::SecretRules(rules) => toml_edit::Value::Array(secret_rules_array(rules)),
         }
     }
 }
@@ -211,6 +215,27 @@ fn patterns_array(patterns: Vec<HintPattern>) -> toml_edit::Array {
         let mut table = toml_edit::InlineTable::new();
         table.insert("name", pattern.name.into());
         table.insert("regex", pattern.regex.into());
+        table
+    });
+    lines_array(tables)
+}
+
+/// `rules` as an array of inline tables, one per line: a built-in rule holds its name and
+/// what differs from it, another one its keys.
+fn secret_rules_array(rules: Vec<SecretRule>) -> toml_edit::Array {
+    let tables = rules.into_iter().map(|rule| {
+        let original = config::builtin_secret_rule(&rule.name);
+        let mut table = toml_edit::InlineTable::new();
+        table.insert("name", rule.name.into());
+        if original.is_none_or(|original| original.regex != rule.regex) {
+            table.insert("regex", rule.regex.into());
+        }
+        if original.map_or("", |original| original.ignore.as_str()) != rule.ignore {
+            table.insert("ignore", rule.ignore.into());
+        }
+        if !rule.enabled {
+            table.insert("enabled", false.into());
+        }
         table
     });
     lines_array(tables)
@@ -273,6 +298,38 @@ pub fn parse_hint_pattern(name: &str, regex: &str) -> Result<HintPattern, Msg> {
     })
 }
 
+/// The rule typed in a row of the secret rules. The error says what keeps it from being
+/// written.
+pub fn parse_secret_rule(
+    name: &str,
+    regex: &str,
+    ignore: &str,
+    enabled: bool,
+) -> Result<SecretRule, Msg> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err(Msg::Settings(SettingsMsg::SecretRuleNeedsName));
+    }
+    if regex.is_empty() {
+        return Err(Msg::Settings(SettingsMsg::SecretRuleNeedsRegex));
+    }
+    config::check_secret_regex(regex).map_err(|reason| {
+        Msg::Settings(match reason {
+            SecretRegexError::Invalid => SettingsMsg::SecretRuleInvalid,
+            SecretRegexError::MatchesEmpty => SettingsMsg::SecretRuleMatchesEmpty,
+        })
+    })?;
+    if !config::check_secret_ignore(ignore) {
+        return Err(Msg::Settings(SettingsMsg::SecretRuleIgnoreInvalid));
+    }
+    Ok(SecretRule {
+        name: name.to_owned(),
+        regex: regex.to_owned(),
+        ignore: ignore.to_owned(),
+        enabled,
+    })
+}
+
 pub use crate::config::options::NumberRange;
 pub use modes::{ModeRow, target_label};
 
@@ -327,7 +384,7 @@ impl InputError {
 }
 
 /// Section of the file holding the keys of each settings section.
-const SECTION_KEYS: [(&str, Section); 25] = [
+const SECTION_KEYS: [(&str, Section); 26] = [
     ("language", Section::Language),
     ("font", Section::Font),
     ("window", Section::Window),
@@ -340,6 +397,7 @@ const SECTION_KEYS: [(&str, Section); 25] = [
     ("clipboard", Section::Selection),
     ("links", Section::Links),
     ("hints", Section::Hints),
+    ("secrets", Section::Secrets),
     ("tabs", Section::Tabs),
     ("theme", Section::Theme),
     ("keyboard", Section::Keyboard),
@@ -474,6 +532,7 @@ pub fn section_groups(section: Section) -> &'static [FieldGroup] {
         ],
         Section::Links => const { &[(None, section_fields(Section::Links))] },
         Section::Hints => const { &[(None, section_fields(Section::Hints))] },
+        Section::Secrets => const { &[(None, section_fields(Section::Secrets))] },
         Section::Tabs => const { &[(None, section_fields(Section::Tabs))] },
         Section::Theme => const { &[(None, section_fields(Section::Theme))] },
         Section::Keyboard => const { &[(None, section_fields(Section::Keyboard))] },
@@ -492,6 +551,7 @@ fn own_boxes(section: Section) -> &'static [SettingsGroup] {
         Section::Font => &[SettingsGroup::FontFallback],
         Section::Links => &[SettingsGroup::OpenRules],
         Section::Hints => &[SettingsGroup::HintPatterns],
+        Section::Secrets => &[SettingsGroup::SecretRules],
         Section::Ssh => &[SettingsGroup::Hosts],
         Section::History => &[
             SettingsGroup::HistoryState,
@@ -617,6 +677,7 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
         ],
         Section::Links => &[Field::FilePaths],
         Section::Hints => &[],
+        Section::Secrets => &[],
         Section::Tabs => &[Field::TabPosition, Field::TabIcons],
         Section::Language => &[Field::Language],
         Section::Theme => &[
@@ -1527,6 +1588,9 @@ impl SettingsModel {
                 ));
                 texts
             }
+            Section::Secrets => {
+                vec![Msg::Settings(SettingsMsg::SecretRulesHint)]
+            }
             Section::Profiles => {
                 let mut texts = [ProfileMsg::RulesHint, ProfileMsg::NewRule]
                     .map(|value| Msg::Settings(SettingsMsg::ProfileEditor(value)))
@@ -1670,9 +1734,11 @@ impl SettingsModel {
                 let shown = (n as f32).to_string().parse().unwrap_or(n);
                 i18n::format_number(self.lang, shown)
             }
-            Value::Bool(_) | Value::List(_) | Value::Rules(_) | Value::HintPatterns(_) => {
-                String::new()
-            }
+            Value::Bool(_)
+            | Value::List(_)
+            | Value::Rules(_)
+            | Value::HintPatterns(_)
+            | Value::SecretRules(_) => String::new(),
         }
     }
 
@@ -1817,6 +1883,36 @@ impl SettingsModel {
         })
     }
 
+    /// The rules of `secrets.rules` as they apply, the built-in ones first.
+    pub fn secret_rules(&self) -> &[SecretRule] {
+        &self.config.secrets.rules
+    }
+
+    /// The change writing `rules` as `secrets.rules`, `None` when they are the current
+    /// ones. A repeated name keeps its first rule; with only built-in rules left as
+    /// shipped, the key is removed.
+    pub fn set_secret_rules(&self, rules: &[SecretRule]) -> Option<Change> {
+        let mut names = std::collections::HashSet::new();
+        let rules: Vec<SecretRule> = rules
+            .iter()
+            .filter(|rule| names.insert(rule.name.as_str()))
+            .cloned()
+            .collect();
+        if self.config.secrets.rules == rules {
+            return None;
+        }
+        let path = owned(&["secrets", "rules"]);
+        let changed: Vec<SecretRule> = config::secret_rule_changes(&rules)
+            .into_iter()
+            .cloned()
+            .collect();
+        Some(if changed.is_empty() {
+            Change::Remove(path)
+        } else {
+            Change::Set(path, Value::SecretRules(changed))
+        })
+    }
+
     /// State of a toggle field.
     pub fn on(&self, field: Field) -> bool {
         self.value(field) == Value::Bool(true)
@@ -1831,7 +1927,8 @@ impl SettingsModel {
             | Value::Text(_)
             | Value::List(_)
             | Value::Rules(_)
-            | Value::HintPatterns(_) => 0.0,
+            | Value::HintPatterns(_)
+            | Value::SecretRules(_) => 0.0,
         }
     }
 

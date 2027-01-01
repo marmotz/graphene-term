@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
 use crate::i18n::{
-    ConfigMsg, ErrorMsg, HintPatternError, Lang, Msg, OpenRuleError, RuleError, TriggerError,
-    ValueError, text,
+    ConfigMsg, ErrorMsg, HintPatternError, Lang, Msg, OpenRuleError, RuleError, SecretRuleError,
+    TriggerError, ValueError, text,
 };
 
 /// A message of every variant, and of every value which has its own identifier: the
@@ -77,9 +77,10 @@ fn config_index(detail: &ConfigMsg) -> usize {
         ConfigMsg::ProviderUnusedKey { .. } => 37,
         ConfigMsg::ApiKeyInFile(_) => 38,
         ConfigMsg::MustBeTableList(_) => 39,
+        ConfigMsg::InvalidSecretRule { .. } => 42,
     }
 }
-const CONFIG_COUNT: usize = 42;
+const CONFIG_COUNT: usize = 43;
 
 /// Index of the reason, through an exhaustive match: a new variant fails to
 /// compile here until `reasons` covers it.
@@ -323,6 +324,20 @@ fn config_messages() -> Vec<ConfigMsg> {
         ]
         .map(|reason| ConfigMsg::InvalidHintPattern {
             path: "hints.patterns[0]".into(),
+            reason,
+        }),
+    );
+    messages.extend(
+        [
+            SecretRuleError::MissingKey("regex".into()),
+            SecretRuleError::Name,
+            SecretRuleError::Regex,
+            SecretRuleError::MatchesEmpty,
+            SecretRuleError::Ignore,
+            SecretRuleError::Enabled,
+        ]
+        .map(|reason| ConfigMsg::InvalidSecretRule {
+            path: "secrets.rules[0]".into(),
             reason,
         }),
     );

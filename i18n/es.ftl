@@ -409,6 +409,7 @@ settings-section = { $section ->
     [layouts] Diseños
     [links] Enlaces
     [hints] Hints
+    [secrets] Secretos
    *[updates] Actualizaciones
     [assistant] Asistente de IA
 }
@@ -525,6 +526,7 @@ settings-group = { $group ->
     [history-directories] Carpetas excluidas
     [open-rules] Reglas de apertura
     [hint-patterns] Patrones propios
+    [secret-rules] Reglas de detección
    *[behavior] Comportamiento
     [providers] Proveedores
     [failed-blocks] Bloques fallidos
@@ -1223,6 +1225,13 @@ export-format = { $format ->
     [png] Imagen PNG
    *[markdown] Markdown
 }
+export-mask-secrets = Ocultar secretos
+export-mask-identity = Ocultar mi identidad
+export-mask-hint = La detección no lo encuentra todo: revisa la vista previa antes de compartir.
+export-mask-selection = Ocultar selección
+export-mark-restore = Haz clic para mostrarlo
+export-mark-hide = Haz clic para ocultarlo de nuevo
+export-picture-corrections = Para corregir lo que está oculto, elige un formato de texto: la imagen lo sigue.
 # $max: longest side of a picture, in pixels.
 export-too-large = La imagen superaría los { $max } píxeles que puede dibujar la tarjeta gráfica. Exporta menos bloques o elige un formato de texto.
 # $error: what went wrong, from the system.
@@ -1479,6 +1488,23 @@ hint-pattern-needs-name = Ponga un nombre al patrón.
 hint-pattern-needs-regex = Ponga una expresión regular al patrón.
 hint-pattern-invalid = Expresión regular no válida.
 hint-pattern-matches-empty = Esta expresión acepta un texto vacío.
+secret-rules-hint = Lo que reconocen estas reglas se oculta en las exportaciones, en el historial y en lo que se envía al asistente. El secreto es el grupo llamado v, d, s, od u os; si no, toda la coincidencia. Ninguna regla lo encuentra todo.
+secret-rules-own = Sus reglas
+secret-rules-built-in = Reglas integradas
+secret-rule-new = Regla nueva
+secret-rule-name = Nombre
+secret-rule-ignore = Valores que ignorar
+secret-rule-ignore-hint = Un secreto que encuentre esta expresión queda visible. Vacía para no ignorar ninguno.
+secret-rule-ignore-invalid = Expresión de los valores que ignorar no válida.
+secret-rule-regex = Expresión regular
+secret-rule-add = Añadir regla
+secret-rule-remove = Quitar regla
+secret-rule-reset = Restablecer
+secret-rule-needs-name = Dé un nombre a la regla.
+secret-rule-name-taken = Otra regla tiene este nombre.
+secret-rule-needs-regex = Dé una expresión regular a la regla.
+secret-rule-invalid = Expresión regular no válida.
+secret-rule-matches-empty = Esta expresión coincide con un texto vacío.
 choice-open-mode = { $mode ->
     [pane] En un panel dividido
     [external] Fuera de Graphene
@@ -1514,6 +1540,12 @@ config-hint-pattern-missing-key = { $path }: el patrón no tiene «{ $key }» y 
 config-hint-pattern-name = `{ $path }`: se esperaba un nombre; se ignora el patrón
 config-hint-pattern-regex = `{ $path }`: expresión regular no válida; se ignora el patrón
 config-hint-pattern-empty = `{ $path }`: la expresión regular acepta un texto vacío; se ignora el patrón
+config-secret-rule-missing-key = { $path }: la regla de secretos no tiene «{ $key }» y se ignora
+config-secret-rule-name = `{ $path }`: se esperaba un nombre; la regla de secretos se ignora
+config-secret-rule-regex = `{ $path }`: expresión regular no válida; la regla de secretos se ignora
+config-secret-rule-empty = `{ $path }`: la expresión regular coincide con un texto vacío; la regla de secretos se ignora
+config-secret-rule-ignore = `{ $path }`: expresión no válida; la regla de secretos se ignora
+config-secret-rule-enabled = `{ $path }`: se esperaba true o false; la regla de secretos se ignora
 config-unknown-provider = `ai.provider`: no hay ningún proveedor llamado «{ $name }»
 config-provider-missing-key = `{ $path }`: el proveedor no tiene «{ $key }» y se ignora
 config-provider-unused-key = `{ $path }`: un proveedor de tipo «{ $type }» no usa esta clave; se ignora

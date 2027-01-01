@@ -5,9 +5,9 @@
 use std::collections::BTreeSet;
 use std::ops::Range;
 
-use crate::assistant::secrets::Masker;
 use crate::state::history::Finished;
 use crate::timeline::export::Span;
+use crate::timeline::secrets::Masker;
 
 /// Replaces the secrets of the command, header and output of `block` by `[secret N]`, the
 /// same number for the same value.

@@ -7,7 +7,7 @@ its family is its `mod.rs` (`terminal::Terminal` is in `src/terminal/mod.rs`).
 
 | Family      | Role                                                                          |
 |-------------|-------------------------------------------------------------------------------|
-| `assistant` | Assistant: conversation of a pane, request context, secret masking, prompts, providers   |
+| `assistant` | Assistant: conversation of a pane, request context, prompts, providers                 |
 | `config`    | Configuration files: parsing, text-preserving edits, hot reload               |
 | `input`     | Keys, shortcuts, input method and mouse turned into actions or terminal bytes |
 | `platform`  | System and desktop: files, CLI output, window identifier, clipboard, notifications, keychain |
@@ -17,7 +17,7 @@ its family is its `mod.rs` (`terminal::Terminal` is in `src/terminal/mod.rs`).
 | `state`     | State kept between two launches: saved session, window size, help, block history |
 | `terminal`  | A shell and its pane: PTY, processes, progress, grid geometry, links, hints   |
 | `theme`     | Theme files, palette, system appearance                                       |
-| `timeline`  | Command blocks: block signals, shell integration, view rows, block actions    |
+| `timeline`  | Command blocks: block signals, shell integration, view rows, block actions, secret detection |
 
 The other modules each stand for a whole part of the application: `app` (windows and
 events), `workspace` (tabs and splits), `mux` (multiplexing server and its client),
@@ -85,7 +85,8 @@ src/
                      handed to the shown egui views, area of the egui frame (pure)
     export/          export window (`Overlay::Export`): blocks captured at opening, preview of
                      each format, picture drawn when first selected, copy and save (mod.rs); drawing in
-                     the egui layer (view.rs, pure)
+                     the egui layer (view.rs, pure); the text preview, its marks and its own
+                     selection (view/text.rs, pure)
     file_drop.rs     a file dropped on the window: ignored, attached to the assistant or its
                      quoted path pasted in the terminal (routing and quoting pure)
     geometry.rs      tab bar, pane bars and what lies under the mouse
@@ -163,7 +164,6 @@ src/
     context.rs       which block or selection an action is about, context of a block, a
                      selection or a description, long texts cut (pure)
     prompt.rs        system prompt and text of each action (pure)
-    secrets.rs       secret detection and masking, one number per value (pure)
     provider/        what answers a request
       mod.rs         `Provider`, `Request`, `Event`, `Failure`, `Locality`; `Api`: the HTTP call,
                      its key, its timeouts, and whether a local server serves a remote model
@@ -190,6 +190,8 @@ src/
                      pane, errors of the folder
     reader.rs        reading of the tables, invalid and unknown keys reported
     rules.rs         [[profiles.rules]]: parser of `when`, globs, evaluation on a context (pure)
+    secrets.rs       the secret rules: the ones of secrets.default.toml, shipped with the
+                     application, changed and completed by [[secrets.rules]] (pure)
     ssh.rs           the [ssh] section: mode of a host, entry of [ssh.hosts] written
     triggers.rs      triggers.toml: its [[trigger]] entries read one by one (TriggerConfig)
     values.rs        values of the options that are not plain numbers or strings
@@ -357,6 +359,8 @@ src/
       window.rs        window effect: the two textures of the scene, the effect over its
                        zones and the copy to the window (copy.wgsl)
     frame.rs         snapshot of the visible grid with resolved colors and block marks
+    frame/export.rs  frame of exported blocks: their rows captured, then drawn as they are
+                     or masked (pure)
     frame_cache.rs   frame of each shown pane, drawn again while its key is unchanged
     glyphs.rs        font system, cell metrics, glyph cache (char, bold, italic, ui) -> atlas slot,
                      interface font shaping
@@ -585,7 +589,7 @@ src/
                        listed hosts, the exclusions and, for a replayed one, its date on the
                        writer thread (pure)
       mask.rs          secrets of the command, header and output replaced before they are
-                       written (`assistant::secrets::Masker`, one per block; pure)
+                       written (`timeline::secrets::Masker`, one per block; pure)
       reader.rs        the `history-reader` thread of the history window: listings and previews
       replay.rs        the stored SGR text replayed into a terminal, for the previews and the
                        exported picture (pure)
@@ -700,13 +704,19 @@ src/
       mod.rs         Document::capture: command and styled lines of the
                      finished blocks; unstyled text
       markdown.rs    Markdown, a `console` code block per command
+      lines.rs       lines of a text rendering traced back to the document: where the marks
+                     show, and the values a selection of them covers
       html.rs        HTML with inline styles, colors of the active theme
       ansi.rs        text with SGR sequences, from the colors the program set
+      redact.rs      secrets and identity of the user masked, and the values masked or
+                     restored by hand, with the marks of each line
     fold_animation.rs  fold chevron animations, per pane (pure, time passed in)
     frozen_view.rs   history view held still while output arrives: copy of the current block,
                      later blocks ignored by view.rs (pure)
     run.rs           command run for the user (**Execute** of the assistant, rerun): the typed line put
                      aside by the shell, the command and the restore written after its answers (pure)
+    secrets.rs       secret detection and masking, one number per value, shared by the
+                     assistant, the block history and the export (pure)
     shell_integration.rs  zsh / bash / fish integration: scripts written at startup, injection env
     ssh.rs           remote sessions: levels pushed by the ssh signals, events for the UI thread (pure)
     stopwatch.rs     live duration of the running command: the second shown and when the next

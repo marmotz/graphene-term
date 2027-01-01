@@ -131,7 +131,7 @@ La barra lateral presenta las secciones por grupos:
 | Grupo | Secciones |
 |---|---|
 | Apariencia | **Tema**, **Fuente**, **Cursor**, **Efectos**, **Ventana**, **Pestañas** |
-| Terminal | **Historial**, **Bloques**, **Historial de bloques**, **Selección**, **Enlaces**, **Hints**, **Notificaciones** |
+| Terminal | **Historial**, **Bloques**, **Historial de bloques**, **Selección**, **Enlaces**, **Hints**, **Secretos**, **Notificaciones** |
 | Teclado y automatización | **Teclado**, **Snippets**, **Disparadores**, **Quick terminal** |
 | Sesiones | **Perfiles**, **Diseños**, **SSH** |
 | Aplicación | **Idioma**, **Actualizaciones**, **Ayuda** |
@@ -586,6 +586,27 @@ patterns = [
 ```
 
 Los patrones también se pueden editar en la sección **Hints** de los ajustes, en una tabla con una fila por patrón. Una fila se escribe en cuanto tiene un nombre y una expresión válida. Editar la tabla reescribe la lista: se eliminan los comentarios que contiene y los patrones ignorados por no ser válidos.
+
+### `[secrets]`
+
+`rules` modifica y completa las reglas que reconocen secretos, usadas por la [ventana de exportación](command-blocks.md#ocultar-secretos), el [historial de bloques](command-blocks.md#historial-de-bloques) y el [asistente](assistant.md#qué-se-envía). Las reglas integradas se distribuyen con Graphene, así que una actualización trae las nuevas: su archivo solo contiene sus cambios.
+
+| Clave | Valores |
+|---|---|
+| `name` | Obligatoria. El nombre de una regla integrada la modifica; otro nombre añade una regla. |
+| `regex` | La expresión, obligatoria en sus reglas. El secreto es el grupo llamado `v`, `d`, `s`, `od` u `os`; si no, toda la coincidencia. |
+| `ignore` | Una expresión: un secreto que encuentre queda visible. `""` no ignora ninguno. Las reglas integradas ignoran las referencias y los marcadores como `$NAME`, `<name>` o `***`. |
+| `enabled` | `false` desactiva la regla. |
+
+```toml
+[secrets]
+rules = [
+  { name = "jwt", enabled = false },
+  { name = "my-token", regex = "MYT-[0-9a-f]{32}" },
+]
+```
+
+Las reglas integradas son `private-key`, `github-token`, `github-fine-grained-token`, `gitlab-token`, `aws-access-key`, `slack-token`, `stripe-key`, `openai-anthropic-key`, `google-api-key`, `npm-token`, `hugging-face-token`, `jwt`, `authorization-header`, `url-password`, `assignment`, `pass-assignment`, `secret-option` y `curl-user`. La sección **Secretos** de los ajustes las muestra todas, a la izquierda, cada una con una casilla para desactivarla; la regla elegida se muestra a la derecha, con su expresión completa y los valores que ignora, y un botón para restablecerla si se modificó. **Añadir regla** añade las suyas. Una regla no válida se notifica y se ignora.
 
 ### `[ai]`
 

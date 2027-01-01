@@ -57,7 +57,9 @@ panneaux.
   [filtrer une sortie](docs/fr/command-blocks.md#filtrer-une-sortie).
 - **Export de blocs** : copiez les blocs sélectionnés en Markdown, en HTML en couleurs, en
   texte ANSI ou en image PNG, ou enregistrez-les dans un fichier, depuis une fenêtre avec
-  aperçu (`Ctrl+Shift+Alt+S`) :
+  aperçu (`Ctrl+Shift+Alt+S`) qui masque les secrets qu'elle reconnaît (avec des règles que vous pouvez modifier et compléter) et, sur demande, votre
+  nom d'utilisateur, votre machine et votre dossier personnel, et vous laisse les rétablir ou en
+  masquer d'autres :
   [exporter des blocs](docs/fr/command-blocks.md#exporter-des-blocs).
 - **Recherche dans l'historique** avec `Ctrl+Shift+F` : toutes les occurrences
   surlignées, bascules casse, regex et mot entier, filtres commande / sortie et code de

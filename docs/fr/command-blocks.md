@@ -364,7 +364,7 @@ une exécution surveillée, que si elle fait passer d'un succès à un échec, o
 `Ctrl+Shift+Alt+S`, ou **Exporter le bloc…** dans le menu du clic droit (**Exporter les N blocs…** quand plusieurs sont sélectionnés), ouvre une
 fenêtre qui copie ou enregistre les blocs sélectionnés, ou le dernier terminé, dans
 l'ordre du terminal. Chaque bloc contient sa commande après un `$` (jamais l'invite), toute sa
-sortie, rien d'autre. Une commande en cours ne s'exporte pas.
+sortie, rien d'autre, hormis ce qu'elle [masque](#masquer-les-secrets). Une commande en cours ne s'exporte pas.
 Dans une image, la barre de chaque bloc garde la couleur de son statut.
 
 | Format                                 | Ce qui part dans le presse-papiers                  |
@@ -381,6 +381,37 @@ fichier dans la boîte de dialogue du système, proposé sous le nom `graphene-e
 impossible à écrire est signalé dans la fenêtre. `Échap` ou **Fermer** laisse le
 presse-papiers et vos fichiers tels quels. Une image trop grande pour la carte graphique
 n'est pas dessinée : exportez moins de blocs, ou choisissez un format texte.
+
+### Masquer les secrets
+
+**Masquer les secrets**, cochée la première fois, remplace les jetons, les clés et les mots de
+passe des commandes et de leur sortie par `[secret 1]`, `[secret 2]`…, avec le même numéro pour
+la même valeur. La case vaut pour l'aperçu et pour tous les formats, image comprise, et la
+fenêtre retient votre choix comme le format. Le contenu des images affichées dans une sortie
+n'est pas masqué. Les [règles](configuration.md#secrets) qui reconnaissent les secrets peuvent être modifiées et complétées.
+
+**Masquer mon identité**, décochée la première fois et retenue de la même façon, remplace votre
+nom d'utilisateur par `[user]`, le nom de la machine par `[host]` et votre dossier personnel par
+`~`. Pour les blocs d'un hôte distant, son utilisateur, sa machine et son dossier personnel sont
+aussi masqués ; un bloc exporté depuis l'[historique](#historique-des-blocs) n'a pas de dossier
+personnel distant, qui n'est pas enregistré. Les noms sont cherchés comme des mots entiers, avec
+la même casse ; `root` et les noms de moins de trois caractères sont laissés tels quels.
+
+L'aperçu des formats texte souligne ce qui est masqué, et vous pouvez le corriger :
+
+| Pour                                             | Faites                                            |
+|--------------------------------------------------|---------------------------------------------------|
+| Lire la valeur d'origine                         | Survolez une partie soulignée                     |
+| Afficher la valeur, alors soulignée en tirets    | Cliquez dessus                                    |
+| La masquer à nouveau                             | Cliquez sur la valeur soulignée en tirets         |
+| Masquer un passage                               | Sélectionnez-le, puis **Masquer la sélection**    |
+
+Une correction vaut pour toutes les occurrences de la valeur, dans tous les formats, et pour
+l'export en cours seulement : le suivant repart des deux cases. L'image ne se corrige pas :
+faites la correction depuis un format texte, puis choisissez **Image PNG**.
+
+La détection ne trouve pas tout : vérifiez l'aperçu avant de partager. Copier une commande ou sa
+sortie hors de cette fenêtre ne masque rien.
 
 ## Replier
 

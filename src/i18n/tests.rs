@@ -594,6 +594,7 @@ fn texts_differ_between_languages() {
         Msg::Action(ActionMsg::PaletteModes),
         Msg::Settings(SettingsMsg::ModesTitle),
         Msg::Action(ActionMsg::SnippetGlobal),
+        Msg::Settings(SettingsMsg::Section(SettingsSection::Secrets)),
         Msg::Settings(SettingsMsg::ProfileEditor(ProfileMsg::Points)),
         Msg::Settings(SettingsMsg::ActionGroupCount {
             group: ActionGroup::Application,

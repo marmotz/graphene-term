@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#hiding-secrets"
+
+en = """
+In the preview of the export window, click a hidden value to show it again, or select a passage to hide it, in every text format.
+"""

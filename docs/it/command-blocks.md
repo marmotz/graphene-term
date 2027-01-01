@@ -364,7 +364,8 @@ viene inviata solo quando si passa da un successo a un errore, o viceversa.
 copia o salva i blocchi selezionati, o l'ultimo terminato, nell'ordine del terminale.
 Ogni blocco
 contiene il suo comando dopo un `$` (mai il prompt), tutto il suo output, nient'altro.
-Un comando in esecuzione non si esporta.
+Un comando in esecuzione non si esporta. Ciò che [nasconde](#nascondere-i-segreti) non
+compare.
 In un'immagine, la barra di ogni blocco mantiene il colore del suo stato.
 
 | Formato                                | Cosa va negli appunti                               |
@@ -381,6 +382,37 @@ finestra di dialogo del sistema, proposto come `graphene-export.md`, `.html`, `.
 scrivere viene segnalato nella finestra. `Escape` o **Chiudi** lascia gli appunti e i tuoi
 file com'erano. Un'immagine troppo grande per la scheda grafica non viene disegnata:
 esporta meno blocchi o scegli un formato testuale.
+
+### Nascondere i segreti
+
+**Nascondi i segreti**, spuntata la prima volta, sostituisce i token, le chiavi e le password dei
+comandi e del loro output con `[secret 1]`, `[secret 2]`…, con lo stesso numero per lo stesso
+valore. Vale per l'anteprima e per tutti i formati, immagine compresa, e la finestra ricorda la
+tua scelta come il formato. Il contenuto delle immagini mostrate in un output non viene nascosto. Le [regole](configuration.md#secrets) che riconoscono i segreti si possono modificare e completare.
+
+**Nascondi la mia identità**, non spuntata la prima volta e ricordata allo stesso modo,
+sostituisce il tuo nome utente con `[user]`, il nome della macchina con `[host]` e la tua
+cartella personale con `~`. Per i blocchi di un host remoto sono nascosti anche il suo utente,
+la sua macchina e la sua cartella personale; un blocco esportato dalla
+[cronologia](#cronologia-dei-blocchi) non ha una cartella personale remota, che non viene
+registrata. I nomi sono cercati come parole intere, con le stesse maiuscole; `root` e i nomi
+di meno di tre caratteri restano come sono.
+
+L'anteprima dei formati di testo sottolinea ciò che è nascosto, e puoi correggerlo:
+
+| Per                                              | Fai così                                          |
+|--------------------------------------------------|---------------------------------------------------|
+| Leggere il valore originale                      | Punta una parte sottolineata                      |
+| Mostrare il valore, poi sottolineato a tratti    | Cliccala                                          |
+| Nasconderlo di nuovo                             | Clicca il valore sottolineato a tratti            |
+| Nascondere un passaggio                          | Selezionalo, poi **Nascondi la selezione**        |
+
+Una correzione vale per tutte le occorrenze del valore, in tutti i formati, e solo per
+l'esportazione in corso: la successiva riparte dalle due caselle. L'immagine non si corregge:
+fai la correzione da un formato di testo, poi scegli **Immagine PNG**.
+
+Il rilevamento non trova tutto: controlla l'anteprima prima di condividere. Copiare un comando o
+il suo output fuori da questa finestra non nasconde nulla.
 
 ## Compressione
 

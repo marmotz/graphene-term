@@ -21,6 +21,7 @@ mod paths;
 pub mod profiles;
 mod reader;
 pub mod rules;
+mod secrets;
 mod ssh;
 mod triggers;
 mod values;
@@ -41,6 +42,10 @@ pub use self::paths::{
 pub(crate) use self::paths::{config_file, create_private_dir};
 use self::reader::Reader;
 pub(crate) use self::reader::{UnknownConfigKey, check_hint_pattern, parse_root};
+pub use self::secrets::{
+    SecretRegexError, SecretRule, SecretsConfig, builtin_secret_rule, builtin_secret_rules,
+    check_secret_ignore, check_secret_regex, secret_rule_changes,
+};
 pub use self::ssh::write_ssh_host;
 pub use self::ssh::{SshConfig, SshMode};
 pub use self::triggers::TriggerConfig;
@@ -150,6 +155,7 @@ pub struct Config {
     pub layouts: LayoutsConfig,
     pub links: LinksConfig,
     pub hints: HintsConfig,
+    pub secrets: SecretsConfig,
     pub ai: AiConfig,
     /// The entries of `triggers.toml`, in the order of the file.
     pub triggers: Vec<TriggerConfig>,
@@ -253,6 +259,7 @@ impl Default for Config {
             layouts: LayoutsConfig::default(),
             links: LinksConfig::default(),
             hints: HintsConfig::default(),
+            secrets: SecretsConfig::default(),
             ai: AiConfig::default(),
             triggers: Vec::new(),
         }
@@ -306,7 +313,7 @@ impl Config {
                 "font" | "window" | "scrollback" | "cursor" | "keyboard" | "selection" | "tabs"
                 | "clipboard" | "theme" | "updates" | "notifications" | "quick_terminal"
                 | "help" | "snippets" | "effects" | "ssh" | "profiles" | "layouts" | "links"
-                | "hints" | "ai" | "blocks" | "history" => {
+                | "hints" | "ai" | "blocks" | "history" | "secrets" => {
                     let DeValue::Table(table) = value.get_ref() else {
                         reader.error(
                             Some(value.span()),
