@@ -28,11 +28,12 @@ use crate::state::export::{self as export_state, ExportState};
 use crate::state::history::replay;
 use crate::terminal::{UserEvent, pane, process};
 use crate::theme::palette::Palette;
+use crate::timeline::export::lines::{self, Position, Source};
 use crate::timeline::export::redact::{BlockMarks, Identity, Redacted, Redaction, redact};
 use crate::timeline::export::{Document, ExportBlock, Format, Span, ansi, html, markdown};
 use crate::timeline::{Timeline, block_actions};
 
-use self::view::{Piece, Preview, Request};
+use self::view::{Content, Piece, Preview, Request, Selection};
 use super::{Overlay, Session};
 
 /// What a copy puts in the clipboard.
@@ -47,6 +48,10 @@ enum Payload {
     /// A PNG file.
     Picture(Vec<u8>),
 }
+
+/// How many times too long a document may be and still be captured, for what the user
+/// may hide by hand.
+const HAND_MASKED: f32 = 4.0;
 
 /// Tells the export windows apart: the answer of a file dialog goes to the one that
 /// asked.
@@ -70,6 +75,12 @@ pub(super) struct ExportWindow {
     redaction: Redaction,
     /// `document` with what `redaction` hides replaced: what is shown, copied and saved.
     redacted: Document,
+    /// What `redacted` replaced, by block and line of `document`.
+    marks: Vec<BlockMarks>,
+    /// Where each line of a text preview comes from.
+    sources: Vec<Option<Source>>,
+    /// What is selected in the text preview.
+    selection: Option<Selection>,
     palette: Arc<Palette>,
     /// Colors the program changed.
     overrides: Colors,
@@ -117,6 +128,9 @@ impl ExportWindow {
                 ..Redaction::default()
             },
             redacted: Document { blocks: Vec::new() },
+            marks: Vec::new(),
+            sources: Vec::new(),
+            selection: None,
             palette,
             overrides,
             source,
@@ -138,7 +152,33 @@ impl ExportWindow {
     fn redact(&mut self, lang: Lang) {
         let Redacted { document, marks } = redact(&self.document, &self.identity, &self.redaction);
         self.redacted = document;
-        self.build_frame(&marks, lang);
+        self.marks = marks;
+        self.build_frame(lang);
+    }
+
+    /// Shows `value` everywhere.
+    fn restore(&mut self, value: String, lang: Lang) {
+        self.redaction.restored.insert(value);
+        self.redact(lang);
+    }
+
+    /// Hides `value` again, as what hid it before.
+    fn hide_again(&mut self, value: &str, lang: Lang) {
+        self.redaction.restored.remove(value);
+        self.redact(lang);
+    }
+
+    /// Hides everywhere what is selected between two positions of the preview.
+    fn mask_selected(&mut self, from: Position, to: Position, lang: Lang) {
+        let values = lines::selected_values(&self.document, &self.sources, from, to);
+        if values.is_empty() {
+            return;
+        }
+        for value in values {
+            self.redaction.restored.remove(&value);
+            self.redaction.added.insert(value);
+        }
+        self.redact(lang);
     }
 
     /// Whether to hide the detected secrets and the identity of the user; the preview
@@ -160,9 +200,10 @@ impl ExportWindow {
         }
     }
 
-    /// Builds the frame of the picture with `marks` applied, and forgets the picture
+    /// Builds the frame of the picture with the marks applied, and forgets the picture
     /// drawn from the previous one.
-    fn build_frame(&mut self, marks: &[BlockMarks], lang: Lang) {
+    fn build_frame(&mut self, lang: Lang) {
+        let marks = &self.marks;
         self.picture = None;
         self.frame = self.source.as_ref().map(|source| {
             let mut frame = Frame::export(
@@ -187,6 +228,13 @@ impl ExportWindow {
     ) {
         self.format = format;
         self.error = None;
+        // The lines change: what was selected may be elsewhere.
+        self.selection = None;
+        self.sources = match format {
+            Format::Markdown => markdown::sources(&self.document, &self.marks),
+            Format::Html | Format::Ansi => lines::colored(&self.document, &self.marks),
+            Format::Png => Vec::new(),
+        };
         self.preview = match format {
             Format::Markdown => Preview::Plain(
                 markdown::render(&self.redacted)
@@ -249,7 +297,10 @@ impl ExportWindow {
             if index > 0 {
                 lines.push(Vec::new());
             }
-            lines.extend(block.prompted_command().map(plain));
+            // One line of the preview for each line of the command.
+            if let Some(command) = block.prompted_command() {
+                lines.extend(command.split('\n').map(|line| plain(line.to_owned())));
+            }
             lines.extend(pieces(
                 &self.palette,
                 &self.overrides,
@@ -328,28 +379,31 @@ impl ExportWindow {
 
     /// One frame of the window.
     pub(super) fn show(&mut self, ui: &mut egui::Ui, lang: Lang) -> Option<Request> {
-        view::show(
-            ui,
-            lang,
-            self.document.blocks.len(),
-            self.format,
-            &self.redaction,
-            &mut self.preview,
-            self.error.as_ref(),
-        )
+        let content = Content {
+            blocks: self.document.blocks.len(),
+            format: self.format,
+            redaction: &self.redaction,
+            preview: &mut self.preview,
+            sources: &self.sources,
+            selection: &mut self.selection,
+            error: self.error.as_ref(),
+        };
+        view::show(ui, lang, content)
     }
 }
 
 /// Whether the rows of `document` may be worth capturing for a picture. Wrapping only
-/// adds rows, so more lines than rows of a picture never fit; masking the secrets drops
-/// lines, so a document too long may fit once masked. The picture drawn is checked again.
+/// adds rows, so more lines than rows of a picture do not fit as they are. Masking drops
+/// lines: a document a few times too long may fit once a passage is hidden by hand, and
+/// one longer still once its secrets are. The picture drawn is checked again.
 fn may_fit_a_picture(document: &Document, cell_height: f32, max_side: u32) -> bool {
-    let fits = |document: &Document| document.line_count() as f32 * cell_height <= max_side as f32;
+    let height = |document: &Document| document.line_count() as f32 * cell_height;
     let secrets = Redaction {
         secrets: true,
         ..Redaction::default()
     };
-    fits(document) || fits(&redact(document, &Identity::default(), &secrets).document)
+    height(document) <= HAND_MASKED * max_side as f32
+        || height(&redact(document, &Identity::default(), &secrets).document) <= max_side as f32
 }
 
 /// Who the user is on this machine.
@@ -645,6 +699,15 @@ impl Session {
             Request::Select(format) => self.select_export_format(format),
             Request::MaskSecrets(on) => self.mask_export(Some(on), None),
             Request::MaskIdentity(on) => self.mask_export(None, Some(on)),
+            Request::Restore(value) => self.correct_export(|window, lang| {
+                window.restore(value, lang);
+            }),
+            Request::HideAgain(value) => self.correct_export(|window, lang| {
+                window.hide_again(&value, lang);
+            }),
+            Request::Mask { from, to } => self.correct_export(|window, lang| {
+                window.mask_selected(from, to, lang);
+            }),
             Request::Copy => self.copy_export(),
             Request::Save => self.save_export(),
             Request::Close => self.close_export(),
@@ -653,13 +716,20 @@ impl Session {
 
     /// Applies the checkbox which changed to the open window.
     fn mask_export(&mut self, secrets: Option<bool>, identity: Option<bool>) {
+        self.correct_export(|window, lang| {
+            let secrets = secrets.unwrap_or(window.redaction.secrets);
+            let identity = identity.unwrap_or(window.redaction.identity);
+            window.mask(secrets, identity, lang);
+        });
+    }
+
+    /// Changes what the open window hides, and shows it.
+    fn correct_export(&mut self, correct: impl FnOnce(&mut ExportWindow, Lang)) {
         let lang = self.lang;
         let Some(Overlay::Export(window)) = &mut self.overlay else {
             return;
         };
-        let secrets = secrets.unwrap_or(window.redaction.secrets);
-        let identity = identity.unwrap_or(window.redaction.identity);
-        window.mask(secrets, identity, lang);
+        correct(window, lang);
         let format = window.format;
         self.select_export_format(format);
     }

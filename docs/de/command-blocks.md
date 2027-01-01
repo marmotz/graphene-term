@@ -406,6 +406,19 @@ Benutzer, Rechner und persönliches Verzeichnis verborgen; ein aus dem
 es nicht aufgezeichnet wird. Namen werden als ganze Wörter mit derselben Groß- und
 Kleinschreibung gesucht; `root` und Namen mit weniger als drei Zeichen bleiben stehen.
 
+Die Vorschau der Textformate unterstreicht, was verborgen ist, und Sie können es korrigieren:
+
+| Um                                               | Tun Sie dies                                      |
+|--------------------------------------------------|---------------------------------------------------|
+| Den ursprünglichen Wert zu lesen                 | Auf eine unterstrichene Stelle zeigen             |
+| Den Wert anzuzeigen, dann gestrichelt unterstrichen | Darauf klicken                                 |
+| Ihn wieder zu verbergen                          | Auf den gestrichelt unterstrichenen Wert klicken  |
+| Eine Passage zu verbergen                        | Sie markieren, dann **Auswahl verbergen**         |
+
+Eine Korrektur gilt für jedes Vorkommen des Werts, in allen Formaten und nur für den laufenden
+Export: Der nächste beginnt wieder mit den beiden Kästchen. Das Bild lässt sich nicht
+korrigieren: Korrigieren Sie in einem Textformat und wählen Sie dann **PNG-Bild**.
+
 Die Erkennung findet nicht alles: Prüfen Sie die Vorschau vor dem Teilen. Das Kopieren eines
 Befehls oder seiner Ausgabe außerhalb dieses Fensters verbirgt nichts.
 

@@ -1226,6 +1226,10 @@ export-format = { $format ->
 export-mask-secrets = Geheimnisse verbergen
 export-mask-identity = Meine Identität verbergen
 export-mask-hint = Die Erkennung findet nicht alles: Prüfe die Vorschau vor dem Teilen.
+export-mask-selection = Auswahl verbergen
+export-mark-restore = Klicken, um ihn anzuzeigen
+export-mark-hide = Klicken, um ihn wieder zu verbergen
+export-picture-corrections = Zum Korrigieren ein Textformat wählen: Das Bild folgt.
 # $max: longest side of a picture, in pixels.
 export-too-large = Das Bild wäre größer als die { $max } Pixel, die die Grafikkarte zeichnen kann. Exportiere weniger Blöcke oder wähle ein Textformat.
 # $error: what went wrong, from the system.

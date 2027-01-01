@@ -397,6 +397,19 @@ aussi masqués ; un bloc exporté depuis l'[historique](#historique-des-blocs) n
 personnel distant, qui n'est pas enregistré. Les noms sont cherchés comme des mots entiers, avec
 la même casse ; `root` et les noms de moins de trois caractères sont laissés tels quels.
 
+L'aperçu des formats texte souligne ce qui est masqué, et vous pouvez le corriger :
+
+| Pour                                             | Faites                                            |
+|--------------------------------------------------|---------------------------------------------------|
+| Lire la valeur d'origine                         | Survolez une partie soulignée                     |
+| Afficher la valeur, alors soulignée en tirets    | Cliquez dessus                                    |
+| La masquer à nouveau                             | Cliquez sur la valeur soulignée en tirets         |
+| Masquer un passage                               | Sélectionnez-le, puis **Masquer la sélection**    |
+
+Une correction vaut pour toutes les occurrences de la valeur, dans tous les formats, et pour
+l'export en cours seulement : le suivant repart des deux cases. L'image ne se corrige pas :
+faites la correction depuis un format texte, puis choisissez **Image PNG**.
+
 La détection ne trouve pas tout : vérifiez l'aperçu avant de partager. Copier une commande ou sa
 sortie hors de cette fenêtre ne masque rien.
 

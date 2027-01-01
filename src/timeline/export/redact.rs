@@ -144,7 +144,7 @@ pub fn redact(document: &Document, identity: &Identity, redaction: &Redaction) -
 
 /// The text read in a block: its command then its output lines, as a secret such as a
 /// private key spans several.
-fn joined(block: &ExportBlock) -> String {
+pub(crate) fn joined(block: &ExportBlock) -> String {
     let lines = block.lines.iter().map(|spans| line_text(spans));
     let lines: Vec<String> = block.command.clone().into_iter().chain(lines).collect();
     lines.join("\n")

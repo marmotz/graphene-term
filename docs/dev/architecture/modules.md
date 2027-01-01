@@ -85,7 +85,8 @@ src/
                      handed to the shown egui views, area of the egui frame (pure)
     export/          export window (`Overlay::Export`): blocks captured at opening, preview of
                      each format, picture drawn when first selected, copy and save (mod.rs); drawing in
-                     the egui layer (view.rs, pure)
+                     the egui layer (view.rs, pure); the text preview, its marks and its own
+                     selection (view/text.rs, pure)
     file_drop.rs     a file dropped on the window: ignored, attached to the assistant or its
                      quoted path pasted in the terminal (routing and quoting pure)
     geometry.rs      tab bar, pane bars and what lies under the mouse
@@ -701,6 +702,8 @@ src/
       mod.rs         Document::capture: command and styled lines of the
                      finished blocks; unstyled text
       markdown.rs    Markdown, a `console` code block per command
+      lines.rs       lines of a text rendering traced back to the document: where the marks
+                     show, and the values a selection of them covers
       html.rs        HTML with inline styles, colors of the active theme
       ansi.rs        text with SGR sequences, from the colors the program set
       redact.rs      secrets and identity of the user masked, and the values masked or

@@ -3,6 +3,7 @@
 
 pub mod ansi;
 pub mod html;
+pub mod lines;
 pub mod markdown;
 pub mod redact;
 

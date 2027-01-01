@@ -368,6 +368,10 @@ fn a_picture_is_worth_capturing_when_it_fits_once_masked() {
             "-----BEGIN PRIVATE KEY-----",
             "MIIEvQIBADANBgkqhkiG9w0BAQ",
             "EFAASCBKcwggSjAgEAAoIBAQ",
+            "MIIEvQIBADANBgkqhkiG9w0BAQ",
+            "EFAASCBKcwggSjAgEAAoIBAQ",
+            "MIIEvQIBADANBgkqhkiG9w0BAQ",
+            "EFAASCBKcwggSjAgEAAoIBAQ",
             "-----END PRIVATE KEY-----",
         ],
         0,
@@ -383,7 +387,62 @@ fn a_picture_is_worth_capturing_when_it_fits_once_masked() {
     )
     .document
     .line_count();
-    assert!(masked < long.line_count());
+    assert!(masked * 4 < long.line_count());
     assert!(may_fit_a_picture(&long, 10.0, masked as u32 * 10));
     assert!(!may_fit_a_picture(&long, 10.0, masked as u32 * 10 - 1));
+}
+
+#[test]
+fn a_picture_a_few_times_too_long_waits_for_what_is_hidden_by_hand() {
+    let mut session = Shell::new(1000);
+    session.command("seq 7", &["1", "2", "3", "4", "5", "6", "7"], 0);
+    let long = document(&session);
+
+    assert!(may_fit_a_picture(&long, 10.0, 20));
+    assert!(!may_fit_a_picture(&long, 10.0, 19));
+}
+
+#[test]
+fn a_restored_value_shows_everywhere_until_hidden_again() {
+    let mut window = window(&mut secret_shell(), true);
+    let masked = window.frame.clone();
+
+    window.restore(TOKEN.to_owned(), Lang::EnUs);
+
+    assert!(copies(&mut window).iter().all(|copy| copy.contains(TOKEN)));
+    assert_ne!(window.frame, masked);
+    window.hide_again(TOKEN, Lang::EnUs);
+    assert!(copies(&mut window).iter().all(|copy| !copy.contains(TOKEN)));
+    assert_eq!(window.frame, masked);
+}
+
+#[test]
+fn a_selection_of_the_preview_is_hidden_everywhere() {
+    let mut session = Shell::new(1000);
+    session.command("cat acme", &["client: acme", "ACME acme"], 0);
+    let mut window = window(&mut session, true);
+    window.mask(false, false, Lang::EnUs);
+    window.select(Format::Markdown, Lang::EnUs, |_, _| {
+        panic!("no picture asked")
+    });
+    let at = |line, column| Position { line, column };
+    let clear = window.frame.clone();
+
+    window.mask_selected(at(2, 8), at(2, 12), Lang::EnUs);
+
+    for copy in copies(&mut window) {
+        assert!(!copy.contains("acme"), "{copy}");
+        assert!(copy.contains("ACME [secret 1]"), "{copy}");
+    }
+    assert_ne!(window.frame, clear);
+    // Hiding a restored value again by selecting it.
+    window.restore("acme".to_owned(), Lang::EnUs);
+    assert!(copies(&mut window).iter().all(|copy| copy.contains("acme")));
+    window.select(Format::Html, Lang::EnUs, |_, _| panic!("no picture asked"));
+    window.mask_selected(at(1, 8), at(1, 12), Lang::EnUs);
+    assert!(
+        copies(&mut window)
+            .iter()
+            .all(|copy| !copy.contains("acme"))
+    );
 }

@@ -398,6 +398,19 @@ la sua macchina e la sua cartella personale; un blocco esportato dalla
 registrata. I nomi sono cercati come parole intere, con le stesse maiuscole; `root` e i nomi
 di meno di tre caratteri restano come sono.
 
+L'anteprima dei formati di testo sottolinea ciò che è nascosto, e puoi correggerlo:
+
+| Per                                              | Fai così                                          |
+|--------------------------------------------------|---------------------------------------------------|
+| Leggere il valore originale                      | Punta una parte sottolineata                      |
+| Mostrare il valore, poi sottolineato a tratti    | Cliccala                                          |
+| Nasconderlo di nuovo                             | Clicca il valore sottolineato a tratti            |
+| Nascondere un passaggio                          | Selezionalo, poi **Nascondi la selezione**        |
+
+Una correzione vale per tutte le occorrenze del valore, in tutti i formati, e solo per
+l'esportazione in corso: la successiva riparte dalle due caselle. L'immagine non si corregge:
+fai la correzione da un formato di testo, poi scegli **Immagine PNG**.
+
 Il rilevamento non trova tutto: controlla l'anteprima prima di condividere. Copiare un comando o
 il suo output fuori da questa finestra non nasconde nulla.
 

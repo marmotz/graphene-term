@@ -189,6 +189,10 @@ pub(in crate::i18n) fn all_messages() -> Vec<TerminalMsg> {
         TerminalMsg::ExportMaskSecrets,
         TerminalMsg::ExportMaskIdentity,
         TerminalMsg::ExportMaskHint,
+        TerminalMsg::ExportMaskSelection,
+        TerminalMsg::ExportMarkRestore,
+        TerminalMsg::ExportMarkHide,
+        TerminalMsg::ExportPictureCorrections,
         TerminalMsg::ExportPictureFailed {
             error: "lost".into(),
         },

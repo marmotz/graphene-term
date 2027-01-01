@@ -123,7 +123,7 @@ _tâches créées, voir [technical.md](features/presentation-mode/technical.md)_
 
 ## Partager un bloc sans ses secrets ·  [overview](features/redacted-export/overview.md)
 
-_tâches créées — voir [technical.md](features/redacted-export/technical.md)_ — 4/5 tasks done
+_terminé — voir [technical.md](features/redacted-export/technical.md)_ — 5/5 tasks done
 
 | Done | Issue                                                       | Title                                                         | Blocked by |
 |------|-------------------------------------------------------------|---------------------------------------------------------------|------------|
@@ -131,7 +131,7 @@ _tâches créées — voir [technical.md](features/redacted-export/technical.md)
 | [x]  | [#659](https://github.com/marmotz/graphene-term/issues/659) | refactor: build the exported picture from captured block rows | —          |
 | [x]  | [#660](https://github.com/marmotz/graphene-term/issues/660) | feat: hide secrets in block exports                           | #658, #659 |
 | [x]  | [#661](https://github.com/marmotz/graphene-term/issues/661) | feat: hide the user, host and home directory in block exports | #660       |
-| [ ]  | [#662](https://github.com/marmotz/graphene-term/issues/662) | feat: restore or add redactions in the export preview         | #660       |
+| [x]  | [#662](https://github.com/marmotz/graphene-term/issues/662) | feat: restore or add redactions in the export preview         | #660       |
 
 ## Enregistrement de session ·  [overview](features/session-recording/overview.md)
 

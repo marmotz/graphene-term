@@ -397,6 +397,19 @@ personal; un bloque exportado desde el [historial](#historial-de-bloques) no tie
 personal remota, que no se registra. Los nombres se buscan como palabras completas, con las
 mismas mayúsculas; `root` y los nombres de menos de tres caracteres se dejan tal cual.
 
+La vista previa de los formatos de texto subraya lo que está oculto, y puede corregirlo:
+
+| Para                                             | Haga esto                                         |
+|--------------------------------------------------|---------------------------------------------------|
+| Leer el valor original                           | Pase el puntero sobre una parte subrayada         |
+| Mostrar el valor, entonces subrayado con guiones | Haga clic en ella                                 |
+| Ocultarlo de nuevo                               | Haga clic en el valor subrayado con guiones       |
+| Ocultar un pasaje                                | Selecciónelo y pulse **Ocultar selección**        |
+
+Una corrección se aplica a todas las apariciones del valor, en todos los formatos, y solo a la
+exportación en curso: la siguiente parte de nuevo de las dos casillas. La imagen no admite
+correcciones: hágalas desde un formato de texto y elija después **Imagen PNG**.
+
 La detección no lo encuentra todo: revise la vista previa antes de compartir. Copiar un comando o
 su salida fuera de esta ventana no oculta nada.
 

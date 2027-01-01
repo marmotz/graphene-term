@@ -384,6 +384,19 @@ blocks of a remote host, its user, machine and home folder are hidden too; a blo
 the [history](#block-history) has no remote home folder, which is not recorded. Names are matched
 as whole words, with the same case; `root` and names under three characters are left as they are.
 
+The preview of the text formats underlines what is hidden, and you can correct it:
+
+| Do this                                          | To                                                |
+|--------------------------------------------------|---------------------------------------------------|
+| Point at an underlined part                      | Read the original value                           |
+| Click it                                         | Show the value, then dashed underlined            |
+| Click a dashed underlined value                  | Hide it again                                     |
+| Select a passage, then **Hide selection**        | Hide it                                           |
+
+A correction applies to every occurrence of the value, in every format, and to the export in
+progress only: the next one starts from the two boxes again. The picture takes no correction:
+make it from a text format, then choose **PNG image**.
+
 The detection does not find everything: check the preview before sharing. Copying a command or
 its output outside this window hides nothing.
 
