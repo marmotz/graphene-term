@@ -9,8 +9,8 @@ use super::{action_group_key, language_id, name_error_key};
 use crate::config::options::{self, Control, Scalar};
 use crate::config::{
     AiAuth, AiPreview, AiProviderType, BuiltinEffect, Config, CursorShape, Language,
-    MinimumContrast, OnClose, OpenMode, ProgramWrite, QuickTerminalEdge, SecretCheck, SshMode,
-    StartupMode, TabPosition, UpdateInterval, WindowScope, WindowStartup,
+    MinimumContrast, OnClose, OpenMode, ProgramWrite, QuickTerminalEdge, SshMode, StartupMode,
+    TabPosition, UpdateInterval, WindowScope, WindowStartup,
 };
 use crate::input::ActionGroup;
 use crate::theme::{ColorGroup, ColorKey, NameError};
@@ -331,13 +331,10 @@ messages! {
         SecretRulesBuiltIn => "secret-rules-built-in",
         SecretRuleNew => "secret-rule-new",
         SecretRuleName => "secret-rule-name",
-        SecretRuleCheck => "secret-rule-check",
+        SecretRuleIgnore => "secret-rule-ignore",
+        SecretRuleIgnoreHint => "secret-rule-ignore-hint",
+        SecretRuleIgnoreInvalid => "secret-rule-ignore-invalid",
         SecretRuleRegex => "secret-rule-regex",
-        SecretCheckHintAny => "secret-check-hint-any",
-        SecretCheckHintDigit => "secret-check-hint-digit",
-        SecretCheckHintLiteral => "secret-check-hint-literal",
-        SecretCheckHintLongLiteral => "secret-check-hint-long-literal",
-        SecretCheckHintAssigned => "secret-check-hint-assigned",
         SecretRuleAdd => "secret-rule-add",
         SecretRuleRemove => "secret-rule-remove",
         SecretRuleReset => "secret-rule-reset",
@@ -1228,7 +1225,6 @@ pub enum ChoiceMsg {
     ProgramWrite(ProgramWrite),
     SshMode(SshMode),
     OpenMode(OpenMode),
-    SecretCheck(SecretCheck),
     /// A built-in effect, `None` for no effect.
     Effect(Option<BuiltinEffect>),
     WindowScope(WindowScope),
@@ -1259,7 +1255,6 @@ choice_from!(
     ProgramWrite,
     SshMode,
     OpenMode,
-    SecretCheck,
     WindowScope,
     AiProviderType,
     AiPreview,
@@ -1486,10 +1481,6 @@ fn choice_fluent(choice: ChoiceMsg, args: &mut FluentArgs) -> &'static str {
                 .map_or("", |(name, _)| name);
             args.set("mode", name);
             "choice-open-mode"
-        }
-        ChoiceMsg::SecretCheck(check) => {
-            args.set("check", check.name());
-            "choice-secret-check"
         }
         ChoiceMsg::OnClose(choice) => {
             args.set(

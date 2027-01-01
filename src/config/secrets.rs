@@ -8,48 +8,13 @@ use regex::Regex;
 /// The built-in rules, in their own file so that an update brings the new ones.
 pub const DEFAULT_SECRETS: &str = include_str!("../../secrets.default.toml");
 
-/// Which matches of a rule are left out.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum SecretCheck {
-    #[default]
-    Any,
-    /// API keys with a short prefix, to leave kebab-case names alone.
-    Digit,
-    Literal,
-    LongLiteral,
-    Assigned,
-}
-
-impl SecretCheck {
-    pub const VALUES: [(&'static str, SecretCheck); 5] = [
-        ("any", Self::Any),
-        ("digit", Self::Digit),
-        ("literal", Self::Literal),
-        ("long_literal", Self::LongLiteral),
-        ("assigned", Self::Assigned),
-    ];
-
-    pub fn from_name(name: &str) -> Option<Self> {
-        Self::VALUES
-            .iter()
-            .find(|(known, _)| *known == name)
-            .map(|&(_, check)| check)
-    }
-
-    pub fn name(self) -> &'static str {
-        Self::VALUES
-            .iter()
-            .find(|(_, check)| *check == self)
-            .map_or("any", |&(name, _)| name)
-    }
-}
-
 /// One rule, as it applies: a built-in one with the changes of the user, or theirs.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SecretRule {
     pub name: String,
     pub regex: String,
-    pub check: SecretCheck,
+    /// A secret this expression finds is left in clear; empty to leave none.
+    pub ignore: String,
     pub enabled: bool,
 }
 
@@ -83,6 +48,11 @@ pub enum SecretRegexError {
     MatchesEmpty,
 }
 
+/// Whether `ignore` can be the one of a rule: empty, or an expression which compiles.
+pub fn check_secret_ignore(ignore: &str) -> bool {
+    Regex::new(ignore).is_ok()
+}
+
 /// The built-in rule named `name`.
 pub fn builtin_secret_rule(name: &str) -> Option<&'static SecretRule> {
     builtin_secret_rules().iter().find(|rule| rule.name == name)
@@ -109,10 +79,7 @@ pub fn builtin_secret_rules() -> &'static [SecretRule] {
                 Some(SecretRule {
                     name: text("name")?.to_owned(),
                     regex: text("regex")?.to_owned(),
-                    check: match text("check") {
-                        Some(name) => SecretCheck::from_name(name)?,
-                        None => SecretCheck::Any,
-                    },
+                    ignore: text("ignore").unwrap_or_default().to_owned(),
                     enabled: true,
                 })
             })

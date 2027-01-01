@@ -13,7 +13,7 @@ use toml::de::{DeTable, DeValue, ValueDeserializer};
 use super::error::{ConfigError, ConfigErrorKind, key_path};
 use super::options;
 use super::rules::Rule;
-use super::secrets::{SecretCheck, SecretRegexError, SecretRule, check_secret_regex};
+use super::secrets::{SecretRegexError, SecretRule, check_secret_ignore, check_secret_regex};
 use super::values::{EffectSource, HintPattern, HistoryConfig, OpenMode, OpenRule};
 use super::{Config, SshMode};
 use crate::i18n::{ConfigMsg, HintPatternError, OpenRuleError, SecretRuleError, ValueError};
@@ -665,13 +665,13 @@ impl Reader<'_> {
     ) -> Option<SecretRule> {
         let mut name = None;
         let mut regex = None;
-        let mut check = None;
+        let mut ignore = None;
         let mut enabled = None;
         for (key, value) in entry.table.iter() {
             match key.get_ref().as_ref() {
                 "name" => name = Some(value),
                 "regex" => regex = Some(value),
-                "check" => check = Some(value),
+                "ignore" => ignore = Some(value),
                 "enabled" => enabled = Some(value),
                 // Not listed in `unknown_keys`: `--prune-config` cannot edit an array.
                 other => {
@@ -715,7 +715,7 @@ impl Reader<'_> {
             None => SecretRule {
                 name,
                 regex: String::new(),
-                check: SecretCheck::Any,
+                ignore: String::new(),
                 enabled: true,
             },
         };
@@ -733,15 +733,12 @@ impl Reader<'_> {
                 }
             }
         }
-        if let Some(value) = check {
-            let known = match value.get_ref() {
-                DeValue::String(text) => SecretCheck::from_name(text),
-                _ => None,
+        if let Some(value) = ignore {
+            let text = match value.get_ref() {
+                DeValue::String(text) if check_secret_ignore(text) => text,
+                _ => return reject("ignore", value.span(), SecretRuleError::Ignore),
             };
-            let Some(known) = known else {
-                return reject("check", value.span(), SecretRuleError::Check);
-            };
-            rule.check = known;
+            rule.ignore = text.to_string();
         }
         if let Some(value) = enabled {
             let DeValue::Boolean(on) = value.get_ref() else {

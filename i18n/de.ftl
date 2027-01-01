@@ -1496,13 +1496,10 @@ secret-rules-own = Eigene Regeln
 secret-rules-built-in = Eingebaute Regeln
 secret-rule-new = Neue Regel
 secret-rule-name = Name
-secret-rule-check = Unkenntlich gemachte Treffer
+secret-rule-ignore = Zu ignorierende Werte
+secret-rule-ignore-hint = Ein Geheimnis, das dieser Ausdruck findet, bleibt lesbar. Leer, um keines zu ignorieren.
+secret-rule-ignore-invalid = Ungültiger Ausdruck für die zu ignorierenden Werte.
 secret-rule-regex = Regulärer Ausdruck
-secret-check-hint-any = Alles, was der Ausdruck findet, wird unkenntlich gemacht. Für Formate, die nur ein Geheimnis sein können, etwa ein Token mit eigenem Präfix.
-secret-check-hint-digit = Unkenntlich nur mit einer Ziffer. sk-proj-4f9a wird unkenntlich gemacht, der Name sk-learn-pipeline-helpers nicht.
-secret-check-hint-literal = Bleibt lesbar, wenn es wie ein Verweis oder Platzhalter beginnt: $PASSWORD, <token>, ***, %s.
-secret-check-hint-long-literal = Wie oben, und ab 8 Zeichen: Ein kurzes Wort nach Authorization bleibt lesbar.
-secret-check-hint-assigned = Wie „keine Variable, kein Platzhalter“, und eine Zahl oder true, false, null, none, nil, undefined bleibt lesbar: token_count=128 ist kein Geheimnis.
 secret-rule-add = Regel hinzufügen
 secret-rule-remove = Regel entfernen
 secret-rule-reset = Zurücksetzen
@@ -1511,13 +1508,6 @@ secret-rule-name-taken = Eine andere Regel hat diesen Namen.
 secret-rule-needs-regex = Gib der Regel einen regulären Ausdruck.
 secret-rule-invalid = Ungültiger regulärer Ausdruck.
 secret-rule-matches-empty = Dieser Ausdruck trifft auf einen leeren Text zu.
-choice-secret-check = { $check ->
-    [digit] Nur mit einer Ziffer
-    [literal] Keine Variable, kein Platzhalter
-    [long_literal] Wörtlich, ab 8 Zeichen
-    [assigned] Wörtlich, keine Zahl, kein Schlüsselwort
-   *[any] Jeder Treffer
-}
 choice-open-mode = { $mode ->
     [pane] In einem geteilten Bereich
     [external] Außerhalb von Graphene
@@ -1557,7 +1547,7 @@ config-secret-rule-missing-key = { $path }: Die Geheimnisregel hat kein „{ $ke
 config-secret-rule-name = `{ $path }`: Ein Name wird erwartet; die Geheimnisregel wird ignoriert
 config-secret-rule-regex = `{ $path }`: Ungültiger regulärer Ausdruck; die Geheimnisregel wird ignoriert
 config-secret-rule-empty = `{ $path }`: Der reguläre Ausdruck trifft auf einen leeren Text zu; die Geheimnisregel wird ignoriert
-config-secret-rule-check = `{ $path }`: „any“, „digit“, „literal“, „long_literal“ oder „assigned“ wird erwartet; die Geheimnisregel wird ignoriert
+config-secret-rule-ignore = `{ $path }`: Ungültiger Ausdruck; die Geheimnisregel wird ignoriert
 config-secret-rule-enabled = `{ $path }`: true oder false wird erwartet; die Geheimnisregel wird ignoriert
 config-unknown-provider = `ai.provider`: kein Anbieter namens „{ $name }“
 config-provider-missing-key = `{ $path }`: dem Anbieter fehlt „{ $key }“, er wird ignoriert

@@ -595,16 +595,8 @@ Los patrones también se pueden editar en la sección **Hints** de los ajustes, 
 |---|---|
 | `name` | Obligatoria. El nombre de una regla integrada la modifica; otro nombre añade una regla. |
 | `regex` | La expresión, obligatoria en sus reglas. El secreto es el grupo llamado `v`, `d`, `s`, `od` u `os`; si no, toda la coincidencia. |
-| `check` | Las coincidencias descartadas, `any` de forma predeterminada. |
+| `ignore` | Una expresión: un secreto que encuentre queda visible. `""` no ignora ninguno. Las reglas integradas ignoran las referencias y los marcadores como `$NAME`, `<name>` o `***`. |
 | `enabled` | `false` desactiva la regla. |
-
-| `check` | Se oculta |
-|---|---|
-| `any` | Toda coincidencia. |
-| `digit` | Una coincidencia que contiene un dígito. |
-| `literal` | Ni una variable ni un marcador (`$NAME`, `<name>`, `***`). |
-| `long_literal` | Lo mismo, a partir de 8 caracteres. |
-| `assigned` | Como `literal`, y ni un número ni `true`, `false`, `null`, `none`, `nil`, `undefined`. |
 
 ```toml
 [secrets]
@@ -614,7 +606,7 @@ rules = [
 ]
 ```
 
-Las reglas integradas son `private-key`, `github-token`, `github-fine-grained-token`, `gitlab-token`, `aws-access-key`, `slack-token`, `stripe-key`, `openai-anthropic-key`, `google-api-key`, `npm-token`, `hugging-face-token`, `jwt`, `authorization-header`, `url-password`, `assignment`, `pass-assignment`, `secret-option` y `curl-user`. La sección **Secretos** de los ajustes las muestra todas, a la izquierda, cada una con una casilla para desactivarla; la regla elegida se muestra a la derecha, con su filtro y su expresión completa, y un botón para restablecerla si se modificó. **Añadir regla** añade las suyas. Una regla no válida se notifica y se ignora.
+Las reglas integradas son `private-key`, `github-token`, `github-fine-grained-token`, `gitlab-token`, `aws-access-key`, `slack-token`, `stripe-key`, `openai-anthropic-key`, `google-api-key`, `npm-token`, `hugging-face-token`, `jwt`, `authorization-header`, `url-password`, `assignment`, `pass-assignment`, `secret-option` y `curl-user`. La sección **Secretos** de los ajustes las muestra todas, a la izquierda, cada una con una casilla para desactivarla; la regla elegida se muestra a la derecha, con su expresión completa y los valores que ignora, y un botón para restablecerla si se modificó. **Añadir regla** añade las suyas. Una regla no válida se notifica y se ignora.
 
 ### `[ai]`
 

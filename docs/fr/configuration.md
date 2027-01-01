@@ -605,16 +605,8 @@ Les motifs se modifient aussi dans la section **Hints** des réglages, dans un t
 |---|---|
 | `name` | Obligatoire. Le nom d'une règle fournie la modifie ; un autre nom ajoute une règle. |
 | `regex` | L'expression, obligatoire pour vos règles. Le secret est le groupe nommé `v`, `d`, `s`, `od` ou `os`, sinon toute la correspondance. |
-| `check` | Les correspondances écartées, `any` par défaut. |
+| `ignore` | Une expression : un secret qu'elle trouve reste en clair. `""` n'en ignore aucun. Les règles fournies ignorent les références et les emplacements comme `$NAME`, `<name>` ou `***`. |
 | `enabled` | `false` désactive la règle. |
-
-| `check` | Masqué |
-|---|---|
-| `any` | Toute correspondance. |
-| `digit` | Une correspondance qui contient un chiffre. |
-| `literal` | Ni une variable ni un emplacement (`$NAME`, `<name>`, `***`). |
-| `long_literal` | De même, à partir de 8 caractères. |
-| `assigned` | Comme `literal`, et ni un nombre ni `true`, `false`, `null`, `none`, `nil`, `undefined`. |
 
 ```toml
 [secrets]
@@ -624,7 +616,7 @@ rules = [
 ]
 ```
 
-Les règles fournies sont `private-key`, `github-token`, `github-fine-grained-token`, `gitlab-token`, `aws-access-key`, `slack-token`, `stripe-key`, `openai-anthropic-key`, `google-api-key`, `npm-token`, `hugging-face-token`, `jwt`, `authorization-header`, `url-password`, `assignment`, `pass-assignment`, `secret-option` et `curl-user`. La section **Secrets** des réglages les liste toutes, à gauche, chacune avec une case pour la désactiver ; la règle choisie s'affiche à droite, avec son filtre et son expression entière, et un bouton pour la rétablir si elle est modifiée. **Ajouter une règle** ajoute les vôtres. Une règle non valide est signalée et ignorée.
+Les règles fournies sont `private-key`, `github-token`, `github-fine-grained-token`, `gitlab-token`, `aws-access-key`, `slack-token`, `stripe-key`, `openai-anthropic-key`, `google-api-key`, `npm-token`, `hugging-face-token`, `jwt`, `authorization-header`, `url-password`, `assignment`, `pass-assignment`, `secret-option` et `curl-user`. La section **Secrets** des réglages les liste toutes, à gauche, chacune avec une case pour la désactiver ; la règle choisie s'affiche à droite, avec son expression entière et les valeurs qu'elle ignore, et un bouton pour la rétablir si elle est modifiée. **Ajouter une règle** ajoute les vôtres. Une règle non valide est signalée et ignorée.
 
 ### `[ai]`
 

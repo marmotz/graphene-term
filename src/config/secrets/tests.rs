@@ -20,12 +20,14 @@ fn every_built_in_rule_is_read_and_valid() {
 }
 
 #[test]
-fn a_check_keeps_its_name() {
-    for (name, check) in SecretCheck::VALUES {
-        assert_eq!(
-            (SecretCheck::from_name(name), check.name()),
-            (Some(check), name)
-        );
+fn an_ignored_value_of_the_file_replaces_the_built_in_one() {
+    let (rules, errors) = parse("[[secrets.rules]]\nname = \"assignment\"\nignore = \"\"\n");
+    assert_eq!(errors, 0);
+    let rule = rules.iter().find(|rule| rule.name == "assignment").unwrap();
+    assert_eq!(rule.ignore, "");
+    assert_ne!(builtin_secret_rule("assignment").unwrap().ignore, "");
+    for rule in builtin_secret_rules() {
+        assert!(check_secret_ignore(&rule.ignore), "{}", rule.name);
     }
 }
 
@@ -55,7 +57,7 @@ fn an_invalid_rule_is_reported_and_ignored() {
         "name = \"mine\"",
         "name = \"mine\"\nregex = \"(\"",
         "name = \"mine\"\nregex = \"a*\"",
-        "name = \"mine\"\nregex = \"x\"\ncheck = \"no\"",
+        "name = \"mine\"\nregex = \"x\"\nignore = \"(\"",
         "name = \"jwt\"\nenabled = \"no\"",
     ] {
         let (rules, errors) = parse(&format!("[[secrets.rules]]\n{entry}\n"));

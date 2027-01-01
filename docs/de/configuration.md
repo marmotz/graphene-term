@@ -605,16 +605,8 @@ Die Muster lassen sich auch im Bereich **Hints** der Einstellungen bearbeiten, i
 |---|---|
 | `name` | Erforderlich. Der Name einer eingebauten Regel ändert diese; ein anderer Name fügt eine Regel hinzu. |
 | `regex` | Der Ausdruck, für eigene Regeln erforderlich. Das Geheimnis ist die Gruppe namens `v`, `d`, `s`, `od` oder `os`, sonst der ganze Treffer. |
-| `check` | Welche Treffer ausgelassen werden, standardmäßig `any`. |
+| `ignore` | Ein Ausdruck: Ein Geheimnis, das er findet, bleibt lesbar. `""` ignoriert keines. Die eingebauten Regeln ignorieren Verweise und Platzhalter wie `$NAME`, `<name>` oder `***`. |
 | `enabled` | `false` schaltet die Regel ab. |
-
-| `check` | Unkenntlich gemacht |
-|---|---|
-| `any` | Jeder Treffer. |
-| `digit` | Ein Treffer mit einer Ziffer. |
-| `literal` | Keine Variable und kein Platzhalter (`$NAME`, `<name>`, `***`). |
-| `long_literal` | Ebenso, ab 8 Zeichen. |
-| `assigned` | Wie `literal`, und weder eine Zahl noch `true`, `false`, `null`, `none`, `nil`, `undefined`. |
 
 ```toml
 [secrets]
@@ -624,7 +616,7 @@ rules = [
 ]
 ```
 
-Die eingebauten Regeln sind `private-key`, `github-token`, `github-fine-grained-token`, `gitlab-token`, `aws-access-key`, `slack-token`, `stripe-key`, `openai-anthropic-key`, `google-api-key`, `npm-token`, `hugging-face-token`, `jwt`, `authorization-header`, `url-password`, `assignment`, `pass-assignment`, `secret-option` und `curl-user`. Der Abschnitt **Geheimnisse** der Einstellungen listet alle auf, links auf, jede mit einem Kästchen zum Abschalten. Rechts steht die gewählte Regel mit ihrem Filter, ihrem ganzen Ausdruck und, wenn sie geändert ist, einem Knopf zum Zurücksetzen. **Regel hinzufügen** fügt eigene Regeln hinzu. Eine ungültige Regel wird gemeldet und ignoriert.
+Die eingebauten Regeln sind `private-key`, `github-token`, `github-fine-grained-token`, `gitlab-token`, `aws-access-key`, `slack-token`, `stripe-key`, `openai-anthropic-key`, `google-api-key`, `npm-token`, `hugging-face-token`, `jwt`, `authorization-header`, `url-password`, `assignment`, `pass-assignment`, `secret-option` und `curl-user`. Der Abschnitt **Geheimnisse** der Einstellungen listet alle auf, links auf, jede mit einem Kästchen zum Abschalten. Rechts steht die gewählte Regel mit ihrem ganzen Ausdruck, den ignorierten Werten und, wenn sie geändert ist, einem Knopf zum Zurücksetzen. **Regel hinzufügen** fügt eigene Regeln hinzu. Eine ungültige Regel wird gemeldet und ignoriert.
 
 ### `[ai]`
 

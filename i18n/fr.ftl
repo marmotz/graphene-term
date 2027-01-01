@@ -1497,13 +1497,10 @@ secret-rules-own = Vos règles
 secret-rules-built-in = Règles fournies
 secret-rule-new = Nouvelle règle
 secret-rule-name = Nom
-secret-rule-check = Correspondances masquées
+secret-rule-ignore = Valeurs à ignorer
+secret-rule-ignore-hint = Un secret que cette expression trouve reste en clair. Vide pour n'en ignorer aucun.
+secret-rule-ignore-invalid = Expression des valeurs à ignorer non valide.
 secret-rule-regex = Expression régulière
-secret-check-hint-any = Tout ce que trouve l'expression est masqué. Pour les formats qui ne peuvent être qu'un secret, comme un jeton avec son préfixe.
-secret-check-hint-digit = Masqué seulement s'il contient un chiffre. sk-proj-4f9a est masqué, le nom sk-learn-pipeline-helpers ne l'est pas.
-secret-check-hint-literal = Laissé en clair quand il commence comme une référence ou un emplacement à remplir : $PASSWORD, <token>, ***, %s.
-secret-check-hint-long-literal = Comme ci-dessus, et à partir de 8 caractères : un mot court après Authorization reste en clair.
-secret-check-hint-assigned = Comme « ni variable ni emplacement », et un nombre ou true, false, null, none, nil, undefined reste en clair : token_count=128 n'est pas un secret.
 secret-rule-add = Ajouter une règle
 secret-rule-remove = Supprimer la règle
 secret-rule-reset = Rétablir
@@ -1512,13 +1509,6 @@ secret-rule-name-taken = Une autre règle porte ce nom.
 secret-rule-needs-regex = Donnez une expression régulière à la règle.
 secret-rule-invalid = Expression régulière non valide.
 secret-rule-matches-empty = Cette expression correspond à un texte vide.
-choice-secret-check = { $check ->
-    [digit] Seulement avec un chiffre
-    [literal] Ni variable ni emplacement
-    [long_literal] Littérale, 8 caractères ou plus
-    [assigned] Littérale, ni nombre ni mot-clé
-   *[any] Toute correspondance
-}
 choice-open-mode = { $mode ->
     [pane] Dans un panneau
     [external] Hors de Graphene
@@ -1558,7 +1548,7 @@ config-secret-rule-missing-key = { $path } : la règle de secret n'a pas de « {
 config-secret-rule-name = `{ $path }` : un nom est attendu ; la règle de secret est ignorée
 config-secret-rule-regex = `{ $path }` : expression régulière non valide ; la règle de secret est ignorée
 config-secret-rule-empty = `{ $path }` : l'expression régulière correspond à un texte vide ; la règle de secret est ignorée
-config-secret-rule-check = `{ $path }` : « any », « digit », « literal », « long_literal » ou « assigned » est attendu ; la règle de secret est ignorée
+config-secret-rule-ignore = `{ $path }` : expression non valide ; la règle de secret est ignorée
 config-secret-rule-enabled = `{ $path }` : true ou false est attendu ; la règle de secret est ignorée
 config-unknown-provider = `ai.provider` : aucun fournisseur nommé « { $name } »
 config-provider-missing-key = `{ $path }` : le fournisseur n'a pas de « { $key } » et est ignoré

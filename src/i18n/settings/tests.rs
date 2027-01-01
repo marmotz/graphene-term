@@ -1,4 +1,3 @@
-use crate::config::SecretCheck;
 use std::collections::BTreeSet;
 
 use crate::config::{
@@ -46,7 +45,6 @@ pub(in crate::i18n) fn choice_lists() -> Vec<Vec<ChoiceMsg>> {
         list(&AiPreview::VALUES),
         list(&AiAuth::VALUES),
         list(&MinimumContrast::VALUES),
-        list(&SecretCheck::VALUES),
     ];
     for (i, choices) in lists.iter().enumerate() {
         let index = match choices[0] {
@@ -67,7 +65,6 @@ pub(in crate::i18n) fn choice_lists() -> Vec<Vec<ChoiceMsg>> {
             ChoiceMsg::AiPreview(_) => 14,
             ChoiceMsg::AiAuth(_) => 15,
             ChoiceMsg::MinimumContrast(_) => 16,
-            ChoiceMsg::SecretCheck(_) => 17,
         };
         assert_eq!(index, i);
     }
@@ -85,13 +82,10 @@ pub(in crate::i18n) fn all_messages() -> Vec<SettingsMsg> {
         SettingsMsg::SecretRulesBuiltIn,
         SettingsMsg::SecretRuleNew,
         SettingsMsg::SecretRuleName,
-        SettingsMsg::SecretRuleCheck,
+        SettingsMsg::SecretRuleIgnore,
+        SettingsMsg::SecretRuleIgnoreHint,
+        SettingsMsg::SecretRuleIgnoreInvalid,
         SettingsMsg::SecretRuleRegex,
-        SettingsMsg::SecretCheckHintAny,
-        SettingsMsg::SecretCheckHintDigit,
-        SettingsMsg::SecretCheckHintLiteral,
-        SettingsMsg::SecretCheckHintLongLiteral,
-        SettingsMsg::SecretCheckHintAssigned,
         SettingsMsg::SecretRuleAdd,
         SettingsMsg::SecretRuleRemove,
         SettingsMsg::SecretRuleReset,

@@ -3,15 +3,14 @@
 //! reset; the ones of the user are added and removed.
 
 use egui::{
-    Align, Button, ComboBox, Frame, Layout, Margin, ScrollArea, TextEdit, TextStyle, TextWrapMode,
-    Ui, Vec2,
+    Align, Button, Frame, Layout, Margin, ScrollArea, TextEdit, TextStyle, TextWrapMode, Ui, Vec2,
 };
 
 use super::marks::Marks;
 use super::rows::{Row, Rows, TableRow};
 use super::{BOX_MARGIN, GROUP_GAP, HINT_GAP, ROW_GAP, View, error_label};
-use crate::config::{SecretCheck, SecretRule, builtin_secret_rule};
-use crate::i18n::{self, ChoiceMsg, Lang, Msg, SettingsGroup, SettingsMsg, UiText};
+use crate::config::{SecretRule, builtin_secret_rule};
+use crate::i18n::{self, Lang, Msg, SettingsGroup, SettingsMsg, UiText};
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings::model::{Change, SettingsModel, parse_secret_rule};
 
@@ -22,11 +21,14 @@ const MAX_LIST_WIDTH: f32 = 300.0;
 /// Smallest height of the list and of the selected rule, in points: a shorter window
 /// scrolls the page.
 const MIN_HEIGHT: f32 = 340.0;
-/// Width of the check list, in points.
-const CHECK_WIDTH: f32 = 260.0;
+/// Inner margin of the fields of the expressions, above and below their lines.
+const FIELD_MARGIN: i8 = 2;
+/// Lines of the field of the ignored values.
+const IGNORE_LINES: usize = 3;
 /// Examples shown in the empty fields.
 const NAME_EXAMPLE: &str = "my-token";
 const REGEX_EXAMPLE: &str = "MYT-[0-9a-f]{32}";
+const IGNORE_EXAMPLE: &str = "^MYT-0+$";
 
 pub(super) type SecretRulesUi = Rows<SecretRow>;
 
@@ -34,7 +36,7 @@ pub(super) type SecretRulesUi = Rows<SecretRow>;
 pub(super) struct SecretRow {
     pub(super) name: String,
     pub(super) regex: String,
-    pub(super) check: SecretCheck,
+    pub(super) ignore: String,
     pub(super) enabled: bool,
     /// A built-in rule keeps its name and cannot be removed.
     pub(super) builtin: bool,
@@ -45,7 +47,7 @@ impl Default for SecretRow {
         Self {
             name: String::new(),
             regex: String::new(),
-            check: SecretCheck::Any,
+            ignore: String::new(),
             enabled: true,
             builtin: false,
         }
@@ -59,7 +61,7 @@ impl TableRow for SecretRow {
         Self {
             name: rule.name.clone(),
             regex: rule.regex.clone(),
-            check: rule.check,
+            ignore: rule.ignore.clone(),
             enabled: rule.enabled,
             builtin: builtin_secret_rule(&rule.name).is_some(),
         }
@@ -70,7 +72,7 @@ impl TableRow for SecretRow {
         if !self.builtin && builtin_secret_rule(self.name.trim()).is_some() {
             return Err(Msg::Settings(SettingsMsg::SecretRuleNameTaken));
         }
-        parse_secret_rule(&self.name, &self.regex, self.check, self.enabled)
+        parse_secret_rule(&self.name, &self.regex, &self.ignore, self.enabled)
     }
 
     fn is_blank(&self) -> bool {
@@ -127,6 +129,9 @@ impl View {
                     let size = Vec2::new(list_width, height);
                     ui.allocate_ui_with_layout(size, Layout::bottom_up(Align::Min), |ui| {
                         ui.set_min_size(size);
+                        // A row going up must know its height, or the buttons overflow.
+                        ui.spacing_mut().interact_size.y = ui.text_style_height(&TextStyle::Button)
+                            + 2.0 * ui.spacing().button_padding.y;
                         // Drawn first, at the bottom, the list takes the rest.
                         ui.horizontal(|ui| {
                             if ui.show_button(text(SettingsMsg::SecretRuleAdd)).clicked() {
@@ -206,10 +211,6 @@ fn rule_list(
                 }
                 ui.push_id(("secret_rule", index), |ui| {
                     ui.horizontal(|ui| {
-                        // As tall as the name, to centre the box
-                        // on it.
-                        ui.spacing_mut().interact_size.y = ui.text_style_height(&TextStyle::Button)
-                            + 2.0 * ui.spacing().button_padding.y;
                         commit |= ui.checkbox(&mut row.enabled, "").changed();
                         ui.style_mut().wrap_mode = Some(TextWrapMode::Truncate);
                         let name = if row.name.trim().is_empty() {
@@ -262,13 +263,6 @@ fn rule_form(ui: &mut Ui, lang: Lang, row: &mut Row<SecretRow>, taken: bool) -> 
         commit |= name.lost_focus();
     }
     ui.add_space(HINT_GAP);
-    ui.show_label(text(SettingsMsg::SecretRuleCheck).small());
-    if let Some(check) = check_list(ui, lang, id, row.check) {
-        row.check = check;
-        commit = true;
-    }
-    ui.show_label(text(check_hint(row.check)).weak().small());
-    ui.add_space(HINT_GAP);
     ui.show_label(text(SettingsMsg::SecretRuleRegex).small());
 
     let original = builtin_secret_rule(&row.name)
@@ -284,29 +278,48 @@ fn rule_form(ui: &mut Ui, lang: Lang, row: &mut Row<SecretRow>, taken: bool) -> 
     };
     // The error and the reset button stay under the expression, in view.
     let line = ui.spacing().interact_size.y + ui.spacing().item_spacing.y;
-    let below = line * (f32::from(reason.is_some()) + f32::from(original.is_some()));
-    let height = (ui.available_height() - below).max(3.0 * line);
-    let rows = (height / ui.text_style_height(&TextStyle::Monospace)).floor() as usize;
+    let monospace = ui.text_style_height(&TextStyle::Monospace);
+    let ignored = IGNORE_LINES as f32 * monospace;
+    // What is under the expression wraps with the language and the width: its height is
+    // the one it had last time, guessed at first.
+    let measure = ui.scope_id().with("secret_rule_below");
+    let below = ui
+        .data(|data| data.get_temp::<f32>(measure))
+        .unwrap_or(ignored + 3.0 * line);
+    let height = (ui.available_height() - below - ui.spacing().item_spacing.y).max(3.0 * line);
+    // With its margin, the field would pass the area and scroll in it.
+    let rows = ((height - 2.0 * f32::from(FIELD_MARGIN)) / monospace).floor() as usize;
     ScrollArea::vertical()
         .id_salt(("secret_rule_regex_area", id))
         .max_height(height)
         .auto_shrink(false)
         .show(ui, |ui| {
             let regex = ui.add(
-                TextEdit::multiline(&mut row.regex)
-                    .desired_width(f32::INFINITY)
-                    .desired_rows(rows.max(1))
-                    // An expression holds no line break: it only wraps.
-                    .return_key(None)
-                    .font(TextStyle::Monospace)
-                    .id_salt(("secret_rule_regex", id))
-                    .hint_text(UiText::user(REGEX_EXAMPLE.to_owned())),
+                expression(&mut row.regex, REGEX_EXAMPLE, rows.max(1))
+                    .id_salt(("secret_rule_regex", id)),
             );
             if regex.changed() {
                 row.regex.retain(|c| c != '\n' && c != '\r');
             }
             commit |= regex.lost_focus();
         });
+    let under = ui.cursor().top();
+    ui.add_space(HINT_GAP);
+    ui.show_label(text(SettingsMsg::SecretRuleIgnore).small());
+    ScrollArea::vertical()
+        .id_salt(("secret_rule_ignore_area", id))
+        .max_height(ignored + 2.0 * ui.spacing().button_padding.y)
+        .show(ui, |ui| {
+            let ignore = ui.add(
+                expression(&mut row.ignore, IGNORE_EXAMPLE, IGNORE_LINES)
+                    .id_salt(("secret_rule_ignore", id)),
+            );
+            if ignore.changed() {
+                row.ignore.retain(|c| c != '\n' && c != '\r');
+            }
+            commit |= ignore.lost_focus();
+        });
+    ui.show_label(text(SettingsMsg::SecretRuleIgnoreHint).weak().small());
     if let Some(reason) = reason {
         error_label(ui, i18n::text(lang, &reason));
     }
@@ -314,9 +327,15 @@ fn rule_form(ui: &mut Ui, lang: Lang, row: &mut Row<SecretRow>, taken: bool) -> 
         && ui.show_button(text(SettingsMsg::SecretRuleReset)).clicked()
     {
         row.regex = original.regex;
-        row.check = original.check;
+        row.ignore = original.ignore;
         row.enabled = original.enabled;
         commit = true;
+    }
+    let measured = ui.cursor().top() - under;
+    if (measured - below).abs() > 0.5 {
+        ui.data_mut(|data| data.insert_temp(measure, measured));
+        ui.ctx()
+            .request_discard("height under the expression of a secret rule");
     }
     commit
 }
@@ -324,41 +343,20 @@ fn rule_form(ui: &mut Ui, lang: Lang, row: &mut Row<SecretRow>, taken: bool) -> 
 impl SecretRow {
     /// Whether a value of `other` is not the one of this row.
     fn differs(&self, other: &Self) -> bool {
-        (&self.regex, self.check, self.enabled) != (&other.regex, other.check, other.enabled)
+        (&self.regex, &self.ignore, self.enabled) != (&other.regex, &other.ignore, other.enabled)
     }
 }
 
-/// What `check` masks, shown under the list.
-fn check_hint(check: SecretCheck) -> SettingsMsg {
-    match check {
-        SecretCheck::Any => SettingsMsg::SecretCheckHintAny,
-        SecretCheck::Digit => SettingsMsg::SecretCheckHintDigit,
-        SecretCheck::Literal => SettingsMsg::SecretCheckHintLiteral,
-        SecretCheck::LongLiteral => SettingsMsg::SecretCheckHintLongLiteral,
-        SecretCheck::Assigned => SettingsMsg::SecretCheckHintAssigned,
-    }
-}
-
-/// A combo box of the checks; returns the one picked when it changed.
-fn check_list(ui: &mut Ui, lang: Lang, id: u64, current: SecretCheck) -> Option<SecretCheck> {
-    let label = |check: SecretCheck| {
-        i18n::text(
-            lang,
-            &Msg::Settings(SettingsMsg::Choice(ChoiceMsg::SecretCheck(check))),
-        )
-    };
-    let mut picked = current;
-    ComboBox::from_id_salt(("secret_rule_check", id))
-        .width(CHECK_WIDTH)
-        .selected_text(label(current))
-        .show_ui(ui, |ui| {
-            for (_, check) in SecretCheck::VALUES {
-                if ui.show_selectable(check == picked, label(check)).clicked() {
-                    picked = check;
-                }
-            }
-        });
-    (picked != current).then_some(picked)
+/// A field holding an expression, on as many lines as it needs to be read whole.
+fn expression<'a>(text: &'a mut String, example: &str, rows: usize) -> TextEdit<'a> {
+    TextEdit::multiline(text)
+        .desired_width(f32::INFINITY)
+        .desired_rows(rows)
+        .margin(Margin::symmetric(4, FIELD_MARGIN))
+        // An expression holds no line break: it only wraps.
+        .return_key(None)
+        .font(TextStyle::Monospace)
+        .hint_text(UiText::user(example.to_owned()))
 }
 
 #[cfg(test)]

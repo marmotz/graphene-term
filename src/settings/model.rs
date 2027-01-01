@@ -25,8 +25,8 @@ use crate::config::profiles;
 use crate::config::profiles::Profile;
 use crate::config::{
     self, BuiltinEffect, Config, ConfigError, ConfigErrorKind, EffectSource, FaceStyle, FontFace,
-    HintPattern, OpenMode, OpenRule, QuickTerminalScreen, SecretCheck, SecretRegexError,
-    SecretRule, Slant, SshMode, TriggerConfig,
+    HintPattern, OpenMode, OpenRule, QuickTerminalScreen, SecretRegexError, SecretRule, Slant,
+    SshMode, TriggerConfig,
 };
 use crate::i18n::{
     self, AiText, ChoiceMsg, HintPatternError, Lang, LayoutMsg, Msg, ProfileMsg,
@@ -230,8 +230,8 @@ fn secret_rules_array(rules: Vec<SecretRule>) -> toml_edit::Array {
         if original.is_none_or(|original| original.regex != rule.regex) {
             table.insert("regex", rule.regex.into());
         }
-        if original.map_or(SecretCheck::Any, |original| original.check) != rule.check {
-            table.insert("check", rule.check.name().into());
+        if original.map_or("", |original| original.ignore.as_str()) != rule.ignore {
+            table.insert("ignore", rule.ignore.into());
         }
         if !rule.enabled {
             table.insert("enabled", false.into());
@@ -303,7 +303,7 @@ pub fn parse_hint_pattern(name: &str, regex: &str) -> Result<HintPattern, Msg> {
 pub fn parse_secret_rule(
     name: &str,
     regex: &str,
-    check: SecretCheck,
+    ignore: &str,
     enabled: bool,
 ) -> Result<SecretRule, Msg> {
     let name = name.trim();
@@ -319,10 +319,13 @@ pub fn parse_secret_rule(
             SecretRegexError::MatchesEmpty => SettingsMsg::SecretRuleMatchesEmpty,
         })
     })?;
+    if !config::check_secret_ignore(ignore) {
+        return Err(Msg::Settings(SettingsMsg::SecretRuleIgnoreInvalid));
+    }
     Ok(SecretRule {
         name: name.to_owned(),
         regex: regex.to_owned(),
-        check,
+        ignore: ignore.to_owned(),
         enabled,
     })
 }

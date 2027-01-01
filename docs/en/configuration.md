@@ -573,16 +573,8 @@ The patterns can also be edited in the **Hints** section of the settings, in a t
 |---|---|
 | `name` | Required. The name of a built-in rule changes it; another name adds a rule. |
 | `regex` | The expression, required for your own rules. The secret is the group named `v`, `d`, `s`, `od` or `os`, else the whole match. |
-| `check` | Which matches are left out, `any` by default. |
+| `ignore` | An expression: a secret it finds is left in clear. `""` ignores none. The built-in rules ignore the references and placeholders such as `$NAME`, `<name>` or `***`. |
 | `enabled` | `false` turns the rule off. |
-
-| `check` | Masked |
-|---|---|
-| `any` | Every match. |
-| `digit` | A match holding a digit. |
-| `literal` | Not a variable or a placeholder (`$NAME`, `<name>`, `***`). |
-| `long_literal` | The same, 8 characters or more. |
-| `assigned` | The same as `literal`, and neither a number nor `true`, `false`, `null`, `none`, `nil`, `undefined`. |
 
 ```toml
 [secrets]
@@ -592,7 +584,7 @@ rules = [
 ]
 ```
 
-The built-in rules are `private-key`, `github-token`, `github-fine-grained-token`, `gitlab-token`, `aws-access-key`, `slack-token`, `stripe-key`, `openai-anthropic-key`, `google-api-key`, `npm-token`, `hugging-face-token`, `jwt`, `authorization-header`, `url-password`, `assignment`, `pass-assignment`, `secret-option` and `curl-user`. The **Secrets** section of the settings lists them all, on the left, each with a box to turn it off; the selected one shows on the right, with its check and its whole expression, and a button to reset a changed one. **Add rule** adds yours. An invalid rule is reported and ignored.
+The built-in rules are `private-key`, `github-token`, `github-fine-grained-token`, `gitlab-token`, `aws-access-key`, `slack-token`, `stripe-key`, `openai-anthropic-key`, `google-api-key`, `npm-token`, `hugging-face-token`, `jwt`, `authorization-header`, `url-password`, `assignment`, `pass-assignment`, `secret-option` and `curl-user`. The **Secrets** section of the settings lists them all, on the left, each with a box to turn it off; the selected one shows on the right, with its whole expression and the values it ignores, and a button to reset a changed one. **Add rule** adds yours. An invalid rule is reported and ignored.
 
 ### `[ai]`
 

@@ -333,7 +333,7 @@ fn config_messages() -> Vec<ConfigMsg> {
             SecretRuleError::Name,
             SecretRuleError::Regex,
             SecretRuleError::MatchesEmpty,
-            SecretRuleError::Check,
+            SecretRuleError::Ignore,
             SecretRuleError::Enabled,
         ]
         .map(|reason| ConfigMsg::InvalidSecretRule {

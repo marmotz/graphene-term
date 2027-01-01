@@ -98,15 +98,21 @@ fn drawn(view: &mut View, model: &SettingsModel, width: f32) -> Vec<(String, Rec
 
 /// What [`drawn`] reads, every shape included.
 fn output(view: &mut View, model: &SettingsModel, width: f32) -> egui::FullOutput {
+    output_in(view, model, Lang::EnUs, Vec2::new(width, 900.0))
+}
+
+fn output_in(view: &mut View, model: &SettingsModel, lang: Lang, size: Vec2) -> egui::FullOutput {
     let ctx = egui::Context::default();
     ctx.set_fonts(fonts::definitions(fonts::Faces::default()));
+    // The sizes of the application: the heights depend on them.
+    ctx.all_styles_mut(|style| style.text_styles = fonts::text_styles());
     let input = egui::RawInput {
-        screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(width, 900.0))),
+        screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)),
         ..Default::default()
     };
     view.section = SettingsSection::Secrets;
     let mut output = ctx.run_ui(input, |ui| {
-        view.show(ui, Lang::EnUs, model);
+        view.show(ui, lang, model);
     });
     output.textures_delta.clear();
     output
@@ -185,39 +191,80 @@ fn a_changed_or_invalid_rule_shows_its_reset_and_its_error_under_the_expression(
 }
 
 #[test]
-fn the_hint_under_the_check_follows_the_one_selected() {
+fn the_ignored_values_are_edited_under_the_expression() {
     let model = model("");
     let mut view = View::default();
-    for (_, check) in SecretCheck::VALUES {
-        let hint = i18n::text(Lang::EnUs, &Msg::Settings(check_hint(check))).into_string();
-        drawn(&mut view, &model, 1000.0);
-        view.secret_rules.rows[0].check = check;
-        let texts = drawn(&mut view, &model, 1000.0);
-        let label = rect_of(&texts, "Regular expression");
-        assert!(rect_of(&texts, &hint).bottom() <= label.top(), "{check:?}");
-    }
+    let texts = drawn(&mut view, &model, 1000.0);
+    let label = rect_of(&texts, "Values to ignore");
+    assert!(label.top() > rect_of(&texts, "Regular expression").bottom());
+    let mut table = table(&model);
+    table.rows[0].ignore = "(".to_owned();
+    assert_eq!(
+        table.rows[0].parse(),
+        Err(Msg::Settings(SettingsMsg::SecretRuleIgnoreInvalid))
+    );
+    table.rows[0].ignore = "^x".to_owned();
+    assert_eq!(written(table.commit(&model))[0].ignore, "^x");
 }
 
 #[test]
 fn the_box_ends_inside_the_window_so_that_the_page_does_not_scroll() {
-    let model = model("");
+    let model = model("[secrets]\nrules = [{ name = \"mine\", regex = \"MYT-[0-9]+\" }]\n");
     let mut view = View::default();
-    for _ in 0..2 {
-        let output = output(&mut view, &model, 1000.0);
+    // The hint of the ignored values wraps on two lines in French.
+    for (lang, width, height) in [
+        (Lang::EnUs, 1000.0, 900.0),
+        (Lang::Fr, 1000.0, 720.0),
+        (Lang::Fr, 760.0, 720.0),
+    ] {
+        let size = Vec2::new(width, height);
+        output_in(&mut view, &model, lang, size);
+        let output = output_in(&mut view, &model, lang, size);
         // The box: the only outlined rect holding both sides.
         let bottom = output
             .shapes
             .iter()
             .filter_map(|clipped| match &clipped.shape {
-                Shape::Rect(shape) if shape.rect.width() > 700.0 && !shape.stroke.is_empty() => {
+                Shape::Rect(shape)
+                    if shape.rect.width() > width / 2.0 && !shape.stroke.is_empty() =>
+                {
                     Some(shape.rect.bottom())
                 }
                 _ => None,
             })
             .reduce(f32::max)
             .expect("the box of the rules");
-        // The panel keeps a margin of 8 points under the page.
-        let limit = 900.0 - 8.0 - super::super::GROUP_GAP;
-        assert!(bottom <= limit, "{bottom} > {limit}");
+        // Under the box: its space, the item spacing and the margins of the panel.
+        // A side taller than asked pushes the box past it.
+        let limit = height - 14.0 - super::super::GROUP_GAP;
+        assert!(bottom <= limit, "{lang:?} {size:?}: {bottom} > {limit}");
+    }
+}
+
+#[test]
+fn an_expression_which_fits_its_field_does_not_scroll_it() {
+    let model = model("");
+    let mut view = View::default();
+    // The height left for the field is rarely a whole number of lines.
+    for height in (720..740).step_by(3) {
+        let size = Vec2::new(1000.0, height as f32);
+        output_in(&mut view, &model, Lang::EnUs, size);
+        let output = output_in(&mut view, &model, Lang::EnUs, size);
+        // The field of the expression: the first tall rect of the right side.
+        let (field, clip) = output
+            .shapes
+            .iter()
+            .filter_map(|clipped| match &clipped.shape {
+                Shape::Rect(shape) if shape.rect.left() > 450.0 && shape.rect.height() > 100.0 => {
+                    Some((shape.rect, clipped.clip_rect))
+                }
+                _ => None,
+            })
+            .next()
+            .expect("the field of the expression");
+        assert!(
+            field.bottom() <= clip.bottom() + 0.5,
+            "{height}: {field:?} outside {clip:?}"
+        );
     }
 }

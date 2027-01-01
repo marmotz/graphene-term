@@ -8,7 +8,7 @@ use std::sync::{Arc, LazyLock, PoisonError, RwLock};
 
 use regex::Regex;
 
-use crate::config::{SecretCheck, SecretRule, builtin_secret_rules};
+use crate::config::{SecretRule, builtin_secret_rules};
 
 /// Shortest known value also masked where no pattern recognises it.
 const REPEATED_MIN: usize = 6;
@@ -19,7 +19,13 @@ const GROUPS: [&str; 5] = ["v", "d", "s", "od", "os"];
 /// The enabled rules, compiled. The secret is one of the [`GROUPS`], the whole match
 /// without one.
 #[derive(Clone)]
-pub struct SecretPatterns(Arc<[(Regex, SecretCheck)]>);
+pub struct SecretPatterns(Arc<[Pattern]>);
+
+struct Pattern {
+    regex: Regex,
+    /// A secret it finds is left in clear.
+    ignore: Option<Regex>,
+}
 
 impl SecretPatterns {
     /// The patterns of the enabled rules of `rules`.
@@ -28,8 +34,8 @@ impl SecretPatterns {
             rules
                 .iter()
                 .filter(|rule| rule.enabled)
-                .filter_map(|rule| match Regex::new(&rule.regex) {
-                    Ok(regex) => Some((regex, rule.check)),
+                .filter_map(|rule| match compile(rule) {
+                    Ok(pattern) => Some(pattern),
                     Err(error) => {
                         // The configuration rejects such a rule before this.
                         log::warn!("invalid secret rule {}: {error}", rule.name);
@@ -39,6 +45,17 @@ impl SecretPatterns {
                 .collect(),
         )
     }
+}
+
+fn compile(rule: &SecretRule) -> Result<Pattern, regex::Error> {
+    let ignore = match rule.ignore.as_str() {
+        "" => None,
+        ignore => Some(Regex::new(ignore)?),
+    };
+    Ok(Pattern {
+        regex: Regex::new(&rule.regex)?,
+        ignore,
+    })
 }
 
 /// The patterns of the configuration last loaded, the built-in ones before.
@@ -63,25 +80,6 @@ fn active_patterns() -> SecretPatterns {
         .unwrap_or_else(PoisonError::into_inner)
         .1
         .clone()
-}
-
-/// Whether `value`, matched by a rule checking `check`, is a secret.
-fn accepts(check: SecretCheck, value: &str) -> bool {
-    // A reference to a variable or a placeholder is not a value.
-    let literal = !value.starts_with(['$', '<', '{', '[', '*', '&', '=', '%']);
-    match check {
-        SecretCheck::Any => true,
-        SecretCheck::Digit => value.bytes().any(|byte| byte.is_ascii_digit()),
-        SecretCheck::LongLiteral => literal && value.len() >= 8,
-        SecretCheck::Literal => literal,
-        SecretCheck::Assigned => {
-            literal
-                && !value.bytes().all(|byte| byte.is_ascii_digit())
-                && !["null", "none", "nil", "true", "false", "undefined"]
-                    .iter()
-                    .any(|word| value.eq_ignore_ascii_case(word))
-        }
-    }
 }
 
 /// A masked text.
@@ -157,13 +155,17 @@ impl Masker {
     /// [`Masker::ranges`], nothing is remembered.
     pub fn spans(&self, text: &str) -> Vec<Range<usize>> {
         let mut spans = Vec::new();
-        for (regex, check) in self.patterns.0.iter() {
+        for Pattern { regex, ignore } in self.patterns.0.iter() {
             for captures in regex.captures_iter(text) {
                 let found = GROUPS
                     .iter()
                     .find_map(|name| captures.name(name))
                     .or_else(|| captures.get(0));
-                if let Some(found) = found.filter(|found| accepts(*check, found.as_str())) {
+                if let Some(found) = found.filter(|found| {
+                    !ignore
+                        .as_ref()
+                        .is_some_and(|ignore| ignore.is_match(found.as_str()))
+                }) {
                     spans.push(found.range());
                 }
             }

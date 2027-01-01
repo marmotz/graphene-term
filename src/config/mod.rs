@@ -43,8 +43,8 @@ pub(crate) use self::paths::{config_file, create_private_dir};
 use self::reader::Reader;
 pub(crate) use self::reader::{UnknownConfigKey, check_hint_pattern, parse_root};
 pub use self::secrets::{
-    SecretCheck, SecretRegexError, SecretRule, SecretsConfig, builtin_secret_rule,
-    builtin_secret_rules, check_secret_regex, secret_rule_changes,
+    SecretRegexError, SecretRule, SecretsConfig, builtin_secret_rule, builtin_secret_rules,
+    check_secret_ignore, check_secret_regex, secret_rule_changes,
 };
 pub use self::ssh::write_ssh_host;
 pub use self::ssh::{SshConfig, SshMode};

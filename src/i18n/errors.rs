@@ -188,7 +188,7 @@ pub enum SecretRuleError {
     Name,
     Regex,
     MatchesEmpty,
-    Check,
+    Ignore,
     Enabled,
 }
 
@@ -451,7 +451,7 @@ fn config_fluent<'a>(detail: &'a ConfigMsg, args: &mut FluentArgs<'a>) -> &'stat
                 SecretRuleError::Name => "config-secret-rule-name",
                 SecretRuleError::Regex => "config-secret-rule-regex",
                 SecretRuleError::MatchesEmpty => "config-secret-rule-empty",
-                SecretRuleError::Check => "config-secret-rule-check",
+                SecretRuleError::Ignore => "config-secret-rule-ignore",
                 SecretRuleError::Enabled => "config-secret-rule-enabled",
             }
         }
