@@ -700,6 +700,9 @@ src/
                      history (pure)
     pane_text.rs     text of a pane read by a program: screen, history, one block, plain or with
                      its SGR sequences (pure)
+    compare/         comparison of the outputs of two blocks (pure)
+      mod.rs         line diff (`similar` crate, 2 s at most): rows, replaced lines paired and
+                     their changed characters, differences and folded identical stretches
     export/          exported blocks (pure)
       mod.rs         Document::capture: command and styled lines of the
                      finished blocks; unstyled text
@@ -793,7 +796,7 @@ Pure modules (`config/ai`, `config/mod`, `config/reader`, `config/values`, `i18n
 `renderer/graphics/sequence`, `renderer/graphics/store`, `renderer/scene`, `search/mod`,
 `search/pane_search`, `search/selection`, `settings/model`, `settings/search`, `renderer/egui_layer/visuals`,
 `terminal/layout`, `terminal/links`, `terminal/tmux` but its gateway, `theme/mod`, `theme/palette`,
-`timeline/block_actions`, `timeline/fold_animation`, `timeline/mod`, `timeline/pane_text`,
+`timeline/block_actions`, `timeline/compare`, `timeline/fold_animation`, `timeline/mod`, `timeline/pane_text`,
 `timeline/private`,
 `timeline/signals`,
 `timeline/view`, `timeline/export`, `timeline/filter`, `timeline/structured`, `update`, `workspace`) hold the logic and are unit tested. GPU, window

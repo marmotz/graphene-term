@@ -1945,3 +1945,11 @@ narrower than the dragged tab, which could then not reach the places around it.
 - A single block is shown for the runs by removing the run before, its bytes included in
   the journal, rather than writing the new output into the old block: a finished block is
   frozen in a terminal of its own, and the journal could not replay such a rewrite.
+
+## Comparing two blocks: the `similar` crate
+
+- The line diff and the diff of the characters of a modified line come from `similar`,
+  rather than from a Myers algorithm of our own. It also takes a deadline: past 2 seconds
+  the comparison is approximate instead of blocking.
+- Replaced lines are paired in order, without searching the closest one: a pair whose
+  similarity is below 0.4 is shown as a removal and an addition.
