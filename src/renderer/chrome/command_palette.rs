@@ -84,6 +84,8 @@ pub enum PaletteGroup {
     Snippets,
     /// Layouts and profiles.
     Launch,
+    /// The SSH hosts.
+    Hosts,
     Modes,
     Bookmarks,
 }
@@ -110,6 +112,37 @@ pub enum Command {
     Bookmark(PaneId, BlockId),
     /// Moves the active tab to this window.
     MoveTab(WindowId),
+    /// Opens a shell and connects it to this SSH destination.
+    Host(String, HostPlace),
+}
+
+/// Where the pane of an SSH host opens.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HostPlace {
+    NewTab,
+    SplitRight,
+    SplitDown,
+}
+
+/// The splits an SSH host can open in; a new tab takes the place of a refused one.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct HostSplits {
+    pub right: bool,
+    pub down: bool,
+}
+
+impl HostSplits {
+    /// Where `Enter` or a click with `mods` held opens a host: `Shift` splits to the
+    /// right, `Alt` down.
+    fn place(self, mods: ModifiersState) -> HostPlace {
+        if mods.shift_key() && self.right {
+            HostPlace::SplitRight
+        } else if mods.alt_key() && self.down {
+            HostPlace::SplitDown
+        } else {
+            HostPlace::NewTab
+        }
+    }
 }
 
 /// An entry of the list asking what to open at launch.
@@ -588,6 +621,42 @@ pub fn launch_entries(
         .collect()
 }
 
+/// The entry connecting to each of the SSH `hosts`, in their order, also found by `ssh`.
+pub fn host_entries(lang: Lang, hosts: Vec<String>) -> Vec<Entry> {
+    hosts
+        .into_iter()
+        .map(|host| host_entry(lang, host))
+        .collect()
+}
+
+fn host_entry(lang: Lang, host: String) -> Entry {
+    Entry {
+        label: i18n::text(
+            lang,
+            &Msg::Action(ActionMsg::ConnectHost { host: host.clone() }),
+        ),
+        command: Command::Host(host, HostPlace::NewTab),
+        group: PaletteGroup::Hosts,
+        shortcut: None,
+        keywords: "ssh".to_owned(),
+        description: None,
+        topic: None,
+    }
+}
+
+/// The destination typed in a query `ssh <destination>`: a single word `ssh` cannot
+/// read as an option, made of the characters of host names, users, ports, addresses
+/// and `ssh://` URLs.
+fn typed_destination(query: &str) -> Option<&str> {
+    let destination = query.strip_prefix("ssh ")?.trim();
+    let valid = !destination.is_empty()
+        && !destination.starts_with('-')
+        && destination
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "_.@:%+/[]-".contains(c));
+    valid.then_some(destination)
+}
+
 /// The entry entering each mode, those shipped with Graphene first, with the first
 /// sequence bound to it.
 pub fn mode_entries(lang: Lang, keybindings: &Keybindings) -> Vec<Entry> {
@@ -613,6 +682,11 @@ pub fn mode_entries(lang: Lang, keybindings: &Keybindings) -> Vec<Entry> {
 /// The id of the mode `name` in the recent file, as `keybindings.toml` writes it.
 fn mode_recent_id(name: &str) -> String {
     format!("{SWITCH_MODE_PREFIX}{name}")
+}
+
+/// The id of the SSH host `host` in the recent file.
+fn host_recent_id(host: &str) -> String {
+    format!("ssh_host:{host}")
 }
 
 /// The entry of each of `snippets`, in their order: the name as label, the description
@@ -731,10 +805,15 @@ const KEYWORDS_SEPARATOR: char = '\u{1f}';
 /// [`Match::entry`] of the secret entry, which is not in the palette's entries.
 const SECRET_ENTRY: usize = usize::MAX;
 
+/// [`Match::entry`] of the entry of the typed SSH destination, which is not in the
+/// palette's entries either.
+const TYPED_ENTRY: usize = usize::MAX - 1;
+
 /// An entry matching the query.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Match {
-    /// Index of the entry in the palette's entries, or [`SECRET_ENTRY`].
+    /// Index of the entry in the palette's entries, or [`SECRET_ENTRY`] or
+    /// [`TYPED_ENTRY`].
     pub entry: usize,
     /// Characters of the label matching the query, by char index, ascending.
     pub indices: Vec<usize>,
@@ -760,6 +839,10 @@ pub struct CommandPalette {
     entries: Vec<Entry>,
     /// The secret entry revealed by the query, listed first.
     secret: Option<Entry>,
+    /// The entry connecting to the destination the query types, listed first.
+    typed: Option<Entry>,
+    /// The splits the SSH hosts can open in; `None` in a list without hosts.
+    host_splits: Option<HostSplits>,
     /// Hint of the search field while it is empty.
     placeholder: Msg,
     /// Ids of the recently run actions, most recent first.
@@ -785,6 +868,8 @@ impl CommandPalette {
             lang,
             entries,
             secret: None,
+            typed: None,
+            host_splits: None,
             placeholder: Msg::Action(ActionMsg::PalettePlaceholder),
             recent,
             query: LineEdit::default(),
@@ -805,6 +890,24 @@ impl CommandPalette {
         self.grouped = true;
         self.refilter();
         self
+    }
+
+    /// This palette offering SSH hosts: a query `ssh <destination>` connects to it, and
+    /// the hosts open in the `splits`.
+    pub fn with_hosts(mut self, splits: HostSplits) -> Self {
+        self.host_splits = Some(splits);
+        self.refilter();
+        self
+    }
+
+    /// The splits of the selected entry when it is an SSH host, for the foot.
+    pub fn host_hint(&self) -> Option<HostSplits> {
+        let found = self.matches.get(self.selected)?;
+        matches!(self.entry(found).command, Command::Host(..)).then(|| self.splits())
+    }
+
+    fn splits(&self) -> HostSplits {
+        self.host_splits.unwrap_or_default()
     }
 
     /// This palette with `placeholder` as the hint of its search field.
@@ -834,9 +937,10 @@ impl CommandPalette {
     }
 
     pub fn entry(&self, found: &Match) -> &Entry {
-        match (found.entry, &self.secret) {
-            (SECRET_ENTRY, Some(secret)) => secret,
-            (index, _) => &self.entries[index],
+        match (found.entry, &self.secret, &self.typed) {
+            (SECRET_ENTRY, Some(secret), _) => secret,
+            (TYPED_ENTRY, _, Some(typed)) => typed,
+            (index, ..) => &self.entries[index],
         }
     }
 
@@ -860,7 +964,7 @@ impl CommandPalette {
     pub fn key(&mut self, key: &Key, text: Option<&str>, mods: ModifiersState) -> Option<Outcome> {
         match key {
             Key::Named(NamedKey::Escape) => return Some(Outcome::Close),
-            Key::Named(NamedKey::Enter) => return self.choose(self.selected),
+            Key::Named(NamedKey::Enter) => return self.choose(self.selected, mods),
             Key::Named(NamedKey::F1) => return Some(self.help()),
             // With `Cmd` (macOS), they go to an end of the query.
             Key::Named(NamedKey::ArrowUp) if !mods.super_key() => self.move_selection(-1),
@@ -898,10 +1002,15 @@ impl CommandPalette {
         Outcome::Help(topic.unwrap_or(HelpTopic::Action(Action::CommandPalette)))
     }
 
-    /// Runs the match `index`; `None` when there is no such match.
-    pub fn choose(&self, index: usize) -> Option<Outcome> {
+    /// Runs the match `index`, `mods` telling where an SSH host opens; `None` when there
+    /// is no such match.
+    pub fn choose(&self, index: usize, mods: ModifiersState) -> Option<Outcome> {
         let found = self.matches.get(index)?;
-        Some(Outcome::Run(self.entry(found).command.clone()))
+        let command = match &self.entry(found).command {
+            Command::Host(host, _) => Command::Host(host.clone(), self.splits().place(mods)),
+            command => command.clone(),
+        };
+        Some(Outcome::Run(command))
     }
 
     /// Records what the view drew: `rows` rows from the match `first`. A small window
@@ -944,6 +1053,7 @@ impl CommandPalette {
             Command::Action(action) => Binding::from(*action).id(),
             Command::Launch(launch) => launch.id(),
             Command::Mode(name) => mode_recent_id(name),
+            Command::Host(host, _) => host_recent_id(host),
             _ => return None,
         };
         self.recent.iter().position(|recent| *recent == id)
@@ -995,6 +1105,19 @@ impl CommandPalette {
             scored.push(((Reverse(score), rank, index), found));
         }
         scored.sort_by_key(|(key, _)| *key);
+        self.typed = self
+            .host_splits
+            .and(typed_destination(self.query.text()))
+            .map(|destination| host_entry(self.lang, destination.to_owned()));
+        if let Some(typed) = &self.typed {
+            // A listed host typed in full is the same entry.
+            scored.retain(|(_, found)| self.entries[found.entry].command != typed.command);
+        }
+        let typed = self.typed.as_ref().map(|_| Match {
+            entry: TYPED_ENTRY,
+            indices: Vec::new(),
+            section: None,
+        });
         self.secret = secrets::find(self.query.text()).map(|secret| Entry {
             command: Command::Secret(secret),
             group: PaletteGroup::Actions(ActionGroup::Application),
@@ -1014,6 +1137,7 @@ impl CommandPalette {
         } else {
             secret
                 .into_iter()
+                .chain(typed)
                 .chain(scored.into_iter().map(|(_, found)| found))
                 .collect()
         };
@@ -1105,6 +1229,11 @@ pub fn remember(recent: &[String], binding: impl Into<Binding>) -> Vec<String> {
 /// [`remember`] for the mode `name`.
 pub fn remember_mode(recent: &[String], name: &str) -> Vec<String> {
     remember_id(recent, mode_recent_id(name))
+}
+
+/// [`remember`] for the SSH destination `host`.
+pub fn remember_host(recent: &[String], host: &str) -> Vec<String> {
+    remember_id(recent, host_recent_id(host))
 }
 
 fn remember_id(recent: &[String], id: String) -> Vec<String> {

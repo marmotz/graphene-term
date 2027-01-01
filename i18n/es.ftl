@@ -823,6 +823,7 @@ help-sheet-key = { $key ->
     [new-line] Nueva línea, sin ejecutar el comando
     [palette-choose] Elegir una entrada
     [palette-run] Ejecutar la entrada
+    [palette-split-host] Abrir el host SSH a la derecha / debajo
     [palette-help] Abrir la ayuda de la entrada
    *[palette-close] Cerrar la paleta
 }
@@ -836,6 +837,13 @@ palette-snippets = Snippets
 palette-launch = Perfiles y disposiciones
 palette-modes = Modos
 palette-bookmarks = Marcadores
+palette-hosts = Hosts SSH
+# $host: a host name of the SSH configuration, or a destination such as user@server.
+connect-host = Conectar a { $host }
+# Foot of the command palette, after the keys opening the selected SSH host.
+palette-host-tab = Pestaña nueva
+palette-host-right = A la derecha
+palette-host-down = Debajo
 secret-answer = La respuesta a la pregunta fundamental
 secret-author = marmotz en GitHub
 secret-graphene = Graphene

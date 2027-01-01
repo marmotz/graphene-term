@@ -131,6 +131,10 @@ Ziffern des Ziffernblocks dieselben Tastenkürzel wie die Ziffernreihe.
 | `Ctrl+Shift+?`  | [Spickzettel der Tastenkürzel](#spickzettel) |
 | `Ctrl+Shift+Q`  | Graphene beenden           |
 
+In der Befehlspalette öffnet auf einem [SSH-Host](command-blocks.md#hosts-in-der-befehlspalette)
+`Enter` ihn in einem neuen Tab, `Shift+Enter` in einem Bereich rechts und `Alt+Enter`
+(`Option+Enter` unter macOS) in einem Bereich darunter.
+
 ## Tastenkürzel unter macOS
 
 Unter macOS ersetzen die `Cmd`-Kürzel die `Ctrl`-Kürzel: Die freigewordenen `Ctrl`-Tasten gehen an das Programm im Terminal. In `keybindings.toml` werden sie mit `Cmd` geschrieben (`Cmd+Shift+P`); dort kannst du die `Ctrl`-Kürzel wiederherstellen. `Cmd` ist die Befehlstaste und `Alt` die Wahltaste. `Copy`, `Paste`, `Shift+Insert` und die Tasten zum Blättern bleiben.

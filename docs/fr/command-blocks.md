@@ -89,6 +89,26 @@ mémorise rien.
 Quand le `ssh` a été lancé depuis un hôte, une ligne sous le titre l'indique : **Demandé
 depuis user@host**.
 
+### Hôtes dans la palette de commandes
+
+La [palette de commandes](tabs-and-panes.md#palette-de-commandes) liste les hôtes de
+`~/.ssh/config` en entrées **Se connecter à**, dans le groupe **Hôtes SSH** ; tapez `ssh`
+pour ne voir qu'eux.
+
+- Les noms sont ceux des lignes `Host`, fichiers inclus (`Include`) compris. Les motifs
+  (`*`, `?`, `!`) ne sont pas listés. Le fichier est lu à chaque ouverture de la palette,
+  et jamais écrit.
+- Une destination absente de la liste se tape après `ssh `, par exemple
+  `ssh user@serveur` ou `ssh ssh://user@serveur:2222` : son entrée vient en tête. C'est un
+  seul mot, les options ne sont donc pas acceptées.
+- `Enter` ou un clic ouvre l'hôte dans un nouvel onglet, avec `Shift` dans un panneau à
+  droite, avec `Alt` (`Option` sur macOS) dans un panneau en dessous. Le pied de la
+  palette rappelle ces touches. Dans un onglet tmux, ou quand le panneau est trop petit
+  pour être divisé, un nouvel onglet s'ouvre à la place.
+- Le panneau lance le shell du profil par défaut, sans la commande de ce profil, et y
+  tape `ssh hôte` : l'intégration ci-dessus s'applique, la ligne est dans l'historique du
+  shell, et le panneau reste ouvert après la déconnexion.
+
 ## Blocs
 
 Chaque bloc est une carte qui contient l'invite et la commande que vous avez tapée, puis

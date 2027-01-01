@@ -87,6 +87,26 @@ recuerda nada.
 Cuando el `ssh` se ha iniciado desde un host, una línea bajo el título lo indica:
 **Solicitado desde user@host**.
 
+### Hosts en la paleta de comandos
+
+La [paleta de comandos](tabs-and-panes.md#paleta-de-comandos) muestra los hosts de
+`~/.ssh/config` como entradas **Conectar a**, en el grupo **Hosts SSH**; escriba `ssh`
+para ver solo esos.
+
+- Los nombres son los de las líneas `Host`, incluidos los de los archivos incluidos
+  (`Include`). Los patrones (`*`, `?`, `!`) no se muestran. El archivo se lee cada vez
+  que se abre la paleta y nunca se escribe.
+- Un destino que no esté en la lista se puede escribir después de `ssh `, como
+  `ssh user@servidor` o `ssh ssh://user@servidor:2222`: su entrada aparece la primera. Es
+  una sola palabra, así que no se aceptan opciones.
+- `Enter` o un clic abre el host en una pestaña nueva, con `Shift` en un panel a la
+  derecha y con `Alt` (`Option` en macOS) en un panel debajo. El pie de la paleta
+  recuerda estas teclas. En una pestaña de tmux, o cuando el panel es demasiado pequeño
+  para dividirlo, se abre en su lugar una pestaña nueva.
+- El panel ejecuta el shell del perfil predeterminado, sin el comando de ese perfil, y
+  escribe en él `ssh host`: se aplica la integración descrita arriba, la línea queda en
+  el historial del shell y el panel sigue abierto tras la desconexión.
+
 ## Bloques
 
 Cada bloque es una tarjeta que contiene el prompt y el comando que escribió, y luego su

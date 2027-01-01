@@ -85,6 +85,25 @@ remembers nothing.
 When the `ssh` was started from a host, a line under the title says so: **Requested from
 user@host**.
 
+### Hosts in the command palette
+
+The [command palette](tabs-and-panes.md#command-palette) lists the hosts of
+`~/.ssh/config` as **Connect to** entries, in the **SSH hosts** group; type `ssh` to see
+only them.
+
+- The names are those of the `Host` lines, included files (`Include`) too. Patterns
+  (`*`, `?`, `!`) are not listed. The file is read each time the palette opens, and
+  never written.
+- A destination which is not listed can be typed after `ssh `, such as
+  `ssh user@server` or `ssh ssh://user@server:2222`: its entry comes first. It is a
+  single word, so options are not accepted.
+- `Enter` or a click opens the host in a new tab, with `Shift` in a pane to the right,
+  with `Alt` (`Option` on macOS) in a pane below. The foot of the palette recalls these
+  keys. In a tmux tab, or when the pane is too small to split, a new tab opens instead.
+- The pane runs the shell of the default profile, without the command of that profile,
+  and types `ssh host` in it: the integration above applies, the line is in the history
+  of the shell, and the pane stays open after the disconnection.
+
 ## Blocks
 
 Each block is a card holding the prompt and the command you typed, then its output.

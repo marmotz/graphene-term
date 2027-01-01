@@ -156,6 +156,13 @@ pub(in crate::i18n) fn all_messages() -> Vec<ActionMsg> {
         ActionMsg::PaletteLaunch,
         ActionMsg::PaletteModes,
         ActionMsg::PaletteBookmarks,
+        ActionMsg::PaletteHosts,
+        ActionMsg::PaletteHostTab,
+        ActionMsg::PaletteHostRight,
+        ActionMsg::PaletteHostDown,
+        ActionMsg::ConnectHost {
+            host: "prod".into(),
+        },
         ActionMsg::ModeResize,
         ActionMsg::ModePanes,
         ActionMsg::ModeTabs,

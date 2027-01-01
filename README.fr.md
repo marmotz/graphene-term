@@ -74,6 +74,9 @@ panneaux.
 - **Sessions SSH** : joignez un hôte avec `ssh` et gardez-y les blocs de commande et
   l'éditeur d'invite, sans rien y installer :
   [sessions SSH](docs/fr/command-blocks.md#sessions-ssh).
+- **Hôtes SSH dans la palette de commandes** : les hôtes de `~/.ssh/config`, ou une
+  destination saisie, ouverts dans un nouvel onglet ou un panneau divisé :
+  [hôtes dans la palette de commandes](docs/fr/command-blocks.md#hôtes-dans-la-palette-de-commandes).
 - **Éditeur d'invite enrichi** : cliquez pour déplacer le curseur, sélectionnez à la
   souris ou avec `Shift+Flèche`, raccourcis d'éditeur :
   [éditeur de saisie](docs/fr/input-editor.md).

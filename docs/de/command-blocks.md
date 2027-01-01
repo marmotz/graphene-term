@@ -88,6 +88,26 @@ merkt sich nichts.
 Wurde das `ssh` von einem Host aus gestartet, sagt das eine Zeile unter dem Titel:
 **Angefordert von user@host**.
 
+### Hosts in der Befehlspalette
+
+Die [Befehlspalette](tabs-and-panes.md#befehlspalette) listet die Hosts aus
+`~/.ssh/config` als Einträge **Mit … verbinden** in der Gruppe **SSH-Hosts**; tippen Sie
+`ssh`, um nur diese zu sehen.
+
+- Die Namen sind die der `Host`-Zeilen, auch aus eingebundenen Dateien (`Include`).
+  Muster (`*`, `?`, `!`) werden nicht aufgelistet. Die Datei wird bei jedem Öffnen der
+  Palette gelesen und nie geschrieben.
+- Ein Ziel, das nicht in der Liste steht, lässt sich nach `ssh ` eintippen, etwa
+  `ssh user@server` oder `ssh ssh://user@server:2222`: Sein Eintrag steht an erster
+  Stelle. Es ist ein einzelnes Wort, Optionen werden also nicht angenommen.
+- `Enter` oder ein Klick öffnet den Host in einem neuen Tab, mit `Shift` in einem Bereich
+  rechts, mit `Alt` (`Option` unter macOS) in einem Bereich darunter. Die Fußzeile der
+  Palette nennt diese Tasten. In einem tmux-Tab, oder wenn der Bereich zum Teilen zu
+  klein ist, öffnet sich stattdessen ein neuer Tab.
+- Der Bereich startet die Shell des Standardprofils ohne den Befehl dieses Profils und
+  tippt dort `ssh host` ein: Die oben beschriebene Integration gilt, die Zeile steht im
+  Verlauf der Shell, und der Bereich bleibt nach dem Trennen offen.
+
 ## Blöcke
 
 Jeder Block ist eine Karte mit dem Prompt und dem eingegebenen Befehl, dann seiner

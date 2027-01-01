@@ -44,12 +44,12 @@ _tâches créées, voir [technical.md](features/runbooks/technical.md)_ — 0/6 
 
 ## Gestionnaire d'hôtes SSH ·  [overview](features/ssh-hosts/overview.md)
 
-_tâches créées, voir [technical.md](features/ssh-hosts/technical.md)_ — 1/5 tasks done
+_tâches créées, voir [technical.md](features/ssh-hosts/technical.md)_ — 2/5 tasks done
 
 | Done | Issue                                                       | Title                                                    | Blocked by |
 |------|-------------------------------------------------------------|----------------------------------------------------------|------------|
 | [x]  | [#734](https://github.com/marmotz/graphene-term/issues/734) | feat: read the host names of ~/.ssh/config               | —          |
-| [ ]  | [#736](https://github.com/marmotz/graphene-term/issues/736) | feat: open SSH hosts from the command palette            | #734       |
+| [x]  | [#736](https://github.com/marmotz/graphene-term/issues/736) | feat: open SSH hosts from the command palette            | #734       |
 | [ ]  | [#738](https://github.com/marmotz/graphene-term/issues/738) | feat: match profile rules against the SSH host alias     | —          |
 | [ ]  | [#740](https://github.com/marmotz/graphene-term/issues/740) | feat: record the SSH connections that can be reconnected | —          |
 | [ ]  | [#742](https://github.com/marmotz/graphene-term/issues/742) | feat: reconnect a dropped SSH connection                 | #740       |

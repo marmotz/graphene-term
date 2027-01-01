@@ -87,6 +87,26 @@ integrazione e non ricorda nulla.
 Quando `ssh` è stato avviato da un host, una riga sotto il titolo lo indica: **Richiesto
 da user@host**.
 
+### Host nella tavolozza dei comandi
+
+La [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi) elenca gli host di
+`~/.ssh/config` come voci **Connetti a**, nel gruppo **Host SSH**; digita `ssh` per
+vedere solo quelli.
+
+- I nomi sono quelli delle righe `Host`, compresi quelli dei file inclusi (`Include`). I
+  modelli (`*`, `?`, `!`) non sono elencati. Il file è letto a ogni apertura della
+  tavolozza e non viene mai scritto.
+- Una destinazione assente dall'elenco si può digitare dopo `ssh `, per esempio
+  `ssh user@server` o `ssh ssh://user@server:2222`: la sua voce compare per prima. È una
+  sola parola, quindi le opzioni non sono accettate.
+- `Enter` o un clic apre l'host in una nuova scheda, con `Shift` in un riquadro a destra,
+  con `Alt` (`Option` su macOS) in un riquadro sotto. Il piè della tavolozza ricorda
+  questi tasti. In una scheda tmux, o quando il riquadro è troppo piccolo per essere
+  diviso, si apre invece una nuova scheda.
+- Il riquadro avvia la shell del profilo predefinito, senza il comando di quel profilo, e
+  vi digita `ssh host`: si applica l'integrazione descritta sopra, la riga resta nella
+  cronologia della shell e il riquadro rimane aperto dopo la disconnessione.
+
 ## Blocchi
 
 Ogni blocco è una card che contiene il prompt e il comando digitato, poi il suo

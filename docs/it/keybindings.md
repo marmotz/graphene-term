@@ -132,6 +132,10 @@ delle cifre.
 | `Ctrl+Shift+?`  | [Promemoria delle scorciatoie](#promemoria) |
 | `Ctrl+Shift+Q`  | Uscire da Graphene         |
 
+Nella tavolozza dei comandi, su un [host SSH](command-blocks.md#host-nella-tavolozza-dei-comandi),
+`Enter` lo apre in una nuova scheda, `Shift+Enter` in un riquadro a destra e `Alt+Enter`
+(`Option+Enter` su macOS) in un riquadro sotto.
+
 ## Scorciatoie su macOS
 
 Su macOS le scorciatoie con `Cmd` sostituiscono quelle con `Ctrl`: i tasti `Ctrl` liberati vanno al programma in esecuzione nel terminale. In `keybindings.toml` si scrivono con `Cmd` (`Cmd+Shift+P`); lì puoi ripristinare le scorciatoie `Ctrl`. `Cmd` è il tasto Comando e `Alt` il tasto Opzione. Restano `Copy`, `Paste`, `Shift+Insert` e i tasti di scorrimento.

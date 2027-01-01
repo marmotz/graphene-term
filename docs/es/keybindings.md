@@ -131,6 +131,10 @@ cifras del teclado numérico son los mismos atajos que la fila de cifras.
 | `Ctrl+Shift+?`  | [Hoja de referencia de los atajos](#hoja-de-referencia) |
 | `Ctrl+Shift+Q`  | Salir de Graphene          |
 
+En la paleta de comandos, sobre un [host SSH](command-blocks.md#hosts-en-la-paleta-de-comandos),
+`Enter` lo abre en una pestaña nueva, `Shift+Enter` en un panel a la derecha y
+`Alt+Enter` (`Option+Enter` en macOS) en un panel debajo.
+
 ## Atajos de macOS
 
 En macOS los atajos con `Cmd` sustituyen a los de `Ctrl`: las teclas `Ctrl` liberadas van al programa que se ejecuta en la terminal. En `keybindings.toml` se escriben con `Cmd` (`Cmd+Shift+P`); allí puedes recuperar los atajos `Ctrl`. `Cmd` es la tecla Comando y `Alt` la tecla Opción. Se conservan `Copy`, `Paste`, `Shift+Insert` y las teclas de desplazamiento.

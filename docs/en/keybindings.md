@@ -130,6 +130,10 @@ are the same shortcuts as the digit row.
 | `Ctrl+Shift+?`  | [Cheat sheet of the shortcuts](#cheat-sheet) |
 | `Ctrl+Shift+Q`  | Quit Graphene              |
 
+In the command palette, on an [SSH host](command-blocks.md#hosts-in-the-command-palette),
+`Enter` opens it in a new tab, `Shift+Enter` in a pane to the right and `Alt+Enter`
+(`Option+Enter` on macOS) in a pane below.
+
 ## macOS shortcuts
 
 On macOS the `Cmd` shortcuts replace the `Ctrl` ones: the `Ctrl` keys they used go to the program running in the terminal. In `keybindings.toml` they are written with `Cmd` (`Cmd+Shift+P`); you can put the `Ctrl` shortcuts back there. `Cmd` is the Command key and `Alt` the Option key. `Copy`, `Paste`, `Shift+Insert` and the scrolling keys are kept.

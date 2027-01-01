@@ -27,7 +27,7 @@ features:
     page: command-blocks.md#vista-estructurada
   - id: command-palette
     title: Todas las acciones a unas pocas teclas
-    text: La paleta de comandos busca de forma aproximada entre acciones, pestañas y paneles, los agrupa con un icono, muestra sus atajos y explica la acción seleccionada.
+    text: La paleta de comandos busca de forma aproximada entre acciones, pestañas, paneles y hosts SSH, los agrupa con un icono, muestra sus atajos y explica la acción seleccionada.
     screenshot:
       scene: palette
       alt: La paleta de comandos abierta sobre el terminal, con la lista de acciones y sus atajos.

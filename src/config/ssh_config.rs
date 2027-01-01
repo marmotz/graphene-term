@@ -15,10 +15,6 @@ const MAX_INCLUDE_DEPTH: usize = 16;
 /// includes, in reading order, without duplicate. Patterns (`*`, `?`, `!`) and names
 /// starting with `-` (read as an option by `ssh`) are skipped. Empty when there is no
 /// file; a file that cannot be read is logged and the others are still read.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "listed by the command palette, issue #736")
-)]
 pub fn hosts(home: &Path) -> Vec<String> {
     let mut reader = Reader {
         home,

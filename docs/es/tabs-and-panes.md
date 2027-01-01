@@ -301,7 +301,8 @@ contador de notificaciones no vistas sigue visible por encima.
 ## Paleta de comandos
 
 `Ctrl+Shift+P` abre la paleta de comandos: todas las acciones con su atajo, «Insertar un
-snippet», sus [snippets](snippets.md), las pestañas y paneles abiertos, para saltar a uno. También ofrece «Entrar en el modo …» para cada
+snippet», sus [snippets](snippets.md), las pestañas y paneles abiertos, para saltar a uno, y los [hosts SSH](command-blocks.md#hosts-en-la-paleta-de-comandos), para
+conectarse a uno. También ofrece «Entrar en el modo …» para cada
 [modo](keybindings.md#modos), con el primer atajo asignado a él.
 
 - Escriba para filtrar. La búsqueda es aproximada (`dder` encuentra «Dividir a la
@@ -319,7 +320,7 @@ snippet», sus [snippets](snippets.md), las pestañas y paneles abiertos, para s
   **Recientes**, las cinco últimas acciones ejecutadas como máximo, y después
   **Pestañas** (con las pestañas y paneles abiertos), **Paneles**, **Portapapeles**,
   **Bloques**, **Desplazamiento y búsqueda**, **Fuente**, **Aplicación**, **Snippets**,
-  **Perfiles y disposiciones** y **Modos**. Una acción reciente sigue también en su grupo,
+  **Perfiles y disposiciones**, **Hosts SSH** y **Modos**. Una acción reciente sigue también en su grupo,
   y un grupo vacío no se muestra.
 - Al escribir, la lista es plana, con la mejor coincidencia primero, y las acciones
   recientes deciden los empates. Se recuerdan entre inicios.

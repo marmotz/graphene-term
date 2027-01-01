@@ -3,9 +3,9 @@ use winit::keyboard::{Key, ModifiersState, NamedKey};
 
 use super::*;
 use crate::help::HelpTopic;
-use crate::i18n::UiText;
+use crate::i18n::{self, UiText};
 use crate::input::{Action, ActionGroup};
-use crate::renderer::chrome::command_palette::{Command, Entry};
+use crate::renderer::chrome::command_palette::{Command, Entry, MAX_WIDTH, host_entries};
 use crate::renderer::egui_layer::fonts::{self, Faces};
 use crate::theme::palette::Palette;
 
@@ -102,15 +102,27 @@ fn frame(
     preedit: Option<&str>,
     events: Vec<Event>,
 ) -> Drawn {
+    frame_in(ctx, palette, preedit, events, Lang::EnUs, WIDTH)
+}
+
+/// [`frame`] in `lang`, in a window `width` points wide.
+fn frame_in(
+    ctx: &egui::Context,
+    palette: &CommandPalette,
+    preedit: Option<&str>,
+    events: Vec<Event>,
+    lang: Lang,
+    width: f32,
+) -> Drawn {
     let input = RawInput {
-        screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(WIDTH, 800.0))),
+        screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(width, 800.0))),
         events,
         ..RawInput::default()
     };
     let mut shown = None;
     let colors = colors();
     let mut output = ctx.run_ui(input, |ui| {
-        shown = Some(command_palette(ui, palette, preedit, Lang::EnUs, &colors));
+        shown = Some(command_palette(ui, palette, preedit, lang, &colors));
     });
     output.textures_delta.clear();
     let (mut fills, mut texts) = (Vec::new(), Vec::new());
@@ -360,6 +372,7 @@ fn each_group_has_its_own_glyph_in_the_icon_font() {
         .chain([
             PaletteGroup::Snippets,
             PaletteGroup::Launch,
+            PaletteGroup::Hosts,
             PaletteGroup::Modes,
             PaletteGroup::Bookmarks,
         ])
@@ -454,4 +467,66 @@ fn a_short_window_shows_fewer_rows_and_keeps_the_selection_in_view() {
         assert!(palette.scroll() <= palette.selected());
     }
     assert!(palette.scroll() > 0);
+}
+
+fn hosts(splits: HostSplits) -> CommandPalette {
+    let entries = host_entries(Lang::EnUs, vec!["prod".to_owned()]);
+    palette(entries).with_hosts(splits)
+}
+
+#[test]
+fn a_selected_host_shows_its_keys_at_the_left_of_the_foot() {
+    let drawn = draw(&hosts(HostSplits {
+        right: true,
+        down: true,
+    }));
+    let help = drawn.text("F1").rect;
+    let mut left = 0.0;
+    for text in ["Enter", "New tab", "Shift+Enter", "Right"] {
+        let rect = drawn.text(text).rect;
+        assert!(rect.left() > left, "{text}");
+        assert!((rect.center().y - help.center().y).abs() < 1.0, "{text}");
+        assert!(rect.right() < help.left(), "{text}");
+        left = rect.right();
+    }
+}
+
+#[test]
+fn a_refused_split_and_another_entry_show_no_key() {
+    let drawn = draw(&hosts(HostSplits::default()));
+    let texts: Vec<&str> = drawn.texts.iter().map(|text| text.text.as_str()).collect();
+    assert!(texts.contains(&"Enter"));
+    assert!(!texts.contains(&"Shift+Enter"));
+    assert!(!texts.contains(&"Below"));
+    let drawn = draw(&palette(split_entries()));
+    assert!(drawn.texts.iter().all(|text| text.text != "Enter"));
+}
+
+#[test]
+fn the_widest_box_has_room_for_every_key_in_every_language() {
+    let palette = hosts(HostSplits {
+        right: true,
+        down: true,
+    });
+    for lang in [
+        Lang::EnUs,
+        Lang::EnGb,
+        Lang::Fr,
+        Lang::FrCa,
+        Lang::Es,
+        Lang::De,
+        Lang::It,
+    ] {
+        let ctx = context();
+        let draw = || frame_in(&ctx, &palette, None, Vec::new(), lang, MAX_WIDTH);
+        draw();
+        let drawn = draw();
+        for place in [
+            ActionMsg::PaletteHostTab,
+            ActionMsg::PaletteHostRight,
+            ActionMsg::PaletteHostDown,
+        ] {
+            drawn.text(&i18n::text(lang, &Msg::Action(place)));
+        }
+    }
 }

@@ -73,6 +73,9 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
 - **SSH sessions**: `ssh` to a host and keep command blocks and the prompt editor
   there, with nothing to install on it:
   [SSH sessions](docs/en/command-blocks.md#ssh-sessions).
+- **SSH hosts in the command palette**: the hosts of `~/.ssh/config`, or a destination you
+  type, opened in a new tab or a split pane:
+  [hosts in the command palette](docs/en/command-blocks.md#hosts-in-the-command-palette).
 - **Rich prompt editor**: click to move the cursor, select with the mouse or
   `Shift+Arrow`, editor shortcuts: [input editor](docs/en/input-editor.md).
 - **Input methods (IME)**: Chinese, Japanese and Korean text, emoji and composed
