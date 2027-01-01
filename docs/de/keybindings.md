@@ -1,7 +1,5 @@
 [English](../en/keybindings.md) · [Français](../fr/keybindings.md) · [Español](../es/keybindings.md) · [Italiano](../it/keybindings.md)
 
-> Von einer KI aus der englischen Fassung übersetzt, nicht geprüft.
-
 # Tastenkürzel
 
 Jede Aktion unten hat ein Standard-Tastenkürzel, und jedes Tastenkürzel kann geändert

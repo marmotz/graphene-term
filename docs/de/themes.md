@@ -1,7 +1,5 @@
 [English](../en/themes.md) · [Français](../fr/themes.md) · [Español](../es/themes.md) · [Italiano](../it/themes.md)
 
-> Von einer KI aus der englischen Fassung übersetzt, nicht geprüft.
-
 # Designs
 
 Ein Design legt die Farben des Terminals (Text, Hintergrund, Cursor, Auswahl, die 16

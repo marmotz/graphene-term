@@ -1,7 +1,5 @@
 [English](../en/installation.md) · [Français](../fr/installation.md) · [Español](../es/installation.md) · [Deutsch](../de/installation.md)
 
-> Tradotto da un'IA dalla versione inglese, non revisionato.
-
 # Installazione
 
 Graphene Term funziona su Linux (x86_64 e ARM64) e macOS (Apple Silicon e Intel). Installa un

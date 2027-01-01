@@ -1,7 +1,5 @@
 [English](../en/snippets.md) · [Français](../fr/snippets.md) · [Español](../es/snippets.md) · [Deutsch](../de/snippets.md)
 
-> Tradotto da un'IA dalla versione inglese, non revisionato.
-
 # Snippet
 
 Uno snippet è un comando che si salva una volta e si inserisce al prompt ogni volta che

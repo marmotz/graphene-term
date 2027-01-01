@@ -258,9 +258,8 @@ panneaux.
   propre shader WGSL lisant ce qui est dessiné, sur le terminal, l'interface ou toute la
   fenêtre : [effets visuels](docs/fr/effects.md#effet-de-fenêtre).
 - **Interface en anglais et en français**, avec leurs variantes britannique et
-  canadienne, et en espagnol, allemand et italien (traduits par IA, pas encore relus),
-  selon la langue et la région du système, nombres, erreurs de configuration et listes
-  des paramètres compris :
+  canadienne, et en espagnol, allemand et italien, selon la langue et la région du
+  système, nombres, erreurs de configuration et listes des paramètres compris :
   [paramètre de langue](docs/fr/configuration.md#général).
 
 ## Comparatif
@@ -415,8 +414,7 @@ Les rapports de bug et les pull requests sont les bienvenus : lisez
 - [Guide d'utilisation](docs/fr/README.md), aussi [in English](docs/en/README.md),
   [en español](docs/es/README.md), [auf Deutsch](docs/de/README.md) et
   [in italiano](docs/it/README.md) : installation, configuration, thèmes, raccourcis,
-  onglets et panneaux, blocs de commande et plus encore. Les guides espagnol, allemand
-  et italien sont traduits par IA et pas encore relus.
+  onglets et panneaux, blocs de commande et plus encore.
 - [Documentation contributeur](docs/dev/README.md) (en anglais) : vision, architecture,
   décisions techniques, guide de développement.
 

@@ -1,7 +1,5 @@
 [English](../en/command-blocks.md) · [Français](../fr/command-blocks.md) · [Español](../es/command-blocks.md) · [Italiano](../it/command-blocks.md)
 
-> Von einer KI aus der englischen Fassung übersetzt, nicht geprüft.
-
 # Befehlsblöcke
 
 Mit zsh, bash oder fish fasst Graphene jeden Befehl und seine Ausgabe zu einem

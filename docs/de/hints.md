@@ -1,7 +1,5 @@
 [English](../en/hints.md) · [Français](../fr/hints.md) · [Español](../es/hints.md) · [Italiano](../it/hints.md)
 
-> Von einer KI aus der englischen Fassung übersetzt, nicht geprüft.
-
 # Hints
 
 Der Hinweismodus beschriftet die URLs, Dateipfade, Kennungen und Zahlen auf dem Bildschirm, damit

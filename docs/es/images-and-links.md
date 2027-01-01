@@ -1,7 +1,5 @@
 [English](../en/images-and-links.md) · [Français](../fr/images-and-links.md) · [Deutsch](../de/images-and-links.md) · [Italiano](../it/images-and-links.md)
 
-> Traducido por IA a partir de la versión en inglés, sin revisar.
-
 # Imágenes y enlaces
 
 Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).

@@ -323,20 +323,6 @@ fn every_language_name_is_used_and_no_language_file_redefines_one() {
 }
 
 #[test]
-fn every_file_starts_with_its_review_status() {
-    for lang in LANGS {
-        let first = lang.source().lines().next();
-        assert!(
-            matches!(
-                first,
-                Some("## Status: reviewed") | Some("## Status: unreviewed")
-            ),
-            "{lang:?}: {first:?}"
-        );
-    }
-}
-
-#[test]
 fn every_message_of_a_variant_formats_without_error_and_differs_from_its_parent() {
     for lang in LANGS {
         let Some(parent) = lang.parent() else {

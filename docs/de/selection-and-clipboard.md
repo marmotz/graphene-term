@@ -1,7 +1,5 @@
 [English](../en/selection-and-clipboard.md) · [Français](../fr/selection-and-clipboard.md) · [Español](../es/selection-and-clipboard.md) · [Italiano](../it/selection-and-clipboard.md)
 
-> Von einer KI aus der englischen Fassung übersetzt, nicht geprüft.
-
 # Auswahl und Zwischenablage
 
 Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. Unter macOS verwenden sie `Cmd`: siehe [Tastenkürzel unter macOS](keybindings.md#tastenkürzel-unter-macos).

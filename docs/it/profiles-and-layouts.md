@@ -1,7 +1,5 @@
 [English](../en/profiles-and-layouts.md) · [Français](../fr/profiles-and-layouts.md) · [Español](../es/profiles-and-layouts.md) · [Deutsch](../de/profiles-and-layouts.md)
 
-> Tradotto da un'IA dalla versione inglese, non revisionato.
-
 # Profili e layout
 
 Un **profilo** è un insieme di impostazioni con un nome per un riquadro: il programma

@@ -1,7 +1,5 @@
 [English](../en/welcome.md) · [Français](../fr/welcome.md) · [Español](../es/welcome.md) · [Italiano](../it/welcome.md)
 
-> Von einer KI aus der englischen Fassung übersetzt, nicht geprüft.
-
 # Willkommen bei Graphene
 
 Graphene ist ein schnelles Terminal, das Ihre Befehle übersichtlich hält. Hier sind seine

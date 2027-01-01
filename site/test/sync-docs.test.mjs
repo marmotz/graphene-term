@@ -127,7 +127,7 @@ test('the guide of the repository gives the pages of every language', (context) 
   }
   for (const lang of ['es', 'de', 'it']) {
     const index = readFileSync(join(site, 'src/content/docs', lang, 'docs/index.md'), 'utf8');
-    assert.match(index, /^> /m, `${lang}: the note on the translation is kept`);
+    assert.doesNotMatch(index, /^> /m, `${lang}: no note on the translation`);
   }
   const items = JSON.parse(readFileSync(join(site, 'src/generated/sidebar.json'), 'utf8'));
   assert.deepEqual(items[0], { slug: 'docs' });

@@ -1,7 +1,5 @@
 [English](../en/keybindings.md) · [Français](../fr/keybindings.md) · [Deutsch](../de/keybindings.md) · [Italiano](../it/keybindings.md)
 
-> Traducido por IA a partir de la versión en inglés, sin revisar.
-
 # Atajos de teclado
 
 Cada acción de abajo tiene un atajo por defecto, y todos los atajos se pueden cambiar.

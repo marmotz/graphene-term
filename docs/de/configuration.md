@@ -1,7 +1,5 @@
 [English](../en/configuration.md) · [Français](../fr/configuration.md) · [Español](../es/configuration.md) · [Italiano](../it/configuration.md)
 
-> Von einer KI aus der englischen Fassung übersetzt, nicht geprüft.
-
 # Konfiguration
 
 Graphene funktioniert ohne jede Konfiguration. Um sie zu ändern, verwenden Sie das
@@ -236,7 +234,7 @@ Das ist die vollständige Liste. Die angegebenen Werte sind die Standardwerte.
 
 | Einstellung | Standard | Werte                                                                 |
 |-------------|----------|-----------------------------------------------------------------------|
-| `language` | `"auto"` | `"auto"`, `"en-US"`, `"en-GB"`, `"fr"`, `"fr-CA"`, `"es"`, `"de"`, `"it"`: Sprache der Oberfläche (Menüs, Palette, Einstellungen, Hinweise). `"en"` wird weiterhin für `"en-US"` akzeptiert, und Groß- und Kleinschreibung wird ignoriert. `"auto"` folgt der Sprache und Region des Systems: `fr_CA` ergibt Französisch (Kanada), `fr_BE` Französisch, `en_GB` Englisch (Vereinigtes Königreich), `es_*`, `de_*` und `it_*` Spanisch, Deutsch und Italienisch unabhängig von der Region (`es_MX` ergibt Spanisch), jede andere Sprache Englisch (Vereinigte Staaten). Die spanischen, deutschen und italienischen Texte sind von einer KI übersetzt und noch nicht geprüft: siehe [Graphene übersetzen](../../i18n/CONTRIBUTING.md) (auf Englisch), um einen zu korrigieren. Eine regionale Variante zeigt den Text ihrer Basissprache, wo sie keinen eigenen hat. Zahlen und Zeitdauern folgen ebenfalls der Sprache (`1,280` auf Englisch, `1 280` auf Französisch), ebenso die Konfigurationsfehler. |
+| `language` | `"auto"` | `"auto"`, `"en-US"`, `"en-GB"`, `"fr"`, `"fr-CA"`, `"es"`, `"de"`, `"it"`: Sprache der Oberfläche (Menüs, Palette, Einstellungen, Hinweise). `"en"` wird weiterhin für `"en-US"` akzeptiert, und Groß- und Kleinschreibung wird ignoriert. `"auto"` folgt der Sprache und Region des Systems: `fr_CA` ergibt Französisch (Kanada), `fr_BE` Französisch, `en_GB` Englisch (Vereinigtes Königreich), `es_*`, `de_*` und `it_*` Spanisch, Deutsch und Italienisch unabhängig von der Region (`es_MX` ergibt Spanisch), jede andere Sprache Englisch (Vereinigte Staaten). Wie man eine Übersetzung korrigiert, steht unter [Graphene übersetzen](../../i18n/CONTRIBUTING.md) (auf Englisch). Eine regionale Variante zeigt den Text ihrer Basissprache, wo sie keinen eigenen hat. Zahlen und Zeitdauern folgen ebenfalls der Sprache (`1,280` auf Englisch, `1 280` auf Französisch), ebenso die Konfigurationsfehler. |
 
 `language` steht am Anfang der Datei, vor jedem Abschnitt.
 

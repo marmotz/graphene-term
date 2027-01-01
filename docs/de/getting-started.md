@@ -1,7 +1,5 @@
 [English](../en/getting-started.md) · [Français](../fr/getting-started.md) · [Español](../es/getting-started.md) · [Italiano](../it/getting-started.md)
 
-> Von einer KI aus der englischen Fassung übersetzt, nicht geprüft.
-
 # Loslegen
 
 Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. Unter macOS verwenden sie `Cmd`: siehe [Tastenkürzel unter macOS](keybindings.md#tastenkürzel-unter-macos).
@@ -83,8 +81,7 @@ gelesenen Seite, beim ersten Mal auf dem Index.
   Abschnitt der ausgewählten Aktion.
 
 Das Handbuch folgt der Sprache der Oberfläche: Englisch, Französisch, Spanisch, Deutsch
-oder Italienisch (Französisch für `fr-CA`). Das spanische, deutsche und italienische
-Handbuch sind von einer KI übersetzt und noch nicht geprüft.
+oder Italienisch (Französisch für `fr-CA`).
 
 ## Das Fenster „Erste Schritte“
 

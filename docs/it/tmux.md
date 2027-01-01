@@ -1,7 +1,5 @@
 [English](../en/tmux.md) · [Français](../fr/tmux.md) · [Español](../es/tmux.md) · [Deutsch](../de/tmux.md)
 
-> Tradotto da un'IA dalla versione inglese, non revisionato.
-
 # Sessioni tmux
 
 Esegui `tmux -CC` e ogni finestra della sessione tmux diventa una scheda di Graphene, ogni

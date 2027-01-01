@@ -1,7 +1,5 @@
 [English](../en/triggers.md) · [Français](../fr/triggers.md) · [Español](../es/triggers.md) · [Deutsch](../de/triggers.md)
 
-> Tradotto da un'IA dalla versione inglese, non revisionato.
-
 # Trigger
 
 Un trigger cerca un modello nell'output dei comandi. Ognuno stabilisce cosa fa una

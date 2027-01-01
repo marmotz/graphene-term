@@ -1,7 +1,5 @@
 [English](../en/tabs-and-panes.md) · [Français](../fr/tabs-and-panes.md) · [Español](../es/tabs-and-panes.md) · [Italiano](../it/tabs-and-panes.md)
 
-> Von einer KI aus der englischen Fassung übersetzt, nicht geprüft.
-
 # Tabs und Bereiche
 
 Ein Fenster enthält Tabs, und jeder Tab kann in Bereiche geteilt werden, jeder mit

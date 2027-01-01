@@ -1,7 +1,5 @@
 [English](../en/hints.md) · [Français](../fr/hints.md) · [Español](../es/hints.md) · [Deutsch](../de/hints.md)
 
-> Tradotto da un'IA dalla versione inglese, non revisionato.
-
 # Hints
 
 La modalità etichette contrassegna le URL, i percorsi di file, gli identificatori e i numeri a schermo, per

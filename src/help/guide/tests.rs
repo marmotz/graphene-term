@@ -283,8 +283,12 @@ fn links_out_of_the_guide_open_online() {
         LinkTarget::Browser(format!("{ONLINE}/docs/README.md"))
     );
     assert_eq!(
-        resolve(en, "configuration.md", "../../i18n/CONTRIBUTING.md#review"),
-        LinkTarget::Browser(format!("{ONLINE}/i18n/CONTRIBUTING.md#review"))
+        resolve(
+            en,
+            "configuration.md",
+            "../../i18n/CONTRIBUTING.md#fix-a-translation"
+        ),
+        LinkTarget::Browser(format!("{ONLINE}/i18n/CONTRIBUTING.md#fix-a-translation"))
     );
     assert_eq!(
         resolve(en, "themes.md", "../../themes/"),

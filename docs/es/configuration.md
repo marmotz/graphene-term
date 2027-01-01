@@ -1,7 +1,5 @@
 [English](../en/configuration.md) · [Français](../fr/configuration.md) · [Deutsch](../de/configuration.md) · [Italiano](../it/configuration.md)
 
-> Traducido por IA a partir de la versión en inglés, sin revisar.
-
 # Configuración
 
 Graphene funciona sin ninguna configuración. Para cambiarla, use la
@@ -230,7 +228,7 @@ Esta es la lista completa. Los valores mostrados son los de por defecto.
 
 | Ajuste     | Por defecto | Valores                                                             |
 |------------|-------------|---------------------------------------------------------------------|
-| `language` | `"auto"` | `"auto"`, `"en-US"`, `"en-GB"`, `"fr"`, `"fr-CA"`, `"es"`, `"de"`, `"it"`: idioma de la interfaz (menús, paleta, ajustes, avisos). `"en"` se sigue aceptando para `"en-US"`, y se ignoran las mayúsculas. `"auto"` sigue el idioma y la región del sistema: `fr_CA` da francés (Canadá), `fr_BE` francés, `en_GB` inglés (Reino Unido), `es_*`, `de_*` e `it_*` español, alemán e italiano sea cual sea la región (`es_MX` da español), cualquier otro idioma inglés (Estados Unidos). Los textos en español, alemán e italiano están traducidos por IA y aún no se han revisado: consulte [Traducir Graphene](../../i18n/CONTRIBUTING.md) (en inglés) para corregir uno. Una variante regional muestra el texto de su idioma base donde no tiene uno propio. Los números y las duraciones también siguen el idioma (`1,280` en inglés, `1 280` en francés), al igual que los errores de configuración. |
+| `language` | `"auto"` | `"auto"`, `"en-US"`, `"en-GB"`, `"fr"`, `"fr-CA"`, `"es"`, `"de"`, `"it"`: idioma de la interfaz (menús, paleta, ajustes, avisos). `"en"` se sigue aceptando para `"en-US"`, y se ignoran las mayúsculas. `"auto"` sigue el idioma y la región del sistema: `fr_CA` da francés (Canadá), `fr_BE` francés, `en_GB` inglés (Reino Unido), `es_*`, `de_*` e `it_*` español, alemán e italiano sea cual sea la región (`es_MX` da español), cualquier otro idioma inglés (Estados Unidos). Para corregir una traducción, consulte [Traducir Graphene](../../i18n/CONTRIBUTING.md) (en inglés). Una variante regional muestra el texto de su idioma base donde no tiene uno propio. Los números y las duraciones también siguen el idioma (`1,280` en inglés, `1 280` en francés), al igual que los errores de configuración. |
 
 `language` está al principio del archivo, antes de cualquier sección.
 

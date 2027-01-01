@@ -1,7 +1,5 @@
 [English](../en/profiles-and-layouts.md) · [Français](../fr/profiles-and-layouts.md) · [Deutsch](../de/profiles-and-layouts.md) · [Italiano](../it/profiles-and-layouts.md)
 
-> Traducido por IA a partir de la versión en inglés, sin revisar.
-
 # Perfiles y disposiciones
 
 Un **perfil** es un conjunto de ajustes con nombre para un panel: el programa que

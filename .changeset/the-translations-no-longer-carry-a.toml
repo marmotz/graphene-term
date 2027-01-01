@@ -1,0 +1,6 @@
+type = "change"
+guide = "getting-started.md"
+
+en = """
+The translations no longer carry a review status: the Spanish, German and Italian guides and texts drop their "not reviewed" note.
+"""

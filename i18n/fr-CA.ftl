@@ -1,5 +1,3 @@
-## Status: unreviewed
-
 # French (Canada). Only the messages whose text differs from fr.ftl: every other
 # message falls back to fr. Canadian typography puts no space before ? and !.
 

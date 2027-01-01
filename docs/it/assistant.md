@@ -1,7 +1,5 @@
 [English](../en/assistant.md) · [Français](../fr/assistant.md) · [Español](../es/assistant.md) · [Deutsch](../de/assistant.md)
 
-> Tradotto da un'IA dalla versione inglese, non revisionato.
-
 # Assistente
 
 L'assistente risponde alle domande accanto al terminale, con il modello che si sceglie. È

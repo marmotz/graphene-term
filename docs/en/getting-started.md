@@ -71,8 +71,7 @@ close it. The panel opens on the page you read last, the index the first time.
   section on the selected action.
 
 The guide follows the language of the interface: English, French, Spanish, German or
-Italian (French for `fr-CA`). The Spanish, German and Italian guides are translated by AI
-and not reviewed yet.
+Italian (French for `fr-CA`).
 
 ## The first steps window
 

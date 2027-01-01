@@ -1,5 +1,3 @@
-## Status: reviewed
-
 # English (United States): the reference. Every message of the application is defined
 # here, and every other language defines a subset of these identifiers.
 

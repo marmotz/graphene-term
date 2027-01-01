@@ -1,7 +1,5 @@
 [English](../en/images-and-links.md) · [Français](../fr/images-and-links.md) · [Español](../es/images-and-links.md) · [Italiano](../it/images-and-links.md)
 
-> Von einer KI aus der englischen Fassung übersetzt, nicht geprüft.
-
 # Bilder und Links
 
 Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. Unter macOS verwenden sie `Cmd`: siehe [Tastenkürzel unter macOS](keybindings.md#tastenkürzel-unter-macos).

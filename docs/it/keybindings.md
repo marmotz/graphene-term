@@ -1,7 +1,5 @@
 [English](../en/keybindings.md) · [Français](../fr/keybindings.md) · [Español](../es/keybindings.md) · [Deutsch](../de/keybindings.md)
 
-> Tradotto da un'IA dalla versione inglese, non revisionato.
-
 # Scorciatoie da tastiera
 
 Ogni azione qui sotto ha una scorciatoia predefinita, e ogni scorciatoia si può
