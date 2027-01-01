@@ -1,7 +1,5 @@
 [English](../en/quick-terminal.md) · [Français](../fr/quick-terminal.md) · [Español](../es/quick-terminal.md) · [Deutsch](../de/quick-terminal.md)
 
-> Tradotto da un'IA dalla versione inglese, non revisionato.
-
 # Quick terminal
 
 Il quick terminal è una finestra di terminale agganciata a un bordo dello schermo, che

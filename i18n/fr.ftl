@@ -1,5 +1,3 @@
-## Status: reviewed
-
 # French. Same identifiers as en-US.ftl, which documents each message.
 
 ## Terminal actions

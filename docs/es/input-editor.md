@@ -1,7 +1,5 @@
 [English](../en/input-editor.md) · [Français](../fr/input-editor.md) · [Deutsch](../de/input-editor.md) · [Italiano](../it/input-editor.md)
 
-> Traducido por IA a partir de la versión en inglés, sin revisar.
-
 # Editor de entrada
 
 En el prompt del shell, Graphene le permite editar la línea de comandos como en un

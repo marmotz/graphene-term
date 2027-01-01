@@ -1,7 +1,4 @@
-## Status: unreviewed
-
-# Italian. Same identifiers as en-US.ftl, which documents each message. Translated by AI
-# from en-US.ftl and fr.ftl: see i18n/CONTRIBUTING.md to review it.
+# Italian. Same identifiers as en-US.ftl, which documents each message.
 
 ## Terminal actions
 

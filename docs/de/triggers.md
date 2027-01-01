@@ -1,7 +1,5 @@
 [English](../en/triggers.md) · [Français](../fr/triggers.md) · [Español](../es/triggers.md) · [Italiano](../it/triggers.md)
 
-> Von einer KI aus der englischen Fassung übersetzt, nicht geprüft.
-
 # Trigger
 
 Ein Trigger sucht ein Muster in der Ausgabe Ihrer Befehle. Jeder legt fest, was ein Treffer

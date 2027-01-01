@@ -1,7 +1,5 @@
 [English](../en/input-editor.md) · [Français](../fr/input-editor.md) · [Español](../es/input-editor.md) · [Deutsch](../de/input-editor.md)
 
-> Tradotto da un'IA dalla versione inglese, non revisionato.
-
 # Editor di input
 
 Al prompt della shell, Graphene ti permette di modificare la riga di comando come in un

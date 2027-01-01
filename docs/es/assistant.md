@@ -1,7 +1,5 @@
 [English](../en/assistant.md) · [Français](../fr/assistant.md) · [Deutsch](../de/assistant.md) · [Italiano](../it/assistant.md)
 
-> Traducido por IA a partir de la versión en inglés, sin revisar.
-
 # Asistente
 
 El asistente responde preguntas junto al terminal, con el modelo que elija. Es opcional y

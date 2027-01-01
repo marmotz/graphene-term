@@ -1,7 +1,5 @@
 [English](../en/effects.md) · [Français](../fr/effects.md) · [Español](../es/effects.md) · [Italiano](../it/effects.md)
 
-> Von einer KI aus der englischen Fassung übersetzt, nicht geprüft.
-
 # Visuelle Effekte
 
 Graphene kann den Textcursor animieren und das Aussehen des Fensters verändern. Die Effekte sind standardmäßig ausgeschaltet: Das

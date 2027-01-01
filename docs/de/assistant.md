@@ -1,7 +1,5 @@
 [English](../en/assistant.md) · [Français](../fr/assistant.md) · [Español](../es/assistant.md) · [Italiano](../it/assistant.md)
 
-> Von einer KI aus der englischen Fassung übersetzt, nicht geprüft.
-
 # Assistent
 
 Der Assistent beantwortet Fragen neben dem Terminal, mit dem Modell deiner Wahl. Er ist

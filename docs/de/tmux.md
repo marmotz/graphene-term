@@ -1,7 +1,5 @@
 [English](../en/tmux.md) · [Français](../fr/tmux.md) · [Español](../es/tmux.md) · [Italiano](../it/tmux.md)
 
-> Von einer KI aus der englischen Fassung übersetzt, nicht geprüft.
-
 # tmux-Sitzungen
 
 Starten Sie `tmux -CC`, und jedes Fenster der tmux-Sitzung wird zu einem Tab von Graphene, jeder

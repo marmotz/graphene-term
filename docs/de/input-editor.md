@@ -1,7 +1,5 @@
 [English](../en/input-editor.md) · [Français](../fr/input-editor.md) · [Español](../es/input-editor.md) · [Italiano](../it/input-editor.md)
 
-> Von einer KI aus der englischen Fassung übersetzt, nicht geprüft.
-
 # Eingabeeditor
 
 Am Prompt der Shell lässt Graphene Sie Ihre Befehlszeile wie in einem Texteditor

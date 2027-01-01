@@ -1,7 +1,5 @@
 [English](../en/command-blocks.md) · [Français](../fr/command-blocks.md) · [Deutsch](../de/command-blocks.md) · [Italiano](../it/command-blocks.md)
 
-> Traducido por IA a partir de la versión en inglés, sin revisar.
-
 # Bloques de comando
 
 Con zsh, bash o fish, Graphene agrupa cada comando y su salida en un **bloque**: una

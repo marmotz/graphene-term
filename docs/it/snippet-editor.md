@@ -1,7 +1,5 @@
 [English](../en/snippet-editor.md) · [Français](../fr/snippet-editor.md) · [Español](../es/snippet-editor.md) · [Deutsch](../de/snippet-editor.md)
 
-> Tradotto da un'IA dalla versione inglese, non revisionato.
-
 # Editor degli snippet
 
 La sezione **Snippets** della [finestra delle impostazioni](configuration.md#finestra-delle-impostazioni)

@@ -1,7 +1,5 @@
 [English](../en/hints.md) · [Français](../fr/hints.md) · [Deutsch](../de/hints.md) · [Italiano](../it/hints.md)
 
-> Traducido por IA a partir de la versión en inglés, sin revisar.
-
 # Hints
 
 El modo de etiquetas marca las URL, rutas de archivos, identificadores y números que se ven en pantalla,

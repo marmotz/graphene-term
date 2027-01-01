@@ -1,7 +1,5 @@
 [English](../en/tabs-and-panes.md) · [Français](../fr/tabs-and-panes.md) · [Deutsch](../de/tabs-and-panes.md) · [Italiano](../it/tabs-and-panes.md)
 
-> Traducido por IA a partir de la versión en inglés, sin revisar.
-
 # Pestañas y paneles
 
 Una ventana contiene pestañas, y cada pestaña se puede dividir en paneles, cada uno con

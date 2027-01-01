@@ -1,5 +1,3 @@
-## Status: unreviewed
-
 # English (United Kingdom). Only the messages whose text differs from en-US.ftl: every
 # other message falls back to en-US.
 

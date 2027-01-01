@@ -1,7 +1,5 @@
 [English](../en/snippets.md) · [Français](../fr/snippets.md) · [Español](../es/snippets.md) · [Italiano](../it/snippets.md)
 
-> Von einer KI aus der englischen Fassung übersetzt, nicht geprüft.
-
 # Snippets
 
 Ein Snippet ist ein Befehl, den Sie einmal speichern und über die

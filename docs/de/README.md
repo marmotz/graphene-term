@@ -1,7 +1,5 @@
 [English](../en/README.md) · [Français](../fr/README.md) · [Español](../es/README.md) · [Italiano](../it/README.md)
 
-> Von einer KI aus der englischen Fassung übersetzt, nicht geprüft.
-
 # Benutzerhandbuch von Graphene Term
 
 Graphene Term ist ein GPU-beschleunigter Terminalemulator für Linux und macOS. Das

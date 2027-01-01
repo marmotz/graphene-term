@@ -1,7 +1,5 @@
 [English](../en/selection-and-clipboard.md) · [Français](../fr/selection-and-clipboard.md) · [Deutsch](../de/selection-and-clipboard.md) · [Italiano](../it/selection-and-clipboard.md)
 
-> Traducido por IA a partir de la versión en inglés, sin revisar.
-
 # Selección y portapapeles
 
 Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).

@@ -105,9 +105,8 @@ released.
 
 ## Translations
 
-The texts of the interface are in the Fluent files of [`i18n/`](i18n/). To review a
-language, fix a translation or mark a language as reviewed, see
-[Translating Graphene](i18n/CONTRIBUTING.md).
+The texts of the interface are in the Fluent files of [`i18n/`](i18n/). To fix a
+translation, see [Translating Graphene](i18n/CONTRIBUTING.md).
 
 ## Branches and pull requests
 

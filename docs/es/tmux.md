@@ -1,7 +1,5 @@
 [English](../en/tmux.md) · [Français](../fr/tmux.md) · [Deutsch](../de/tmux.md) · [Italiano](../it/tmux.md)
 
-> Traducido por IA a partir de la versión en inglés, sin revisar.
-
 # Sesiones de tmux
 
 Ejecute `tmux -CC` y cada ventana de la sesión de tmux se convierte en una pestaña de

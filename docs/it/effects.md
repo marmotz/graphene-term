@@ -1,7 +1,5 @@
 [English](../en/effects.md) · [Français](../fr/effects.md) · [Español](../es/effects.md) · [Deutsch](../de/effects.md)
 
-> Tradotto da un'IA dalla versione inglese, non revisionato.
-
 # Effetti visivi
 
 Graphene può animare il cursore di testo e cambiare l'aspetto della finestra. Gli effetti sono disattivati per impostazione

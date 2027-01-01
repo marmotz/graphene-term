@@ -1,7 +1,5 @@
 [English](../en/command-blocks.md) · [Français](../fr/command-blocks.md) · [Español](../es/command-blocks.md) · [Deutsch](../de/command-blocks.md)
 
-> Tradotto da un'IA dalla versione inglese, non revisionato.
-
 # Blocchi di comando
 
 Con zsh, bash o fish, Graphene raggruppa ogni comando e il suo output in un **blocco**:

@@ -1,7 +1,5 @@
 [English](../en/getting-started.md) · [Français](../fr/getting-started.md) · [Deutsch](../de/getting-started.md) · [Italiano](../it/getting-started.md)
 
-> Traducido por IA a partir de la versión en inglés, sin revisar.
-
 # Primeros pasos
 
 Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).
@@ -82,8 +80,7 @@ primera vez.
   sección de la acción seleccionada.
 
 La guía sigue el idioma de la interfaz: inglés, francés, español, alemán o italiano
-(francés para `fr-CA`). Las guías en español, alemán e italiano están traducidas por IA
-y aún no se han revisado.
+(francés para `fr-CA`).
 
 ## La ventana de primeros pasos
 

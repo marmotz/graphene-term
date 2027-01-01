@@ -79,8 +79,7 @@ première fois.
   à la section de l'action sélectionnée.
 
 Le guide suit la langue de l'interface : anglais, français, espagnol, allemand ou
-italien (français pour `fr-CA`). Les guides espagnol, allemand et italien sont traduits
-par IA et pas encore relus.
+italien (français pour `fr-CA`).
 
 ## La fenêtre des premiers pas
 

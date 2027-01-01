@@ -1,7 +1,5 @@
 [English](../en/remote-control.md) · [Français](../fr/remote-control.md) · [Español](../es/remote-control.md) · [Italiano](../it/remote-control.md)
 
-> Von einer KI aus der englischen Fassung übersetzt, nicht geprüft.
-
 # Fernsteuerung
 
 Der Befehl `graphene ctl` spricht das laufende Graphene aus einer Shell oder einem Skript

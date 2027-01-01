@@ -1,7 +1,5 @@
 [English](../en/triggers.md) · [Français](../fr/triggers.md) · [Deutsch](../de/triggers.md) · [Italiano](../it/triggers.md)
 
-> Traducido por IA a partir de la versión en inglés, sin revisar.
-
 # Disparadores
 
 Un disparador busca un patrón en la salida de sus comandos. Cada uno indica qué hace una

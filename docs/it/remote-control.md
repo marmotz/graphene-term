@@ -1,7 +1,5 @@
 [English](../en/remote-control.md) · [Français](../fr/remote-control.md) · [Español](../es/remote-control.md) · [Deutsch](../de/remote-control.md)
 
-> Tradotto da un'IA dalla versione inglese, non revisionato.
-
 # Controllo remoto
 
 Il comando `graphene ctl` parla con il Graphene in esecuzione da una shell o da uno script.

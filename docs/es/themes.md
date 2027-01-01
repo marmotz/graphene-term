@@ -1,7 +1,5 @@
 [English](../en/themes.md) · [Français](../fr/themes.md) · [Deutsch](../de/themes.md) · [Italiano](../it/themes.md)
 
-> Traducido por IA a partir de la versión en inglés, sin revisar.
-
 # Temas
 
 Un tema fija los colores del terminal (texto, fondo, cursor, selección, los 16 colores

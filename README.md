@@ -240,8 +240,8 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   reading what is drawn, over the terminal, the interface or the whole window:
   [visual effects](docs/en/effects.md#window-effect).
 - **Interface in English and French**, with their British and Canadian variants, and in
-  Spanish, German and Italian (translated by AI, not reviewed yet), following the system
-  language and region, numbers, configuration errors and settings lists included:
+  Spanish, German and Italian, following the system language and
+  region, numbers, configuration errors and settings lists included:
   [language setting](docs/en/configuration.md#general).
 
 ## Comparison
@@ -391,8 +391,7 @@ Bug reports and pull requests are welcome: read [CONTRIBUTING.md](CONTRIBUTING.m
 - [User guide](docs/en/README.md), also [en français](docs/fr/README.md),
   [en español](docs/es/README.md), [auf Deutsch](docs/de/README.md) and
   [in italiano](docs/it/README.md): installation, configuration, themes, shortcuts, tabs
-  and panes, command blocks and more. The Spanish, German and Italian guides are
-  translated by AI and not reviewed yet.
+  and panes, command blocks and more.
 - [Contributor documentation](docs/dev/README.md): vision, architecture, technical
   decisions, development guide.
 

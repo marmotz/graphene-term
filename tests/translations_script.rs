@@ -37,9 +37,7 @@ theme = \"dark\"
 Write a file.
 ";
 
-const MESSAGES: &str = "## Status: reviewed
-
-# Actions
+const MESSAGES: &str = "# Actions
 
 copy = Copy
 paste = Paste

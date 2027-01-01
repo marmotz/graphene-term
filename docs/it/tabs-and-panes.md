@@ -1,7 +1,5 @@
 [English](../en/tabs-and-panes.md) · [Français](../fr/tabs-and-panes.md) · [Español](../es/tabs-and-panes.md) · [Deutsch](../de/tabs-and-panes.md)
 
-> Tradotto da un'IA dalla versione inglese, non revisionato.
-
 # Schede e riquadri
 
 Una finestra contiene schede, e ogni scheda può essere divisa in riquadri, ciascuno con

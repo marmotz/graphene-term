@@ -1,7 +1,5 @@
 [English](../en/profiles-and-layouts.md) · [Français](../fr/profiles-and-layouts.md) · [Español](../es/profiles-and-layouts.md) · [Italiano](../it/profiles-and-layouts.md)
 
-> Von einer KI aus der englischen Fassung übersetzt, nicht geprüft.
-
 # Profile und Layouts
 
 Ein **Profil** ist ein benannter Satz von Einstellungen für einen Bereich: das

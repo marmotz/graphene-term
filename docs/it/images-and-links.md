@@ -1,7 +1,5 @@
 [English](../en/images-and-links.md) · [Français](../fr/images-and-links.md) · [Español](../es/images-and-links.md) · [Deutsch](../de/images-and-links.md)
 
-> Tradotto da un'IA dalla versione inglese, non revisionato.
-
 # Immagini e link
 
 Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).

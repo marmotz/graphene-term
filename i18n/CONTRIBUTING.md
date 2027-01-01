@@ -16,24 +16,6 @@ A text missing from a file falls back to the parent language of a variant, then 
 `en-US`. A base language must define every message of `en-US.ftl`: the tests fail
 otherwise.
 
-## Review status
-
-The first line of every language file gives its status:
-
-- `## Status: reviewed`: a person who speaks the language has read every text.
-- `## Status: unreviewed`: the texts were translated by AI from `en-US.ftl` and
-  `fr.ftl`, and nobody has read them yet.
-
-## Review a language
-
-1. Open the file of the language next to `en-US.ftl`, which documents each message
-   (what it shows, what its `{ $variables }` hold).
-2. Read every text and fix what sounds wrong, is too long for its place or does not
-   follow the usual terms of the system (for example the name of the Settings window).
-3. Try it: set `language = "<tag>"` in the configuration file (`es`, `de`, `it`...) and
-   go through the menus, the command palette, the settings window and the dialogs.
-4. When the whole file has been read, change its first line to `## Status: reviewed`.
-
 ## Fix a translation
 
 - Change only the text after `=`, never the identifier before it.
@@ -46,6 +28,8 @@ The first line of every language file gives its status:
   separators around `{ $variables }`.
 - Paths, names and values in backticks or quotes are written as in the configuration
   file and stay untranslated.
+- Try it: set `language = "<tag>"` in the configuration file (`es`, `de`, `it`...) and
+  go through the menus, the command palette, the settings window and the dialogs.
 
 ## Check your change
 

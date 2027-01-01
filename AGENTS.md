@@ -53,7 +53,7 @@ command-line option MUST update, in the same change:
 
 The five languages stay in sync: same content, same structure (a test checks the files,
 the heading levels and the number of tables). The Spanish, German and Italian pages are
-translated by AI and keep their "not reviewed" note. Before considering a
+translated by AI. Before considering a
 change done, check that no page still describes the old behaviour (old shortcut, old
 default, old option name).
 

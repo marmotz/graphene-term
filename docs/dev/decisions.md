@@ -1116,8 +1116,7 @@ server ask it instead (`QueryCwd`, `QueryForeground`): it reads the foreground w
 
 Interface labels are an `i18n::Msg` enum, the API of the code. Their texts live in one
 Fluent file per language under `i18n/` (`en-US.ftl`, the reference, `fr.ftl`, and the
-regional variants `en-GB.ftl` and `fr-CA.ftl`, then `es.ftl`, `de.ftl` and `it.ftl`,
-translated by AI and marked `unreviewed`, see `i18n/CONTRIBUTING.md`),
+regional variants `en-GB.ftl` and `fr-CA.ftl`, then `es.ftl`, `de.ftl` and `it.ftl`),
 embedded by `include_str!` and parsed once into `fluent_bundle::concurrent::FluentBundle`s
 (`Sync`: notifications are formatted on another thread), with Unicode isolation marks
 turned off since the interface has no right-to-left text. A bundle is parsed the first
@@ -1132,8 +1131,10 @@ result); a computed identifier or argument is left to a function. The tests then
 the file of every base language, formatting without error, and reject any identifier
 unknown to `en-US.ftl`. A regional variant (`Lang::EnGb`, `Lang::FrCa`) only holds the
 messages that differ from its `Lang::parent()`, and a test rejects a copied one:
-`i18n::text` looks the message up in the language, then its parent, then `en-US`. Each file starts with a `## Status: reviewed` or `## Status: unreviewed`
-line. Fluent was chosen over gettext and a TOML table: CLDR plurals and selectors
+`i18n::text` looks the message up in the language, then its parent, then `en-US`.
+Translations carry no review status: a file or page marked as not reviewed told the reader
+nothing they could act on, and mistakes are fixed by contributions, whatever the language
+(`i18n/CONTRIBUTING.md`). Fluent was chosen over gettext and a TOML table: CLDR plurals and selectors
 (direction, close target, settings field...) are written in the file, the syntax reads
 without knowing Rust, and translation tools handle it. Generating `Msg` from `en-US.ftl`
 in a `build.rs` was rejected: the generated code is harder to read and review. The

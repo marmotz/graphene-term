@@ -1,7 +1,5 @@
 [English](../en/getting-started.md) · [Français](../fr/getting-started.md) · [Español](../es/getting-started.md) · [Deutsch](../de/getting-started.md)
 
-> Tradotto da un'IA dalla versione inglese, non revisionato.
-
 # Primi passi
 
 Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
@@ -82,8 +80,7 @@ volta.
   alla sezione dell'azione selezionata.
 
 La guida segue la lingua dell'interfaccia: inglese, francese, spagnolo, tedesco o
-italiano (francese per `fr-CA`). Le guide in spagnolo, tedesco e italiano sono tradotte
-da un'IA e non ancora revisionate.
+italiano (francese per `fr-CA`).
 
 ## La finestra dei primi passi
 
