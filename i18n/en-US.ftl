@@ -1291,6 +1291,8 @@ export-format = { $format ->
     [png] PNG image
    *[markdown] Markdown
 }
+export-mask-secrets = Hide secrets
+export-mask-hint = Detection does not find everything: check the preview before sharing.
 # $max: longest side of a picture, in pixels.
 export-too-large = The picture would exceed the { $max } pixels the graphics card can draw. Export fewer blocks, or choose a text format.
 # $error: what went wrong, from the system.

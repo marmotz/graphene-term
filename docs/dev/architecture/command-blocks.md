@@ -346,9 +346,12 @@ Part of the [architecture](../architecture.md).
   window. It takes the keyboard, the presses and the wheel before the terminal and the help
   panel (key releases still reach the window), `Escape` closes it. It works on copies taken
   when it opens (`Document`, colors, and the picture's `Frame` unless the lines alone
-  cannot fit a picture), so what the terminal does next does not change it. Only the
-  visible preview lines are laid out. A copy that succeeds closes it and writes
-  `export.json`.
+  cannot fit a picture, even once masked), so what the terminal does next does not change it.
+  The preview, the copy and the save read the `Document` masked by `timeline/export/redact`,
+  the original being kept to mask it again when a choice changes, which also builds the
+  picture's `Frame` again. A save writes what was shown when its dialog was asked for. Only
+  the visible preview lines are laid out. A copy that succeeds closes it and writes
+  `export.json` (format and choices).
   Save opens `rfd`'s `AsyncFileDialog::save_file` from the main thread (a macOS
   requirement) with the window as parent; a `save-dialog` thread waits for it and sends
   `UserEvent::ExportPath`, which carries the id of the export window so a closed or

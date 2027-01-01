@@ -104,13 +104,6 @@ struct Found {
 /// `document` with the values `redaction` hides replaced: secrets by `[secret N]`, the
 /// same number for the same value, user names by `[user]`, machines by `[host]` and home
 /// directories by `~`.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "called by the export window once it offers to mask"
-    )
-)]
 pub fn redact(document: &Document, identity: &Identity, redaction: &Redaction) -> Redacted {
     let texts: Vec<String> = document.blocks.iter().map(joined).collect();
     // The values of the placeholders, apart from those of the detection: a value added by

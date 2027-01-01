@@ -354,7 +354,7 @@ watched run when it turns a success into a failure, or the reverse.
 `Ctrl+Shift+Alt+S`, or **Export block…** in the right-click menu (**Export N blocks…** with several selected), opens a window that
 copies or saves the selected blocks, or the last finished one, in the order of the terminal.
 Each block holds its command after a `$` (never the prompt) and its whole output,
-nothing else. A command still running is not exported.
+nothing else, except for the secrets it [hides](#hiding-secrets). A command still running is not exported.
 In a picture, the bar of each block keeps the color of its status.
 
 | Format                                 | What goes to the clipboard                          |
@@ -370,6 +370,16 @@ dialog, proposed as `graphene-export.md`, `.html`, `.ansi` or `.png`, writes the
 format to it and closes the window; a file that cannot be written is reported in the
 window. `Escape` or **Close** leaves the clipboard and your files as they were. A picture
 too large for the graphics card is not drawn: export fewer blocks, or choose a text format.
+
+### Hiding secrets
+
+**Hide secrets**, ticked the first time, replaces tokens, keys and passwords of the commands and
+their output with `[secret 1]`, `[secret 2]`…, the same number for the same value. It applies to
+the preview and to every format, the picture included, and the window remembers your choice like
+the format. The content of the images shown in an output is not masked.
+
+The detection does not find everything: check the preview before sharing. Copying a command or
+its output outside this window hides nothing.
 
 ## Folding
 

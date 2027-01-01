@@ -213,6 +213,10 @@ messages! {
         /// Title of the export window, by the number of blocks.
         ExportTitle { count: usize } => "export-title",
         ExportFormat(format: Format) => export_format_id,
+        /// Checkbox of the export window hiding the detected secrets.
+        ExportMaskSecrets => "export-mask-secrets",
+        /// Under the checkboxes: the detection is not exhaustive.
+        ExportMaskHint => "export-mask-hint",
         /// Why there is no picture: over the `max` pixels of the graphics card.
         ExportTooLarge { max: u32 } => "export-too-large",
         ExportPictureFailed { error: String } => "export-picture-failed",

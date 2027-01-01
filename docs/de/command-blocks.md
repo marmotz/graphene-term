@@ -370,7 +370,8 @@ einem überwachten Lauf nur gesendet, wenn aus einem Erfolg ein Fehlschlag wird 
 ausgewählten Blöcke oder den letzten beendeten in der Reihenfolge des Terminals kopiert
 oder speichert.
 Jeder Block enthält seinen Befehl nach einem `$` (nie den Prompt), seine ganze Ausgabe,
-sonst nichts. Ein noch laufender Befehl wird nicht exportiert.
+sonst nichts, außer den Geheimnissen, die es [verbirgt](#geheimnisse-verbergen). Ein noch
+laufender Befehl wird nicht exportiert.
 In einem Bild behält der Balken jedes Blocks die Farbe seines Status.
 
 | Format                                 | Was in die Zwischenablage geht                      |
@@ -388,6 +389,17 @@ und schließt das Fenster; kann die Datei nicht geschrieben werden, meldet das F
 `Escape` oder **Schließen** lässt die Zwischenablage und Ihre Dateien unverändert. Ein für
 die Grafikkarte zu großes Bild wird nicht gezeichnet: Exportieren Sie weniger Blöcke oder
 wählen Sie ein Textformat.
+
+### Geheimnisse verbergen
+
+**Geheimnisse verbergen**, beim ersten Mal angehakt, ersetzt Token, Schlüssel und Passwörter der
+Befehle und ihrer Ausgabe durch `[secret 1]`, `[secret 2]`…, mit derselben Nummer für denselben
+Wert. Das gilt für die Vorschau und für alle Formate, auch für das Bild, und das Fenster merkt
+sich Ihre Wahl wie das Format. Der Inhalt der in einer Ausgabe angezeigten Bilder wird nicht
+verborgen.
+
+Die Erkennung findet nicht alles: Prüfen Sie die Vorschau vor dem Teilen. Das Kopieren eines
+Befehls oder seiner Ausgabe außerhalb dieses Fensters verbirgt nichts.
 
 ## Einklappen
 

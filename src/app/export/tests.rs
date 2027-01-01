@@ -3,7 +3,6 @@ use alacritty_terminal::term::color::Colors;
 use super::*;
 use crate::i18n::TerminalMsg;
 use crate::renderer::GridSize;
-use crate::timeline::export::redact::{Identity, Redaction, redact};
 use crate::timeline::export::testing::document;
 use crate::timeline::testing::Session as Shell;
 
@@ -143,7 +142,8 @@ fn a_save_writes_the_format_asked_for() {
         window.select(Format::Markdown, Lang::EnUs, |_, _| Ok(bytes.clone()));
         let path = dir.join(file_name(format));
         let id = window.id;
-        assert_eq!(window.save(id, Some(&path), Lang::EnUs), Some(format));
+        let saved = window.save(id, Some(&path), Lang::EnUs);
+        assert_eq!(saved.map(|state| state.format), Some(format));
         assert_eq!(Some(std::fs::read(&path).unwrap()), window.contents(format));
     }
     assert_eq!(
@@ -197,13 +197,125 @@ fn building_the_frame_again_forgets_the_picture() {
     assert!(window.picture.is_some());
     let plain = window.frame.clone();
 
-    let redaction = Redaction {
-        added: ["red".to_owned()].into(),
-        ..Redaction::default()
-    };
-    let marks = redact(&window.document, &Identity::default(), &redaction).marks;
-    window.build_frame(&marks, Lang::EnUs);
+    window.redaction.added = ["red".to_owned()].into();
+    window.redact(Lang::EnUs);
 
     assert!(window.picture.is_none());
     assert_ne!(window.frame, plain);
+}
+
+const TOKEN: &str = "ghp_abcdefghijklmnopqrstuvwxyz0123456789";
+
+fn secret_shell() -> Shell {
+    let mut session = Shell::new(1000);
+    session.command("cat token", &[TOKEN], 0);
+    session
+}
+
+/// What each text format copies, the plain text of the rich one included.
+fn copies(window: &mut ExportWindow) -> Vec<String> {
+    let mut copies = Vec::new();
+    for format in [Format::Markdown, Format::Html, Format::Ansi] {
+        window.select(format, Lang::EnUs, |_, _| panic!("no picture asked"));
+        match window.payload().unwrap() {
+            Payload::Text(text) => copies.push(text),
+            Payload::Html { html, text } => copies.extend([html, text]),
+            Payload::Picture(_) => panic!("text expected"),
+        }
+    }
+    copies
+}
+
+#[test]
+fn secrets_are_hidden_by_default_in_every_text_format() {
+    let mut window = window(&mut secret_shell(), true);
+    for copy in copies(&mut window) {
+        assert!(
+            !copy.contains(TOKEN) && copy.contains("[secret 1]"),
+            "{copy}"
+        );
+    }
+    let Preview::Colored { lines, .. } = &window.preview else {
+        panic!("colors expected");
+    };
+    assert_eq!(lines[1][0].text, "[secret 1]");
+
+    window.mask_secrets(false, Lang::EnUs);
+    assert!(copies(&mut window).iter().all(|copy| copy.contains(TOKEN)));
+    window.mask_secrets(true, Lang::EnUs);
+    assert!(copies(&mut window).iter().all(|copy| !copy.contains(TOKEN)));
+}
+
+#[test]
+fn the_picture_follows_the_masking() {
+    let mut window = window(&mut secret_shell(), true);
+    let masked = window.frame.clone();
+    window.select(Format::Png, Lang::EnUs, |_, _| Ok(png()));
+    window.mask_secrets(true, Lang::EnUs);
+    assert!(window.picture.is_some(), "nothing changed");
+
+    window.mask_secrets(false, Lang::EnUs);
+    assert!(window.picture.is_none());
+    assert_ne!(window.frame, masked);
+    let mut draws = 0;
+    window.select(Format::Png, Lang::EnUs, |_, _| {
+        draws += 1;
+        Ok(png())
+    });
+    assert_eq!(draws, 1);
+}
+
+#[test]
+fn a_save_writes_what_was_shown_and_remembers_its_choices() {
+    let dir = temp_dir("masked");
+    let path = dir.join("out.png");
+    let mut window = window(&mut secret_shell(), true);
+    window.select(Format::Png, Lang::EnUs, |_, _| Ok(png()));
+    assert_eq!(window.start_saving(), Some(Format::Png));
+    // Unticked while the dialog is open: the file is the one asked for.
+    window.mask_secrets(false, Lang::EnUs);
+    window.select(Format::Markdown, Lang::EnUs, |_, _| {
+        panic!("no picture asked")
+    });
+    let id = window.id;
+    let state = window.save(id, Some(&path), Lang::EnUs);
+    assert_eq!(
+        state,
+        Some(ExportState {
+            format: Format::Png,
+            mask_secrets: true,
+        })
+    );
+    assert_eq!(std::fs::read(&path).unwrap(), png());
+    assert!(!window.state().mask_secrets);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn a_picture_is_worth_capturing_when_it_fits_once_masked() {
+    let mut session = Shell::new(1000);
+    session.command(
+        "cat key",
+        &[
+            "-----BEGIN PRIVATE KEY-----",
+            "MIIEvQIBADANBgkqhkiG9w0BAQ",
+            "EFAASCBKcwggSjAgEAAoIBAQ",
+            "-----END PRIVATE KEY-----",
+        ],
+        0,
+    );
+    let long = document(&session);
+    let masked = redact(
+        &long,
+        &Identity::default(),
+        &Redaction {
+            secrets: true,
+            ..Redaction::default()
+        },
+    )
+    .document
+    .line_count();
+    assert!(masked < long.line_count());
+    assert!(may_fit_a_picture(&long, 10.0, masked as u32 * 10));
+    assert!(!may_fit_a_picture(&long, 10.0, masked as u32 * 10 - 1));
 }

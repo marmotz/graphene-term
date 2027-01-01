@@ -364,7 +364,8 @@ viene inviata solo quando si passa da un successo a un errore, o viceversa.
 copia o salva i blocchi selezionati, o l'ultimo terminato, nell'ordine del terminale.
 Ogni blocco
 contiene il suo comando dopo un `$` (mai il prompt), tutto il suo output, nient'altro.
-Un comando in esecuzione non si esporta.
+Un comando in esecuzione non si esporta. I segreti che [nasconde](#nascondere-i-segreti) non
+compaiono.
 In un'immagine, la barra di ogni blocco mantiene il colore del suo stato.
 
 | Formato                                | Cosa va negli appunti                               |
@@ -381,6 +382,16 @@ finestra di dialogo del sistema, proposto come `graphene-export.md`, `.html`, `.
 scrivere viene segnalato nella finestra. `Escape` o **Chiudi** lascia gli appunti e i tuoi
 file com'erano. Un'immagine troppo grande per la scheda grafica non viene disegnata:
 esporta meno blocchi o scegli un formato testuale.
+
+### Nascondere i segreti
+
+**Nascondi i segreti**, spuntata la prima volta, sostituisce i token, le chiavi e le password dei
+comandi e del loro output con `[secret 1]`, `[secret 2]`…, con lo stesso numero per lo stesso
+valore. Vale per l'anteprima e per tutti i formati, immagine compresa, e la finestra ricorda la
+tua scelta come il formato. Il contenuto delle immagini mostrate in un output non viene nascosto.
+
+Il rilevamento non trova tutto: controlla l'anteprima prima di condividere. Copiare un comando o
+il suo output fuori da questa finestra non nasconde nulla.
 
 ## Compressione
 

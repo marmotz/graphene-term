@@ -1,5 +1,5 @@
 //! Drawing of the export window: a box over the whole window holding the format choice,
-//! a scrollable preview and the buttons.
+//! what to hide, a scrollable preview and the buttons.
 
 use crate::i18n::ActionMsg;
 use egui::text::{LayoutJob, TextFormat};
@@ -13,6 +13,7 @@ use crate::i18n::{self, Lang, Msg, TerminalMsg, UiText};
 use crate::renderer::egui_layer::modal::{ModalBox, Placement};
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::timeline::export::Format;
+use crate::timeline::export::redact::Redaction;
 
 /// Largest size of the box, in points.
 const SIZE: egui::Vec2 = vec2(760.0, 560.0);
@@ -21,7 +22,7 @@ const MARGIN: f32 = 24.0;
 /// Room between the edges of the box and what it holds, in points.
 const PADDING: i8 = 20;
 /// Height the box takes besides its preview, in points.
-const CHROME: f32 = 164.0;
+const CHROME: f32 = 204.0;
 const PREVIEW_PADDING: i8 = 8;
 
 /// A run of preview text drawn alike.
@@ -72,19 +73,22 @@ pub enum Preview {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Request {
     Select(Format),
+    /// Hide the detected secrets, or show them.
+    MaskSecrets(bool),
     Copy,
     /// Write the shown format to a file chosen in the system dialog.
     Save,
     Close,
 }
 
-/// Draws the window exporting `blocks` blocks as `format`, with the `error` of the last
-/// copy under the preview.
+/// Draws the window exporting `blocks` blocks as `format`, hiding what `redaction`
+/// says, with the `error` of the last copy under the preview.
 pub fn show(
     ui: &mut Ui,
     lang: Lang,
     blocks: usize,
     format: Format,
+    redaction: &Redaction,
     preview: &mut Preview,
     error: Option<&UiText>,
 ) -> Option<Request> {
@@ -111,6 +115,14 @@ pub fn show(
                 }
             }
         });
+        ui.add_space(4.0);
+        let mut secrets = redaction.secrets;
+        let label = i18n::text(lang, &Msg::Terminal(TerminalMsg::ExportMaskSecrets));
+        if ui.checkbox(&mut secrets, label).changed() {
+            request = Some(Request::MaskSecrets(secrets));
+        }
+        let hint = i18n::text(lang, &Msg::Terminal(TerminalMsg::ExportMaskHint));
+        ui.show_label(hint.weak().small());
         ui.add_space(4.0);
         show_preview(ui, format, preview, (size.y - CHROME).max(40.0));
         if let Some(error) = error {

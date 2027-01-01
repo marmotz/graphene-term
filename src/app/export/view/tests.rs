@@ -19,7 +19,11 @@ fn frame(
     };
     let mut request = None;
     let mut output = ctx.run_ui(input, |ui| {
-        request = request.or(show(ui, Lang::EnUs, 2, format, preview, None));
+        let redaction = Redaction {
+            secrets: true,
+            ..Redaction::default()
+        };
+        request = request.or(show(ui, Lang::EnUs, 2, format, &redaction, preview, None));
     });
     output.textures_delta.clear();
     let mut texts = Vec::new();
@@ -98,7 +102,15 @@ fn the_formats_the_preview_and_the_buttons_are_stacked_inside_the_window() {
         let copy = find(&texts, "Copy");
         let close = find(&texts, "Close");
         assert!(title.bottom() <= format.top(), "{screen}");
-        assert!(format.bottom() <= line.top(), "{screen}");
+        let mask = find(&texts, "Hide secrets");
+        let hint = texts
+            .iter()
+            .find(|(text, _)| text.starts_with("Detection does not"))
+            .expect("the mention drawn")
+            .1;
+        assert!(format.bottom() <= mask.top(), "{screen}");
+        assert!(mask.bottom() <= hint.top(), "{screen}");
+        assert!(hint.bottom() <= line.top(), "{screen}");
         assert!(line.bottom() <= copy.top(), "{screen}");
         let save = find(&texts, "Save…");
         assert!(close.right() < save.left(), "{screen}");
@@ -135,6 +147,10 @@ fn the_buttons_and_the_formats_ask_for_their_effect() {
     assert_eq!(
         click(&ctx, screen, &mut preview, at("HTML")),
         Some(Request::Select(Format::Html))
+    );
+    assert_eq!(
+        click(&ctx, screen, &mut preview, at("Hide secrets")),
+        Some(Request::MaskSecrets(false))
     );
     // Outside the box.
     assert_eq!(
@@ -188,7 +204,15 @@ fn a_selection_can_start_far_right_of_a_line() {
             ..Default::default()
         };
         let mut output = ctx.run_ui(input, |ui| {
-            show(ui, Lang::EnUs, 2, Format::Markdown, &mut preview, None);
+            show(
+                ui,
+                Lang::EnUs,
+                2,
+                Format::Markdown,
+                &Redaction::default(),
+                &mut preview,
+                None,
+            );
         });
         output.textures_delta.clear();
         for command in output.platform_output.commands {

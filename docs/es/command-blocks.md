@@ -362,7 +362,8 @@ una ejecución vigilada, cuando pasa de un éxito a un fallo, o al revés.
 `Ctrl+Shift+Alt+S`, o **Exportar bloque…** en el menú del clic derecho (**Exportar N bloques…** con varios seleccionados), abre una ventana
 que copia o guarda los bloques seleccionados, o el último terminado, en el orden del
 terminal.
-Cada bloque contiene su comando tras un `$` (nunca el prompt), toda su salida, nada más.
+Cada bloque contiene su comando tras un `$` (nunca el prompt), toda su salida, nada más, salvo
+los secretos que [oculta](#ocultar-secretos).
 Un comando en ejecución no se exporta.
 En una imagen, la barra de cada bloque conserva el color de su estado.
 
@@ -380,6 +381,17 @@ archivo en el cuadro de diálogo del sistema, con el nombre propuesto `graphene-
 archivo que no se puede escribir se señala en la ventana. `Escape` o **Cerrar** deja el
 portapapeles y sus archivos como estaban. Una imagen demasiado grande para la tarjeta
 gráfica no se dibuja: exporte menos bloques o elija un formato de texto.
+
+### Ocultar secretos
+
+**Ocultar secretos**, marcada la primera vez, sustituye los tokens, las claves y las contraseñas
+de los comandos y de su salida por `[secret 1]`, `[secret 2]`…, con el mismo número para el mismo
+valor. Se aplica a la vista previa y a todos los formatos, la imagen incluida, y la ventana
+recuerda su elección como el formato. El contenido de las imágenes mostradas en una salida no se
+oculta.
+
+La detección no lo encuentra todo: revise la vista previa antes de compartir. Copiar un comando o
+su salida fuera de esta ventana no oculta nada.
 
 ## Plegado
 

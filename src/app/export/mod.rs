@@ -1,6 +1,6 @@
 //! The export window of a session (`export_block`): the blocks copied when it opens,
-//! the preview of each format, the copy to the clipboard and the save to a file. Drawn
-//! by [`view`] in the egui layer, over the whole window.
+//! what it hides in them, the preview of each format, the copy to the clipboard and the
+//! save to a file. Drawn by [`view`] in the egui layer, over the whole window.
 
 pub mod view;
 
@@ -29,7 +29,7 @@ use crate::state::history::replay;
 use crate::terminal::{UserEvent, pane};
 use crate::theme::palette::Palette;
 use crate::timeline::block_actions;
-use crate::timeline::export::redact::BlockMarks;
+use crate::timeline::export::redact::{BlockMarks, Identity, Redacted, Redaction, redact};
 use crate::timeline::export::{Document, ExportBlock, Format, Span, ansi, html, markdown};
 
 use self::view::{Piece, Preview, Request};
@@ -63,7 +63,11 @@ struct PictureSource {
 
 /// The open export window.
 pub(super) struct ExportWindow {
+    /// The blocks as the terminal shows them.
     document: Document,
+    redaction: Redaction,
+    /// `document` with what `redaction` hides replaced: what is shown, copied and saved.
+    redacted: Document,
     palette: Arc<Palette>,
     /// Colors the program changed.
     overrides: Colors,
@@ -82,8 +86,15 @@ pub(super) struct ExportWindow {
     /// Why the last copy or save failed.
     error: Option<UiText>,
     id: u64,
-    /// The format the open file dialog saves.
-    saving: Option<Format>,
+    /// What the open file dialog saves.
+    saving: Option<Saving>,
+}
+
+/// What a save writes, taken when its dialog was asked for: the window may change while
+/// it is open.
+struct Saving {
+    state: ExportState,
+    contents: Vec<u8>,
 }
 
 impl ExportWindow {
@@ -98,6 +109,11 @@ impl ExportWindow {
     ) -> Self {
         let mut window = ExportWindow {
             document,
+            redaction: Redaction {
+                secrets: ExportState::default().mask_secrets,
+                ..Redaction::default()
+            },
+            redacted: Document { blocks: Vec::new() },
             palette,
             overrides,
             source,
@@ -111,8 +127,33 @@ impl ExportWindow {
             id: NEXT_WINDOW.fetch_add(1, Ordering::Relaxed),
             saving: None,
         };
-        window.build_frame(&[], lang);
+        window.redact(lang);
         window
+    }
+
+    /// Applies `redaction` to the document and to the picture.
+    fn redact(&mut self, lang: Lang) {
+        let Redacted { document, marks } =
+            redact(&self.document, &Identity::default(), &self.redaction);
+        self.redacted = document;
+        self.build_frame(&marks, lang);
+    }
+
+    /// Whether to hide the detected secrets; the preview follows at the next
+    /// [`ExportWindow::select`].
+    fn mask_secrets(&mut self, on: bool, lang: Lang) {
+        if self.redaction.secrets != on {
+            self.redaction.secrets = on;
+            self.redact(lang);
+        }
+    }
+
+    /// What is remembered once the window has copied or saved.
+    fn state(&self) -> ExportState {
+        ExportState {
+            format: self.format,
+            mask_secrets: self.redaction.secrets,
+        }
     }
 
     /// Builds the frame of the picture with `marks` applied, and forgets the picture
@@ -144,7 +185,7 @@ impl ExportWindow {
         self.error = None;
         self.preview = match format {
             Format::Markdown => Preview::Plain(
-                markdown::render(&self.document)
+                markdown::render(&self.redacted)
                     .lines()
                     .map(str::to_owned)
                     .collect(),
@@ -200,7 +241,7 @@ impl ExportWindow {
             }]
         };
         let mut lines = Vec::new();
-        for (index, block) in self.document.blocks.iter().enumerate() {
+        for (index, block) in self.redacted.blocks.iter().enumerate() {
             if index > 0 {
                 lines.push(Vec::new());
             }
@@ -226,11 +267,11 @@ impl ExportWindow {
 
     fn payload_of(&self, format: Format) -> Option<Payload> {
         Some(match format {
-            Format::Markdown => Payload::Text(markdown::render(&self.document)),
-            Format::Ansi => Payload::Text(ansi::render(&self.document)),
+            Format::Markdown => Payload::Text(markdown::render(&self.redacted)),
+            Format::Ansi => Payload::Text(ansi::render(&self.redacted)),
             Format::Html => Payload::Html {
-                html: html::render(&self.document, &self.palette, &self.overrides),
-                text: self.document.plain_text(),
+                html: html::render(&self.redacted, &self.palette, &self.overrides),
+                text: self.redacted.plain_text(),
             },
             Format::Png => Payload::Picture(self.picture.as_ref()?.as_ref().ok()?.clone()),
         })
@@ -245,28 +286,30 @@ impl ExportWindow {
         })
     }
 
-    /// The format a file dialog is now asked for; `None` while one is open or when
-    /// there is nothing to save.
+    /// The format a file dialog is now asked for, its file holding what is shown;
+    /// `None` while one is open or when there is nothing to save.
     fn start_saving(&mut self) -> Option<Format> {
         if self.saving.is_some() || matches!(self.preview, Preview::Unavailable(_)) {
             return None;
         }
-        self.saving = Some(self.format);
+        self.saving = Some(Saving {
+            state: self.state(),
+            contents: self.contents(self.format)?,
+        });
         self.error = None;
-        self.saving
+        Some(self.format)
     }
 
-    /// The answer of the file dialog of the window `id`: the file written and its
-    /// format. `None` when the dialog was dismissed or belongs to another window, or
+    /// The answer of the file dialog of the window `id`: what to remember of the file
+    /// written. `None` when the dialog was dismissed or belongs to another window, or
     /// when writing failed, which then shows in the window.
-    fn save(&mut self, id: u64, path: Option<&Path>, lang: Lang) -> Option<Format> {
+    fn save(&mut self, id: u64, path: Option<&Path>, lang: Lang) -> Option<ExportState> {
         if id != self.id {
             return None;
         }
-        let format = self.saving.take()?;
+        let saving = self.saving.take()?;
         let path = path?;
-        let contents = self.contents(format)?;
-        if let Err(error) = write_atomic(path, contents) {
+        if let Err(error) = write_atomic(path, saving.contents) {
             log::warn!("cannot write {}: {error}", path.display());
             self.error = Some(i18n::text(
                 lang,
@@ -276,7 +319,7 @@ impl ExportWindow {
             ));
             return None;
         }
-        Some(format)
+        Some(saving.state)
     }
 
     /// One frame of the window.
@@ -286,10 +329,23 @@ impl ExportWindow {
             lang,
             self.document.blocks.len(),
             self.format,
+            &self.redaction,
             &mut self.preview,
             self.error.as_ref(),
         )
     }
+}
+
+/// Whether the rows of `document` may be worth capturing for a picture. Wrapping only
+/// adds rows, so more lines than rows of a picture never fit; masking the secrets drops
+/// lines, so a document too long may fit once masked. The picture drawn is checked again.
+fn may_fit_a_picture(document: &Document, cell_height: f32, max_side: u32) -> bool {
+    let fits = |document: &Document| document.line_count() as f32 * cell_height <= max_side as f32;
+    let secrets = Redaction {
+        secrets: true,
+        ..Redaction::default()
+    };
+    fits(document) || fits(&redact(document, &Identity::default(), &secrets).document)
 }
 
 /// The name proposed for the file: never the command, which may hold a secret.
@@ -327,10 +383,10 @@ fn ask_path(
         .map(drop)
 }
 
-/// Remembers the format of a copy or save that succeeded.
-fn remember(format: Format) {
+/// Remembers the choices of a copy or save that succeeded.
+fn remember(state: ExportState) {
     if let Some(file) = export_state::path()
-        && let Err(error) = (ExportState { format }).save(&file)
+        && let Err(error) = state.save(&file)
     {
         log::warn!("cannot save {}: {error}", file.display());
     }
@@ -421,8 +477,8 @@ impl Session {
         matches!(self.overlay, Some(Overlay::Export(_)))
     }
 
-    /// Opens the export window on the blocks `target` of the active pane, in the format
-    /// used last; nothing without a finished command among them.
+    /// Opens the export window on the blocks `target` of the active pane, with the
+    /// choices used last; nothing without a finished command among them.
     pub(super) fn open_export(&mut self, target: BlockTarget) {
         let Some(id) = self.workspace.active_pane_id() else {
             return;
@@ -451,8 +507,7 @@ impl Session {
                 return;
             };
             let overrides = *term.colors();
-            // Wrapping only adds rows: more lines than rows of a picture never fit.
-            let fits = document.line_count() as f32 * cell_height <= max_side as f32;
+            let fits = may_fit_a_picture(&document, cell_height, max_side);
             let source = fits.then(|| PictureSource {
                 blocks: CapturedBlocks::capture(
                     &mut *timeline,
@@ -492,7 +547,7 @@ impl Session {
         let document = Document {
             blocks: vec![block],
         };
-        let fits = document.line_count() as f32 * cell_height <= max_side as f32;
+        let fits = may_fit_a_picture(&document, cell_height, max_side);
         let source = fits.then(|| PictureSource {
             blocks: CapturedBlocks::capture(
                 &mut replay::screen(output, columns),
@@ -509,15 +564,16 @@ impl Session {
         self.show_export(window);
     }
 
-    /// Puts `window` over the window, in the format used last.
-    fn show_export(&mut self, window: ExportWindow) {
-        let format = export_state::path()
-            .map(|file| ExportState::load(&file).format)
+    /// Puts `window` over the window, with the choices used last.
+    fn show_export(&mut self, mut window: ExportWindow) {
+        let state = export_state::path()
+            .map(|file| ExportState::load(&file))
             .unwrap_or_default();
+        window.mask_secrets(state.mask_secrets, self.lang);
         self.overlay = Some(Overlay::Export(Box::new(window)));
         self.clear_composition();
         self.window.set_ime_allowed(false);
-        self.select_export_format(format);
+        self.select_export_format(state.format);
         self.update_hover(false);
         self.update_pointer();
     }
@@ -535,13 +591,24 @@ impl Session {
     pub(super) fn export_request(&mut self, request: Request) {
         match request {
             Request::Select(format) => self.select_export_format(format),
+            Request::MaskSecrets(on) => self.mask_export_secrets(on),
             Request::Copy => self.copy_export(),
             Request::Save => self.save_export(),
             Request::Close => self.close_export(),
         }
     }
 
-    /// Copies the shown format and closes the window, its format remembered; a failure
+    fn mask_export_secrets(&mut self, on: bool) {
+        let lang = self.lang;
+        let Some(Overlay::Export(window)) = &mut self.overlay else {
+            return;
+        };
+        window.mask_secrets(on, lang);
+        let format = window.format;
+        self.select_export_format(format);
+    }
+
+    /// Copies the shown format and closes the window, its choices remembered; a failure
     /// shows in the window.
     fn copy_export(&mut self) {
         let lang = self.lang;
@@ -551,7 +618,7 @@ impl Session {
         let Some(payload) = window.payload() else {
             return;
         };
-        let format = window.format;
+        let state = window.state();
         if let Err(error) = put(self.clipboard.as_mut(), payload) {
             log::warn!("cannot copy the exported blocks: {error:#}");
             window.error = Some(i18n::text(
@@ -563,7 +630,7 @@ impl Session {
             self.window.request_redraw();
             return;
         }
-        remember(format);
+        remember(state);
         self.close_export();
     }
 
@@ -590,15 +657,15 @@ impl Session {
     }
 
     /// The answer of the save dialog of the export window `id`: a file written closes
-    /// the window, its format remembered. Ignored once that window is closed.
+    /// the window, its choices remembered. Ignored once that window is closed.
     pub(super) fn export_path(&mut self, id: u64, path: Option<PathBuf>) {
         let lang = self.lang;
         let Some(Overlay::Export(window)) = &mut self.overlay else {
             return;
         };
         match window.save(id, path.as_deref(), lang) {
-            Some(format) => {
-                remember(format);
+            Some(state) => {
+                remember(state);
                 self.close_export();
             }
             None => self.window.request_redraw(),

@@ -13,10 +13,22 @@ use crate::timeline::export::Format;
 /// Name of the file inside the state directory.
 pub const EXPORT_FILE: &str = "export.json";
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct ExportState {
     /// Format of the last export.
     pub format: Format,
+    /// Whether the last export hid the detected secrets.
+    pub mask_secrets: bool,
+}
+
+impl Default for ExportState {
+    fn default() -> Self {
+        Self {
+            format: Format::default(),
+            mask_secrets: true,
+        }
+    }
 }
 
 /// `export.json` in the state directory ([`config::state_dir`]).
