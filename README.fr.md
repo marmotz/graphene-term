@@ -62,7 +62,8 @@ panneaux.
   masquer d'autres :
   [exporter des blocs](docs/fr/command-blocks.md#exporter-des-blocs).
 - **Comparaison de blocs** : sélectionnez deux blocs et comparez leurs sorties dans un onglet
-  à part, avec les caractères modifiés surlignés et les lignes identiques repliées :
+  à part, unifiée ou côte à côte, avec les caractères modifiés surlignés, les lignes
+  identiques repliées et `n` / `p` pour passer d'un écart à l'autre :
   [comparer des blocs](docs/fr/command-blocks.md#comparer-des-blocs).
 - **Recherche dans l'historique** avec `Ctrl+Shift+F` : toutes les occurrences
   surlignées, bascules casse, regex et mot entier, filtres commande / sortie et code de

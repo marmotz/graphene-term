@@ -3,15 +3,16 @@
 
 use winit::event::KeyEvent;
 use winit::event_loop::{ActiveEventLoop, EventLoopProxy};
-use winit::keyboard::{Key, NamedKey};
+use winit::keyboard::{Key, ModifiersState, NamedKey};
 
 use crate::input::platform::event_shortcut_key;
+use crate::state::compare::{self as compare_state, CompareState};
 use crate::terminal::UserEvent;
 use crate::terminal::pane;
 use crate::timeline::compare::{Comparison, compare};
 
 use super::super::Session;
-use super::Scroll;
+use super::{Ask, Job, Jump, Scroll};
 
 /// The scroll a key asks of the comparison, when no shortcut takes it.
 fn scroll_of(key: &Key) -> Option<Scroll> {
@@ -28,18 +29,30 @@ fn scroll_of(key: &Key) -> Option<Scroll> {
     }
 }
 
-/// Computes the comparison of the tab `id` on a thread of its own, which sends it back.
-fn spawn(id: u64, old: Vec<String>, new: Vec<String>, proxy: EventLoopProxy<UserEvent>) {
+/// The difference a key asks to move to, when no shortcut takes it.
+fn jump_of(key: &Key, modifiers: ModifiersState) -> Option<Jump> {
+    if modifiers.control_key() || modifiers.alt_key() || modifiers.super_key() {
+        return None;
+    }
+    match key {
+        Key::Character(c) if c.eq_ignore_ascii_case("n") => Some(Jump::Next),
+        Key::Character(c) if c.eq_ignore_ascii_case("p") => Some(Jump::Previous),
+        _ => None,
+    }
+}
+
+/// Computes `job` on a thread of its own, which sends the comparison back.
+fn spawn(job: Job, proxy: EventLoopProxy<UserEvent>) {
     let thread = std::thread::Builder::new()
         .name("compare".to_owned())
         .spawn(move || {
-            let comparison = compare(&old, &new);
+            let comparison = compare(&job.old, &job.new);
             // Only fails once the window is closed.
             #[expect(
                 clippy::let_underscore_must_use,
                 reason = "nobody is left to show the comparison"
             )]
-            let _ = proxy.send_event(UserEvent::Compared(id, comparison));
+            let _ = proxy.send_event(UserEvent::Compared(job.id, job.generation, comparison));
         });
     if let Err(error) = thread {
         log::warn!("cannot start the comparison thread: {error}");
@@ -64,10 +77,12 @@ impl Session {
         }) else {
             return;
         };
-        let lines = (sides[0].lines.clone(), sides[1].lines.clone());
         self.cover_panes();
-        if let Some(tab) = self.compares.open(sides, Some(id)) {
-            spawn(tab, lines.0, lines.1, self.proxy.clone());
+        if let Some(file) = compare_state::path() {
+            self.compares.remember(CompareState::load(&file));
+        }
+        if let Some(job) = self.compares.open(sides, Some(id)) {
+            spawn(job, self.proxy.clone());
         }
         self.comparison_changed();
     }
@@ -95,8 +110,28 @@ impl Session {
     }
 
     /// Takes the result of a comparison thread.
-    pub(in crate::app) fn compared(&mut self, id: u64, comparison: Comparison) {
-        self.compares.set_comparison(id, comparison);
+    pub(in crate::app) fn compared(&mut self, id: u64, generation: u64, comparison: Comparison) {
+        self.compares.set_comparison(id, generation, comparison);
+        self.window.request_redraw();
+    }
+
+    /// Does what a button of the shown comparison asks.
+    pub(in crate::app) fn compare_asked(&mut self, ask: Ask) {
+        match ask {
+            Ask::View(view) => {
+                let remembered = self.compares.set_view(view);
+                if let Some(file) = compare_state::path()
+                    && let Err(error) = remembered.save(&file)
+                {
+                    log::warn!("cannot remember the view of the comparisons: {error}");
+                }
+            }
+            Ask::Swap => {
+                if let Some(job) = self.compares.swap() {
+                    spawn(job, self.proxy.clone());
+                }
+            }
+        }
         self.window.request_redraw();
     }
 
@@ -150,7 +185,8 @@ impl Session {
     }
 
     /// A key while a comparison covers the panes: sequences, modes and shortcuts run as
-    /// usual, the arrows and the paging keys scroll it. Nothing reaches a program.
+    /// usual, the arrows and the paging keys scroll it, `n` and `p` move to the next and
+    /// previous differences. Nothing reaches a program.
     pub(in crate::app) fn comparison_key(
         &mut self,
         event: &KeyEvent,
@@ -167,11 +203,16 @@ impl Session {
             .cloned()
         {
             self.run_binding(binding, event_loop);
-        } else if let Some(scroll) = scroll_of(&event.logical_key)
-            && let Some(tab) = self.compares.shown_mut()
-        {
-            tab.scroll = Some(scroll);
+        } else if let Some(tab) = self.compares.shown_mut() {
+            if let Some(scroll) = scroll_of(&event.logical_key) {
+                tab.scroll = Some(scroll);
+            } else if let Some(jump) = jump_of(&key, modifiers) {
+                tab.jump = Some(jump);
+            }
             self.window.request_redraw();
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

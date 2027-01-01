@@ -66,7 +66,9 @@ impl Session {
             })
             .chain(self.compares.tabs().iter().map(|tab| {
                 // The command of the newer side, on one line.
-                let command = tab.new.command.as_ref().or(tab.old.command.as_ref());
+                let command = (tab.newer().command.as_ref())
+                    .or(tab.old.command.as_ref())
+                    .or(tab.new.command.as_ref());
                 let msg = command.map_or(TerminalMsg::CompareTabUnnamed, |command| {
                     TerminalMsg::CompareTab {
                         command: command.replace('\n', " "),

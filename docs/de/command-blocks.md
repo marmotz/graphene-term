@@ -436,10 +436,11 @@ der Befehlspalette. Nur zwei beendete Befehle desselben Bereichs lassen sich ver
 Aktion hat kein Standardkürzel: Weisen Sie `compare_blocks` eines zu (siehe
 [Tastenkürzel](keybindings.md)).
 
-Der Vergleich öffnet sich in einem eigenen Tab namens `Diff:` mit dem Befehl. Der ältere Block
-steht links in der Kopfzeile, der neuere rechts, jeweils mit Befehl, Verzeichnis, Host,
-Startzeit, Exit-Status und Laufzeit. Darunter zeigt der Zähler die hinzugefügten (`+`) und
-entfernten (`−`) Zeilen, danach folgt der Unterschied der beiden Ausgaben:
+Der Vergleich öffnet sich in einem eigenen Tab namens `Diff:` mit dem Befehl des neueren
+Blocks. Der ältere Block steht links in der Kopfzeile, der neuere rechts, jeweils mit Befehl,
+Verzeichnis, Host, Startzeit, Exit-Status und Laufzeit. Darunter zeigt eine Leiste die
+hinzugefügten (`+`) und entfernten (`−`) Zeilen und die Schaltflächen, danach folgt der
+Unterschied der beiden Ausgaben:
 
 - Eine entfernte Zeile beginnt mit `-`, eine hinzugefügte mit `+`; in einer geänderten Zeile
   sind die geänderten Zeichen hervorgehoben.
@@ -448,6 +449,14 @@ entfernten (`−`) Zeilen, danach folgt der Unterschied der beiden Ausgaben:
 - Nur die Ausgaben werden verglichen, ohne ihre Farben und ihre Leerzeichen am Zeilenende.
   Zeilen werden nicht umbrochen: Scrollen Sie seitwärts oder nutzen Sie die Pfeiltasten,
   `PageUp`, `PageDown`, `Home` und `End`.
+
+Die Leiste bietet außerdem:
+
+| Schaltfläche | Wirkung |
+|-----------------------------|-----------------------------------------------------------------|
+| **Zurück** / **Weiter** | Springt zum vorherigen oder nächsten Unterschied, der links markiert wird, wie `p` und `n`. Die Zahl daneben zeigt, bei welchem Sie sind |
+| **Einspaltig** / **Nebeneinander** | Zeigt die entfernten Zeilen über den hinzugefügten in einer Spalte, oder die ältere Ausgabe links und die neuere rechts, die gemeinsam seitwärts scrollen. Ihre Wahl wird gemerkt |
+| **Seiten tauschen** | Setzt jede Ausgabe an die Stelle der anderen: Hinzugefügtes erscheint als entfernt |
 
 Dieselben zwei Blöcke erneut zu vergleichen, zeigt ihren Tab. Ein Vergleich behält eine Kopie
 beider Blöcke, das Schließen ihres Bereichs ändert ihn also nicht. Schließen Sie ihn wie jeden

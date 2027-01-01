@@ -1418,7 +1418,7 @@ impl ApplicationHandler<UserEvent> for App {
                 }
             }
             UserEvent::Filtered(pane, block, answer) => session.set_filtered(pane, block, answer),
-            UserEvent::Compared(id, comparison) => session.compared(id, comparison),
+            UserEvent::Compared(id, generation, done) => session.compared(id, generation, done),
             UserEvent::ConfigChanged
             | UserEvent::Appearance(_)
             | UserEvent::Quick(_)

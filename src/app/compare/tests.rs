@@ -1,9 +1,10 @@
 use std::time::{Duration, UNIX_EPOCH};
 
-use egui::{Event, PointerButton, Pos2, Rect, pos2, vec2};
+use egui::{Event, PointerButton, Pos2, Rect, vec2};
 
 use super::*;
 use crate::i18n::Lang;
+use crate::state::compare::{CompareState, ViewMode};
 use crate::theme::palette::Palette;
 use crate::timeline::compare::compare;
 use crate::timeline::testing::Session;
@@ -85,7 +86,7 @@ fn asking_for_the_same_pair_again_shows_its_tab() {
 
     assert!(compares.open(pair(1, 2), None).is_some());
     assert!(compares.open(pair(1, 3), None).is_some());
-    assert_eq!(compares.open(pair(2, 1), None), None);
+    assert!(compares.open(pair(2, 1), None).is_none());
 
     assert_eq!(compares.tabs().len(), 2);
     assert_eq!(compares.shown(), Some(0));
@@ -128,9 +129,9 @@ fn a_result_goes_to_its_tab_and_is_dropped_once_it_is_closed() {
     compares.close(0);
     let open = compares.open(pair(1, 2), None).expect("new tab");
 
-    compares.set_comparison(closed, compare(&["a"], &["b"]));
+    compares.set_comparison(closed.id, 0, compare(&["a"], &["b"]));
     assert!(compares.tabs()[0].comparison.is_none());
-    compares.set_comparison(open, compare(&["a"], &["b"]));
+    compares.set_comparison(open.id, 0, compare(&["a"], &["b"]));
     assert!(compares.tabs()[0].comparison.is_some());
 }
 
@@ -153,9 +154,20 @@ const SCREEN: egui::Vec2 = vec2(900.0, 500.0);
 
 /// The texts drawn by frames of `tab`, with their rectangles; `events` go to the last.
 fn draw(ctx: &egui::Context, tab: &mut CompareTab, events: Vec<Event>) -> Vec<(String, Rect)> {
+    draw_as(ctx, tab, ViewMode::Unified, events).0
+}
+
+/// The texts of [`draw`] laid out as `mode`, and what the buttons asked.
+fn draw_as(
+    ctx: &egui::Context,
+    tab: &mut CompareTab,
+    mode: ViewMode,
+    events: Vec<Event>,
+) -> (Vec<(String, Rect)>, Option<Ask>) {
     let screen = Rect::from_min_size(Pos2::ZERO, SCREEN);
     let mut events = Some(events);
     let mut texts = Vec::new();
+    let mut asked = None;
     for frame in 0..3 {
         let input = egui::RawInput {
             screen_rect: Some(screen),
@@ -167,7 +179,7 @@ fn draw(ctx: &egui::Context, tab: &mut CompareTab, events: Vec<Event>) -> Vec<(S
             ..Default::default()
         };
         let mut output = ctx.run_ui(input, |ui| {
-            show(ui, screen, tab, Lang::EnUs, &Palette::default());
+            asked = asked.or(show(ui, screen, tab, mode, Lang::EnUs, &Palette::default()));
         });
         output.textures_delta.clear();
         texts = output
@@ -186,15 +198,27 @@ fn draw(ctx: &egui::Context, tab: &mut CompareTab, events: Vec<Event>) -> Vec<(S
             })
             .collect();
     }
-    texts
+    (texts, asked)
+}
+
+/// The events of a click at the center of `rect`.
+fn click(rect: Rect) -> Vec<Event> {
+    let at = rect.center();
+    let button = |pressed| Event::PointerButton {
+        pos: at,
+        button: PointerButton::Primary,
+        pressed,
+        modifiers: egui::Modifiers::NONE,
+    };
+    vec![Event::PointerMoved(at), button(true), button(false)]
 }
 
 fn tab(old: &[&str], new: &[&str]) -> CompareTab {
     let mut compares = Compares::default();
-    let id = compares
+    let job = compares
         .open([side(1, old), side(2, new)], None)
         .expect("new tab");
-    compares.set_comparison(id, compare(old, new));
+    compares.set_comparison(job.id, job.generation, compare(old, new));
     compares.tabs.remove(0)
 }
 
@@ -252,18 +276,7 @@ fn a_click_unfolds_the_identical_lines() {
         .1;
     assert!(!texts.iter().any(|(text, _)| text == "line 0"));
 
-    let at = pos2(fold.center().x, fold.center().y);
-    let button = |pressed| Event::PointerButton {
-        pos: at,
-        button: PointerButton::Primary,
-        pressed,
-        modifiers: egui::Modifiers::NONE,
-    };
-    draw(
-        &ctx,
-        &mut tab,
-        vec![Event::PointerMoved(at), button(true), button(false)],
-    );
+    draw(&ctx, &mut tab, click(fold));
     let texts = draw(&ctx, &mut tab, Vec::new());
 
     assert_eq!(tab.unfolded.len(), 1);
@@ -308,4 +321,163 @@ fn a_scroll_key_moves_the_lines() {
 
     assert!(tab.scroll.is_none());
     place(&texts, "line 199");
+}
+
+#[test]
+fn swapping_the_sides_computes_again_and_drops_the_outdated_result() {
+    let mut compares = Compares::default();
+    let first = compares.open(pair(1, 2), None).expect("new tab");
+    compares.tabs[0].unfolded.insert(0);
+    compares.tabs[0].current = Some(0);
+
+    let job = compares.swap().expect("a shown tab");
+
+    assert_eq!((job.id, job.generation), (first.id, 1));
+    assert_eq!(compares.tabs()[0].old.command.as_deref(), Some("run 2"));
+    assert!(compares.tabs()[0].swapped);
+    assert_eq!(compares.tabs()[0].newer().command.as_deref(), Some("run 2"));
+    assert!(compares.tabs()[0].unfolded.is_empty());
+    assert_eq!(compares.tabs()[0].current, None);
+    compares.set_comparison(first.id, first.generation, compare(&["a"], &["b"]));
+    assert!(compares.tabs()[0].comparison.is_none(), "outdated");
+    compares.set_comparison(job.id, job.generation, compare(&["b"], &["a"]));
+    assert!(compares.tabs()[0].comparison.is_some());
+    // Still the tab of this pair.
+    assert!(compares.open(pair(1, 2), None).is_none());
+
+    compares.leave();
+    assert!(compares.swap().is_none(), "nothing shown");
+}
+
+#[test]
+fn the_view_chosen_is_the_one_of_every_comparison() {
+    let mut compares = Compares::default();
+    assert_eq!(compares.view(), ViewMode::Unified);
+
+    let remembered = compares.set_view(ViewMode::SideBySide);
+
+    assert_eq!(remembered.view, ViewMode::SideBySide);
+    assert_eq!(compares.view(), ViewMode::SideBySide);
+    compares.remember(CompareState::default());
+    assert_eq!(compares.view(), ViewMode::Unified);
+}
+
+#[test]
+fn moving_between_differences_stops_at_both_ends() {
+    assert_eq!(Jump::Next.from(None, 3), Some(0));
+    assert_eq!(Jump::Previous.from(None, 3), Some(2));
+    assert_eq!(Jump::Next.from(Some(0), 3), Some(1));
+    assert_eq!(Jump::Next.from(Some(2), 3), Some(2));
+    assert_eq!(Jump::Previous.from(Some(0), 3), Some(0));
+    assert_eq!(Jump::Next.from(None, 0), None);
+}
+
+#[test]
+fn side_by_side_puts_each_side_of_a_line_in_its_half() {
+    let mut tab = tab(&["same", "old line"], &["same", "new line", "more"]);
+
+    let (texts, _) = draw_as(
+        &egui::Context::default(),
+        &mut tab,
+        ViewMode::SideBySide,
+        Vec::new(),
+    );
+
+    let old = place(&texts, "old line");
+    let new = place(&texts, "new line");
+    assert!((old.top() - new.top()).abs() <= 1.0, "face to face");
+    assert!(old.right() < SCREEN.x / 2.0);
+    assert!(new.left() > SCREEN.x / 2.0);
+    assert!(place(&texts, "more").left() > SCREEN.x / 2.0);
+    assert_eq!(texts.iter().filter(|(text, _)| text == "same").count(), 2);
+}
+
+#[test]
+fn a_sideways_scroll_moves_both_halves_which_stay_in_place() {
+    let long = "x".repeat(200);
+    let mut tab = tab(&["ab", &long], &["cd", &long]);
+    let ctx = egui::Context::default();
+    let mode = ViewMode::SideBySide;
+    let signs = |texts: &[(String, Rect)]| [place(texts, "-"), place(texts, "+")];
+    let (before, _) = draw_as(&ctx, &mut tab, mode, Vec::new());
+
+    tab.scroll = Some(Scroll::Sideways(8));
+    draw_as(&ctx, &mut tab, mode, Vec::new());
+    let mut after = Vec::new();
+    for _ in 0..30 {
+        after = draw_as(&ctx, &mut tab, mode, Vec::new()).0;
+    }
+
+    assert_eq!(signs(&before), signs(&after));
+    // The short texts went under the start of their half.
+    for text in ["ab", "cd"] {
+        place(&before, text);
+        assert!(!after.iter().any(|(shown, _)| shown == text), "{text}");
+    }
+}
+
+#[test]
+fn the_buttons_ask_for_the_other_view_and_the_swap() {
+    let mut tab = tab(&["a"], &["b"]);
+    let ctx = egui::Context::default();
+    let texts = draw(&ctx, &mut tab, Vec::new());
+    let bar = ["Previous", "Next", "Unified", "Side by side", "Swap sides"];
+    let tops: Vec<f32> = bar
+        .iter()
+        .map(|text| place(&texts, text).center().y)
+        .collect();
+    assert!(
+        tops.iter().all(|top| (top - tops[0]).abs() <= 1.0),
+        "{tops:?}"
+    );
+
+    let mode = ViewMode::Unified;
+    let (_, asked) = draw_as(&ctx, &mut tab, mode, click(place(&texts, "Side by side")));
+    assert_eq!(asked, Some(Ask::View(ViewMode::SideBySide)));
+    let (_, asked) = draw_as(&ctx, &mut tab, mode, click(place(&texts, "Swap sides")));
+    assert_eq!(asked, Some(Ask::Swap));
+}
+
+#[test]
+fn the_swapped_sides_keep_their_names() {
+    let mut tab = tab(&["a"], &["b"]);
+    tab.swapped = true;
+
+    let texts = draw(&egui::Context::default(), &mut tab, Vec::new());
+
+    assert!(place(&texts, "− Newer").right() < SCREEN.x / 2.0);
+    assert!(place(&texts, "+ Older").left() > SCREEN.x / 2.0);
+}
+
+#[test]
+fn the_next_and_previous_differences_are_brought_into_view() {
+    let old: Vec<String> = (0..300).map(|i| format!("line {i}")).collect();
+    let mut new = old.clone();
+    new[100] = "first change".to_owned();
+    new[250] = "second change".to_owned();
+    let old: Vec<&str> = old.iter().map(String::as_str).collect();
+    let new: Vec<&str> = new.iter().map(String::as_str).collect();
+    for mode in [ViewMode::Unified, ViewMode::SideBySide] {
+        let mut tab = tab(&old, &new);
+        // Unfolded, the differences are far apart.
+        tab.unfolded.extend(0..3);
+        let ctx = egui::Context::default();
+        let texts = draw_as(&ctx, &mut tab, mode, Vec::new()).0;
+        assert!(!texts.iter().any(|(text, _)| text == "first change"));
+
+        tab.jump = Some(Jump::Next);
+        let texts = draw_as(&ctx, &mut tab, mode, Vec::new()).0;
+        assert_eq!(tab.current, Some(0));
+        place(&texts, "first change");
+        place(&texts, "1/2");
+
+        let texts = draw_as(&ctx, &mut tab, mode, click(place(&texts, "Next"))).0;
+        place(&texts, "second change");
+        place(&texts, "2/2");
+
+        tab.jump = Some(Jump::Previous);
+        let texts = draw_as(&ctx, &mut tab, mode, Vec::new()).0;
+        place(&texts, "first change");
+        assert_eq!(tab.current, Some(0));
+    }
 }

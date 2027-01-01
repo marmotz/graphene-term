@@ -427,11 +427,11 @@ droit, ou dans la palette de commandes. Seules deux commandes terminées du mêm
 comparent. L'action n'a pas de raccourci par défaut : attribuez-en un à `compare_blocks`
 (voir [Raccourcis clavier](keybindings.md)).
 
-La comparaison s'ouvre dans son propre onglet, nommé `Diff :` suivi de la commande. Le bloc
-le plus ancien est à gauche de l'en-tête et le plus récent à droite, chacun avec sa commande,
-son dossier, son hôte, son heure de lancement, son code de retour et sa durée. En dessous, le
-compteur indique les lignes ajoutées (`+`) et retirées (`−`), puis vient la différence des
-deux sorties :
+La comparaison s'ouvre dans son propre onglet, nommé `Diff :` suivi de la commande du bloc le
+plus récent. Le bloc le plus ancien est à gauche de l'en-tête et le plus récent à droite,
+chacun avec sa commande, son dossier, son hôte, son heure de lancement, son code de retour et
+sa durée. En dessous, une barre indique les lignes ajoutées (`+`) et retirées (`−`) et porte
+les boutons, puis vient la différence des deux sorties :
 
 - Une ligne retirée commence par `-`, une ligne ajoutée par `+` ; dans une ligne modifiée,
   les caractères changés sont surlignés.
@@ -440,6 +440,14 @@ deux sorties :
 - Seules les sorties sont comparées, sans leurs couleurs ni leurs espaces de fin. Les lignes
   ne sont pas coupées : faites défiler sur le côté, ou utilisez les flèches, `PageUp`,
   `PageDown`, `Home` et `End`.
+
+La barre propose aussi :
+
+| Bouton | Effet |
+|-----------------------------|-----------------------------------------------------------------|
+| **Précédent** / **Suivant** | Va à l'écart précédent ou suivant, marqué sur sa gauche, comme `p` et `n`. Le compte à côté indique sur lequel vous êtes |
+| **Unifiée** / **Côte à côte** | Place les lignes retirées au-dessus des lignes ajoutées dans une colonne, ou l'ancienne sortie à gauche et la récente à droite, les deux défilant ensemble sur le côté. Votre choix est mémorisé |
+| **Inverser les côtés** | Met chaque sortie à la place de l'autre : ce qui était ajouté apparaît retiré |
 
 Comparer de nouveau les deux mêmes blocs affiche leur onglet. Une comparaison garde une copie
 des deux blocs : fermer leur panneau ne la change pas. Fermez-la comme un onglet, avec son

@@ -428,10 +428,11 @@ tavolozza dei comandi. Si possono confrontare solo due comandi terminati dello s
 riquadro. L'azione non ha una scorciatoia predefinita: assegnane una a `compare_blocks` (vedi
 [Scorciatoie da tastiera](keybindings.md)).
 
-Il confronto si apre in una scheda propria, chiamata `Diff:` seguito dal comando. Il blocco
-più vecchio è a sinistra dell'intestazione e il più recente a destra, ognuno con comando,
-cartella, host, ora di avvio, codice di uscita e durata. Sotto, il contatore mostra le righe
-aggiunte (`+`) e rimosse (`−`), poi la differenza tra i due output:
+Il confronto si apre in una scheda propria, chiamata `Diff:` seguito dal comando del blocco
+più recente. Il blocco più vecchio è a sinistra dell'intestazione e il più recente a destra,
+ognuno con comando, cartella, host, ora di avvio, codice di uscita e durata. Sotto, una barra
+mostra le righe aggiunte (`+`) e rimosse (`−`) e contiene i pulsanti, poi viene la differenza
+tra i due output:
 
 - Una riga rimossa inizia con `-`, una aggiunta con `+`; in una riga modificata i caratteri
   cambiati sono evidenziati.
@@ -439,6 +440,14 @@ aggiunte (`+`) e rimosse (`−`), poi la differenza tra i due output:
   "n righe identiche" per espanderne uno.
 - Si confrontano solo gli output, senza i colori né gli spazi finali. Le righe non vanno a
   capo: scorri di lato, o usa le frecce, `PageUp`, `PageDown`, `Home` e `End`.
+
+La barra offre anche:
+
+| Pulsante | Cosa fa |
+|-----------------------------|-----------------------------------------------------------------|
+| **Precedente** / **Successiva** | Va alla differenza precedente o successiva, segnata alla sua sinistra, come `p` e `n`. Il conteggio accanto indica su quale sei |
+| **Unificata** / **Affiancata** | Mette le righe rimosse sopra quelle aggiunte in una colonna, oppure l'output precedente a sinistra e il più recente a destra, che scorrono insieme di lato. La scelta viene ricordata |
+| **Scambia i lati** | Mette ogni output al posto dell'altro: ciò che era aggiunto appare rimosso |
 
 Confrontare di nuovo gli stessi due blocchi mostra la loro scheda. Un confronto conserva una
 copia dei due blocchi, quindi chiudere il loro riquadro non lo cambia. Chiudilo come una

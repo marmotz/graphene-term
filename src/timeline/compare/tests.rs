@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 use std::time::Instant;
 
-use super::{Comparison, Line, Row, compare, compare_until};
+use super::{Comparison, Half, Line, Pair, Row, compare, compare_until};
 
 fn numbered(count: usize) -> Vec<String> {
     (0..count).map(|i| format!("line {i}")).collect()
@@ -226,4 +226,53 @@ fn a_folded_stretch_is_one_line_until_it_is_unfolded() {
     assert_eq!(folded.len(), 1 + 3 + 1);
     assert_eq!(unfolded.len(), 11);
     assert_eq!(unfolded[0], Line::Equal { old: 0, new: 0 });
+}
+
+#[test]
+fn side_by_side_faces_the_removed_and_added_lines_of_a_difference() {
+    let old = ["same", "gone one", "gone two", "end"];
+    let new = ["same", "###", "end"];
+    let comparison = compare(&old, &new);
+    let half = |line, row| Some(Half { line, row });
+
+    assert_eq!(
+        comparison.side_by_side(&BTreeSet::new()),
+        [
+            Pair::Equal { old: 0, new: 0 },
+            Pair::Changed {
+                old: half(1, 1),
+                new: half(1, 3),
+            },
+            Pair::Changed {
+                old: half(2, 2),
+                new: None,
+            },
+            Pair::Equal { old: 3, new: 2 },
+        ]
+    );
+}
+
+#[test]
+fn side_by_side_puts_a_modified_line_face_to_its_new_text_and_folds() {
+    let mut old: Vec<String> = (0..10).map(|i| format!("line {i}")).collect();
+    old.push("value = 1".to_owned());
+    let mut new = old.clone();
+    new[10] = "value = 2".to_owned();
+    let comparison = compare(&old, &new);
+
+    let pairs = comparison.side_by_side(&BTreeSet::new());
+
+    assert_eq!(pairs[0], Pair::Fold(0));
+    assert_eq!(
+        pairs.last(),
+        Some(&Pair::Changed {
+            old: Some(Half { line: 10, row: 10 }),
+            new: Some(Half { line: 10, row: 10 }),
+        })
+    );
+    assert_eq!(pairs.len(), 5);
+    assert_eq!(
+        comparison.side_by_side(&BTreeSet::from([0])).len(),
+        comparison.rows.len()
+    );
 }

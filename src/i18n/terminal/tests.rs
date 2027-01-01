@@ -112,6 +112,13 @@ pub(in crate::i18n) fn all_messages() -> Vec<TerminalMsg> {
         TerminalMsg::CompareSucceeded,
         TerminalMsg::CompareComputing,
         TerminalMsg::CompareIdentical,
+        TerminalMsg::CompareUnified,
+        TerminalMsg::CompareSideBySide,
+        TerminalMsg::CompareSwap,
+        TerminalMsg::ComparePrevious,
+        TerminalMsg::ComparePreviousTip,
+        TerminalMsg::CompareNext,
+        TerminalMsg::CompareNextTip,
         TerminalMsg::CompareFolded { count: 2 },
         TerminalMsg::SelectionExport,
         TerminalMsg::BlockStatusBar {

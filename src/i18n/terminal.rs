@@ -146,6 +146,16 @@ messages! {
         CompareIdentical => "compare-identical",
         /// A folded stretch of a comparison.
         CompareFolded { count: usize } => "compare-folded",
+        /// The two layouts of a comparison.
+        CompareUnified => "compare-unified",
+        CompareSideBySide => "compare-side-by-side",
+        /// Button swapping the sides of a comparison.
+        CompareSwap => "compare-swap",
+        /// Buttons moving between the differences, and their tooltips.
+        ComparePrevious => "compare-previous",
+        ComparePreviousTip => "compare-previous-tip",
+        CompareNext => "compare-next",
+        CompareNextTip => "compare-next-tip",
         /// Button of the selection bar opening the export window.
         SelectionExport => "selection-export",
         /// Tooltip of the status bar of a block. `modifier`: `Ctrl`, or `Cmd` on macOS.

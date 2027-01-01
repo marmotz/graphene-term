@@ -1298,6 +1298,13 @@ compare-computing = Comparing…
 compare-identical = The two outputs are identical.
 # $count: identical lines hidden, two or more.
 compare-folded = { $count } identical lines
+compare-unified = Unified
+compare-side-by-side = Side by side
+compare-swap = Swap sides
+compare-previous = Previous
+compare-previous-tip = Previous difference (p)
+compare-next = Next
+compare-next-tip = Next difference (n)
 
 ## Export window
 

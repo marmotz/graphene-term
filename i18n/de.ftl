@@ -1226,6 +1226,13 @@ compare-succeeded = Erfolgreich
 compare-computing = Wird verglichen…
 compare-identical = Die beiden Ausgaben sind identisch.
 compare-folded = { $count } identische Zeilen
+compare-unified = Einspaltig
+compare-side-by-side = Nebeneinander
+compare-swap = Seiten tauschen
+compare-previous = Zurück
+compare-previous-tip = Vorheriger Unterschied (p)
+compare-next = Weiter
+compare-next-tip = Nächster Unterschied (n)
 
 ## Export window
 

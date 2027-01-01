@@ -74,6 +74,49 @@ pub enum Line {
     Fold(usize),
 }
 
+/// A line of one side of a difference. `row` indexes [`Comparison::rows`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Half {
+    pub line: usize,
+    pub row: usize,
+}
+
+/// One line of the side by side view of a comparison.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pair {
+    Equal {
+        old: usize,
+        new: usize,
+    },
+    /// A line of a difference: a side without text there is `None`.
+    Changed {
+        old: Option<Half>,
+        new: Option<Half>,
+    },
+    /// The folded stretch of this index in [`Comparison::folds`].
+    Fold(usize),
+}
+
+impl Pair {
+    /// The row of a difference it shows.
+    pub fn row(self) -> Option<usize> {
+        match self {
+            Pair::Changed { old, new } => old.or(new).map(|half| half.row),
+            Pair::Equal { .. } | Pair::Fold(_) => None,
+        }
+    }
+}
+
+impl Line {
+    /// The row of a difference it shows.
+    pub fn row(self) -> Option<usize> {
+        match self {
+            Line::Removed { row, .. } | Line::Added { row, .. } => Some(row),
+            Line::Equal { .. } | Line::Fold(_) => None,
+        }
+    }
+}
+
 impl Comparison {
     /// The numbers of lines added and removed, a modified line being one of each.
     pub fn counts(&self) -> (usize, usize) {
@@ -90,42 +133,116 @@ impl Comparison {
     /// The lines in unified order, as `diff -u` writes them: every removed line of a
     /// difference, then its added ones. The folds not in `unfolded` take one line.
     pub fn unified(&self, unfolded: &BTreeSet<usize>) -> Vec<Line> {
+        self.lines(
+            unfolded,
+            |old, new| Line::Equal { old, new },
+            Line::Fold,
+            |rows, lines| {
+                let mut added = Vec::new();
+                for index in rows {
+                    match self.rows[index] {
+                        Row::Removed { old } => lines.push(Line::Removed { old, row: index }),
+                        Row::Added { new } => added.push(Line::Added { new, row: index }),
+                        Row::Modified { old, new, .. } => {
+                            lines.push(Line::Removed { old, row: index });
+                            added.push(Line::Added { new, row: index });
+                        }
+                        Row::Equal { .. } => {}
+                    }
+                }
+                lines.append(&mut added);
+            },
+        )
+    }
+
+    /// The lines of the side by side view: the older side on the left, the newer one on
+    /// the right. A modified line faces its new text; the removed and added lines
+    /// between two of those face each other in order.
+    pub fn side_by_side(&self, unfolded: &BTreeSet<usize>) -> Vec<Pair> {
+        self.lines(
+            unfolded,
+            |old, new| Pair::Equal { old, new },
+            Pair::Fold,
+            |rows, pairs| {
+                let (mut removed, mut added) = (Vec::new(), Vec::new());
+                for index in rows {
+                    match self.rows[index] {
+                        Row::Removed { old } => removed.push(Half {
+                            line: old,
+                            row: index,
+                        }),
+                        Row::Added { new } => added.push(Half {
+                            line: new,
+                            row: index,
+                        }),
+                        Row::Modified { old, new, .. } => {
+                            face(&mut removed, &mut added, pairs);
+                            pairs.push(Pair::Changed {
+                                old: Some(Half {
+                                    line: old,
+                                    row: index,
+                                }),
+                                new: Some(Half {
+                                    line: new,
+                                    row: index,
+                                }),
+                            });
+                        }
+                        Row::Equal { .. } => {}
+                    }
+                }
+                face(&mut removed, &mut added, pairs);
+            },
+        )
+    }
+
+    /// The lines of a view: `equal` makes those of the identical rows, `fold` those of
+    /// the folds not in `unfolded`, and `difference` adds those of one difference.
+    fn lines<L>(
+        &self,
+        unfolded: &BTreeSet<usize>,
+        equal: impl Fn(usize, usize) -> L,
+        fold: impl Fn(usize) -> L,
+        difference: impl Fn(Range<usize>, &mut Vec<L>),
+    ) -> Vec<L> {
         let mut lines = Vec::new();
-        let mut added = Vec::new();
         let mut folds = self.folds.iter().enumerate().peekable();
+        let mut differences = self.differences.iter().peekable();
         let mut index = 0;
         while let Some(row) = self.rows.get(index) {
-            if !matches!(row, Row::Equal { .. }) {
-                match *row {
-                    Row::Removed { old } => lines.push(Line::Removed { old, row: index }),
-                    Row::Added { new } => added.push(Line::Added { new, row: index }),
-                    Row::Modified { old, new, .. } => {
-                        lines.push(Line::Removed { old, row: index });
-                        added.push(Line::Added { new, row: index });
-                    }
-                    Row::Equal { .. } => {}
-                }
-                index += 1;
+            if let Some(range) = differences.next_if(|range| range.start == index) {
+                difference(range.clone(), &mut lines);
+                index = range.end;
                 continue;
             }
-            lines.append(&mut added);
-            while folds.next_if(|(_, fold)| fold.end <= index).is_some() {}
-            if let Some(&(fold, range)) = folds.peek()
+            while folds.next_if(|(_, range)| range.end <= index).is_some() {}
+            if let Some(&(number, range)) = folds.peek()
                 && range.start == index
-                && !unfolded.contains(&fold)
+                && !unfolded.contains(&number)
             {
-                lines.push(Line::Fold(fold));
+                lines.push(fold(number));
                 index = range.end;
                 continue;
             }
             if let Row::Equal { old, new } = *row {
-                lines.push(Line::Equal { old, new });
+                lines.push(equal(old, new));
             }
             index += 1;
         }
-        lines.append(&mut added);
         lines
     }
+}
+
+/// Adds the removed and added lines waiting, side by side.
+fn face(removed: &mut Vec<Half>, added: &mut Vec<Half>, pairs: &mut Vec<Pair>) {
+    for index in 0..removed.len().max(added.len()) {
+        pairs.push(Pair::Changed {
+            old: removed.get(index).copied(),
+            new: added.get(index).copied(),
+        });
+    }
+    removed.clear();
+    added.clear();
 }
 
 /// Compares the lines of two outputs, their trailing blanks left out.

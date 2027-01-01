@@ -413,10 +413,11 @@ in the **Block** submenu of the right-click menu, or in the command palette. Onl
 finished commands of the same pane can be compared. The action has no default shortcut:
 bind one as `compare_blocks` (see [Keybindings](keybindings.md)).
 
-The comparison opens in a tab of its own, named `Diff:` and the command. The older block is
-on the left of the header and the newer one on the right, each with its command, folder,
-host, start time, exit status and run time. Below, the counter shows the lines added (`+`)
-and removed (`−`), then the difference of the two outputs:
+The comparison opens in a tab of its own, named `Diff:` and the command of the newer block.
+The older block is on the left of the header and the newer one on the right, each with its
+command, folder, host, start time, exit status and run time. Below, a bar shows the lines
+added (`+`) and removed (`−`) and holds the buttons, then comes the difference of the two
+outputs:
 
 - A removed line starts with `-`, an added one with `+`; in a line which changed, the
   changed characters are highlighted.
@@ -424,6 +425,14 @@ and removed (`−`), then the difference of the two outputs:
   "n identical lines" to unfold one.
 - Only the outputs are compared, without their colors or their trailing blanks. Lines are
   not wrapped: scroll sideways, or with the arrows, `PageUp`, `PageDown`, `Home` and `End`.
+
+The bar also has:
+
+| Button                      | What it does                                                    |
+|-----------------------------|-----------------------------------------------------------------|
+| **Previous** / **Next**     | Moves to the previous or next difference, marked on its left, as `p` and `n` do. The count beside them tells which one you are on |
+| **Unified** / **Side by side** | Puts the removed lines above the added ones in one column, or the older output on the left and the newer one on the right, both scrolling sideways together. Your choice is remembered |
+| **Swap sides**              | Puts each output in the place of the other: what was added shows as removed |
 
 Comparing the same two blocks again shows their tab. A comparison holds a copy of both
 blocks, so closing their pane does not change it. Close it as any tab, with its `×`, a

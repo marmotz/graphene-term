@@ -78,9 +78,11 @@ src/
                      its events told while `graphene ctl watch` runs
     copy_mode.rs     the copy mode of the pane with the keyboard, following the active key mode
     compare/         comparison tabs, shown over the panes and outside the workspace
-      mod.rs         the tabs, one per pair of blocks, and the copy each side holds (pure)
+      mod.rs         the tabs, one per pair of blocks, and the copy each side holds; swap and
+                     moves between differences (pure)
       session.rs     opening, showing and closing them, their keys, the `compare` thread
-      view.rs        egui drawing: the two sides, the counter, the unified difference
+      view.rs        egui drawing: the two sides, the bar (counter, moves, layout, swap), the
+                     unified or side by side difference
     copy_paste.rs    clipboard and primary selection, paste fan-out to the broadcast targets,
                      paste held for the user's answer
     effects.rs       Effects: what the cursor effect paints and when its next frame is due
@@ -581,6 +583,7 @@ src/
                      save, heartbeat), start (pick and adopt the snapshot to reopen, GRACE)
     window_state.rs  window.json state file: last window size and maximized state
                      (window.startup_mode)
+    compare.rs       compare.json state file: view of the comparisons (unified or side by side)
     export.rs        export.json state file: format of the last export
     assistant.rs     assistant.json state file: the provider used last
     help.rs          help.json state file: help panel width and shade, first steps window and tips seen,
@@ -706,7 +709,8 @@ src/
                      its SGR sequences (pure)
     compare/         comparison of the outputs of two blocks (pure)
       mod.rs         whether two blocks compare; line diff (`similar` crate, 2 s at most): rows, replaced lines paired and
-                     their changed characters, differences and folded identical stretches, unified order
+                     their changed characters, differences and folded identical stretches, unified and
+                     side by side lines
     export/          exported blocks (pure)
       mod.rs         Document::capture: command and styled lines of the
                      finished blocks; unstyled text

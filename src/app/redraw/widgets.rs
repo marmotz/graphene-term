@@ -42,6 +42,7 @@ use super::super::{Overlay, Session};
 use super::collect::Boxes;
 use super::interface::Bars;
 use super::overlay_view::{self, NameAsked, OverlayAsked, PaletteAsked, SnippetAsked, WatchAsked};
+use crate::state::compare::ViewMode;
 
 /// What the assistant panel shows, read from the session before the panes borrow it.
 pub(super) struct AssistantData {
@@ -73,7 +74,7 @@ pub(super) struct Areas {
 /// The state the egui panels change.
 pub(super) struct Widgets<'a> {
     /// The comparison covering the panes.
-    pub(super) comparison: Option<&'a mut CompareTab>,
+    pub(super) comparison: Option<(&'a mut CompareTab, ViewMode)>,
     pub(super) help: &'a mut HelpPanel,
     pub(super) assistant: &'a mut AssistantPanel,
     pub(super) overlay: &'a mut Option<Overlay>,
@@ -88,6 +89,8 @@ pub(super) struct Asked {
     links: Vec<String>,
     settings: Requests,
     overlay: Option<OverlayAsked>,
+    /// A button of the comparison.
+    comparison: Option<compare::Ask>,
     /// Where the input method places its candidate window in the field of a box (see
     /// [`overlay_view::OverlayFrame::ime_area`]) or of a search bar.
     ime_area: Option<egui::Rect>,
@@ -224,6 +227,9 @@ impl Session {
             None => {}
         }
         // After the box it may come from.
+        if let Some(ask) = asked.comparison {
+            self.compare_asked(ask);
+        }
         self.apply_settings_requests(asked.settings);
         // The egui frame gave the pointer shape it wants.
         if self.help.is_open() || self.assistant.panel.is_open() || self.egui_overlay_open() {
@@ -463,8 +469,11 @@ pub(super) fn show_widgets(
         }
     };
     asked.links = layer.prepare(gpu, areas.area, chrome.views, base, |ui| {
-        if let Some((rect, tab)) = areas.comparison.zip(comparison.as_deref_mut()) {
-            compare::show(ui, rect_in_points(rect, scale), tab, lang, palette);
+        if let Some((rect, (tab, view))) = areas.comparison.zip(comparison.as_mut()) {
+            let rect = rect_in_points(rect, scale);
+            asked.comparison = asked
+                .comparison
+                .or(compare::show(ui, rect, tab, *view, lang, palette));
         }
         if let Some(rect) = areas.tabs {
             let rect = rect_in_points(rect, scale);

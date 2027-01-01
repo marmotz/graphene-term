@@ -200,11 +200,12 @@ impl Session {
         let modal = self.modal_open();
         let metrics = self.ui_metrics(UiFont::Chrome);
         let mut layer = self.egui.as_mut();
+        let comparison_view = self.compares.view();
         let asked = layer
             .as_deref_mut()
             .map(|layer| {
                 let widgets = Widgets {
-                    comparison: self.compares.shown_mut(),
+                    comparison: self.compares.shown_mut().map(|tab| (tab, comparison_view)),
                     help: &mut self.help,
                     assistant: &mut self.assistant.panel,
                     overlay: &mut self.overlay,

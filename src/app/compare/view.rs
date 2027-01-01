@@ -1,13 +1,14 @@
-//! Drawing of a comparison tab: what ran on each side, the counter of the lines changed
-//! and the unified difference, its identical stretches folded.
+//! Drawing of a comparison tab: what ran on each side, the bar with the counter of the
+//! lines changed and the buttons, and the difference, unified or side by side, its
+//! identical stretches folded.
 
 use std::ops::Range;
 use std::path::Path;
 
 use egui::text::{ByteIndex, LayoutJob, LayoutSection, TextFormat};
 use egui::{
-    Align2, Color32, CornerRadius, CursorIcon, FontId, Frame, Label, Rect, ScrollArea, Sense,
-    TextStyle, Ui, UiBuilder, pos2, vec2,
+    Align2, Button, Color32, CornerRadius, CursorIcon, FontId, Frame, Label, Rect, ScrollArea,
+    Sense, Stroke, TextStyle, Ui, UiBuilder, pos2, vec2,
 };
 use unicode_width::UnicodeWidthStr;
 
@@ -17,11 +18,12 @@ use crate::platform::notifications::format_duration;
 use crate::renderer::chrome::command_palette::abbreviate;
 use crate::renderer::egui_layer::text::{Shown, Style, Texts};
 use crate::renderer::egui_layer::visuals;
+use crate::state::compare::ViewMode;
 use crate::theme::palette::Palette;
 use crate::timeline::Status;
-use crate::timeline::compare::{Comparison, Line, Row};
+use crate::timeline::compare::{Comparison, Half, Line, Pair, Row};
 
-use super::{CompareTab, Scroll, Side};
+use super::{Ask, CompareTab, Jump, Scroll, Side};
 
 /// Room around the content of the tab, in points.
 const MARGIN: i8 = 12;
@@ -30,6 +32,10 @@ const GAP: f32 = 24.0;
 /// Opacity of the background of a changed line, and of its changed characters.
 const LINE_TINT: f32 = 0.16;
 const CHANGE_TINT: f32 = 0.42;
+/// Identical lines kept in view above the difference moved to.
+const LEAD: usize = 3;
+/// Width of the mark of the difference moved to, in points.
+const MARK: f32 = 3.0;
 
 /// The colors of the two sides, from the red and the green of the theme.
 #[derive(Clone, Copy)]
@@ -55,29 +61,35 @@ fn text(lang: Lang, msg: TerminalMsg) -> UiText {
     i18n::text(lang, &Msg::Terminal(msg))
 }
 
-/// Draws `tab` over `rect`, which it fills.
+/// Draws `tab` over `rect`, which it fills, laid out as `mode`. Returns what a button
+/// asks of the session.
 pub(in crate::app) fn show(
     ui: &mut Ui,
     rect: Rect,
     tab: &mut CompareTab,
+    mode: ViewMode,
     lang: Lang,
     palette: &Palette,
-) {
+) -> Option<Ask> {
     let colors = Colors::of(palette);
     ui.painter()
         .rect_filled(rect, CornerRadius::ZERO, colors.background);
     let builder = UiBuilder::new()
         .max_rect(rect)
         .id_salt(("comparison", tab.id));
+    let mut asked = None;
     ui.scope_builder(builder, |ui| {
         ui.set_clip_rect(rect);
         Frame::new().inner_margin(MARGIN).show(ui, |ui| {
             ui.set_min_size(ui.available_size());
             header(ui, tab, lang, colors);
             ui.separator();
-            body(ui, tab, lang, colors);
+            asked = bar(ui, tab, mode, lang, colors);
+            ui.add_space(4.0);
+            body(ui, tab, mode, lang, colors);
         });
     });
+    asked
 }
 
 /// The two sides, side by side: the older one on the left.
@@ -86,9 +98,14 @@ fn header(ui: &mut Ui, tab: &CompareTab, lang: Lang, colors: Colors) {
     let width = ((ui.available_width() - GAP) / 2.0).max(0.0);
     ui.horizontal_top(|ui| {
         ui.spacing_mut().item_spacing.x = GAP;
+        let mut names = [TerminalMsg::CompareOlder, TerminalMsg::CompareNewer];
+        if tab.swapped {
+            names.reverse();
+        }
+        let [left, right] = names;
         let sides = [
-            (&tab.old, '−', TerminalMsg::CompareOlder, colors.removed),
-            (&tab.new, '+', TerminalMsg::CompareNewer, colors.added),
+            (&tab.old, '−', left, colors.removed),
+            (&tab.new, '+', right, colors.added),
         ];
         for (side, sign, name, color) in sides {
             ui.vertical(|ui| {
@@ -155,37 +172,158 @@ fn details(side: &Side, today: Option<LocalDate>, lang: Lang) -> String {
     parts.into_iter().flatten().collect::<Vec<_>>().join(" · ")
 }
 
-/// The counter, then the difference; a message while there is none to show.
-fn body(ui: &mut Ui, tab: &mut CompareTab, lang: Lang, colors: Colors) {
+/// The counter, the moves between differences, the layout and the swap, on one line
+/// which wraps in a narrow window.
+fn bar(
+    ui: &mut Ui,
+    tab: &mut CompareTab,
+    mode: ViewMode,
+    lang: Lang,
+    colors: Colors,
+) -> Option<Ask> {
+    let mut asked = None;
+    ui.horizontal_wrapped(|ui| {
+        if let Some(comparison) = &tab.comparison {
+            let (added, removed) = comparison.counts();
+            ui.show_label(
+                UiText::user(format!("+{added}"))
+                    .strong()
+                    .color(colors.added),
+            );
+            ui.show_label(
+                UiText::user(format!("−{removed}"))
+                    .strong()
+                    .color(colors.removed),
+            );
+            ui.separator();
+        }
+        let count = tab
+            .comparison
+            .as_ref()
+            .map_or(0, |comparison| comparison.differences.len());
+        let moves = [
+            (
+                Jump::Previous,
+                TerminalMsg::ComparePrevious,
+                TerminalMsg::ComparePreviousTip,
+            ),
+            (
+                Jump::Next,
+                TerminalMsg::CompareNext,
+                TerminalMsg::CompareNextTip,
+            ),
+        ];
+        for (jump, label, tip) in moves {
+            let useful = jump.from(tab.current, count) != tab.current;
+            let button = Button::new(text(lang, label).into_string());
+            let response = ui
+                .add_enabled(useful, button)
+                .on_hover_text(text(lang, tip).into_string());
+            if response.clicked() {
+                tab.jump = Some(jump);
+            }
+        }
+        if count > 0 {
+            let position = tab
+                .current
+                .map_or_else(|| "-".to_owned(), |current| (current + 1).to_string());
+            ui.show_label(UiText::user(format!("{position}/{count}")).weak());
+        }
+        ui.separator();
+        let modes = [
+            (ViewMode::Unified, TerminalMsg::CompareUnified),
+            (ViewMode::SideBySide, TerminalMsg::CompareSideBySide),
+        ];
+        for (choice, label) in modes {
+            let selected = choice == mode;
+            if ui.show_selectable(selected, text(lang, label)).clicked() && !selected {
+                asked = Some(Ask::View(choice));
+            }
+        }
+        ui.separator();
+        if ui
+            .show_button(text(lang, TerminalMsg::CompareSwap))
+            .clicked()
+        {
+            asked = Some(Ask::Swap);
+        }
+    });
+    asked
+}
+
+/// The difference; a message while there is none to show.
+fn body(ui: &mut Ui, tab: &mut CompareTab, mode: ViewMode, lang: Lang, colors: Colors) {
     let Some(comparison) = &tab.comparison else {
         ui.centered_and_justified(|ui| {
             ui.show_label(text(lang, TerminalMsg::CompareComputing).weak());
         });
         return;
     };
-    let (added, removed) = comparison.counts();
-    ui.horizontal(|ui| {
-        ui.show_label(
-            UiText::user(format!("+{added}"))
-                .strong()
-                .color(colors.added),
-        );
-        ui.show_label(
-            UiText::user(format!("−{removed}"))
-                .strong()
-                .color(colors.removed),
-        );
-        if comparison.differences.is_empty() {
-            ui.show_label(text(lang, TerminalMsg::CompareIdentical).weak());
-        }
-    });
-    ui.add_space(4.0);
-    let lines = comparison.unified(&tab.unfolded);
-    let unfold = rows(ui, tab, comparison, &lines, lang, colors);
+    if comparison.differences.is_empty() {
+        ui.show_label(text(lang, TerminalMsg::CompareIdentical).weak());
+        ui.add_space(4.0);
+    }
+    let lines = match mode {
+        ViewMode::Unified => Lines::Unified(comparison.unified(&tab.unfolded)),
+        ViewMode::SideBySide => Lines::SideBySide(comparison.side_by_side(&tab.unfolded)),
+    };
+    let mut target = None;
+    if let Some(jump) = tab.jump.take() {
+        tab.current = jump.from(tab.current, comparison.differences.len());
+        target = tab
+            .current
+            .and_then(|current| comparison.differences.get(current))
+            .and_then(|rows| lines.first_of(rows));
+        // The bar, drawn above, shows the former place.
+        ui.ctx().request_repaint();
+    }
+    let unfold = rows(ui, tab, comparison, &lines, target, lang, colors);
     tab.scroll = None;
     if let Some(fold) = unfold {
         tab.unfolded.insert(fold);
         ui.ctx().request_repaint();
+    }
+}
+
+/// The lines of either layout.
+enum Lines {
+    Unified(Vec<Line>),
+    SideBySide(Vec<Pair>),
+}
+
+impl Lines {
+    fn len(&self) -> usize {
+        match self {
+            Lines::Unified(lines) => lines.len(),
+            Lines::SideBySide(pairs) => pairs.len(),
+        }
+    }
+
+    /// The row of a difference the line `index` shows.
+    fn row(&self, index: usize) -> Option<usize> {
+        match self {
+            Lines::Unified(lines) => lines.get(index)?.row(),
+            Lines::SideBySide(pairs) => pairs.get(index)?.row(),
+        }
+    }
+
+    /// The fold the line `index` stands for.
+    fn fold(&self, index: usize) -> Option<usize> {
+        match self {
+            Lines::Unified(lines) => match lines.get(index)? {
+                Line::Fold(fold) => Some(*fold),
+                _ => None,
+            },
+            Lines::SideBySide(pairs) => match pairs.get(index)? {
+                Pair::Fold(fold) => Some(*fold),
+                _ => None,
+            },
+        }
+    }
+
+    /// The first line showing one of `rows`.
+    fn first_of(&self, rows: &Range<usize>) -> Option<usize> {
+        (0..self.len()).find(|&index| self.row(index).is_some_and(|row| rows.contains(&row)))
     }
 }
 
@@ -206,14 +344,25 @@ impl Columns {
     fn text(&self) -> f32 {
         self.sign() + 2.0 * self.character
     }
+
+    /// Where the sign of a half starts, which has one line number only.
+    fn half_sign(&self) -> f32 {
+        (self.digits + 1) as f32 * self.character
+    }
+
+    fn half_text(&self) -> f32 {
+        self.half_sign() + 2.0 * self.character
+    }
 }
 
-/// The lines, only those in view being laid out. Returns the fold clicked.
+/// The lines, only those in view being laid out, scrolled to the line `target`.
+/// Returns the fold clicked.
 fn rows(
     ui: &mut Ui,
     tab: &CompareTab,
     comparison: &Comparison,
-    lines: &[Line],
+    lines: &Lines,
+    target: Option<usize>,
     lang: Lang,
     colors: Colors,
 ) -> Option<usize> {
@@ -234,34 +383,72 @@ fn rows(
         height,
         digits: digits(tab.old.lines.len().max(tab.new.lines.len())),
     };
-    let width = columns.text() + (longest + 1) as f32 * character;
+    let longest = (longest + 1) as f32 * character;
     ui.spacing_mut().item_spacing.y = 0.0;
-    let mut unfold = None;
-    ScrollArea::both()
+    let current = tab
+        .current
+        .and_then(|current| comparison.differences.get(current));
+    let mut area = ScrollArea::both()
         .id_salt(("comparison rows", tab.id))
-        .auto_shrink(false)
-        .show_rows(ui, height, lines.len(), |ui, range| {
-            scroll(ui, tab.scroll, &columns);
-            let width = width.max(ui.available_width());
-            for &line in lines.get(range).unwrap_or_default() {
-                let (area, response) = ui.allocate_exact_size(vec2(width, height), Sense::click());
-                match line {
-                    Line::Fold(index) => {
-                        let count = comparison.folds.get(index).map_or(0, Range::len);
-                        fold_row(
-                            ui,
-                            area,
-                            text(lang, TerminalMsg::CompareFolded { count }),
-                            &columns,
-                        );
-                        if response.on_hover_cursor(CursorIcon::PointingHand).clicked() {
-                            unfold = Some(index);
-                        }
+        .auto_shrink(false);
+    if let Some(target) = target {
+        let end = (lines.len() as f32 * height - ui.available_height()).max(0.0);
+        let offset = target.saturating_sub(LEAD) as f32 * height;
+        area = area.vertical_scroll_offset(offset.min(end));
+    }
+    // Where the view starts: the content moves left of it when scrolled sideways.
+    let left = ui.cursor().left();
+    let mut unfold = None;
+    area.show_rows(ui, height, lines.len(), |ui, range| {
+        scroll(ui, tab.scroll, &columns);
+        let view = ui.available_width();
+        // Side by side, each half stays in place and its text scrolls under it, so the
+        // content is wider than the view by what the halves cut.
+        let width = match lines {
+            Lines::Unified(_) => (columns.text() + longest).max(view),
+            Lines::SideBySide(_) => view + (longest - (view / 2.0 - columns.half_text())).max(0.0),
+        };
+        for index in range {
+            let (area, response) = ui.allocate_exact_size(vec2(width, height), Sense::click());
+            if let Some(fold) = lines.fold(index) {
+                let count = comparison.folds.get(fold).map_or(0, Range::len);
+                fold_row(
+                    ui,
+                    area,
+                    text(lang, TerminalMsg::CompareFolded { count }),
+                    &columns,
+                );
+                if response.on_hover_cursor(CursorIcon::PointingHand).clicked() {
+                    unfold = Some(fold);
+                }
+                continue;
+            }
+            let shown = (tab, comparison);
+            match lines {
+                Lines::Unified(lines) => {
+                    if let Some(&line) = lines.get(index) {
+                        line_row(ui, area, (shown, line), &columns, colors);
                     }
-                    _ => line_row(ui, area, (tab, comparison, line), &columns, colors),
+                }
+                Lines::SideBySide(pairs) => {
+                    if let Some(&pair) = pairs.get(index) {
+                        let across =
+                            Rect::from_min_size(pos2(left, area.top()), vec2(view, height));
+                        let offset = (left - area.left()).max(0.0);
+                        pair_row(ui, across, offset, (shown, pair), &columns, colors);
+                    }
                 }
             }
-        });
+            if lines
+                .row(index)
+                .is_some_and(|row| current.is_some_and(|rows| rows.contains(&row)))
+            {
+                let mark = Rect::from_min_size(pos2(left, area.top()), vec2(MARK, height));
+                let color = ui.visuals().selection.stroke.color;
+                ui.painter().rect_filled(mark, CornerRadius::ZERO, color);
+            }
+        }
+    });
     unfold
 }
 
@@ -298,30 +485,34 @@ fn fold_row(ui: &Ui, area: Rect, label: UiText, columns: &Columns) {
     );
 }
 
-/// A line of one side or of both: its numbers, its sign, its text, the changed
-/// characters highlighted.
-fn line_row(
-    ui: &Ui,
-    area: Rect,
-    (tab, comparison, line): (&CompareTab, &Comparison, Line),
-    columns: &Columns,
-    colors: Colors,
-) {
-    let changes = |row: usize, removed: bool| match comparison.rows.get(row) {
+/// The byte ranges changed in the side of the row `row`, empty unless it is modified.
+fn changes(comparison: &Comparison, row: usize, removed: bool) -> &[Range<usize>] {
+    match comparison.rows.get(row) {
         Some(Row::Modified {
             old_changes,
             new_changes,
             ..
         }) => {
             if removed {
-                old_changes.as_slice()
+                old_changes
             } else {
-                new_changes.as_slice()
+                new_changes
             }
         }
         _ => &[],
-    };
-    let (old, new, sign, source, changes, color) = match line {
+    }
+}
+
+/// A line of the unified view: its numbers, its sign, its text, the changed characters
+/// highlighted.
+fn line_row(
+    ui: &Ui,
+    area: Rect,
+    ((tab, comparison), line): ((&CompareTab, &Comparison), Line),
+    columns: &Columns,
+    colors: Colors,
+) {
+    let (old, new, sign, source, changed, color) = match line {
         Line::Equal { old, new } => (
             Some(old),
             Some(new),
@@ -335,7 +526,7 @@ fn line_row(
             None,
             '-',
             tab.old.lines.get(old),
-            changes(row, true),
+            changes(comparison, row, true),
             Some(colors.removed),
         ),
         Line::Added { new, row } => (
@@ -343,7 +534,7 @@ fn line_row(
             Some(new),
             '+',
             tab.new.lines.get(new),
-            changes(row, false),
+            changes(comparison, row, false),
             Some(colors.added),
         ),
         Line::Fold(_) => return,
@@ -352,38 +543,145 @@ fn line_row(
     if let Some(color) = color {
         painter.rect_filled(area, CornerRadius::ZERO, color.gamma_multiply(LINE_TINT));
     }
-    let weak = ui.visuals().weak_text_color();
     let numbers = [(old, columns.digits), (new, 2 * columns.digits + 1)];
     for (number, end) in numbers {
         if let Some(number) = number {
-            painter.text(
-                pos2(area.left() + end as f32 * columns.character, area.top()),
-                Align2::RIGHT_TOP,
-                number + 1,
-                columns.font.clone(),
-                weak,
-            );
+            line_number(ui, area, end, number, columns);
         }
     }
-    painter.text(
-        pos2(area.left() + columns.sign(), area.top()),
-        Align2::LEFT_TOP,
+    let text = Text {
         sign,
+        source: source.map(String::as_str),
+        changed,
+        color,
+    };
+    text.paint(
+        ui,
+        area,
+        (columns.sign(), columns.text()),
+        0.0,
+        columns,
+        colors,
+    );
+}
+
+/// A line of the side by side view: the older side in the left half of `area`, the
+/// newer one in the right half, their texts moved left by `offset`.
+fn pair_row(
+    ui: &Ui,
+    area: Rect,
+    offset: f32,
+    ((tab, comparison), pair): ((&CompareTab, &Comparison), Pair),
+    columns: &Columns,
+    colors: Colors,
+) {
+    let changed = |half: Option<Half>, removed: bool| {
+        half.map(|half| {
+            let color = if removed {
+                colors.removed
+            } else {
+                colors.added
+            };
+            let sign = if removed { '-' } else { '+' };
+            let changed = changes(comparison, half.row, removed);
+            (half.line, sign, changed, Some(color))
+        })
+    };
+    let halves = match pair {
+        Pair::Equal { old, new } => [
+            Some((old, ' ', &[][..], None)),
+            Some((new, ' ', &[][..], None)),
+        ],
+        Pair::Changed { old, new } => [changed(old, true), changed(new, false)],
+        Pair::Fold(_) => return,
+    };
+    let (left, right) = area.split_left_right_at_x(area.center().x);
+    for ((half, source), rect) in halves
+        .into_iter()
+        .zip([&tab.old.lines, &tab.new.lines])
+        .zip([left, right])
+    {
+        let Some((line, sign, changed, color)) = half else {
+            // Nothing faces the line of the other side.
+            let fill = ui.visuals().faint_bg_color;
+            ui.painter().rect_filled(rect, CornerRadius::ZERO, fill);
+            continue;
+        };
+        if let Some(color) = color {
+            let tint = color.gamma_multiply(LINE_TINT);
+            ui.painter().rect_filled(rect, CornerRadius::ZERO, tint);
+        }
+        line_number(ui, rect, columns.digits, line, columns);
+        let text = Text {
+            sign,
+            source: source.get(line).map(String::as_str),
+            changed,
+            color,
+        };
+        let starts = (columns.half_sign(), columns.half_text());
+        text.paint(ui, rect, starts, offset, columns, colors);
+    }
+    let stroke: Stroke = ui.visuals().widgets.noninteractive.bg_stroke;
+    ui.painter().vline(area.center().x, area.y_range(), stroke);
+}
+
+/// The number of the line `index`, ending `end` characters from the left of `area`.
+fn line_number(ui: &Ui, area: Rect, end: usize, index: usize, columns: &Columns) {
+    ui.painter().text(
+        pos2(area.left() + end as f32 * columns.character, area.top()),
+        Align2::RIGHT_TOP,
+        index + 1,
         columns.font.clone(),
-        color.unwrap_or(weak),
+        ui.visuals().weak_text_color(),
     );
-    let source = source.map_or("", |line| line.trim_end());
-    let highlight = color.map_or(Color32::TRANSPARENT, |color| {
-        color.gamma_multiply(CHANGE_TINT)
-    });
-    let format = TextFormat::simple(columns.font.clone(), colors.text);
-    let job = highlighted(source, changes, format, highlight);
-    let galley = painter.layout_job(job);
-    painter.galley(
-        pos2(area.left() + columns.text(), area.top()),
-        galley,
-        colors.text,
-    );
+}
+
+/// The sign and the text of one side of a line.
+struct Text<'a> {
+    sign: char,
+    source: Option<&'a str>,
+    changed: &'a [Range<usize>],
+    /// `None` for an identical line.
+    color: Option<Color32>,
+}
+
+impl Text<'_> {
+    /// Draws them in `area`, at `sign` and `text` points from its left, the text moved
+    /// left by `offset` and cut where it starts.
+    fn paint(
+        &self,
+        ui: &Ui,
+        area: Rect,
+        (sign, text): (f32, f32),
+        offset: f32,
+        columns: &Columns,
+        colors: Colors,
+    ) {
+        let painter = ui.painter();
+        painter.text(
+            pos2(area.left() + sign, area.top()),
+            Align2::LEFT_TOP,
+            self.sign,
+            columns.font.clone(),
+            self.color.unwrap_or_else(|| ui.visuals().weak_text_color()),
+        );
+        let source = self.source.map_or("", str::trim_end);
+        let highlight = self.color.map_or(Color32::TRANSPARENT, |color| {
+            color.gamma_multiply(CHANGE_TINT)
+        });
+        let format = TextFormat::simple(columns.font.clone(), colors.text);
+        let job = highlighted(source, self.changed, format, highlight);
+        let galley = painter.layout_job(job);
+        let mut visible = area;
+        visible.min.x += text;
+        painter
+            .with_clip_rect(visible.intersect(ui.clip_rect()))
+            .galley(
+                pos2(visible.left() - offset, area.top()),
+                galley,
+                colors.text,
+            );
+    }
 }
 
 /// `text` in `format`, the byte ranges `changes` of it, in order and apart, on

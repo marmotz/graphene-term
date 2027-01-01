@@ -12,6 +12,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
+use crate::state::compare::{CompareState, ViewMode};
 use crate::terminal::PaneId;
 use crate::timeline::compare::{Comparison, comparable};
 use crate::timeline::export::Document;
@@ -97,19 +98,67 @@ pub(super) enum Scroll {
     Sideways(i32),
 }
 
+/// Which difference a button or a key asks to move to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Jump {
+    Previous,
+    Next,
+}
+
+impl Jump {
+    /// The difference reached from `current` among `count`, without going round.
+    fn from(self, current: Option<usize>, count: usize) -> Option<usize> {
+        let last = count.checked_sub(1)?;
+        Some(match (current, self) {
+            (None, Jump::Next) => 0,
+            (None, Jump::Previous) => last,
+            (Some(current), Jump::Next) => (current + 1).min(last),
+            (Some(current), Jump::Previous) => current.saturating_sub(1),
+        })
+    }
+}
+
+/// What the buttons of a comparison ask of its session.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Ask {
+    /// Lay the sides out this way, in every comparison and the next ones.
+    View(ViewMode),
+    /// Put each side in the place of the other.
+    Swap,
+}
+
+/// What a comparison thread is given to do. Its result comes back with `id` and
+/// `generation`.
+#[derive(Debug)]
+pub(super) struct Job {
+    pub id: u64,
+    pub generation: u64,
+    pub old: Vec<String>,
+    pub new: Vec<String>,
+}
+
 /// A comparison tab.
 #[derive(Debug)]
 pub(super) struct CompareTab {
     /// Tells it from the others, closed ones included: its result comes back with it.
     pub id: u64,
+    /// Counts the computations asked: the result of an outdated one is dropped.
+    pub generation: u64,
+    /// The side on the left, the older one unless `swapped`.
     pub old: Side,
     pub new: Side,
+    /// Whether the sides were swapped.
+    pub swapped: bool,
     /// `None` while it is computed.
     pub comparison: Option<Comparison>,
     /// The folds shown in full.
     pub unfolded: BTreeSet<usize>,
     /// The scroll a key asked for, applied by the next frame.
     pub scroll: Option<Scroll>,
+    /// The difference reached last, indexing [`Comparison::differences`].
+    pub current: Option<usize>,
+    /// The move to another difference asked for, applied by the next frame.
+    pub jump: Option<Jump>,
 }
 
 impl CompareTab {
@@ -117,6 +166,21 @@ impl CompareTab {
     fn compares(&self, a: Source, b: Source) -> bool {
         let own = [self.old.source, self.new.source];
         own == [a, b] || own == [b, a]
+    }
+
+    /// The newer side, wherever a swap put it.
+    pub fn newer(&self) -> &Side {
+        if self.swapped { &self.old } else { &self.new }
+    }
+
+    /// The computation of its sides as they are now.
+    fn job(&self) -> Job {
+        Job {
+            id: self.id,
+            generation: self.generation,
+            old: self.old.lines.clone(),
+            new: self.new.lines.clone(),
+        }
     }
 }
 
@@ -129,6 +193,8 @@ pub(super) struct Compares {
     /// The pane which was active when it was shown.
     over: Option<PaneId>,
     next_id: u64,
+    /// The choices made in a comparison, kept for the next ones.
+    remembered: CompareState,
 }
 
 impl Compares {
@@ -138,6 +204,36 @@ impl Compares {
 
     pub fn shown(&self) -> Option<usize> {
         self.shown
+    }
+
+    pub fn view(&self) -> ViewMode {
+        self.remembered.view
+    }
+
+    /// Takes the choices made earlier, by this window or another.
+    pub fn remember(&mut self, remembered: CompareState) {
+        self.remembered = remembered;
+    }
+
+    /// Lays the sides out as `view`. Returns what is to be remembered.
+    pub fn set_view(&mut self, view: ViewMode) -> CompareState {
+        self.remembered.view = view;
+        self.remembered
+    }
+
+    /// Puts each side of the shown tab in the place of the other. Returns its
+    /// computation, the difference being another one.
+    pub fn swap(&mut self) -> Option<Job> {
+        let tab = self.shown_mut()?;
+        std::mem::swap(&mut tab.old, &mut tab.new);
+        tab.swapped = !tab.swapped;
+        tab.generation += 1;
+        tab.comparison = None;
+        // Folds and differences are counted from the former result.
+        tab.unfolded.clear();
+        tab.current = None;
+        tab.jump = None;
+        Some(tab.job())
     }
 
     pub fn shown_mut(&mut self) -> Option<&mut CompareTab> {
@@ -153,8 +249,8 @@ impl Compares {
     }
 
     /// Shows the comparison of `old` and `new`: the tab of this pair when there is one,
-    /// else a new one, whose id is returned for its result to be computed.
-    pub fn open(&mut self, [old, new]: [Side; 2], over: Option<PaneId>) -> Option<u64> {
+    /// else a new one, whose computation is returned.
+    pub fn open(&mut self, [old, new]: [Side; 2], over: Option<PaneId>) -> Option<Job> {
         let existing = self
             .tabs
             .iter()
@@ -165,16 +261,22 @@ impl Compares {
         }
         let id = self.next_id;
         self.next_id += 1;
-        self.tabs.push(CompareTab {
+        let tab = CompareTab {
             id,
+            generation: 0,
             old,
             new,
+            swapped: false,
             comparison: None,
             unfolded: BTreeSet::new(),
             scroll: None,
-        });
+            current: None,
+            jump: None,
+        };
+        let job = tab.job();
+        self.tabs.push(tab);
         self.show(self.tabs.len() - 1, over);
-        Some(id)
+        Some(job)
     }
 
     /// Gives the panes their place back.
@@ -196,9 +298,14 @@ impl Compares {
         };
     }
 
-    /// Stores the result of the tab `id`, unless it was closed since.
-    pub fn set_comparison(&mut self, id: u64, comparison: Comparison) {
-        if let Some(tab) = self.tabs.iter_mut().find(|tab| tab.id == id) {
+    /// Stores the result of the tab `id`, unless it was closed or asked to compute
+    /// anew since.
+    pub fn set_comparison(&mut self, id: u64, generation: u64, comparison: Comparison) {
+        if let Some(tab) = self
+            .tabs
+            .iter_mut()
+            .find(|tab| tab.id == id && tab.generation == generation)
+        {
             tab.comparison = Some(comparison);
         }
     }

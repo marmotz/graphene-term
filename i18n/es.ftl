@@ -1226,6 +1226,13 @@ compare-succeeded = Correcto
 compare-computing = Comparando…
 compare-identical = Las dos salidas son idénticas.
 compare-folded = { $count } líneas idénticas
+compare-unified = Unificada
+compare-side-by-side = En paralelo
+compare-swap = Intercambiar lados
+compare-previous = Anterior
+compare-previous-tip = Diferencia anterior (p)
+compare-next = Siguiente
+compare-next-tip = Diferencia siguiente (n)
 
 ## Export window
 

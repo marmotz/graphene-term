@@ -427,11 +427,11 @@ paleta de comandos. Solo se comparan dos comandos terminados del mismo panel. La
 tiene atajo por defecto: asigne uno a `compare_blocks` (consulte
 [Atajos de teclado](keybindings.md)).
 
-La comparación se abre en una pestaña propia, llamada `Diff:` y el comando. El bloque más
-antiguo está a la izquierda de la cabecera y el más reciente a la derecha, cada uno con su
-comando, carpeta, host, hora de inicio, código de salida y duración. Debajo, el contador
-muestra las líneas añadidas (`+`) y quitadas (`−`), y después la diferencia de las dos
-salidas:
+La comparación se abre en una pestaña propia, llamada `Diff:` y el comando del bloque más
+reciente. El bloque más antiguo está a la izquierda de la cabecera y el más reciente a la
+derecha, cada uno con su comando, carpeta, host, hora de inicio, código de salida y duración.
+Debajo, una barra muestra las líneas añadidas (`+`) y quitadas (`−`) y contiene los botones,
+y después viene la diferencia de las dos salidas:
 
 - Una línea quitada empieza por `-` y una añadida por `+`; en una línea modificada, los
   caracteres cambiados se resaltan.
@@ -440,6 +440,14 @@ salidas:
 - Solo se comparan las salidas, sin sus colores ni sus espacios finales. Las líneas no se
   parten: desplácese hacia los lados, o use las flechas, `PageUp`, `PageDown`, `Home` y
   `End`.
+
+La barra también ofrece:
+
+| Botón | Qué hace |
+|-----------------------------|-----------------------------------------------------------------|
+| **Anterior** / **Siguiente** | Va a la diferencia anterior o siguiente, marcada a su izquierda, como `p` y `n`. El contador de al lado indica en cuál está |
+| **Unificada** / **En paralelo** | Pone las líneas quitadas encima de las añadidas en una columna, o la salida anterior a la izquierda y la reciente a la derecha, desplazándose juntas hacia los lados. La elección se recuerda |
+| **Intercambiar lados** | Pone cada salida en el lugar de la otra: lo añadido aparece como quitado |
 
 Comparar de nuevo los mismos dos bloques muestra su pestaña. Una comparación conserva una
 copia de ambos bloques, así que cerrar su panel no la cambia. Ciérrela como cualquier

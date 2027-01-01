@@ -105,7 +105,7 @@ pub enum UserEvent {
         paths: Vec<std::path::PathBuf>,
     },
     /// The comparison of the tab with this id is computed.
-    Compared(u64, crate::timeline::compare::Comparison),
+    Compared(u64, u64, crate::timeline::compare::Comparison),
     /// The user clicked the desktop notification of a pane.
     #[cfg_attr(
         not(any(target_os = "linux", target_os = "macos")),
