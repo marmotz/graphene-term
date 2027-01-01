@@ -84,6 +84,12 @@ pub enum Action {
     ExportBlock,
     ToggleFold,
     ToggleFoldAll,
+    /// Runs the command of a block again; no default key.
+    RerunBlock,
+    /// Runs the command of a block on each file change; no default key.
+    WatchBlock,
+    /// Stops the watch of the pane; no default key.
+    StopWatch,
     ToggleBookmark,
     ToggleStructuredView,
     /// Opens the filter of the output of a block, or closes it.
@@ -206,7 +212,7 @@ pub enum Action {
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 138] = [
+    pub const ALL: [Action; 141] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -287,6 +293,9 @@ impl Action {
         Action::ClearBlockSelection,
         Action::ToggleFold,
         Action::ToggleFoldAll,
+        Action::RerunBlock,
+        Action::WatchBlock,
+        Action::StopWatch,
         Action::ToggleBookmark,
         Action::ToggleStructuredView,
         Action::ToggleFilter,
@@ -380,6 +389,9 @@ impl Action {
             Action::ExportBlock => "export_block",
             Action::ToggleFold => "toggle_fold",
             Action::ToggleFoldAll => "toggle_fold_all",
+            Action::RerunBlock => "rerun_block",
+            Action::WatchBlock => "watch_block",
+            Action::StopWatch => "stop_watch",
             Action::ToggleBookmark => "toggle_bookmark",
             Action::ToggleStructuredView => "toggle_structured_view",
             Action::ToggleFilter => "toggle_filter",
@@ -495,6 +507,9 @@ impl Action {
             Action::ExportBlock => Msg::Action(ActionMsg::ExportBlock),
             Action::ToggleFold => Msg::Action(ActionMsg::ToggleFold),
             Action::ToggleFoldAll => Msg::Action(ActionMsg::ToggleFoldAll),
+            Action::RerunBlock => Msg::Action(ActionMsg::RerunBlock),
+            Action::WatchBlock => Msg::Action(ActionMsg::WatchBlock),
+            Action::StopWatch => Msg::Action(ActionMsg::StopWatch),
             Action::ToggleBookmark => Msg::Action(ActionMsg::ToggleBookmark),
             Action::ToggleStructuredView => Msg::Action(ActionMsg::ToggleStructuredView),
             Action::ToggleFilter => Msg::Action(ActionMsg::ToggleFilter),
@@ -671,6 +686,9 @@ impl Action {
             | Action::ClearBlockSelection
             | Action::ToggleFold
             | Action::ToggleFoldAll
+            | Action::RerunBlock
+            | Action::WatchBlock
+            | Action::StopWatch
             | Action::ToggleBookmark
             | Action::ToggleStructuredView
             | Action::ToggleFilter

@@ -541,6 +541,18 @@ impl Session {
         {
             self.overlay = None;
         }
+        // A closed pane cannot be watched.
+        if let Some(Overlay::Watch(watch)) = &self.overlay
+            && self.workspace.pane(watch.pane()).is_none()
+        {
+            self.overlay = None;
+        }
+        // A block of a closed pane cannot run.
+        if let Some(Overlay::RerunDirectory(request)) = &self.overlay
+            && self.workspace.pane(request.pane).is_none()
+        {
+            self.overlay = None;
+        }
         // Nothing waits for the mode in a closed pane.
         if let Some(Overlay::SshMode(request)) = &self.overlay
             && self.workspace.pane(request.pane).is_none()

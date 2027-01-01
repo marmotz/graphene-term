@@ -145,3 +145,30 @@ fn the_selected_row_is_highlighted_and_its_submenu_drawn_over_it() {
     assert_eq!(theme.2, red(3), "the active theme");
     assert!(theme.0.left() > themes.right());
 }
+
+#[test]
+fn the_reason_of_a_greyed_out_entry_shows_beside_the_menu_under_the_pointer() {
+    let mut menu = ContextMenu::new(
+        (50.0, 40.0),
+        vec![Item::Unavailable {
+            label: UiText::user("Rerun block"),
+            shortcut: None,
+            reason: UiText::user("Not at the prompt."),
+        }],
+    );
+    let drawn = draw(&mut menu);
+    let label = drawn.text("Rerun block").clone();
+    assert_eq!(label.2, red(2));
+    assert!(
+        drawn
+            .texts
+            .iter()
+            .all(|text| text.1 != "Not at the prompt.")
+    );
+
+    menu.hover_at(label.0.center().x, label.0.center().y);
+    let drawn = draw(&mut menu);
+    let reason = drawn.text("Not at the prompt.");
+    assert!(reason.0.left() > label.0.right(), "{reason:?}");
+    assert_eq!(reason.2, red(1));
+}

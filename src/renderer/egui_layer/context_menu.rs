@@ -20,6 +20,9 @@ use crate::theme::palette::UiColors;
 const HOVER_HIGHLIGHT: f32 = 0.45;
 /// Space between the arrow of a submenu and the right edge of its row, in points.
 const ARROW_PADDING: f32 = 12.0;
+/// Widest line of the reason of a greyed out entry, and the space around it, in points.
+const REASON_WIDTH: f32 = 280.0;
+const REASON_PADDING: f32 = 8.0;
 
 /// The colors of the rows, from the theme.
 struct Colors {
@@ -88,6 +91,47 @@ pub fn context_menu(ctx: &Context, menu: &mut ContextMenu, colors: &UiColors) {
         for row in rows {
             draw_row(&painter, row, &font, &colors);
         }
+    }
+    // Over every menu, the reason of the greyed out entry under the pointer.
+    let pointed = std::iter::once((layout.rect, &layout.rows))
+        .chain(
+            layout
+                .submenus
+                .iter()
+                .map(|submenu| (submenu.rect, &submenu.rows)),
+        )
+        .find_map(|(rect, rows)| {
+            let row = rows
+                .iter()
+                .find(|row| row.hovered && row.reason.is_some())?;
+            Some((egui_rect(rect), row))
+        });
+    if let Some((menu_rect, row)) = pointed
+        && let Some(reason) = &row.reason
+    {
+        let galley = painter.layout(reason.to_string(), font.clone(), colors.text, REASON_WIDTH);
+        let size = galley.size() + vec2(2.0 * REASON_PADDING, 2.0 * REASON_PADDING);
+        let bounds = ctx.content_rect();
+        // Right of the menu, else left of it.
+        let left = if menu_rect.right() + size.x <= bounds.right() {
+            menu_rect.right()
+        } else {
+            (menu_rect.left() - size.x).max(bounds.left())
+        };
+        let top = row.rect.y.min(bounds.bottom() - size.y).max(bounds.top());
+        let card = Rect::from_min_size(pos2(left, top), size);
+        painter.rect(
+            card,
+            style.visuals.menu_corner_radius,
+            style.visuals.window_fill,
+            style.visuals.window_stroke,
+            StrokeKind::Inside,
+        );
+        painter.galley(
+            card.min + vec2(REASON_PADDING, REASON_PADDING),
+            galley,
+            colors.text,
+        );
     }
 }
 

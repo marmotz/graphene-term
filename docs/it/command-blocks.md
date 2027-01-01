@@ -136,11 +136,16 @@ pulsanti, ciascuno con il suo suggerimento:
 
 | Pulsante                          | Cosa fa                                              |
 |-----------------------------------|------------------------------------------------------|
+| **Riesegui il blocco**            | [Riesegue il comando](#rieseguire-un-comando) di questo blocco; sbiadito quando non è possibile, con il motivo nel suggerimento, e assente mentre il comando è in esecuzione |
 | **Copia il comando del blocco**   | Copia il comando di questo blocco                    |
 | **Copia l'output del blocco**     | Copia l'output di questo blocco; assente mentre il comando è in esecuzione, e per un comando senza output |
 | **Menu del blocco** (`⋯`)         | Apre sotto il pulsante solo le azioni di questo blocco; il clic destro propone anche quelle del pannello |
 
 Alla loro destra, una casella [seleziona il blocco](#selezionare-un-blocco).
+
+Finché un blocco è [monitorato](#rieseguire-a-ogni-modifica), la sua riga di intestazione riporta
+**Monitorato**, con a destra un pulsante quadrato che interrompe il monitoraggio, visibile con o
+senza il puntatore. La riga c'è per questo blocco anche con tutti i suoi elementi disattivati.
 
 I pulsanti di copia prendono solo questo blocco, qualunque sia la selezione.
 
@@ -259,6 +264,99 @@ Il testo va negli appunti, ripulito come qualsiasi copia (vedi
 [Selezione e appunti](selection-and-clipboard.md#cosa-viene-copiato)).
 
 L'assistente può essere interrogato su un blocco: vedi [Da un blocco](assistant.md#da-un-blocco).
+
+## Rieseguire un comando
+
+**Riesegui il blocco**, nel menu del clic destro, nella palette dei comandi o tra i
+[pulsanti della riga di intestazione](#riga-di-intestazione), riesegue al prompt il comando di un
+blocco. Non ha una scorciatoia: puoi assegnarne una a `rerun_block` (vedi
+[Scorciatoie](keybindings.md)). Agisce su un solo blocco: se ne sono selezionati diversi, il più
+recente; senza selezione, l'ultimo blocco terminato.
+
+Ciò che hai scritto al prompt viene messo da parte e torna al successivo, e il comando entra nella
+cronologia della shell come se lo avessi scritto.
+
+Non è disponibile, e il menu e il pulsante dicono perché, quando:
+
+- la shell non è in attesa al prompt, o non ha un'integrazione in grado di mettere da parte ciò che è
+  stato scritto;
+- il blocco non ha un comando: un prompt vuoto o una riga abbandonata con `Ctrl+C`;
+- il prompt è su un [host](#sessioni-ssh) diverso da quello su cui è stato eseguito il comando;
+- il comando contiene caratteri nascosti o di controllo, o più righe che la shell eseguirebbe una per
+  una.
+
+La palette dei comandi lo elenca solo quando può essere eseguito.
+
+### Nella directory del blocco
+
+Quando il prompt non è più nella directory in cui il comando è stato eseguito, una finestra di dialogo
+chiede dove eseguirlo:
+
+- **Directory originale** (`Invio`) lo esegue lì. Nessun `cd` compare, né nel terminale né nella
+  cronologia della shell, e al prompt successivo la shell è di nuovo nella directory corrente, con la
+  sua directory precedente (`cd -`) e il codice di uscita del comando. Un `cd` fatto dal comando
+  stesso viene quindi annullato.
+- **Esegui qui** lo esegue nella directory corrente.
+- **Annulla** (`Esc`) non esegue nulla.
+
+Se non si può entrare nella directory, per esempio perché è stata eliminata, non viene eseguito nulla
+e un messaggio lo segnala.
+
+Una shell avviata prima di questa versione di Graphene, o con l'incollaggio tra parentesi disattivato,
+non può passare a un'altra directory per un solo comando: la finestra propone allora solo **Esegui
+qui**. Con bash il prompt non viene ridisegnato dopo il cambio di directory, quindi davanti al comando
+mostra ancora la directory corrente; il blocco registra quella giusta. zsh non esegue i tuoi hook di
+cambio directory (`chpwd`, e `direnv` con essi) per questo cambio.
+
+## Rieseguire a ogni modifica
+
+**Riesegui il blocco a ogni modifica**, nel menu del clic destro o nella palette dei comandi,
+riesegue il comando di un blocco ogni volta che un file cambia, per tenere aggiornato il risultato di
+test o di una compilazione. Non ha una scorciatoia: puoi assegnarne una a `watch_block`, e a
+`stop_watch` per interrompere.
+
+Una finestra chiede:
+
+- la **directory monitorata**, quella in cui il comando è stato eseguito se non ne scrivi un'altra.
+  Un percorso relativo parte da lì, e `~` è la tua cartella personale;
+- che cosa **ignorare anche**: modelli scritti come in un `.gitignore`, uno per riga, per esempio
+  `*.md` e poi `dist/`.
+
+`Tab` passa da un campo all'altro ed `Esc` annulla. `Invio` avvia dal campo della directory; nei
+modelli aggiunge una riga, e `Ctrl+Invio` (`Cmd+Invio` su macOS) avvia. Il comando viene eseguito subito,
+poi dopo ogni modifica, quando i file sono fermi da un quinto di secondo. Le modifiche fatte mentre è
+in esecuzione danno una sola esecuzione in più dopo. Ogni esecuzione avviene nella directory del
+blocco, come con [**Directory originale**](#nella-directory-del-blocco), ed è un comando come gli
+altri: entra nella cronologia della shell.
+
+Sotto il blocco di partenza, che resta, le esecuzioni hanno un solo blocco: ognuna sostituisce il
+blocco della precedente appena parte, e resta compressa se quello lo era. Un'esecuzione con un
+[segnalibro](#segnalibri) viene conservata. Le esecuzioni sostituite non tornano quando la finestra
+viene staccata e poi ripristinata, ma la [cronologia dei blocchi](#cronologia-dei-blocchi) registra
+ognuna di esse quando è attiva.
+
+I file esclusi dai `.gitignore` sono ignorati, come tutto il contenuto di `.git`.
+
+Un comando che scrive in un file monitorato, come un formattatore o una compilazione il cui risultato
+non è ignorato, viene rieseguito di continuo. Interrompi il monitoraggio, poi riavvialo con questo
+file in **Ignora anche**.
+
+La dicitura **Monitorato** è sul blocco dell'ultima esecuzione. Il monitoraggio si interrompe:
+
+- con il suo pulsante, **Interrompi il monitoraggio** nel menu del clic destro o nella palette;
+- appena scrivi, incolli, rilasci un file o invii tasti nel pannello;
+- quando lo schermo viene cancellato (`clear`, `Ctrl+L`, o un comando monitorato che lo cancella);
+- quando la shell cambia host, con `ssh` o tornando indietro;
+- quando il pannello viene chiuso, o la finestra staccata o ripristinata;
+- quando la directory monitorata viene rimossa, o i file non possono più essere monitorati; su Linux
+  un albero grande può raggiungere il limite di sistema dei file monitorati
+  (`fs.inotify.max_user_watches`).
+
+Si possono monitorare solo blocchi locali, da un prompt locale. Un'esecuzione aspetta che la shell
+sia al prompt.
+
+La notifica di un comando lungo (vedi [Notifiche](configuration.md#notifications)) per un'esecuzione monitorata
+viene inviata solo quando si passa da un successo a un errore, o viceversa.
 
 ## Esportare blocchi
 

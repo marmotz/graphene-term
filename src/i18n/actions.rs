@@ -94,6 +94,9 @@ messages! {
         MoreThemes => "more-themes",
         FoldBlock => "fold-block",
         UnfoldBlock => "unfold-block",
+        RerunBlock => "rerun-block",
+        WatchBlock => "watch-block",
+        StopWatch => "stop-watch",
         ToggleBookmark => "toggle-bookmark",
         /// Name of the action switching the structured view.
         ToggleStructuredView => "toggle-structured-view",

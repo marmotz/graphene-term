@@ -211,6 +211,21 @@ impl Session {
             Action::CopyCommand => self.copy_block_part(Part::Command),
             Action::CopyOutput => self.copy_block_part(Part::Output),
             Action::ExportBlock => self.open_export(BlockTarget::Selection),
+            Action::RerunBlock => {
+                if let Some(pane) = self.workspace.active_pane_id() {
+                    self.rerun_block(pane, None);
+                }
+            }
+            Action::WatchBlock => {
+                if let Some(pane) = self.workspace.active_pane_id() {
+                    self.open_watch_box(pane, None);
+                }
+            }
+            Action::StopWatch => {
+                if let Some(pane) = self.workspace.active_pane_id() {
+                    self.stop_watch(pane);
+                }
+            }
             _ => {
                 if let Some(pane) = self.workspace.active_pane_mut() {
                     run_pane_action(pane, action);
@@ -238,6 +253,7 @@ impl Session {
                     | Overlay::Name(_)
                     | Overlay::SnippetPopup(_)
                     | Overlay::History(_)
+                    | Overlay::Watch(_)
             )
         ) {
             let key = event_shortcut_key(event, self.modifiers);
@@ -287,6 +303,12 @@ impl Session {
                 }
                 return;
             }
+            Some(Overlay::RerunDirectory(request)) => {
+                if let Some(answer) = request.key(&event.logical_key) {
+                    self.answer_dialog(answer, event_loop);
+                }
+                return;
+            }
             Some(Overlay::ReplaceLayout(_)) => {
                 if let Some(answer) = ReplaceLayout::key(&event.logical_key) {
                     self.answer_dialog(answer, event_loop);
@@ -296,6 +318,19 @@ impl Session {
             Some(Overlay::Name(rename)) => {
                 match rename.key(&event.logical_key, event.text.as_deref(), self.modifiers) {
                     Some(outcome) => self.name_box_outcome(outcome),
+                    None => self.window.request_redraw(),
+                }
+                return;
+            }
+            Some(Overlay::Watch(watch)) => {
+                let outcome = watch.key(
+                    &event.logical_key,
+                    event.text.as_deref(),
+                    self.modifiers,
+                    super::watch::is_directory,
+                );
+                match outcome {
+                    Some(outcome) => self.watch_box_outcome(outcome),
                     None => self.window.request_redraw(),
                 }
                 return;
@@ -509,6 +544,7 @@ impl Session {
         self.apply_field_op(op, |session, edit| match &mut session.overlay {
             Some(Overlay::Palette { palette, .. }) => palette.edit(edit),
             Some(Overlay::Name(rename)) => rename.edit(edit),
+            Some(Overlay::Watch(watch)) => watch.edit(edit),
             Some(Overlay::SnippetPopup(fill)) => {
                 fill.edit(edit);
             }
@@ -547,7 +583,7 @@ impl Session {
     pub(super) fn ime_target(&self) -> ImeTarget {
         match &self.overlay {
             Some(Overlay::Palette { .. }) => return ImeTarget::Palette,
-            Some(Overlay::SnippetPopup(_)) => return ImeTarget::Form,
+            Some(Overlay::SnippetPopup(_) | Overlay::Watch(_)) => return ImeTarget::Form,
             Some(Overlay::Name(_)) => return ImeTarget::Name,
             Some(Overlay::History(_)) => return ImeTarget::History,
             Some(_) => return ImeTarget::Other,
@@ -667,6 +703,11 @@ impl Session {
         }
         if let Some(Overlay::SnippetPopup(fill)) = &mut self.overlay {
             fill.insert(text);
+            self.window.request_redraw();
+            return;
+        }
+        if let Some(Overlay::Watch(watch)) = &mut self.overlay {
+            watch.edit(|field| field.insert(text));
             self.window.request_redraw();
             return;
         }
@@ -1207,6 +1248,9 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::CopyCommand
         | Action::CopyOutput
         | Action::ExportBlock
+        | Action::RerunBlock
+        | Action::WatchBlock
+        | Action::StopWatch
         | Action::SplitRight
         | Action::SplitDown
         | Action::ClosePane

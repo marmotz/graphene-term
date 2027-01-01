@@ -60,6 +60,47 @@ pub(in crate::i18n) fn all_messages() -> Vec<TerminalMsg> {
         TerminalMsg::FilterLines { shown: 2 },
         TerminalMsg::FilterCount { shown: 2, total: 9 },
         TerminalMsg::BlockMenu,
+        TerminalMsg::RerunNoCommand,
+        TerminalMsg::RerunOtherHost,
+        TerminalMsg::RerunNoDirectoryChange,
+        TerminalMsg::WatchRemote,
+        TerminalMsg::WatchNoThread,
+        TerminalMsg::WatchIndicator,
+        TerminalMsg::WatchStopTooltip {
+            path: "/work".to_owned(),
+        },
+        TerminalMsg::WatchBoxTitle,
+        TerminalMsg::WatchBoxDirectory,
+        TerminalMsg::WatchBoxPatterns,
+        TerminalMsg::WatchBoxPatternsHint,
+        TerminalMsg::WatchBoxKeys {
+            modifier: "Ctrl".to_owned(),
+        },
+        TerminalMsg::WatchNoDirectory,
+        TerminalMsg::WatchInvalidPattern {
+            pattern: "a{b".to_owned(),
+        },
+        TerminalMsg::WatchDirectoryGone,
+        TerminalMsg::WatchLimit,
+        TerminalMsg::WatchFailed {
+            error: "denied".to_owned(),
+        },
+        TerminalMsg::WatchStoppedCleared,
+        TerminalMsg::WatchStoppedHost,
+        TerminalMsg::RerunDirectoryTitle,
+        TerminalMsg::RerunDirectoryMessage,
+        TerminalMsg::RerunDirectoryUnavailable,
+        TerminalMsg::RerunDirectoryOriginal {
+            path: "/work".into(),
+        },
+        TerminalMsg::RerunDirectoryCurrent {
+            path: "/home".into(),
+        },
+        TerminalMsg::RerunHere,
+        TerminalMsg::RerunOriginal,
+        TerminalMsg::RerunDirectoryFailed {
+            path: "/work".into(),
+        },
         TerminalMsg::BlocksSelected { count: 2 },
         TerminalMsg::SelectionExport,
         TerminalMsg::BlockStatusBar {

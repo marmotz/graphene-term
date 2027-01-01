@@ -1732,6 +1732,17 @@ so the shell integration handles it (`timeline::run`):
 - A command block of its own, outside the shell, was rejected: the command must run in the
   user's shell, with its directory and variables.
 
+Running a block in its directory (`rundir`) uses the same emptied line: the path is pasted
+on it, and a second widget goes there for one command. Rejected: a `cd … &&` prefix, which
+shows and moves the shell; a subshell, which loses the variables the command exports; a
+path read by the widget from the terminal, fragile in fish; a temporary file, out of reach
+of a remote shell. Limits: readline does not expand the prompt again after a `bind -x`,
+so bash keeps showing the directory left, in the block too, though the block records the
+right one; zsh runs no directory hook (`cd -q`), so `direnv` does not load the
+environment of that directory, while fish runs the handlers watching `PWD`. The SSH
+package grew past 64 KiB of its test bound, now 96 KiB, still well under the 128 KiB
+Linux allows one argument.
+
 Limits: keys typed while the command runs come after the restored line; if the window is
 closed while bash holds the line, it is asked back at the next prompt seen live.
 
@@ -1908,3 +1919,18 @@ narrower than the dragged tab, which could then not reach the places around it.
 - A program which writes nothing cannot be interrupted: it keeps the `filter` thread busy.
   A process which could be killed was not worth its cost and its packaging constraints.
 - `jaq_core::unwrap_valr` is not used: it exits the process on `halt`.
+
+## Watching files to rerun a block: `notify` and the `ignore` crate
+
+- The `.gitignore` rules are read with `ignore::gitignore`, as `ripgrep` does, instead of
+  rules of our own. Its directory walker was not used: the watch needs the answer for the
+  path of each event too.
+- On Linux each directory which is not ignored has its own non recursive watch: a
+  recursive one would spend inotify watches on `target/` or `node_modules/`, up to the
+  limit of the system. FSEvents on macOS is recursive at no cost, so the events are
+  filtered there.
+- The watched command runs in the shell, like a single rerun, rather than in a process of
+  its own: its output is a block and it has the environment of the user.
+- A single block is shown for the runs by removing the run before, its bytes included in
+  the journal, rather than writing the new output into the old block: a finished block is
+  frozen in a terminal of its own, and the journal could not replay such a rewrite.

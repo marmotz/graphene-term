@@ -10,6 +10,7 @@ use crate::renderer::banner::{
     Banner, BannerHit, BannerLayout, ConfigAction, RestartBanner, Shown, UpdateBanner, UpdateEffect,
 };
 use crate::settings::OpenRequest;
+use crate::update::Release;
 
 use super::Session;
 
@@ -70,6 +71,13 @@ impl Banners {
 }
 
 impl Session {
+    /// Shows the update banner for the release the check thread reported, or hides it.
+    pub(super) fn show_update(&mut self, release: Option<Release>) {
+        self.banners.update.set(release);
+        // The banner may show or hide: the panes make room for it.
+        self.relayout();
+    }
+
     /// Banners shown at the top of the window, top to bottom: the configuration errors,
     /// the programs that stop with the window, the newer version installed, then the update
     /// notice.

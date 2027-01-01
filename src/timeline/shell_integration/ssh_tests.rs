@@ -370,7 +370,8 @@ fn cache_answer_runs_the_bootstrap_and_signals_leave() {
     assert_ne!(connection, TOKEN);
     assert!(quoted.contains(&format!("graphene_token={connection};")));
     assert!(!quoted.contains(TOKEN), "{quoted}");
-    assert!(remote.len() < 64 * 1024, "{} bytes", remote.len());
+    // Well under the 128 KiB Linux allows one argument, on both ends.
+    assert!(remote.len() < 96 * 1024, "{} bytes", remote.len());
     for (path, _) in SCRIPTS {
         assert!(quoted.contains(&format!("{path} ")), "{path}");
     }

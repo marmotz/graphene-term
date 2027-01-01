@@ -1539,6 +1539,7 @@ const BARS: BlocksConfig = BlocksConfig {
     show_duration: true,
     show_exit_code: true,
     show_start_time: false,
+    rerun_button: false,
     copy_command_button: false,
     copy_output_button: false,
     menu_button: false,
@@ -1558,6 +1559,7 @@ fn the_header_bar_holds_the_controls_of_the_card() {
     assert_eq!(
         card.bar,
         Some(HeaderBar {
+            watching: false,
             exit_code: Some(2),
             interrupted: false,
             duration: Some(Duration::from_secs(3)),
@@ -1578,6 +1580,7 @@ fn the_header_bar_shows_only_the_elements_turned_on() {
     assert_eq!(
         bar_of(0, BARS),
         Some(HeaderBar {
+            watching: false,
             exit_code: Some(2),
             interrupted: false,
             duration: None,
@@ -1592,6 +1595,7 @@ fn the_header_bar_shows_only_the_elements_turned_on() {
     assert_eq!(
         bar_of(1, duration_only),
         Some(HeaderBar {
+            watching: false,
             exit_code: None,
             interrupted: false,
             duration: Some(Duration::from_secs(1)),
@@ -1696,6 +1700,7 @@ fn the_header_bar_of_the_running_command_takes_its_live_duration() {
 }
 
 const BUTTONS: BlocksConfig = BlocksConfig {
+    rerun_button: true,
     copy_command_button: true,
     copy_output_button: true,
     menu_button: true,
@@ -1707,6 +1712,8 @@ fn a_header_bar_offers_the_buttons_its_block_can_use() {
     let session = failed_command(1, BUTTONS);
     let id = session.timeline.blocks()[0].id;
     let all = BarButtons {
+        stop_watch: false,
+        rerun: true,
         copy_command: true,
         copy_output: true,
         menu: true,
@@ -1727,6 +1734,7 @@ fn a_header_bar_offers_the_buttons_its_block_can_use() {
     assert_eq!(
         bar_buttons(&session.timeline, current, 30),
         BarButtons {
+            rerun: false,
             copy_output: false,
             ..all
         }
@@ -1734,6 +1742,7 @@ fn a_header_bar_offers_the_buttons_its_block_can_use() {
 
     // Each button has its own switch.
     let menu_only = BlocksConfig {
+        rerun_button: false,
         copy_command_button: false,
         copy_output_button: false,
         ..BUTTONS
@@ -1758,7 +1767,7 @@ fn only_the_hovered_card_shows_its_buttons() {
     let mut frame = capture_selected(&session, None);
     assert!(frame.cards.iter().all(|card| card.buttons.is_none()));
     // Their columns are kept whether shown or not.
-    assert_eq!(frame.cards[0].bar.map(|bar| bar.buttons), Some(3));
+    assert_eq!(frame.cards[0].bar.map(|bar| bar.buttons), Some(4));
     offer_buttons(
         &mut frame.cards,
         &session.timeline,
@@ -1766,8 +1775,10 @@ fn only_the_hovered_card_shows_its_buttons() {
         id,
         30,
         Some(BarButton::Menu),
+        true,
     );
     let buttons = frame.cards[0].buttons.expect("buttons");
+    assert!(buttons.rerun_disabled && buttons.shown.rerun);
     assert_eq!(buttons.hovered, Some(BarButton::Menu));
     assert!(buttons.shown.copy_output);
     assert_eq!(frame.cards[1].buttons, None);
@@ -2049,6 +2060,7 @@ fn a_running_command_takes_the_filter_label_from_two_complete_lines() {
 #[test]
 fn the_checkbox_takes_the_right_end_when_it_fits_beside_the_buttons() {
     let bar = HeaderBar {
+        watching: false,
         exit_code: Some(127),
         interrupted: false,
         duration: None,
@@ -2161,5 +2173,38 @@ fn a_bookmark_name_stays_left_of_the_checkbox() {
     assert_eq!(
         bookmark_name_under(live, timeline, &rows, 0, 27, false),
         None
+    );
+}
+
+#[test]
+fn the_watched_card_says_so_and_keeps_its_stop_button() {
+    // Every element of the bar hidden.
+    let mut session = failed_command(1, BlocksConfig::default());
+    let id = session.timeline.blocks()[0].id;
+    session.timeline.watch = Some(crate::terminal::watch::State::new(
+        id,
+        "fail".to_owned(),
+        None,
+        "/work".into(),
+        Status::Failure(2),
+    ));
+    let mut frame = capture_selected(&session, None);
+    let bar = frame.cards[0].bar.expect("the watched block has a bar");
+    assert!(bar.watching);
+    assert_eq!(bar.buttons, 1);
+    offer_stop_watch(
+        &mut frame.cards,
+        &session.timeline,
+        &view_rows(&session),
+        30,
+    );
+    let buttons = frame.cards[0].buttons.expect("a button without hover");
+    assert_eq!(
+        buttons.shown,
+        BarButtons {
+            stop_watch: true,
+            before_checkbox: true,
+            ..BarButtons::default()
+        }
     );
 }

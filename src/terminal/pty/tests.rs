@@ -49,7 +49,7 @@ fn a_command_is_written_once_stashed_and_the_line_asked_back_once_the_editor_rea
 
     feed(&mut timeline, signal("prompt;run"));
     assert!(timeline.current().runnable);
-    assert!(timeline.line_run.request("ls".to_owned(), now));
+    assert!(timeline.line_run.request("ls".to_owned(), None, now));
     assert_eq!(
         feed(&mut timeline, format!("\x1b[?2004h{}", signal("stashed"))),
         Some(b"\x1b[200~ls\x1b[201~\r".to_vec())
@@ -65,6 +65,19 @@ fn a_command_is_written_once_stashed_and_the_line_asked_back_once_the_editor_rea
         Some(input_editor::RESTORE_LINE.to_vec())
     );
     assert_eq!(feed(&mut timeline, "$ ".to_owned()), None);
+
+    // In another directory: its path then the request, the command once there.
+    feed(&mut timeline, signal("prompt;run;rundir"));
+    assert!(timeline.current().rundir);
+    let directory = Some("/work".to_owned());
+    assert!(timeline.line_run.request("ls".to_owned(), directory, now));
+    let mut enter = b"\x1b[200~/work\x1b[201~".to_vec();
+    enter.extend_from_slice(input_editor::ENTER_DIRECTORY);
+    assert_eq!(feed(&mut timeline, signal("stashed")), Some(enter));
+    assert_eq!(
+        feed(&mut timeline, signal("entered;ok")),
+        Some(b"\x1b[200~ls\x1b[201~\r".to_vec())
+    );
 }
 
 #[test]

@@ -60,8 +60,11 @@ Alternatives écartées : préfixer `cd … &&` (visible, déplace le shell) ; s
 variables exportées par la commande seraient perdues) ; faire lire le dossier au widget sur
 le terminal (fragile en fish) ; fichier temporaire (inaccessible à un shell distant).
 
+Les trois scripts lient aussi `ESC [ 59151 u` au retour de la ligne, qu'aucun prompt
+suivant ne rend après un `fail`.
+
 Limites : bash ne réévalue pas le prompt depuis `bind -x`, l'en-tête y montre l'ancien
-dossier (à vérifier à l'implémentation) ; les hooks de changement de dossier (`direnv`) ne
+dossier (vérifié sur bash 5.3) ; les hooks de changement de dossier (`direnv`) ne
 se déclenchent pas en zsh.
 
 ## Relance à chaque changement
@@ -73,8 +76,9 @@ posée : chaque exécution a lieu dans le dossier du bloc, par la parenthèse ci
 ### Boîte de démarrage
 
 Deux champs : dossier surveillé (prérempli avec `block.directory`, à défaut le dossier
-courant) et motifs ignorés en plus de `.gitignore` (vide, syntaxe `.gitignore`, séparés par
-des espaces). `Entrée` démarre : première exécution immédiate. Nouvelle boîte dans
+courant) et motifs ignorés en plus de `.gitignore` (vide, syntaxe `.gitignore`, zone de
+texte, un motif par ligne). `Entrée` démarre depuis le champ du dossier et ajoute une ligne
+dans les motifs, où `Ctrl+Entrée` démarre : première exécution immédiate. Nouvelle boîte dans
 `renderer/chrome/`, sur le modèle de `name_box` qui n'a qu'un champ.
 
 ### Surveillance
@@ -88,7 +92,10 @@ des espaces). `Entrée` démarre : première exécution immédiate. Nouvelle bo�
   ajoutés. Écarté : récursif puis filtrage, qui consomme des watches inotify sur `target/`
   ou `node_modules/`.
 - macOS : surveillance récursive (FSEvents) et filtrage des événements.
-- Rafale regroupée sur 200 ms, puis `UserEvent::FilesChanged(PaneId)`.
+- Rafale regroupée sur 200 ms, puis `UserEvent::Watch(PaneId, id, Signal)` ; le fil est dans
+  `terminal/watch/files.rs`, l'état pur dans `Timeline::watch`.
+- La surveillance s'arrête sur tout effacement de l'écran principal, y compris émis par la
+  commande surveillée.
 - Pendant l'exécution, les changements donnent une seule relance après `end`.
 - Échec de surveillance (limite inotify, dossier supprimé) : arrêt avec un message.
 

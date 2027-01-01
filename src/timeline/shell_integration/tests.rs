@@ -291,6 +291,8 @@ mod shells {
         restore: bool,
         /// The last one offered to put the typed line aside.
         runs: bool,
+        /// The last one offered to go to another directory for one command.
+        rundir: bool,
         /// Directories of the `cwd` signals, kept apart from `signals`.
         cwds: Vec<String>,
         /// For each `start`, the directory of the `cwd` just before it.
@@ -452,6 +454,7 @@ mod shells {
                 prompt_signals: 0,
                 restore: false,
                 runs: false,
+                rundir: false,
                 cwds: Vec::new(),
                 start_dirs: Vec::new(),
                 after_cwd: false,
@@ -557,8 +560,17 @@ mod shells {
                                 Chunk::Signal(_, Signal::Time { time }) => {
                                     self.times.push((time, false));
                                 }
-                                Chunk::Signal(_, Signal::Prompt { run, restore, .. }) => {
+                                Chunk::Signal(
+                                    _,
+                                    Signal::Prompt {
+                                        run,
+                                        restore,
+                                        rundir,
+                                        ..
+                                    },
+                                ) => {
                                     self.runs = run;
+                                    self.rundir = rundir;
                                     self.prompt_signals += 1;
                                     self.restore = restore;
                                 }
@@ -1184,7 +1196,7 @@ mod shells {
         Suggestion,
     }
 
-    use crate::input::input_editor::{RESTORE_LINE, STASH_LINE, Sequence};
+    use crate::input::input_editor::{ENTER_DIRECTORY, RESTORE_LINE, STASH_LINE, Sequence};
     use Input::{Repeat, Seq, Suggestion, Text};
     use Sequence::*;
 
@@ -1706,6 +1718,262 @@ mod shells {
             )
             .unwrap();
             check_execute(Session::spawn("fish", &home.0), "fish", vi);
+        }
+    }
+
+    /// A directory name a shell would mangle if it read it as code.
+    const ORIGINAL: &str = "orig dir 'q' $HOME;é";
+
+    fn entered(session: &Session) -> Vec<bool> {
+        session
+            .signals
+            .iter()
+            .filter_map(|signal| match signal {
+                Signal::Entered { ok } => Some(*ok),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Asks the shell to go to `directory` as running a block there does: the line put
+    /// aside, then the path and the request. Returns the answer.
+    fn enter(session: &mut Session, directory: &str) -> bool {
+        let before = stashed(session);
+        session.write(std::str::from_utf8(STASH_LINE).unwrap());
+        session.read_until("the line put aside", |s| stashed(s) > before);
+        let answers = entered(session).len();
+        session.write(&format!(
+            "\x1b[200~{directory}\x1b[201~{}",
+            std::str::from_utf8(ENTER_DIRECTORY).unwrap()
+        ));
+        session.read_until("the answer", |s| entered(s).len() > answers);
+        entered(session)[answers]
+    }
+
+    /// Runs `command` once [`enter`] succeeded.
+    fn run_entered(session: &mut Session, command: &str) {
+        let (ends, prompts) = (session.ends(), session.prompts());
+        session.write(&format!("\x1b[200~{command}\x1b[201~\r"));
+        session.read_until(command, |s| s.ends() > ends && s.prompts() > prompts);
+        wait_editor(session);
+        if session.restore {
+            session.write(std::str::from_utf8(RESTORE_LINE).unwrap());
+        }
+    }
+
+    /// The output of `command`, typed at the prompt.
+    fn output_of(session: &mut Session, command: &str) -> String {
+        wait_editor(session);
+        let from = session.output.len();
+        session.run(command);
+        String::from_utf8_lossy(&session.output[from..]).into_owned()
+    }
+
+    /// A command runs in another directory: nothing shows but the command, its status
+    /// and what is typed are kept, and the shell comes back, `OLDPWD` included.
+    fn check_directory(shell: &str, home: &Path) {
+        // Shells report physical directories, and the temporary one of macOS is behind a
+        // symbolic link.
+        let home = &fs::canonicalize(home).unwrap();
+        let original = home.join(ORIGINAL);
+        let other = home.join("other");
+        fs::create_dir_all(&original).unwrap();
+        fs::create_dir_all(&other).unwrap();
+        let original = original.to_str().unwrap();
+        let other = other.to_str().unwrap();
+        let fish = shell == "fish";
+        let status = if fish { "$status" } else { "$?" };
+        let old = if fish { "" } else { "$OLDPWD" };
+        // `x` keeps the marker apart from the echo of the typed command.
+        let state = format!("echo \"st=\"{status}\"|$PWD|{old}|\"end");
+
+        let mut session = Session::spawn(shell, home);
+        assert!(session.rundir, "{shell}");
+        type_text(&mut session, "");
+        session.run("cd other");
+        let expected_old = if fish {
+            String::new()
+        } else {
+            home.to_str().unwrap().to_owned()
+        };
+
+        // The block is the one of the original directory, the next prompt is not.
+        type_text(&mut session, "");
+        assert!(enter(&mut session, original), "{shell}");
+        let cwds = session.cwds.len();
+        run_entered(&mut session, "false");
+        assert_eq!(
+            session.start_dirs.last().unwrap().as_deref(),
+            Some(original),
+            "{shell}"
+        );
+        assert_eq!(session.cwds[cwds..].last().unwrap(), other, "{shell}");
+        assert!(
+            session.signals.contains(&Signal::End { status: Some(1) }),
+            "{shell}"
+        );
+        let output = output_of(&mut session, &state);
+        let expected = format!("st=1|{other}|{expected_old}|end");
+        assert!(output.contains(&expected), "{shell}: {output:?}");
+
+        // What is typed comes back; a `cd` of the command does not stick.
+        type_text(&mut session, "echo kept-");
+        assert!(enter(&mut session, original), "{shell}");
+        run_entered(&mut session, "cd /");
+        let output = output_of(&mut session, "line");
+        assert!(output.contains("kept-line\r\n"), "{shell}: {output:?}");
+        let output = output_of(&mut session, &state);
+        let expected = format!("|{other}|{expected_old}|end");
+        assert!(output.contains(&expected), "{shell}: {output:?}");
+
+        // A missing directory: nothing runs, the line comes back when asked.
+        let started_before = started(&session).len();
+        type_text(&mut session, "echo again-");
+        let missing = home.join("missing");
+        assert!(!enter(&mut session, missing.to_str().unwrap()), "{shell}");
+        session.write(std::str::from_utf8(RESTORE_LINE).unwrap());
+        assert_eq!(started(&session).len(), started_before, "{shell}");
+        let output = output_of(&mut session, "line");
+        assert!(output.contains("again-line\r\n"), "{shell}: {output:?}");
+        let output = output_of(&mut session, &state);
+        assert!(output.contains(&expected), "{shell}: {output:?}");
+
+        // No command after all: the next prompt is back where it was.
+        type_text(&mut session, "");
+        assert!(enter(&mut session, original), "{shell}");
+        wait_editor(&mut session);
+        session.empty_line();
+        let output = output_of(&mut session, &state);
+        assert!(output.contains(&expected), "{shell}: {output:?}");
+
+        // No `cd` in the history.
+        let history = match shell {
+            "zsh" => "fc -l 1",
+            "bash" => "history",
+            _ => "history | command cat",
+        };
+        let output = output_of(&mut session, history);
+        assert!(output.contains("cd other"), "{shell}: {output:?}");
+        assert!(!output.contains("orig dir"), "{shell}: {output:?}");
+        assert!(!output.contains("missing"), "{shell}: {output:?}");
+    }
+
+    #[test]
+    fn zsh_runs_a_command_in_another_directory() {
+        if find("zsh").is_none() {
+            eprintln!("zsh not installed, skipped");
+            return;
+        }
+        for (name, keymap) in [("emacs", "bindkey -e"), ("vi", "bindkey -v")] {
+            let home = TempDir::new(&format!("zsh-directory-{name}"));
+            fs::write(
+                home.0.join(".zshrc"),
+                format!(
+                    "{keymap}\nsetopt auto_pushd\nHISTFILE=$HOME/.history\nHISTSIZE=100\n\
+                     chpwd() {{ print -r -- hook:${{PWD:t}} }}\nPS1='%~ %# '\n{ZSH_READY}"
+                ),
+            )
+            .unwrap();
+            check_directory("zsh", &home.0);
+        }
+    }
+
+    /// `cd -q`: the directory hooks of the user do not run.
+    #[test]
+    fn zsh_redraws_its_prompt_in_the_other_directory_without_hooks() {
+        if find("zsh").is_none() {
+            eprintln!("zsh not installed, skipped");
+            return;
+        }
+        let home = TempDir::new("zsh-directory-prompt");
+        fs::create_dir_all(home.0.join("block-dir")).unwrap();
+        fs::write(
+            home.0.join(".zshrc"),
+            format!("chpwd() {{ print -r -- chpwd-ran }}\nPS1='[%~] '\n{ZSH_READY}"),
+        )
+        .unwrap();
+        let mut session = Session::spawn("zsh", &home.0);
+        wait_editor(&mut session);
+        let from = session.output.len();
+        assert!(enter(
+            &mut session,
+            home.0.join("block-dir").to_str().unwrap()
+        ));
+        session.read_until("the redrawn prompt", |s| {
+            count(&s.output[from..], b"[~/block-dir]") > 0
+        });
+        run_entered(&mut session, "true");
+        let output = String::from_utf8_lossy(&session.output[from..]).into_owned();
+        assert!(!output.contains("chpwd-ran"), "{output:?}");
+    }
+
+    #[test]
+    fn bash_runs_a_command_in_another_directory() {
+        if !bash_rich_input_available() {
+            eprintln!("Bash PS0 is required for Readline editor callbacks, skipped");
+            return;
+        }
+        for (name, mode) in [("emacs", "set -o emacs"), ("vi", "set -o vi")] {
+            let home = TempDir::new(&format!("bash-directory-{name}"));
+            fs::write(
+                home.0.join(".bashrc"),
+                format!(
+                    "{mode}\nshopt -s cdspell\nbind 'set enable-bracketed-paste on'\n\
+                     HISTFILE=$HOME/.history\nPS1='\\w$ '\n{BASH_READY}"
+                ),
+            )
+            .unwrap();
+            check_directory("bash", &home.0);
+        }
+    }
+
+    /// Readline does not expand the prompt again after a `bind -x`: until the command
+    /// line is entered, bash shows the directory left, as the documentation says.
+    #[test]
+    fn bash_keeps_its_prompt_in_the_other_directory() {
+        if !bash_rich_input_available() {
+            eprintln!("Bash PS0 is required for Readline editor callbacks, skipped");
+            return;
+        }
+        let home = TempDir::new("bash-directory-prompt");
+        fs::create_dir_all(home.0.join("block-dir")).unwrap();
+        fs::write(
+            home.0.join(".bashrc"),
+            format!("bind 'set enable-bracketed-paste on'\nPS1='[\\w] '\n{BASH_READY}"),
+        )
+        .unwrap();
+        let mut session = Session::spawn("bash", &home.0);
+        wait_editor(&mut session);
+        let from = session.output.len();
+        assert!(enter(
+            &mut session,
+            home.0.join("block-dir").to_str().unwrap()
+        ));
+        run_entered(&mut session, "true");
+        let output = String::from_utf8_lossy(&session.output[from..]).into_owned();
+        let shown = output.split("]6973;").next().unwrap_or_default();
+        println!("bash prompt after the directory change: {output:?}");
+        assert!(!shown.contains("[~/block-dir]"), "{output:?}");
+    }
+
+    #[test]
+    fn fish_runs_a_command_in_another_directory() {
+        if find("fish").is_none() {
+            eprintln!("fish not installed, skipped");
+            return;
+        }
+        for (name, bindings) in [("emacs", ""), ("vi", "fish_vi_key_bindings\n")] {
+            let home = TempDir::new(&format!("fish-directory-{name}"));
+            let dir = home.0.join(".config").join("fish");
+            fs::create_dir_all(&dir).unwrap();
+            fs::write(
+                dir.join("config.fish"),
+                format!(
+                    "{bindings}function fish_prompt; echo -n (prompt_pwd)'> '; end\n{FISH_READY}"
+                ),
+            )
+            .unwrap();
+            check_directory("fish", &home.0);
         }
     }
 }

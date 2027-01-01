@@ -138,11 +138,16 @@ ligne, chacun nommé par une infobulle :
 
 | Bouton                              | Effet                                             |
 |-------------------------------------|---------------------------------------------------|
+| **Relancer le bloc**                | [Relance la commande](#relancer-une-commande) de ce bloc ; estompé quand c'est impossible, son info-bulle disant pourquoi, et absent pendant l'exécution |
 | **Copier la commande du bloc**      | Copie la commande de ce bloc                      |
 | **Copier la sortie du bloc**        | Copie la sortie de ce bloc ; absent pendant l'exécution, et pour une commande sans sortie |
 | **Menu du bloc** (`⋯`)              | Ouvre sous le bouton les seules actions de ce bloc ; le clic droit propose aussi celles du panneau |
 
 À leur droite, une case à cocher [sélectionne le bloc](#sélectionner-un-bloc).
+
+Tant qu'un bloc est [surveillé](#relancer-à-chaque-changement), sa ligne d'en-tête indique
+**Surveillé**, avec à droite un bouton carré qui arrête la surveillance, visible avec ou sans le
+pointeur. La ligne existe pour ce bloc même si tous ses éléments sont désactivés.
 
 Les boutons de copie prennent ce bloc seul, quelle que soit la sélection.
 
@@ -260,6 +265,99 @@ Le texte part dans le presse-papiers, nettoyé comme pour toute copie (voir
 [Sélection et presse-papiers](selection-and-clipboard.md#ce-qui-est-copié)).
 
 L'assistant peut être interrogé sur un bloc : voir [Depuis un bloc](assistant.md#depuis-un-bloc).
+
+## Relancer une commande
+
+**Relancer le bloc**, dans le menu du clic droit, la palette de commandes ou les
+[boutons de la ligne d'en-tête](#ligne-den-tête), relance la commande d'un bloc à l'invite. Elle n'a
+pas de raccourci : vous pouvez en associer un à `rerun_block` (voir [Raccourcis](keybindings.md)).
+Elle agit sur un seul bloc : s'il y en a plusieurs sélectionnés, le plus récent ; sans sélection, le
+dernier bloc terminé.
+
+Ce que vous avez saisi à l'invite est mis de côté et revient à la suivante, et la commande entre dans
+l'historique du shell comme si vous l'aviez saisie.
+
+Elle est indisponible, le menu et le bouton disant pourquoi, quand :
+
+- le shell n'attend pas à son invite, ou n'a pas d'intégration capable de mettre de côté ce qui est
+  saisi ;
+- le bloc n'a pas de commande : invite vide ou ligne abandonnée avec `Ctrl+C` ;
+- l'invite est sur un autre [hôte](#sessions-ssh) que celui où la commande a été lancée ;
+- la commande contient des caractères cachés ou de contrôle, ou plusieurs lignes que le shell
+  exécuterait une à une.
+
+La palette de commandes ne la propose que lorsqu'elle peut être lancée.
+
+### Dans le répertoire du bloc
+
+Quand l'invite n'est plus dans le répertoire où la commande a été lancée, une boîte de dialogue
+demande où la relancer :
+
+- **Répertoire d'origine** (`Entrée`) l'exécute là-bas. Aucun `cd` n'apparaît, ni dans le terminal ni
+  dans l'historique du shell, et le shell est de retour dans le répertoire courant à l'invite
+  suivante, avec son répertoire précédent (`cd -`) et le code de sortie de la commande. Un `cd` fait
+  par la commande elle-même est donc annulé.
+- **Lancer ici** l'exécute dans le répertoire courant.
+- **Annuler** (`Échap`) ne lance rien.
+
+Si le répertoire est inaccessible, par exemple parce qu'il a été supprimé, rien n'est lancé et un
+message le signale.
+
+Un shell démarré avant cette version de Graphene, ou dont le collage encadré est désactivé, ne peut
+pas changer de répertoire pour une seule commande : la boîte ne propose alors que **Lancer ici**. Avec
+bash, l'invite n'est pas redessinée après le changement de répertoire : elle montre encore le
+répertoire courant devant la commande ; le bloc enregistre le bon. zsh n'exécute pas vos hooks de
+changement de répertoire (`chpwd`, et `direnv` avec eux) pour ce changement.
+
+## Relancer à chaque changement
+
+**Relancer le bloc à chaque changement**, dans le menu du clic droit ou la palette de commandes,
+relance la commande d'un bloc dès qu'un fichier change, pour garder à jour le résultat de tests ou
+d'une compilation. Elle n'a pas de raccourci : vous pouvez en associer un à `watch_block`, et à
+`stop_watch` pour arrêter.
+
+Une boîte demande :
+
+- le **répertoire surveillé**, celui où la commande a été lancée sauf si vous en saisissez un autre.
+  Un chemin relatif part de celui-ci, et `~` désigne votre dossier personnel ;
+- ce qu'il faut **ignorer aussi** : des motifs écrits comme dans un `.gitignore`, un par ligne, par
+  exemple `*.md` puis `dist/`.
+
+`Tab` passe d'un champ à l'autre et `Échap` annule. `Entrée` démarre depuis le champ du répertoire ;
+dans les motifs elle ajoute une ligne, et `Ctrl+Entrée` (`Cmd+Entrée` sur macOS) démarre. La commande est lancée tout de
+suite, puis après chaque changement, une fois les fichiers stables pendant un cinquième de seconde.
+Les changements faits pendant son exécution donnent une seule relance après elle. Chaque exécution a
+lieu dans le répertoire du bloc, comme avec [**Répertoire d'origine**](#dans-le-répertoire-du-bloc),
+et c'est une commande comme une autre : elle entre dans l'historique du shell.
+
+Sous le bloc de départ, qui reste, les exécutions n'ont qu'un seul bloc : chacune remplace le bloc
+de la précédente dès qu'elle démarre, et reste repliée si celle-ci l'était. Une exécution qui porte
+un [signet](#signets) est conservée. Les exécutions remplacées ne reviennent pas quand la fenêtre
+est détachée puis restaurée, mais l'[historique des blocs](#historique-des-blocs) enregistre
+chacune d'elles quand il est activé.
+
+Les fichiers exclus par les `.gitignore` sont ignorés, comme tout le contenu de `.git`.
+
+Une commande qui écrit dans un fichier surveillé, comme un formateur ou une compilation dont la
+sortie n'est pas ignorée, se relance sans fin. Arrêtez la surveillance, puis redémarrez-la avec ce
+fichier dans **Ignorer aussi**.
+
+La mention **Surveillé** est sur le bloc de la dernière exécution. La surveillance s'arrête :
+
+- avec son bouton, **Arrêter la surveillance** dans le menu du clic droit ou la palette de commandes ;
+- dès que vous saisissez, collez, déposez un fichier ou envoyez des touches dans le panneau ;
+- quand l'écran est effacé (`clear`, `Ctrl+L`, ou une commande surveillée qui l'efface elle-même) ;
+- quand le shell change d'hôte, avec `ssh` ou en en revenant ;
+- quand le panneau est fermé, ou la fenêtre détachée ou restaurée ;
+- quand le répertoire surveillé est supprimé, ou que les fichiers ne peuvent plus être surveillés ;
+  sous Linux, une grande arborescence peut atteindre la limite système de fichiers surveillés
+  (`fs.inotify.max_user_watches`).
+
+Seuls les blocs locaux peuvent être surveillés, depuis une invite locale. Une exécution attend que le
+shell soit à son invite.
+
+La notification d'une commande longue (voir [Notifications](configuration.md#notifications)) n'est envoyée, pour
+une exécution surveillée, que si elle fait passer d'un succès à un échec, ou l'inverse.
 
 ## Exporter des blocs
 

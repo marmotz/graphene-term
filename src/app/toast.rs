@@ -12,6 +12,8 @@ use crate::renderer::chrome::tip::TipLayout;
 use crate::renderer::chrome::toast::{self, ToastEntry, ToastLayout, ToastLevel};
 use crate::terminal::layout::Rect;
 use crate::terminal::links::Refusal as LinkRefusal;
+use crate::terminal::watch::End;
+use crate::timeline::rerun::Unavailable;
 
 use super::Session;
 
@@ -71,12 +73,21 @@ pub(super) enum ToastNotice {
     CommandNotInserted(CommandRefusal),
     /// A command of the assistant was not run.
     CommandNotRun(CommandRefusal),
+    /// The command of a block was not run again.
+    BlockNotRerun(Unavailable),
+    /// The shell could not go to the directory a block ran in.
+    RerunDirectoryFailed { path: String },
+    /// A watch stopped by itself.
+    WatchEnded(End),
 }
 
 impl ToastNotice {
     fn level(&self) -> ToastLevel {
         match self {
-            Self::PasteCleaned | Self::ProgramCopied | Self::Copied => ToastLevel::Info,
+            Self::PasteCleaned
+            | Self::ProgramCopied
+            | Self::Copied
+            | Self::WatchEnded(End::Cleared | End::HostChanged) => ToastLevel::Info,
             Self::ProgramCopyRefused
             | Self::TabNotMoved
             | Self::TabLeftDetached
@@ -93,7 +104,12 @@ impl ToastNotice {
             | Self::EditorNotStarted { .. }
             | Self::FileNotWritten { .. }
             | Self::CommandNotInserted(_)
-            | Self::CommandNotRun(_) => ToastLevel::Error,
+            | Self::CommandNotRun(_)
+            | Self::BlockNotRerun(_)
+            | Self::RerunDirectoryFailed { .. }
+            | Self::WatchEnded(End::DirectoryGone | End::Limit | End::Failed(_)) => {
+                ToastLevel::Error
+            }
         }
     }
 
@@ -163,6 +179,21 @@ impl ToastNotice {
             }),
             Self::CommandNotRun(refusal) => Msg::Terminal(TerminalMsg::CommandNotRun {
                 reason: why(refusal),
+            }),
+            Self::BlockNotRerun(unavailable) => Msg::Terminal(TerminalMsg::CommandNotRun {
+                reason: i18n::text(lang, &unavailable.reason()).to_string(),
+            }),
+            Self::RerunDirectoryFailed { path } => {
+                Msg::Terminal(TerminalMsg::RerunDirectoryFailed { path: path.clone() })
+            }
+            Self::WatchEnded(end) => Msg::Terminal(match end {
+                End::DirectoryGone => TerminalMsg::WatchDirectoryGone,
+                End::Limit => TerminalMsg::WatchLimit,
+                End::Failed(error) => TerminalMsg::WatchFailed {
+                    error: error.clone(),
+                },
+                End::Cleared => TerminalMsg::WatchStoppedCleared,
+                End::HostChanged => TerminalMsg::WatchStoppedHost,
             }),
         }
     }

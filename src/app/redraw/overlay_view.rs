@@ -7,18 +7,22 @@ use egui::{Rect, Ui};
 use crate::app::export::view::Request;
 use crate::app::history;
 use crate::app::onboarding::view::Request as OnboardingRequest;
-use crate::i18n::{self, Lang};
+use crate::i18n::{self, Lang, Msg, TerminalMsg};
+use crate::input::platform::Platform;
 use crate::renderer::chrome::command_palette::{CommandPalette, MAX_WIDTH, PADDING};
 use crate::renderer::chrome::dialog::DialogContent;
 use crate::renderer::chrome::name_box::NameBox;
+use crate::renderer::chrome::watch_box::{WatchBox, WatchField};
 use crate::renderer::egui_layer::art_box::art_box;
 use crate::renderer::egui_layer::command_palette::{PaletteClick, command_palette};
 use crate::renderer::egui_layer::context_menu::context_menu;
 use crate::renderer::egui_layer::dialog_box::{DialogClick, dialog_box};
 use crate::renderer::egui_layer::modal::{ModalBox, Placement};
 use crate::renderer::egui_layer::snippet_box::{WIDTH, snippet_box};
-use crate::renderer::egui_layer::text::{Style, Texts};
-use crate::renderer::egui_layer::text_field::{ROW_PADDING, TEXT_PADDING, text_field};
+use crate::renderer::egui_layer::text::{Shown, Style, Texts};
+use crate::renderer::egui_layer::text_field::{
+    ROW_PADDING, TEXT_PADDING, field_with_caret, text_area, text_field,
+};
 use crate::snippets::fill::SnippetFill;
 use crate::theme::palette::{Palette, UiColors};
 
@@ -31,6 +35,7 @@ pub(super) enum OverlayAsked {
     Onboarding(OnboardingRequest),
     History(history::view::Ask),
     Name(NameAsked),
+    Watch(WatchAsked),
     Palette(PaletteAsked),
     Snippet(SnippetAsked),
     Dialog(DialogClick),
@@ -64,6 +69,15 @@ pub(super) enum NameAsked {
     Cancel,
     /// A click in the field, at this byte offset of its text.
     Caret(usize),
+}
+
+/// What the user asked of the box of a watch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum WatchAsked {
+    /// A click beside the box.
+    Cancel,
+    /// A click in a field, at this byte offset of its text.
+    Caret(WatchField, usize),
 }
 
 /// What a frame of an overlay gave.
@@ -101,6 +115,7 @@ pub(super) fn show(
             }
         }
         Overlay::Name(rename) => name_box(ui, rename, lang, preedit),
+        Overlay::Watch(watch) => watch_box(ui, watch, lang, preedit),
         Overlay::Palette { palette, .. } => palette_box(ui, palette, lang, preedit, &colors.ui),
         Overlay::SnippetPopup(fill) => snippet_popup(ui, fill, lang, preedit, colors),
         Overlay::Confirm(confirm) => {
@@ -112,6 +127,12 @@ pub(super) fn show(
         Overlay::Guard(request) => {
             dialog(ui, &DialogContent::guard(request, lang), lang, &colors.ui)
         }
+        Overlay::RerunDirectory(request) => dialog(
+            ui,
+            &DialogContent::rerun_directory(request, lang),
+            lang,
+            &colors.ui,
+        ),
         Overlay::ReplaceLayout(name) => dialog(
             ui,
             &DialogContent::replace_layout(name, lang),
@@ -178,6 +199,83 @@ fn name_box(ui: &mut Ui, rename: &NameBox, lang: Lang, preedit: Option<&str>) ->
     OverlayFrame {
         asked: asked.map(OverlayAsked::Name),
         ime_area: Some(shown.inner.ime_area),
+    }
+}
+
+/// The box asking what to watch: two labelled fields, the help of the patterns, why it
+/// refused and the keys.
+fn watch_box(ui: &mut Ui, watch: &WatchBox, lang: Lang, preedit: Option<&str>) -> OverlayFrame {
+    let modal = ModalBox {
+        id: "watch",
+        width: MAX_WIDTH,
+        padding: PADDING as i8,
+        placement: Placement::Top,
+    };
+    let shown = modal.show(ui.ctx(), |ui| {
+        ui.spacing_mut().item_spacing = egui::Vec2::ZERO;
+        let line = |ui: &mut Ui, text: Shown| {
+            ui.horizontal(|ui| {
+                ui.add_space(TEXT_PADDING);
+                ui.show_label(text);
+            });
+        };
+        let message = |msg: TerminalMsg| i18n::text(lang, &Msg::Terminal(msg));
+        ui.add_space(ROW_PADDING);
+        line(ui, message(TerminalMsg::WatchBoxTitle).strong());
+        let mut clicked = None;
+        let mut ime_area = None;
+        for (field, label) in [
+            (WatchField::Directory, TerminalMsg::WatchBoxDirectory),
+            (WatchField::Patterns, TerminalMsg::WatchBoxPatterns),
+        ] {
+            ui.add_space(3.0 * ROW_PADDING);
+            line(ui, message(label).weak());
+            ui.add_space(ROW_PADDING);
+            let active = watch.active() == field;
+            let model = watch.field(field);
+            let preedit = preedit.filter(|_| active);
+            let drawn = match field {
+                WatchField::Directory => field_with_caret(ui, model, preedit, "", active),
+                WatchField::Patterns => text_area(ui, model, preedit, active),
+            };
+            if let Some(at) = drawn.clicked {
+                clicked = Some((field, at));
+            }
+            if active {
+                ime_area = Some(drawn.ime_area);
+            }
+        }
+        ui.add_space(ROW_PADDING);
+        line(
+            ui,
+            message(TerminalMsg::WatchBoxPatternsHint).small().weak(),
+        );
+        if let Some(error) = watch.error() {
+            ui.add_space(2.0 * ROW_PADDING);
+            let text = i18n::text(lang, &error).small();
+            line(ui, text.color(ui.visuals().error_fg_color));
+        }
+        ui.add_space(3.0 * ROW_PADDING);
+        let modifier = match Platform::current() {
+            Platform::Linux => "Ctrl",
+            Platform::Mac => "Cmd",
+        };
+        let keys = TerminalMsg::WatchBoxKeys {
+            modifier: modifier.to_owned(),
+        };
+        line(ui, message(keys).small().weak());
+        ui.add_space(ROW_PADDING);
+        (clicked, ime_area)
+    });
+    let (clicked, ime_area) = shown.inner;
+    let asked = if shown.closed {
+        Some(WatchAsked::Cancel)
+    } else {
+        clicked.map(|(field, at)| WatchAsked::Caret(field, at))
+    };
+    OverlayFrame {
+        asked: asked.map(OverlayAsked::Watch),
+        ime_area,
     }
 }
 

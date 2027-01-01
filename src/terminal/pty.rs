@@ -193,6 +193,11 @@ fn flush_sync<L: EventListener>(
 fn line_bytes(timeline: &mut Timeline, mode: TermMode) -> Option<Vec<u8>> {
     let reading = mode.contains(TermMode::BRACKETED_PASTE);
     Some(match timeline.line_run.take(reading)? {
+        LineAction::Enter(directory) => {
+            let mut bytes = input::paste_bytes(&directory, mode).bytes;
+            bytes.extend_from_slice(input_editor::ENTER_DIRECTORY);
+            bytes
+        }
         LineAction::Run(command) => {
             let mut bytes = input::paste_bytes(&command, mode).bytes;
             bytes.push(b'\r');
@@ -311,7 +316,7 @@ enum TmuxStep {
 
 /// A change to the output kept by the journal of the pane: a kitty image sequence sent by
 /// temporary file or shared memory gets its in-line form, and the lines of the tmux protocol
-/// already read go away. The journal of the pane on the multiplexing server replaces
+/// already read go away, as does the run of a watch replaced by the next one. The journal of the pane on the multiplexing server replaces
 /// `start..end` (absolute offsets) with `bytes`, since the source of the image is gone when
 /// it is replayed, and what tmux told is no longer true. The bytes after it move by the
 /// change in length, and so does the count of the reader.
@@ -483,6 +488,16 @@ impl OutputReader {
                 bytes.extend_from_slice(&inline.payload);
                 bytes.extend_from_slice(b"\x1b\\");
                 self.patch(start, end, bytes);
+                timeline.set_offset(self.received);
+            }
+            // The run of a watch replaced by the one which starts.
+            if let Some(cut) = timeline.take_cut() {
+                if self.inline_images() {
+                    self.patch(cut.start, cut.end, Vec::new());
+                } else {
+                    // No journal to change, but the offsets are counted alike.
+                    self.received -= cut.end - cut.start;
+                }
                 timeline.set_offset(self.received);
             }
         }

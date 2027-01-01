@@ -43,7 +43,7 @@ features:
     page: themes.md
   - id: command-blocks
     title: Command blocks
-    text: Each command and its output form a block with its exit status, start time and run time. Select, copy (also with the buttons of the hovered block), fold, bookmark, export, filter (text or jq) and search them. The most common failures are explained under the block. An optional encrypted history keeps them searchable weeks later.
+    text: Each command and its output form a block with its exit status, start time and run time. Select, rerun (once or on each file change) and copy (also with the buttons of the hovered block), fold, bookmark, export, filter (text or jq) and search them. The most common failures are explained under the block. An optional encrypted history keeps them searchable weeks later.
     screenshot:
       scene: command-blocks
       alt: 'Command blocks with a bookmarked one and the matches of a history search.'

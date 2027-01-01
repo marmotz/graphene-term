@@ -36,6 +36,19 @@ if [[ -o interactive && -n $_graphene_token ]]; then
   typeset -gF _graphene_started=0
   # The directory at the last prompt: a command that leaves it sends `cwd` again.
   typeset -g _graphene_prompt_pwd=$PWD
+  # Set while one command runs in another directory (see `_graphene_enter`): the
+  # directory to come back to, and the `OLDPWD` of then.
+  typeset -g _graphene_return=''
+  typeset -g _graphene_return_oldpwd=''
+
+  # Back from the directory of one command, without the directory hooks.
+  _graphene_leave() {
+    [[ -n $_graphene_return ]] || return 0
+    setopt localoptions no_auto_pushd
+    builtin cd -q -- $_graphene_return 2>/dev/null
+    OLDPWD=$_graphene_return_oldpwd
+    _graphene_return=''
+  }
 
   # The current directory, before each prompt and each command.
   _graphene_cwd() {
@@ -74,11 +87,12 @@ if [[ -o interactive && -n $_graphene_token ]]; then
     elif (( _graphene_prompted && ! _graphene_line_finished )); then
       builtin print -rn -- $'\e]6973;'"$_graphene_token;cancel"$'\e\\'
     fi
+    _graphene_leave
     _graphene_prompted=1
     _graphene_line_finished=0
     _graphene_prompt_pwd=$PWD
     _graphene_cwd
-    builtin print -rn -- $'\e]6973;'"$_graphene_token;prompt;run"$'\e\\'
+    builtin print -rn -- $'\e]6973;'"$_graphene_token;prompt;run;rundir"$'\e\\'
     return $ret
   }
 
@@ -158,6 +172,32 @@ if [[ -o interactive && -n $_graphene_token ]]; then
     return 0
   }
 
+  # Running a command in another directory: Graphene pastes it on the emptied line, and
+  # `entered` answers whether the shell is there. The next prompt comes back.
+  _graphene_enter() {
+    if [[ $CONTEXT != start ]]; then
+      zle .beep
+      return 0
+    fi
+    setopt localoptions no_auto_pushd
+    local dir=$BUFFER from=$PWD oldpwd=${OLDPWD-}
+    BUFFER=''
+    if [[ -d $dir ]] && builtin cd -q -- $dir 2>/dev/null; then
+      if [[ -z $_graphene_return ]]; then
+        _graphene_return=$from
+        _graphene_return_oldpwd=$oldpwd
+      fi
+      _graphene_prompt_pwd=$PWD
+      _graphene_cwd >$TTY
+      builtin print -rn -- $'\e]6973;'"$_graphene_token;entered;ok"$'\e\\' >$TTY
+      zle reset-prompt
+    else
+      builtin print -rn -- $'\e]6973;'"$_graphene_token;entered;fail"$'\e\\' >$TTY
+      zle -R
+    fi
+    return 0
+  }
+
   typeset -ga _graphene_bindings=(
     $'\e[59136u' _graphene_char_left
     $'\e[59137u' _graphene_char_right
@@ -189,8 +229,14 @@ if [[ -o interactive && -n $_graphene_token ]]; then
       add-zle-hook-widget line-init _graphene_unstash
     fi
     builtin zle -N _graphene_stash
+    builtin zle -N _graphene_enter
     for keymap in emacs viins vicmd; do
       builtin bindkey -M $keymap $'\e[59150u' _graphene_stash
+      # Asked for the line back when no next prompt gives it.
+      builtin bindkey -M $keymap $'\e[59151u' _graphene_unstash
+    done
+    for keymap in emacs viins; do
+      builtin bindkey -M $keymap $'\e[59152u' _graphene_enter
     done
     for seq widget in "${_graphene_bindings[@]}"; do
       builtin zle -N $widget

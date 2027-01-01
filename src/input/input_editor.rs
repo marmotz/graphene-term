@@ -338,6 +338,9 @@ pub const STASH_LINE: &[u8] = b"\x1b[59150u";
 
 /// Asks the shell to put that line back, after `prompt;restore` (bash).
 pub const RESTORE_LINE: &[u8] = b"\x1b[59151u";
+/// Asks the shell to go to the directory pasted on its empty command line, for the
+/// next command only: it answers `entered;ok` or `entered;fail`.
+pub const ENTER_DIRECTORY: &[u8] = b"\x1b[59152u";
 
 impl Sequence {
     /// Bytes written to the PTY for this sequence.

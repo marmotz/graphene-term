@@ -137,11 +137,17 @@ Schaltflächen, jede mit einem Tooltip:
 
 | Schaltfläche                        | Wirkung                                         |
 |-------------------------------------|-------------------------------------------------|
+| **Block erneut ausführen**          | [Führt den Befehl](#einen-befehl-erneut-ausführen) dieses Blocks erneut aus; verblasst, wenn das nicht geht, der Tooltip nennt den Grund, und fehlt, solange der Befehl läuft |
 | **Befehl des Blocks kopieren**      | Kopiert den Befehl dieses Blocks                |
 | **Ausgabe des Blocks kopieren**     | Kopiert die Ausgabe dieses Blocks; fehlt, solange der Befehl läuft, und bei einem Befehl ohne Ausgabe |
 | **Blockmenü** (`⋯`)                 | Öffnet unter der Schaltfläche nur die Aktionen dieses Blocks; der Rechtsklick bietet auch die des Bereichs |
 
 Rechts davon [wählt ein Kästchen den Block aus](#einen-block-auswählen).
+
+Solange ein Block [überwacht](#bei-jeder-änderung-erneut-ausführen) wird, steht in seiner Kopfzeile
+**Überwacht**, rechts mit einer quadratischen Schaltfläche, die die Überwachung beendet und mit wie
+ohne Zeiger zu sehen ist. Die Zeile ist für diesen Block auch dann da, wenn alle ihre Elemente
+abgeschaltet sind.
 
 Die Kopier-Schaltflächen nehmen nur diesen Block, was auch immer ausgewählt ist.
 
@@ -263,6 +269,100 @@ Der Text geht in die Zwischenablage, bereinigt wie jede Kopie (siehe
 [Auswahl und Zwischenablage](selection-and-clipboard.md#was-kopiert-wird)).
 
 Zu einem Block kann der Assistent befragt werden: siehe [Von einem Block aus](assistant.md#von-einem-block-aus).
+
+## Einen Befehl erneut ausführen
+
+**Block erneut ausführen** im Rechtsklickmenü, in der Befehlspalette oder bei den
+[Schaltflächen der Kopfzeile](#kopfzeile) führt den Befehl eines Blocks erneut am Prompt aus. Es gibt
+dafür kein Tastenkürzel: Sie können eines an `rerun_block` binden (siehe
+[Tastenkürzel](keybindings.md)). Die Aktion betrifft einen Block: Sind mehrere ausgewählt, den
+neuesten; ohne Auswahl den letzten fertigen Block.
+
+Was Sie am Prompt getippt haben, wird beiseitegelegt und kommt beim nächsten zurück, und der Befehl
+landet im Verlauf der Shell, als hätten Sie ihn getippt.
+
+Sie ist nicht verfügbar, Menü und Schaltfläche nennen den Grund, wenn:
+
+- die Shell nicht am Prompt wartet oder keine Integration hat, die das Getippte beiseitelegen kann;
+- der Block keinen Befehl hat: ein leerer Prompt oder eine mit `Ctrl+C` abgebrochene Zeile;
+- der Prompt auf einem anderen [Host](#ssh-sitzungen) liegt als dem, auf dem der Befehl lief;
+- der Befehl versteckte Zeichen oder Steuerzeichen enthält oder mehrere Zeilen, die die Shell einzeln
+  ausführen würde.
+
+Die Befehlspalette führt die Aktion nur auf, wenn sie ausgeführt werden kann.
+
+### Im Verzeichnis des Blocks
+
+Ist der Prompt nicht mehr in dem Verzeichnis, in dem der Befehl lief, fragt ein Dialog, wo er
+ausgeführt werden soll:
+
+- **Ursprüngliches Verzeichnis** (`Enter`) führt ihn dort aus. Kein `cd` erscheint, weder im Terminal
+  noch im Verlauf der Shell, und beim nächsten Prompt ist die Shell wieder im aktuellen Verzeichnis,
+  mit ihrem vorherigen Verzeichnis (`cd -`) und dem Exit-Code des Befehls. Ein `cd` des Befehls selbst
+  wird damit rückgängig gemacht.
+- **Hier ausführen** führt ihn im aktuellen Verzeichnis aus.
+- **Abbrechen** (`Escape`) führt nichts aus.
+
+Lässt sich das Verzeichnis nicht betreten, etwa weil es gelöscht wurde, wird nichts ausgeführt und
+eine Meldung sagt es.
+
+Eine Shell, die vor dieser Version von Graphene gestartet wurde oder bei der das geklammerte Einfügen
+abgeschaltet ist, kann nicht für einen einzelnen Befehl in ein anderes Verzeichnis wechseln: Der
+Dialog bietet dann nur **Hier ausführen** an. Bei bash wird der Prompt nach dem Verzeichniswechsel
+nicht neu gezeichnet, vor dem Befehl steht also noch das aktuelle Verzeichnis; der Block speichert das
+richtige. zsh führt Ihre Hooks beim Verzeichniswechsel (`chpwd`, und `direnv` damit) für diesen
+Wechsel nicht aus.
+
+## Bei jeder Änderung erneut ausführen
+
+**Block bei jeder Änderung erneut ausführen** im Rechtsklickmenü oder in der Befehlspalette führt
+den Befehl eines Blocks jedes Mal erneut aus, wenn sich eine Datei ändert, damit das Ergebnis von
+Tests oder eines Builds aktuell bleibt. Es gibt dafür kein Tastenkürzel: Sie können eines an
+`watch_block` binden, und an `stop_watch` zum Beenden.
+
+Ein Dialog fragt nach:
+
+- dem **überwachten Verzeichnis**, dem, in dem der Befehl lief, sofern Sie kein anderes eingeben. Ein
+  relativer Pfad beginnt dort, und `~` ist Ihr persönliches Verzeichnis;
+- dem, was **außerdem zu ignorieren** ist: Muster wie in einer `.gitignore`, eines pro Zeile, etwa
+  `*.md` und dann `dist/`.
+
+`Tab` wechselt zwischen den Feldern und `Esc` bricht ab. `Enter` startet aus dem Verzeichnisfeld; in
+den Mustern fügt es eine Zeile ein, und `Ctrl+Enter` (`Cmd+Enter` unter macOS) startet. Der Befehl läuft sofort und
+danach bei jeder Änderung, sobald die Dateien eine Fünftelsekunde lang unverändert sind. Änderungen
+während eines Laufs ergeben danach genau einen weiteren. Jeder Lauf findet im Verzeichnis des Blocks
+statt, wie bei [**Ursprüngliches Verzeichnis**](#im-verzeichnis-des-blocks), und ist ein Befehl wie
+jeder andere: Er landet im Verlauf der Shell.
+
+Unter dem Ausgangsblock, der bleibt, gibt es für die Läufe nur einen einzigen Block: Jeder ersetzt
+den Block des vorherigen Laufs, sobald er startet, und bleibt eingeklappt, wenn jener es war. Ein
+Lauf mit [Lesezeichen](#lesezeichen) bleibt erhalten. Die ersetzten Läufe kommen nicht zurück, wenn
+das Fenster abgetrennt und wiederhergestellt wird; der [Blockverlauf](#blockverlauf) zeichnet jedoch
+jeden von ihnen auf, wenn er eingeschaltet ist.
+
+Von den `.gitignore`-Dateien ausgeschlossene Dateien werden ignoriert, ebenso alles in `.git`.
+
+Ein Befehl, der in eine überwachte Datei schreibt, etwa ein Formatierer oder ein Build, dessen
+Ausgabe nicht ignoriert wird, läuft immer wieder. Beenden Sie die Überwachung und starten Sie sie mit
+dieser Datei unter **Außerdem ignorieren**.
+
+Die Angabe **Überwacht** steht am Block des letzten Laufs. Die Überwachung endet:
+
+- mit ihrer Schaltfläche, **Überwachung beenden** im Rechtsklickmenü oder in der Befehlspalette;
+- sobald Sie tippen, einfügen, eine Datei ablegen oder Tasten an den Bereich senden;
+- wenn der Bildschirm gelöscht wird (`clear`, `Ctrl+L` oder ein überwachter Befehl, der ihn selbst
+  löscht);
+- wenn die Shell den Host wechselt, mit `ssh` oder zurück;
+- wenn der Bereich geschlossen oder das Fenster abgekoppelt oder wiederhergestellt wird;
+- wenn das überwachte Verzeichnis entfernt wird oder die Dateien nicht mehr überwacht werden können;
+  unter Linux kann ein großer Verzeichnisbaum die Systemgrenze für überwachte Dateien erreichen
+  (`fs.inotify.max_user_watches`).
+
+Nur lokale Blöcke lassen sich überwachen, von einem lokalen Prompt aus. Ein Lauf wartet, bis die
+Shell am Prompt ist.
+
+Die Benachrichtigung zu einem langen Befehl (siehe [Benachrichtigungen](configuration.md#notifications)) wird bei
+einem überwachten Lauf nur gesendet, wenn aus einem Erfolg ein Fehlschlag wird oder umgekehrt.
 
 ## Blöcke exportieren
 

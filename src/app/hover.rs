@@ -23,6 +23,7 @@ use crate::terminal::links::{self, Link, Target};
 use crate::terminal::path_lookup::{self, FoundPath, OpenRequest, OpenTarget, PathKey};
 use crate::timeline::BlockId;
 use crate::timeline::explanation::ButtonKind;
+use crate::timeline::rerun;
 use crate::timeline::view::RowSource;
 
 use super::toast::ToastNotice;
@@ -509,11 +510,27 @@ impl Session {
     /// What the button of a header bar under the pointer does, unless the wheel or a
     /// box over the window hides it.
     fn bar_button_tooltip(&self) -> Option<String> {
-        let (_, button) = self.hover.bar_button?;
+        let (pane, button) = self.hover.bar_button?;
         if self.hover.tooltip_hidden || self.overlay.is_some() {
             return None;
         }
         let message = match button {
+            BarButton::StopWatch => {
+                let root = self.workspace.pane(pane)?.watched_root()?;
+                Msg::Terminal(TerminalMsg::WatchStopTooltip {
+                    path: root.display().to_string(),
+                })
+            }
+            BarButton::Rerun => {
+                let unavailable = self
+                    .hover
+                    .card
+                    .and_then(|(_, block)| self.workspace.pane(pane)?.rerun_unavailable(block));
+                unavailable.map_or(
+                    Msg::Action(ActionMsg::RerunBlock),
+                    rerun::Unavailable::reason,
+                )
+            }
             BarButton::CopyCommand => Msg::Action(ActionMsg::CopyCommand),
             BarButton::CopyOutput => Msg::Action(ActionMsg::CopyOutput),
             BarButton::Menu => Msg::Terminal(TerminalMsg::BlockMenu),

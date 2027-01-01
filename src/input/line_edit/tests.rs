@@ -389,3 +389,36 @@ fn a_click_gives_an_offset_from_the_shown_start() {
     // Only "llo" fits before the caret.
     assert_eq!(field.offset_at(11.0, 30.0, measure), 3);
 }
+
+#[test]
+fn only_a_field_of_several_lines_keeps_the_line_breaks() {
+    let mut area = LineEdit::multiline();
+    area.insert("a\r\nb\rc\t");
+    assert_eq!(area.text(), "a\nb\nc");
+    let mut line = field("");
+    line.insert("a\nb");
+    assert_eq!(line.text(), "a b");
+}
+
+#[test]
+fn the_arrows_home_and_end_follow_the_lines() {
+    let mut area = LineEdit::multiline();
+    area.insert("abcd\né\nxyz");
+    named(&mut area, NamedKey::ArrowUp);
+    assert_eq!(area.caret(), "abcd\né".len());
+    named(&mut area, NamedKey::ArrowUp);
+    assert_eq!(area.caret(), 1);
+    named(&mut area, NamedKey::ArrowUp);
+    assert_eq!(area.caret(), 0);
+    named(&mut area, NamedKey::End);
+    assert_eq!(area.caret(), 4);
+    named(&mut area, NamedKey::ArrowDown);
+    named(&mut area, NamedKey::ArrowDown);
+    assert_eq!(area.caret(), "abcd\né\nx".len());
+    named(&mut area, NamedKey::Home);
+    assert_eq!(area.caret(), "abcd\né\n".len());
+    held(&mut area, NamedKey::Home, ModifiersState::CONTROL);
+    assert_eq!(area.caret(), 0);
+    held(&mut area, NamedKey::ArrowDown, ModifiersState::SHIFT);
+    assert_eq!(area.selected_text(), Some("abcd\n"));
+}

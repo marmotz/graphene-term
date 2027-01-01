@@ -315,6 +315,14 @@ impl Session {
             return;
         };
         let part = match button {
+            BarButton::StopWatch => {
+                self.stop_watch(pane_id);
+                return;
+            }
+            BarButton::Rerun => {
+                self.rerun_block(pane_id, Some(block));
+                return;
+            }
             BarButton::CopyCommand => Part::Command,
             BarButton::CopyOutput => Part::Output,
             BarButton::Menu => {

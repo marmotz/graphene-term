@@ -107,7 +107,12 @@ pub enum Signal {
         run: bool,
         /// The script holds a typed line to put back.
         restore: bool,
+        /// The script goes to another directory for one command (`rundir`).
+        rundir: bool,
     },
+    /// The answer to the request to go to a directory for one command: `ok` when the
+    /// shell is there, its command line empty.
+    Entered { ok: bool },
     /// The typed line is put aside: the command line is empty.
     Stashed,
     /// The `ssh` wrapper asks for the integration mode of `host` (`user@host`), and
@@ -526,9 +531,15 @@ fn parse(rest: &[u8], overflowed: bool) -> Option<Signal> {
                 indented: has(b"indented"),
                 run: has(b"run"),
                 restore: has(b"restore"),
+                rundir: has(b"rundir"),
             })
         }
         b"stashed" if !overflowed => Some(Signal::Stashed),
+        b"entered" if !overflowed => match value {
+            b"ok" => Some(Signal::Entered { ok: true }),
+            b"fail" => Some(Signal::Entered { ok: false }),
+            _ => None,
+        },
         b"env" if !overflowed => parse_env(value),
         kind if !overflowed => ssh::parse(kind, value),
         _ => None,

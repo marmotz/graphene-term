@@ -134,11 +134,16 @@ named by a tooltip:
 
 | Button                    | Does                                                        |
 |---------------------------|-------------------------------------------------------------|
+| **Rerun block**           | [Runs the command](#rerunning-a-command) of this block again; faded when it cannot, its tooltip saying why, and not shown while the command runs |
 | **Copy block command**    | Copies the command of this block                            |
 | **Copy block output**     | Copies the output of this block; not shown while the command runs, nor for a command without output |
 | **Block menu** (`⋯`)      | Opens the actions of this block alone under the button; a right click also offers those of the pane |
 
 Right of them, a checkbox [selects the block](#selecting-a-block).
+
+While a block is [watched](#rerunning-on-each-change), its header line says **Watching**, with a
+square button at the right which stops the watch, shown with or without the pointer. The line is
+there for this block even with all its elements turned off.
 
 The copy buttons take this block alone, whatever is selected.
 
@@ -255,6 +260,94 @@ The text goes to the clipboard, cleaned like any copy (see
 [Selection and clipboard](selection-and-clipboard.md#what-gets-copied)).
 
 The assistant can be asked about a block: see [From a block](assistant.md#from-a-block).
+
+## Rerunning a command
+
+**Rerun block**, in the right-click menu, the command palette or the
+[buttons of the header line](#header-line), runs the command of a block again at the prompt. It has
+no shortcut: you can bind one as `rerun_block` (see [Keybindings](keybindings.md)). It acts on one
+block: with several selected, the most recent of them; without a selection, the last finished block.
+
+What you have typed at the prompt is set aside and comes back at the next one, and the command goes
+into the history of the shell as if you had typed it.
+
+It is not available, and the menu and the button say why, when:
+
+- the shell is not waiting at its prompt, or has no shell integration able to set aside what is
+  typed;
+- the block has no command: an empty prompt or a line abandoned with `Ctrl+C`;
+- the prompt is on another [host](#ssh-sessions) than the one the command ran on;
+- the command holds hidden or control characters, or several lines that the shell would run one by
+  one.
+
+The command palette only lists it when it can run.
+
+### In the directory of the block
+
+When the prompt is no longer in the directory the command ran in, a dialog asks where to run it:
+
+- **Original directory** (`Enter`) runs it there. No `cd` shows, in the terminal or in the history
+  of the shell, and the shell is back in the current directory at the next prompt, with its
+  previous directory (`cd -`) and the exit status of the command. A `cd` made by the command
+  itself is therefore undone.
+- **Run here** runs it in the current directory.
+- **Cancel** (`Esc`) runs nothing.
+
+If the directory cannot be entered, for instance because it was deleted, nothing runs and a
+message says so.
+
+A shell started before this version of Graphene, or with bracketed paste turned off, cannot go to
+another directory for one command: the dialog then only offers **Run here**. With bash, the prompt
+is not drawn again after the directory change, so it still shows the current directory in front of
+the command; the block records the right one. zsh does not run your directory hooks (`chpwd`, and
+`direnv` with them) for this change.
+
+## Rerunning on each change
+
+**Rerun block on each change**, in the right-click menu or the command palette, runs the command of
+a block again each time a file changes, to keep the result of tests or of a build up to date. It
+has no shortcut: you can bind `watch_block`, and `stop_watch` to stop it.
+
+A box asks for:
+
+- the **watched directory**, the one the command ran in unless you type another. A relative path
+  starts from it, and `~` is your home;
+- what to **also ignore**: patterns written as in a `.gitignore`, one per line, such as `*.md`
+  then `dist/`.
+
+`Tab` goes from one field to the other and `Esc` cancels. `Enter` starts from the directory field;
+in the patterns it adds a line, and `Ctrl+Enter` (`Cmd+Enter` on macOS) starts. The command runs at once,
+then after each change, once the files have been still for a fifth of a second. Changes made while
+it runs give one more run after it. Each run happens in the directory of the block, as with
+[**Original directory**](#in-the-directory-of-the-block), and is a command like any other: it goes
+into the history of the shell.
+
+Below the block you started from, which stays, there is a single block for the runs: each one
+replaces the block of the run before as soon as it starts, and stays folded if that one was. A run
+with a [bookmark](#bookmarks) is kept. The replaced runs do not come back when the window is
+detached then restored, but the [block history](#block-history) records each of them when it is
+on.
+
+The files the `.gitignore` files exclude are ignored, as is everything in `.git`.
+
+A command which writes into a watched file, such as a formatter or a build whose output is not
+ignored, runs again and again. Stop the watch, then start it with this file in **Also ignore**.
+
+The **Watching** line shows on the block of the latest run. The watch stops:
+
+- with its button, **Stop watching** in the right-click menu or the command palette;
+- as soon as you type, paste, drop a file or send keys in the pane;
+- when the screen is cleared (`clear`, `Ctrl+L`, or a watched command which clears it itself);
+- when the shell changes host, with `ssh` or back from it;
+- when the pane is closed, or the window detached or restored;
+- when the watched directory is removed, or the files can no longer be watched; on Linux, a large
+  tree can reach the system limit of watched files (`fs.inotify.max_user_watches`).
+
+Only local blocks can be watched, from a local prompt. A run waits for the shell to be at its
+prompt.
+
+A notification for a long command (see [Notifications](configuration.md#notifications)) is only sent for a
+watched run when it turns a success into a failure, or the reverse.
 
 ## Exporting blocks
 

@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#in-the-directory-of-the-block"
+
+en = """
+Rerunning a block after changing directory now asks where to run it: in the directory of the block, without any visible cd, or in the current one.
+"""

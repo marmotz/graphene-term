@@ -282,6 +282,7 @@ impl Timeline {
             | Signal::Cancel
             | Signal::Prompt { .. }
             | Signal::Stashed
+            | Signal::Entered { .. }
             | Signal::Cwd { .. }
             | Signal::SshMode { .. } => self
                 .levels

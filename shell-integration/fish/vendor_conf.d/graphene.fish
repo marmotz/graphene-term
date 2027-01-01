@@ -42,6 +42,13 @@ if status is-interactive; and test -n "$__graphene_token"
         end
     end
 
+    # Back from the directory of one command (see `__graphene_enter`).
+    function __graphene_leave
+        set -q __graphene_return; or return
+        builtin cd -- $__graphene_return 2>/dev/null
+        set -e __graphene_return
+    end
+
     # $argv is the command line. Not emitted for an empty one.
     function __graphene_preexec --on-event fish_preexec
         set -l encoded (printf '%s' $argv | command base64 -w0 2>/dev/null)
@@ -61,15 +68,18 @@ if status is-interactive; and test -n "$__graphene_token"
         end
         printf '\e]6973;%s;duration;%s\e\\' $__graphene_token $CMD_DURATION
         printf '\e]6973;%s;end;%s\e\\' $__graphene_token $ret
+        __graphene_leave
     end
 
     # The line editor is about to read a command line: the rich input editor of
     # Graphene may send its key sequences. `indented`: fish indents the next lines of a
     # command by the width of the prompt, blanks that are not part of the command.
     function __graphene_prompt --on-event fish_prompt
+        # No command ran there: no `postexec` came back.
+        __graphene_leave
         set -g __graphene_prompt_pwd $PWD
         __graphene_cwd
-        printf '\e]6973;%s;prompt;indented;run\e\\' $__graphene_token
+        printf '\e]6973;%s;prompt;indented;run;rundir\e\\' $__graphene_token
     end
 
     # `ssh` keeps the integration on the remote host; `command ssh` bypasses it. A
@@ -123,6 +133,28 @@ if status is-interactive; and test -n "$__graphene_token"
         printf '\e]6973;%s;stashed\e\\' $__graphene_token
     end
 
+    # Running a command in another directory: Graphene pastes it on the emptied line,
+    # and `entered` answers whether the shell is there. `builtin cd` leaves the
+    # directory history of `cd` alone. The next command line comes back.
+    function __graphene_enter
+        if commandline --search-mode; or commandline --paging-mode
+            printf '\a'
+            return
+        end
+        set -l dir (commandline | string collect)
+        commandline -r ''
+        set -l from $PWD
+        if test -d "$dir"; and builtin cd -- $dir 2>/dev/null
+            set -q __graphene_return; or set -g __graphene_return $from
+            set -g __graphene_prompt_pwd $PWD
+            __graphene_cwd
+            printf '\e]6973;%s;entered;ok\e\\' $__graphene_token
+            commandline -f repaint
+        else
+            printf '\e]6973;%s;entered;fail\e\\' $__graphene_token
+        end
+    end
+
     function __graphene_unstash --on-event fish_prompt
         set -q __graphene_stashed; or return
         commandline -r -- $__graphene_stashed
@@ -141,8 +173,11 @@ if status is-interactive; and test -n "$__graphene_token"
         # Raw sequences starting with \e keep the old bind syntax in fish 4.
         for mode in default insert visual replace replace_one
             bind -M $mode \e\[59150u __graphene_stash
+            # Asked for the line back when no next prompt gives it.
+            bind -M $mode \e\[59151u __graphene_unstash
         end
         for mode in default insert
+            bind -M $mode \e\[59152u __graphene_enter
             bind -M $mode \e\[59136u $left
             bind -M $mode \e\[59137u $right
             bind -M $mode \e\[59138u backward-word

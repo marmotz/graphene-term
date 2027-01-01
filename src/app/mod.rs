@@ -49,6 +49,7 @@ mod tips;
 mod tmux;
 mod tmux_actions;
 mod toast;
+mod watch;
 
 use std::sync::Arc;
 use std::sync::mpsc::Receiver;
@@ -83,10 +84,11 @@ use crate::platform::taskbar::Taskbar;
 use crate::renderer::Renderer;
 use crate::renderer::chrome::command_palette::CommandPalette;
 use crate::renderer::chrome::context_menu::ContextMenu;
-use crate::renderer::chrome::dialog::{ConfirmClose, GuardRequest, SshModeRequest};
+use crate::renderer::chrome::dialog::{ConfirmClose, GuardRequest, RerunDirectory, SshModeRequest};
 use crate::renderer::chrome::name_box::NameBox;
 use crate::renderer::chrome::tip::{TipHit, TipLayout};
 use crate::renderer::chrome::toast::ToastLayout;
+use crate::renderer::chrome::watch_box::WatchBox;
 use crate::renderer::cursor_blink::CursorBlink;
 use crate::renderer::egui_layer::EguiLayer;
 use crate::renderer::frame_cache::FrameCache;
@@ -210,6 +212,8 @@ enum Overlay {
     SshMode(SshModeRequest),
     /// An action held until the user allows it.
     Guard(GuardRequest),
+    /// The directory a block is to run in, asked to the user.
+    RerunDirectory(RerunDirectory),
     /// The command palette, with the snippets its `Command::Snippet` entries index.
     Palette {
         palette: Box<CommandPalette>,
@@ -220,6 +224,8 @@ enum Overlay {
     },
     /// The box renaming a tab, or naming the layout the window is saved as.
     Name(NameBox),
+    /// The box asking what to watch to run a block on each change.
+    Watch(Box<WatchBox>),
     /// The question before the layout of this name is replaced.
     ReplaceLayout(String),
     /// The form filling the parameters of a snippet.

@@ -144,6 +144,8 @@ src/
     tmux.rs          tmux control mode: events of the gateways, tabs of the tmux windows, card of the
                      control panes and its clicks
     tmux_actions.rs  what the user does to the tabs and panes of tmux, as commands for tmux
+    watch.rs         blocks run on each file change: the box opened, the signals of the watches,
+                     the runs and the toasts of their ends
   assistant/
     mod.rs           Conversation of a pane: messages, draft, preview, state of the request (pure,
                      kept in memory only)
@@ -419,6 +421,7 @@ src/
       pane_bar.rs      pane title bar: bar / content split, title and close button layout,
                        hit-testing, press routing (pure)
       key_hints.rs     layout of the mode badge and of the list of the next keys (pure)
+      watch_box.rs     box asking what to watch: directory and ignored patterns, keys (pure)
       name_box.rs      box asking a name (tab, bookmark, layout): field, heading, keys
                        (pure)
       scene.rs         interface layer: dividers, active pane border, drop highlight,
@@ -608,6 +611,10 @@ src/
                      over those of the window, cached
     context.rs       RuleContext: user, host, directory and command of a pane, for the rules
     pane.rs          Pane: one shell and its view state (layout, scroll, selection, blocks)
+    watch.rs         state of a block run on each file change: when a run is due, the block of
+                     the latest one, what ends it (pure)
+    watch/files.rs   the watch-files thread: directory watched with notify, `.gitignore` rules
+                     and added patterns, debounce
     process.rs       /proc lookups (proc_pidinfo, proc_name on macOS): foreground process group,
                      program name, current directory
     progress.rs      OSC 9;4 progress: parsing, state, transitions and expiry (pure, time passed in)
@@ -678,6 +685,7 @@ src/
                      the columns, the suggested command and its Insert button (pure but
                      for the lookups of diagnosis.rs); view.rs gives it rows at the bottom
                      of the card, which no selection, copy nor `graphene ctl` reads
+    rerun.rs         whether the command of a block can run again, and where (pure)
     block_actions.rs  target blocks, block navigation, copied block / command / output (pure)
     block_selection.rs  selected blocks of a pane: range anchor and last block targeted (pure)
     bookmarks.rs     bookmarks of the blocks: mark, unmark, name (pure)
@@ -696,7 +704,7 @@ src/
     fold_animation.rs  fold chevron animations, per pane (pure, time passed in)
     frozen_view.rs   history view held still while output arrives: copy of the current block,
                      later blocks ignored by view.rs (pure)
-    run.rs           command run for the user (**Execute** of the assistant): the typed line put
+    run.rs           command run for the user (**Execute** of the assistant, rerun): the typed line put
                      aside by the shell, the command and the restore written after its answers (pure)
     shell_integration.rs  zsh / bash / fish integration: scripts written at startup, injection env
     ssh.rs           remote sessions: levels pushed by the ssh signals, events for the UI thread (pure)

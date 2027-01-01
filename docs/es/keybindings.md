@@ -423,6 +423,8 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 | `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Tamaño de fuente |
 | `previous_block`, `next_block`           | Seleccionar el bloque de comando anterior / siguiente |
 | `select_all_blocks`, `clear_block_selection` | Seleccionar todos los bloques / deseleccionarlos (sin atajo por defecto) |
+| `rerun_block`                            | Volver a ejecutar el comando de un bloque (sin atajo predeterminado) |
+| `watch_block`, `stop_watch`              | Volver a ejecutar un bloque con cada cambio de archivos / detener (sin atajo predeterminado) |
 | `copy_command`, `copy_output`            | Copiar el comando / la salida de un bloque        |
 | `export_block`                           | Abrir la ventana de exportación                   |
 | `toggle_fold`, `toggle_fold_all`         | Plegar un bloque / todos los bloques              |

@@ -290,9 +290,10 @@ Mosaikzeichen kommen weiterhin aus der Schriftart.
 | `show_duration`  | `true`   | `true` oder `false`. Zeigt in der [Kopfzeile](command-blocks.md#kopfzeile) des Blocks, wie lange ein Befehl lief oder schon läuft, ab 1 s. |
 | `show_exit_code` | `true`   | `true` oder `false`. Zeigt dort den Exit-Code eines fehlgeschlagenen Befehls. |
 | `show_start_time` | `true`   | `true` oder `false`. Zeigt dort, wann ein Befehl gestartet wurde, mit Datum, wenn es nicht heute war. |
+| `rerun_button` | `true` | `true` oder `false`. Zeigt in der Kopfzeile des Blocks unter dem Zeiger eine Schaltfläche, die [den Befehl erneut ausführt](command-blocks.md#einen-befehl-erneut-ausführen). |
 | `copy_command_button` | `true` | `true` oder `false`. Zeigt in der Kopfzeile des Blocks unter dem Zeiger eine Schaltfläche, die den Befehl kopiert. |
 | `copy_output_button` | `true` | `true` oder `false`. Zeigt dort eine Schaltfläche, die die Ausgabe kopiert; fehlt, solange der Befehl läuft. |
-| `menu_button` | `true` | `true` oder `false`. Zeigt dort eine Schaltfläche, die das Menü des Blocks öffnet. Sind alle sechs aus, haben die Blöcke keine Kopfzeile. |
+| `menu_button` | `true` | `true` oder `false`. Zeigt dort eine Schaltfläche, die das Menü des Blocks öffnet. Sind alle sieben aus, haben die Blöcke keine Kopfzeile. |
 | `failure_dashes` | `true` | `true` oder `false`. Strichelt den Statusbalken eines [fehlgeschlagenen Befehls](command-blocks.md#blöcke). |
 
 ### `[history]`

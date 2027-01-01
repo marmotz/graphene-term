@@ -42,6 +42,9 @@ toggle-fold = Block ein- / ausklappen
 toggle-fold-all = Alle Blöcke ein- / ausklappen
 fold-block = Block einklappen
 unfold-block = Block ausklappen
+rerun-block = Block erneut ausführen
+watch-block = Block bei jeder Änderung erneut ausführen
+stop-watch = Überwachung beenden
 toggle-bookmark = Lesezeichen setzen / entfernen
 toggle-structured-view = Strukturierte Ansicht / Text
 show-as-format = Als { $format } anzeigen
@@ -83,6 +86,33 @@ filter-count = { $total ->
    *[other] { $shown } / { $total } Zeilen
 }
 block-menu = Blockmenü
+rerun-no-command = Dieser Block hat keinen Befehl, der erneut ausgeführt werden kann.
+rerun-other-host = Der Prompt ist nicht auf dem Host, auf dem dieser Befehl lief.
+rerun-no-directory-change = Diese Shell kann nicht in das Verzeichnis des Blocks wechseln.
+rerun-directory-title = Im Verzeichnis des Blocks ausführen?
+rerun-directory-message = Der Prompt ist nicht mehr in dem Verzeichnis, in dem dieser Befehl lief.
+rerun-directory-unavailable = Diese Shell kann nicht für einen Befehl dorthin zurück. Öffnen Sie eine neue.
+rerun-directory-original = Block:  { $path }
+rerun-directory-current = Prompt: { $path }
+rerun-here = Hier ausführen
+rerun-original = Ursprüngliches Verzeichnis
+rerun-directory-failed = Befehl nicht ausgeführt: Wechsel nach { $path } nicht möglich
+watch-remote = Dateien eines entfernten Hosts können nicht überwacht werden.
+watch-no-thread = Die Dateien können nicht überwacht werden.
+watch-indicator = Überwacht
+watch-stop-tooltip = Überwachung von { $path } beenden
+watch-box-title = Bei jeder Dateiänderung erneut ausführen
+watch-box-directory = Überwachtes Verzeichnis
+watch-box-patterns = Außerdem ignorieren
+watch-box-patterns-hint = Muster wie in .gitignore, eines pro Zeile. Von .gitignore ausgeschlossene Dateien werden bereits ignoriert.
+watch-box-keys = { $modifier }+Enter: starten   Tab: nächstes Feld   Esc: abbrechen
+watch-no-directory = Dieses Verzeichnis gibt es nicht.
+watch-invalid-pattern = Ungültiges Muster: { $pattern }
+watch-directory-gone = Überwachung beendet: Das Verzeichnis wurde entfernt.
+watch-limit = Überwachung beendet: Die Systemgrenze für überwachte Dateien ist erreicht. Ignorieren Sie mehr Dateien oder überwachen Sie ein kleineres Verzeichnis.
+watch-failed = Überwachung beendet: { $error }
+watch-stopped-cleared = Überwachung beendet: Der Bildschirm wurde gelöscht.
+watch-stopped-host = Überwachung beendet: Die Shell hat den Host gewechselt.
 blocks-selected = { $count ->
     [one] 1 Block ausgewählt
    *[other] { $count } Blöcke ausgewählt
@@ -420,6 +450,7 @@ settings-field = { $field ->
     [blocks-show-duration] Dauer
     [blocks-show-exit-code] Exit-Code
     [blocks-show-start-time] Startzeit
+    [blocks-rerun-button] Schaltfläche „Erneut ausführen“
     [blocks-copy-command-button] Schaltfläche „Befehl kopieren“
     [blocks-copy-output-button] Schaltfläche „Ausgabe kopieren“
     [blocks-menu-button] Menü-Schaltfläche
@@ -531,6 +562,7 @@ settings-field-hint = { $field ->
     [blocks-show-duration] Laufzeit in der Kopfzeile des Blocks, ab 1 s. Standard: an.
     [blocks-show-exit-code] Exit-Code eines fehlgeschlagenen Befehls in der Kopfzeile. Standard: an.
     [blocks-show-start-time] Start des Befehls, mit Datum, wenn nicht heute. Standard: an.
+    [blocks-rerun-button] Führt den Befehl des Blocks unter dem Zeiger erneut aus. Standard: an.
     [blocks-copy-command-button] Kopiert den Befehl des Blocks unter dem Zeiger. Standard: an.
     [blocks-copy-output-button] Kopiert die Ausgabe des Blocks unter dem Zeiger. Standard: an.
     [blocks-menu-button] Öffnet das Menü des Blocks unter dem Zeiger. Standard: an.
@@ -871,6 +903,9 @@ action-description = { $action ->
     [toggle-fold-all] Klappt alle beendeten Blöcke ein, oder alle aus.
     [toggle-structured-view] Zeigt die Ausgabe des ausgewählten (oder letzten) Blocks als Baum oder Tabelle an oder kehrt zum Text zurück.
     [toggle-filter] Filtert die Ausgabe des ausgewählten (oder letzten) Blocks mit Text- oder Regex-Schritten oder kehrt zum Text zurück.
+    [watch-block] Führt den Befehl eines Blocks bei jeder Dateiänderung erneut aus.
+    [stop-watch] Beendet die erneute Ausführung eines Blocks bei Dateiänderungen.
+    [rerun-block] Führt den Befehl des ausgewählten oder letzten Blocks erneut aus.
     [toggle-bookmark] Markiert den ausgewählten (oder letzten) Block oder entfernt sein Lesezeichen. Markierte Blöcke bleiben, wenn der Verlauf voll ist.
     [name-bookmark] Benennt das Lesezeichen des ausgewählten (oder letzten) Blocks und setzt es bei Bedarf.
     [previous-bookmark] Wählt den markierten Block darüber aus.

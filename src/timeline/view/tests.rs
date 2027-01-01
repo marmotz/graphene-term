@@ -934,6 +934,7 @@ const BARS: BlocksConfig = BlocksConfig {
     show_duration: true,
     show_exit_code: true,
     show_start_time: false,
+    rerun_button: false,
     copy_command_button: false,
     copy_output_button: false,
     menu_button: false,

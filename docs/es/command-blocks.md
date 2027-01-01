@@ -136,11 +136,16 @@ línea, cada uno con su descripción emergente:
 
 | Botón                             | Qué hace                                             |
 |-----------------------------------|------------------------------------------------------|
+| **Volver a ejecutar el bloque**   | [Vuelve a ejecutar el comando](#volver-a-ejecutar-un-comando) de este bloque; atenuado cuando no es posible, con el motivo en su ayuda emergente, y no aparece mientras el comando se ejecuta |
 | **Copiar el comando del bloque**  | Copia el comando de este bloque                      |
 | **Copiar la salida del bloque**   | Copia la salida de este bloque; no aparece mientras el comando se ejecuta, ni con un comando sin salida |
 | **Menú del bloque** (`⋯`)         | Abre bajo el botón solo las acciones de este bloque; el clic derecho ofrece además las del panel |
 
 A su derecha, una casilla [selecciona el bloque](#seleccionar-un-bloque).
+
+Mientras un bloque está [vigilado](#volver-a-ejecutar-con-cada-cambio), su línea de cabecera
+indica **Vigilando**, con un botón cuadrado a la derecha que detiene la vigilancia, visible con o
+sin el puntero. La línea existe para este bloque aunque todos sus elementos estén desactivados.
 
 Los botones de copia toman solo este bloque, sea cual sea la selección.
 
@@ -259,6 +264,98 @@ El texto va al portapapeles, limpiado como cualquier copia (consulte
 [Selección y portapapeles](selection-and-clipboard.md#qué-se-copia)).
 
 Se puede preguntar al asistente por un bloque: vea [Desde un bloque](assistant.md#desde-un-bloque).
+
+## Volver a ejecutar un comando
+
+**Volver a ejecutar el bloque**, en el menú del clic derecho, la paleta de comandos o los
+[botones de la línea de cabecera](#línea-de-cabecera), vuelve a ejecutar el comando de un bloque en el
+indicador. No tiene atajo: puede asignar uno a `rerun_block` (consulte [Atajos](keybindings.md)).
+Actúa sobre un solo bloque: con varios seleccionados, el más reciente; sin selección, el último bloque
+terminado.
+
+Lo que haya escrito en el indicador se aparta y vuelve en el siguiente, y el comando entra en el
+historial del shell como si lo hubiera escrito.
+
+No está disponible, y el menú y el botón dicen por qué, cuando:
+
+- el shell no está esperando en su indicador, o no tiene una integración capaz de apartar lo escrito;
+- el bloque no tiene comando: un indicador vacío o una línea abandonada con `Ctrl+C`;
+- el indicador está en otro [host](#sesiones-ssh) distinto de aquel en el que se ejecutó el comando;
+- el comando contiene caracteres ocultos o de control, o varias líneas que el shell ejecutaría una a
+  una.
+
+La paleta de comandos solo lo muestra cuando puede ejecutarse.
+
+### En el directorio del bloque
+
+Cuando el indicador ya no está en el directorio en el que se ejecutó el comando, un cuadro de diálogo
+pregunta dónde ejecutarlo:
+
+- **Directorio original** (`Enter`) lo ejecuta allí. No aparece ningún `cd`, ni en el terminal ni en
+  el historial del shell, y el shell vuelve al directorio actual en el siguiente indicador, con su
+  directorio anterior (`cd -`) y el código de salida del comando. Un `cd` hecho por el propio comando
+  queda por tanto anulado.
+- **Ejecutar aquí** lo ejecuta en el directorio actual.
+- **Cancelar** (`Escape`) no ejecuta nada.
+
+Si no se puede entrar en el directorio, por ejemplo porque se ha eliminado, no se ejecuta nada y un
+mensaje lo indica.
+
+Un shell iniciado antes de esta versión de Graphene, o con el pegado delimitado desactivado, no puede
+ir a otro directorio para un solo comando: el cuadro solo ofrece entonces **Ejecutar aquí**. Con bash,
+el indicador no se vuelve a dibujar tras el cambio de directorio, así que sigue mostrando el
+directorio actual delante del comando; el bloque guarda el correcto. zsh no ejecuta sus hooks de
+cambio de directorio (`chpwd`, y `direnv` con ellos) en este cambio.
+
+## Volver a ejecutar con cada cambio
+
+**Volver a ejecutar el bloque con cada cambio**, en el menú del clic derecho o la paleta de
+comandos, vuelve a ejecutar el comando de un bloque cada vez que cambia un archivo, para mantener al
+día el resultado de unas pruebas o de una compilación. No tiene atajo: puede asignar uno a
+`watch_block`, y a `stop_watch` para detenerlo.
+
+Un cuadro pide:
+
+- el **directorio vigilado**, aquel en el que se ejecutó el comando salvo que escriba otro. Una ruta
+  relativa parte de él, y `~` es su carpeta personal;
+- lo que hay que **ignorar además**: patrones escritos como en un `.gitignore`, uno por línea, como
+  `*.md` y luego `dist/`.
+
+`Tab` pasa de un campo a otro y `Escape` cancela. `Enter` empieza desde el campo del directorio; en
+los patrones añade una línea, y `Ctrl+Enter` (`Cmd+Enter` en macOS) empieza. El comando se ejecuta enseguida y
+después con cada cambio, cuando los archivos llevan quietos una quinta parte de segundo. Los cambios
+hechos mientras se ejecuta dan una sola ejecución más después. Cada ejecución tiene lugar en el
+directorio del bloque, como con [**Directorio original**](#en-el-directorio-del-bloque), y es un
+comando como cualquier otro: entra en el historial del shell.
+
+Debajo del bloque de partida, que se conserva, las ejecuciones tienen un solo bloque: cada una
+sustituye al bloque de la anterior en cuanto empieza, y sigue plegada si aquel lo estaba. Una
+ejecución con un [marcador](#marcadores) se conserva. Las ejecuciones sustituidas no vuelven cuando
+la ventana se separa y después se restaura, pero el [historial de bloques](#historial-de-bloques)
+registra cada una de ellas cuando está activado.
+
+Los archivos que excluyen los `.gitignore` se ignoran, igual que todo lo que hay en `.git`.
+
+Un comando que escribe en un archivo vigilado, como un formateador o una compilación cuya salida no
+se ignora, se ejecuta una y otra vez. Detenga la vigilancia y vuelva a empezarla con ese archivo en
+**Ignorar además**.
+
+La indicación **Vigilando** está en el bloque de la última ejecución. La vigilancia se detiene:
+
+- con su botón, **Detener la vigilancia** en el menú del clic derecho o la paleta de comandos;
+- en cuanto escribe, pega, suelta un archivo o envía teclas en el panel;
+- cuando se borra la pantalla (`clear`, `Ctrl+L`, o un comando vigilado que la borra él mismo);
+- cuando el shell cambia de host, con `ssh` o al volver;
+- cuando se cierra el panel, o se separa o restaura la ventana;
+- cuando se elimina el directorio vigilado, o ya no se pueden vigilar los archivos; en Linux, un
+  árbol grande puede alcanzar el límite del sistema de archivos vigilados
+  (`fs.inotify.max_user_watches`).
+
+Solo se pueden vigilar bloques locales, desde un indicador local. Una ejecución espera a que el shell
+esté en su indicador.
+
+La notificación de un comando largo (consulte [Notificaciones](configuration.md#notifications)) solo se envía, en
+una ejecución vigilada, cuando pasa de un éxito a un fallo, o al revés.
 
 ## Exportar bloques
 

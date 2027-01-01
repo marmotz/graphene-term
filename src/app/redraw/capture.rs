@@ -20,11 +20,13 @@ use crate::terminal::EventProxy;
 use crate::terminal::PaneId;
 use crate::terminal::copy_mode::CopyMode;
 use crate::terminal::layout::BarButton;
+use crate::terminal::pane::prompt_state;
 use crate::terminal::pane::{self, Hold, Pane};
 use crate::terminal::progress::{self, ProgressView};
 use crate::theme::palette::Palette;
 use crate::timeline::explanation::ButtonKind;
 use crate::timeline::filter::worker::{Answer, FilterWorker};
+use crate::timeline::rerun;
 use crate::timeline::stopwatch::Stopwatch;
 use crate::timeline::structured::worker::StructuredWorker;
 use crate::timeline::triggers::highlights;
@@ -53,6 +55,8 @@ pub(in crate::app) struct FrameKey {
     hovered: Option<BlockId>,
     /// Button of its header bar under the pointer.
     bar_button: Option<BarButton>,
+    /// The block under the pointer cannot be run again now.
+    rerun_disabled: bool,
     /// Block whose checkbox is under the pointer.
     checkbox: Option<BlockId>,
     /// Block whose status bar is under the pointer.
@@ -247,6 +251,7 @@ impl Session {
             link: None,
             hovered: None,
             bar_button: None,
+            rerun_disabled: false,
             checkbox: None,
             status_bar: None,
             suggestion_hovered: None,
@@ -326,6 +331,9 @@ impl Session {
                 .map(|(_, source, range)| (*source, range.clone())),
             hovered: of_pane(self.hover.card, id),
             bar_button: of_pane(self.hover.bar_button, id),
+            rerun_disabled: of_pane(self.hover.card, id).is_some_and(|block| {
+                rerun::command(&timeline, block, prompt_state(&timeline, *term.mode())).is_err()
+            }),
             checkbox: of_pane(self.hover.checkbox, id),
             status_bar: of_pane(self.hover.status_bar, id),
             suggestion_hovered: self
@@ -384,6 +392,8 @@ fn offer_controls(
     columns: usize,
     selecting: bool,
 ) {
+    // Before the hovered card, which gets all its buttons.
+    frame::offer_stop_watch(&mut frame.cards, timeline, rows, columns);
     if let Some(block) = key.hovered {
         frame::offer_bookmark(&mut frame.cards, timeline, rows, block);
         frame::offer_buttons(
@@ -393,6 +403,7 @@ fn offer_controls(
             block,
             columns,
             key.bar_button,
+            key.rerun_disabled,
         );
     }
     frame::offer_checkboxes(

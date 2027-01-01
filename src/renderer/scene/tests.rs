@@ -653,6 +653,7 @@ fn row_of(glyphs: &[(usize, char, [f32; 4])]) -> String {
 }
 
 const FAILED: HeaderBar = HeaderBar {
+    watching: false,
     exit_code: Some(127),
     interrupted: false,
     duration: Some(Duration::from_secs(72)),
@@ -1331,6 +1332,8 @@ fn button_frame(count: usize, buttons: Option<CardButtons>) -> Frame {
 }
 
 const EVERY_BUTTON: BarButtons = BarButtons {
+    stop_watch: false,
+    rerun: false,
     copy_command: true,
     copy_output: true,
     menu: true,
@@ -1353,6 +1356,7 @@ fn the_buttons_are_drawn_at_the_right_of_the_header_bar() {
     let rects = button_rects(Some(CardButtons {
         shown: EVERY_BUTTON,
         hovered: None,
+        rerun_disabled: false,
     }));
     // Three dots, the output icon, then the command icon, from the right.
     let shapes: Vec<u32> = rects.iter().map(|rect| rect.shape).collect();
@@ -1383,11 +1387,36 @@ fn the_buttons_are_drawn_at_the_right_of_the_header_bar() {
 }
 
 #[test]
+fn the_rerun_button_stands_left_of_the_copies_and_fades_when_it_cannot_act() {
+    let l = buttons_layout();
+    let rerun = |rerun_disabled| {
+        let rects = button_rects(Some(CardButtons {
+            shown: BarButtons {
+                rerun: true,
+                ..EVERY_BUTTON
+            },
+            hovered: Some(BarButton::Rerun),
+            rerun_disabled,
+        }));
+        let icon = *rects.last().expect("buttons");
+        assert_eq!(icon.shape, Shape::Rerun as u32);
+        assert!(icon.position[0] < l.cell_x(30 - 9), "{icon:?}");
+        (rects.len(), icon.color[3])
+    };
+    let (enabled, opaque) = rerun(false);
+    let (disabled, faded) = rerun(true);
+    // No hover background on a button which cannot act.
+    assert_eq!(disabled + 1, enabled);
+    assert!(faded < opaque);
+}
+
+#[test]
 fn the_button_under_the_pointer_has_a_background() {
     let l = buttons_layout();
     let rects = button_rects(Some(CardButtons {
         shown: EVERY_BUTTON,
         hovered: Some(BarButton::CopyOutput),
+        rerun_disabled: false,
     }));
     assert_eq!(rects.len(), 6);
     let background = rects[3];
@@ -1707,4 +1736,39 @@ fn a_checkbox_without_a_header_bar_hides_the_text_under_it() {
 fn a_bookmark_name_on_a_header_bar_leaves_the_checkbox_columns() {
     let glyphs = bar_row(FAILED, Some("build"), 30);
     assert_eq!(row_of(&glyphs), "✗ 127  1 min 12 s    build");
+}
+
+#[test]
+fn the_watched_bar_says_so_and_draws_a_square_stopping_it_at_the_right() {
+    let l = buttons_layout();
+    let mut watched = button_frame(1, None);
+    if let Some(bar) = &mut watched.cards[0].bar {
+        bar.watching = true;
+    }
+    let plain = build_base(&button_frame(1, None), &l, false, false);
+    let drawn = build_base(&watched, &l, false, false);
+    assert!(drawn.glyphs.len() > plain.glyphs.len(), "the label");
+
+    watched.cards[0].buttons = Some(CardButtons {
+        shown: BarButtons {
+            stop_watch: true,
+            ..BarButtons::default()
+        },
+        hovered: None,
+        rerun_disabled: false,
+    });
+    let with_button = build_base(&watched, &l, false, false).over;
+    let added: Vec<_> = with_button
+        .iter()
+        .filter(|rect| !drawn.over.contains(rect))
+        .collect();
+    let [stop] = added[..] else {
+        panic!("{added:?}");
+    };
+    assert_eq!(stop.size[0], stop.size[1]);
+    assert!(stop.position[0] >= l.cell_x(30 - 3), "{stop:?}");
+    assert!(
+        stop.position[0] + stop.size[0] <= l.grid_right(),
+        "{stop:?}"
+    );
 }

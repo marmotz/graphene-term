@@ -28,7 +28,7 @@ panneaux.
   retour, et une ligne d'en-tête avec son heure de lancement, sa durée et ce code ; sélectionnez-en un ou
   plusieurs avec leurs cases à cocher, des clics ou le menu du clic droit, copiez-les ou exportez-les depuis la barre
   de sélection, repliez-les et dépliez-les, ou utilisez les boutons du bloc survolé
-  pour copier sa commande ou sa sortie et ouvrir son menu ; un bloc en échec a aussi une
+  pour relancer sa commande (dans son propre répertoire si vous en avez changé), la copier ou copier sa sortie et ouvrir son menu ; relancez un bloc à chaque changement de fichier, chaque exécution remplaçant la précédente, en respectant `.gitignore` ; un bloc en échec a aussi une
   bande en tirets, reconnaissable sans les couleurs :
   [blocs de commande](docs/fr/command-blocks.md).
 - **Erreurs expliquées** : sous une commande introuvable, refusée, à laquelle il manque un

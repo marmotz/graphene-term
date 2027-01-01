@@ -42,6 +42,9 @@ toggle-fold = Plegar / desplegar el bloque
 toggle-fold-all = Plegar / desplegar todos los bloques
 fold-block = Plegar el bloque
 unfold-block = Desplegar el bloque
+rerun-block = Volver a ejecutar el bloque
+watch-block = Volver a ejecutar el bloque con cada cambio
+stop-watch = Detener la vigilancia
 toggle-bookmark = Poner / quitar marcador
 toggle-structured-view = Vista estructurada / texto
 show-as-format = Mostrar como { $format }
@@ -83,6 +86,33 @@ filter-count = { $total ->
    *[other] { $shown } / { $total } líneas
 }
 block-menu = Menú del bloque
+rerun-no-command = Este bloque no tiene ningún comando que volver a ejecutar.
+rerun-other-host = El indicador no está en el host en el que se ejecutó este comando.
+rerun-no-directory-change = Este shell no puede ir al directorio del bloque.
+rerun-directory-title = ¿Ejecutar en el directorio del bloque?
+rerun-directory-message = El indicador ya no está en el directorio en el que se ejecutó este comando.
+rerun-directory-unavailable = Este shell no puede volver allí para un solo comando. Abra uno nuevo.
+rerun-directory-original = Bloque:    { $path }
+rerun-directory-current = Indicador: { $path }
+rerun-here = Ejecutar aquí
+rerun-original = Directorio original
+rerun-directory-failed = Comando no ejecutado: no se puede entrar en { $path }
+watch-remote = No se pueden vigilar los archivos de un host remoto.
+watch-no-thread = No se pueden vigilar los archivos.
+watch-indicator = Vigilando
+watch-stop-tooltip = Detener la vigilancia de { $path }
+watch-box-title = Volver a ejecutar con cada cambio de archivos
+watch-box-directory = Directorio vigilado
+watch-box-patterns = Ignorar además
+watch-box-patterns-hint = Patrones como en .gitignore, uno por línea. Los archivos que .gitignore excluye ya se ignoran.
+watch-box-keys = { $modifier }+Enter: empezar   Tab: campo siguiente   Escape: cancelar
+watch-no-directory = Este directorio no existe.
+watch-invalid-pattern = Patrón no válido: { $pattern }
+watch-directory-gone = Vigilancia detenida: se ha eliminado el directorio.
+watch-limit = Vigilancia detenida: se ha alcanzado el límite del sistema de archivos vigilados. Ignore más archivos o vigile un directorio más pequeño.
+watch-failed = Vigilancia detenida: { $error }
+watch-stopped-cleared = Vigilancia detenida: se ha borrado la pantalla.
+watch-stopped-host = Vigilancia detenida: el shell ha cambiado de host.
 blocks-selected = { $count ->
     [one] 1 bloque seleccionado
    *[other] { $count } bloques seleccionados
@@ -420,6 +450,7 @@ settings-field = { $field ->
     [blocks-show-duration] Duración
     [blocks-show-exit-code] Código de salida
     [blocks-show-start-time] Hora de inicio
+    [blocks-rerun-button] Botón de volver a ejecutar
     [blocks-copy-command-button] Botón de copiar el comando
     [blocks-copy-output-button] Botón de copiar la salida
     [blocks-menu-button] Botón del menú
@@ -531,6 +562,7 @@ settings-field-hint = { $field ->
     [blocks-show-duration] Duración del comando en la cabecera del bloque, desde 1 s. Predeterminado: sí.
     [blocks-show-exit-code] Código de salida de un comando fallido en la cabecera. Predeterminado: sí.
     [blocks-show-start-time] Inicio del comando, con la fecha si no fue hoy. Predeterminado: sí.
+    [blocks-rerun-button] Vuelve a ejecutar el comando del bloque bajo el puntero. Predeterminado: sí.
     [blocks-copy-command-button] Copia el comando del bloque bajo el puntero. Predeterminado: sí.
     [blocks-copy-output-button] Copia la salida del bloque bajo el puntero. Predeterminado: sí.
     [blocks-menu-button] Abre el menú del bloque bajo el puntero. Predeterminado: sí.
@@ -871,6 +903,9 @@ action-description = { $action ->
     [toggle-fold-all] Pliega todos los bloques terminados, o los despliega todos.
     [toggle-structured-view] Muestra la salida del bloque seleccionado (o del último) como árbol o tabla, o vuelve a su texto.
     [toggle-filter] Filtra la salida del bloque seleccionado (o del último) con pasos de texto o regex, o vuelve a su texto.
+    [watch-block] Vuelve a ejecutar el comando de un bloque con cada cambio de archivos.
+    [stop-watch] Deja de ejecutar un bloque con cada cambio de archivos.
+    [rerun-block] Vuelve a ejecutar el comando del bloque seleccionado, o del último.
     [toggle-bookmark] Marca el bloque seleccionado (o el último), o quita su marcador. Los bloques marcados se conservan cuando el historial está lleno.
     [name-bookmark] Nombra el marcador del bloque seleccionado (o el último), marcándolo si hace falta.
     [previous-bookmark] Selecciona el bloque marcado de arriba.

@@ -481,6 +481,8 @@ pub struct HeaderBar {
     /// Columns kept at the right of the bar for its buttons, see
     /// [`Self::button_columns`].
     pub buttons: usize,
+    /// The block is watched: the bar says so.
+    pub watching: bool,
 }
 
 /// The start of a command in local time.
@@ -645,6 +647,8 @@ pub struct CardButtons {
     pub shown: BarButtons,
     /// The one under the pointer.
     pub hovered: Option<BarButton>,
+    /// The block cannot be run again now: its button is faded.
+    pub rerun_disabled: bool,
 }
 
 /// Card drawn behind the consecutive view rows of one block.
@@ -1545,6 +1549,9 @@ pub fn bar_buttons(timeline: &Timeline, id: BlockId, columns: usize) -> BarButto
     }
     let shown = timeline.bar();
     BarButtons {
+        stop_watch: timeline.watches(id),
+        // A command still running has nothing to run again yet.
+        rerun: shown.rerun_button && timeline.block(id).is_some(),
         copy_command: shown.copy_command_button,
         copy_output: shown.copy_output_button
             && timeline
@@ -1564,14 +1571,39 @@ pub fn offer_buttons(
     id: BlockId,
     columns: usize,
     hovered: Option<BarButton>,
+    rerun_disabled: bool,
 ) {
     for card in cards {
         if card.bar.is_some() && view[card.rows.start].block == Some(id) {
             card.buttons = Some(CardButtons {
                 shown: bar_buttons(timeline, id, columns),
                 hovered,
+                rerun_disabled,
             });
         }
+    }
+}
+
+/// Puts the button stopping the watch on the header bar of the watched card, hovered or
+/// not, on rows of `columns` cells.
+pub fn offer_stop_watch(cards: &mut [Card], timeline: &Timeline, view: &[ViewRow], columns: usize) {
+    for card in cards {
+        let Some(id) = view[card.rows.start].block else {
+            continue;
+        };
+        if card.bar.is_none() || !timeline.watches(id) {
+            continue;
+        }
+        let all = bar_buttons(timeline, id, columns);
+        card.buttons = Some(CardButtons {
+            shown: BarButtons {
+                stop_watch: all.stop_watch,
+                before_checkbox: all.before_checkbox,
+                ..BarButtons::default()
+            },
+            hovered: None,
+            rerun_disabled: false,
+        });
     }
 }
 
@@ -1659,8 +1691,10 @@ fn header_bar(timeline: &Timeline, id: BlockId) -> HeaderBar {
         Some(block) => block.started_at,
         None => timeline.current().started_at,
     };
+    let watching = timeline.watches(id);
     HeaderBar {
-        buttons: shown.button_count(),
+        buttons: shown.button_count() + usize::from(watching),
+        watching,
         exit_code: block
             .filter(|_| shown.show_exit_code)
             .and_then(|block| match block.status {

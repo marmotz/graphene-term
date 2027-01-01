@@ -9,6 +9,7 @@ use crate::input::keybindings::ModeTables;
 use crate::terminal::layout::{CellSize, Rect};
 use crate::theme::tab_color::{NamedTabColor, TabColor};
 use crate::timeline::BlockId;
+use crate::timeline::testing::TOKEN;
 use crate::timeline::testing::{Session, start};
 use crate::workspace::DIVIDER_THICKNESS;
 
@@ -808,6 +809,8 @@ fn the_export_entry_counts_the_selected_blocks() {
 fn pane_and_clipboard_actions_follow_the_context() {
     let ws = single_pane();
     let everything = PaneContext {
+        stop_watch: true,
+        watch_block: true,
         assistant_explain: true,
         assistant_fix: true,
         copy: true,
@@ -820,6 +823,7 @@ fn pane_and_clipboard_actions_follow_the_context() {
         clear_block_selection: true,
         toggle_fold: true,
         toggle_fold_all: true,
+        rerun: true,
         toggle_bookmark: true,
         structured_view: true,
         filter: true,
@@ -1752,4 +1756,24 @@ fn pane_context_offers_to_select_all_blocks_and_to_deselect_them() {
         false,
     );
     assert!(!context.select_all_blocks && !context.clear_block_selection);
+}
+
+#[test]
+fn the_palette_offers_to_rerun_only_what_the_shell_can_run_now() {
+    let mut session = Session::new(100);
+    session.command("ls", &["out"], 0);
+    session.feed("$ ");
+    let read = |session: &Session| {
+        PaneContext::read(
+            &session.timeline,
+            &session.term,
+            &BlockSelection::default(),
+            false,
+        )
+        .rerun
+    };
+    // The shell of this session cannot put the typed line aside.
+    assert!(!read(&session));
+    session.feed(&format!("\x1b[?2004h\x1b]6973;{TOKEN};prompt;run\x07$ "));
+    assert!(read(&session));
 }

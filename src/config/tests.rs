@@ -571,6 +571,7 @@ type = "claude-code"
 show_duration = false
 show_exit_code = false
 show_start_time = false
+rerun_button = false
 copy_command_button = false
 copy_output_button = false
 menu_button = false
@@ -685,6 +686,7 @@ when = 'user == "root"'
                 show_duration: false,
                 show_exit_code: false,
                 show_start_time: false,
+                rerun_button: false,
                 copy_command_button: false,
                 copy_output_button: false,
                 menu_button: false,

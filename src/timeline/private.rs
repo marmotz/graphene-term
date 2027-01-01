@@ -73,6 +73,15 @@ impl Privacy {
         spans
     }
 
+    /// Moves the spans with the output they refer to: `moved` gives the offset a byte
+    /// has now, once some of the output was removed.
+    pub fn shift(&mut self, moved: impl Fn(u64) -> u64) {
+        for span in &mut self.spans {
+            span.from = moved(span.from);
+            span.to = span.to.map(&moved);
+        }
+    }
+
     /// Whether the mode was on at any time while a command ran, from the offset `start`
     /// of its start to the offset `end` of its end.
     pub fn covers(&self, start: u64, end: u64) -> bool {

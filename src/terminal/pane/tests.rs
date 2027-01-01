@@ -44,7 +44,8 @@ fn the_block_menu_tells_the_found_format_and_whether_the_view_is_open() {
     );
     let selection = BlockSelection::default();
     let state = |timeline: &Timeline, id| {
-        block_menu_state(timeline, &selection, id).and_then(|state| state.structured)
+        let prompt = prompt_state(timeline, TermMode::BRACKETED_PASTE);
+        block_menu_state(timeline, &selection, id, prompt).and_then(|state| state.structured)
     };
     assert_eq!(state(&session.timeline, BlockId(0)), Some((format, false)));
     assert_eq!(state(&session.timeline, BlockId(1)), None);
@@ -214,7 +215,7 @@ fn the_menu_of_the_running_command_only_marks_it() {
     let mut session = finished_block();
     let current = session.timeline.current().id;
     let selection = BlockSelection::default();
-    assert!(block_menu_state(&session.timeline, &selection, current).is_none());
+    assert!(block_menu_state(&session.timeline, &selection, current, IDLE).is_none());
     session.feed(&format!("$ make\r\n{}", start("make")));
     let rows = [ViewRow {
         source: RowSource::Header(current),
@@ -226,10 +227,10 @@ fn the_menu_of_the_running_command_only_marks_it() {
     }];
     let hit = Hit::Margin { row: 0 };
     assert_eq!(block_for_hit(&hit, &rows, &session.timeline), Some(current));
-    let state = block_menu_state(&session.timeline, &selection, current).unwrap();
+    let state = block_menu_state(&session.timeline, &selection, current, IDLE).unwrap();
     assert!(!state.finished && state.bookmarkable && !state.bookmarked);
     session.timeline.add_bookmark(current);
-    let state = block_menu_state(&session.timeline, &selection, current).unwrap();
+    let state = block_menu_state(&session.timeline, &selection, current, IDLE).unwrap();
     assert!(state.bookmarked);
 }
 
@@ -239,7 +240,7 @@ fn the_menu_offers_the_copies_of_a_shown_filter() {
     session.command("echo lines", &["one", "two"], 0);
     let selection = BlockSelection::default();
     let state = |timeline: &Timeline| {
-        block_menu_state(timeline, &selection, BlockId(0)).and_then(|state| state.filter)
+        block_menu_state(timeline, &selection, BlockId(0), IDLE).and_then(|state| state.filter)
     };
     assert_eq!(state(&session.timeline), Some(FilterMenu::Closed));
     assert!(
@@ -262,7 +263,7 @@ fn the_menu_offers_the_filter_of_a_running_command() {
     let current = session.timeline.current().id;
     let selection = BlockSelection::default();
     let state = |timeline: &Timeline| {
-        block_menu_state(timeline, &selection, current).and_then(|state| state.filter)
+        block_menu_state(timeline, &selection, current, IDLE).and_then(|state| state.filter)
     };
     session.feed(&format!("$ tail\r\n{}", start("tail")));
     assert_eq!(state(&session.timeline), None, "nothing printed");
@@ -282,7 +283,7 @@ fn the_menu_names_the_clicked_block_of_a_selection() {
     session.command("echo two", &["two"], 0);
     let mut selection = BlockSelection::single(BlockId(0));
     selection.press(&session.timeline, BlockId(1), true, false);
-    let state = block_menu_state(&session.timeline, &selection, BlockId(0)).unwrap();
+    let state = block_menu_state(&session.timeline, &selection, BlockId(0), IDLE).unwrap();
     assert_eq!(state.target, BlockTarget::Selection);
     assert_eq!(state.clicked, BlockId(0));
     assert!(state.nameable);
@@ -322,14 +323,14 @@ fn menu_targets_the_selection_only_from_one_of_its_blocks() {
     selection.press(&session.timeline, BlockId(1), false, true);
     session.timeline.toggle_fold(BlockId(0));
 
-    let state = block_menu_state(&session.timeline, &selection, BlockId(1)).unwrap();
+    let state = block_menu_state(&session.timeline, &selection, BlockId(1), IDLE).unwrap();
     assert_eq!(state.target, BlockTarget::Selection);
     // One block of the two printed something, one of the two is unfolded.
     assert!(state.command_copyable && state.output_copyable && !state.folded);
 
-    let other = block_menu_state(&session.timeline, &selection, BlockId(2)).unwrap();
+    let other = block_menu_state(&session.timeline, &selection, BlockId(2), IDLE).unwrap();
     assert_eq!(other.target, BlockTarget::One(BlockId(2)));
-    assert!(block_menu_state(&session.timeline, &selection, BlockId(42)).is_none());
+    assert!(block_menu_state(&session.timeline, &selection, BlockId(42), IDLE).is_none());
 }
 
 #[test]
@@ -500,7 +501,7 @@ fn the_block_menu_can_extend_a_selection_which_has_an_anchor() {
     session.command("echo two", &["two"], 0);
     let timeline = &session.timeline;
     let state = |selection: &BlockSelection| {
-        block_menu_state(timeline, selection, BlockId(1)).expect("block")
+        block_menu_state(timeline, selection, BlockId(1), IDLE).expect("block")
     };
     let none = BlockSelection::default();
     assert!(!state(&none).extendable);
@@ -511,3 +512,39 @@ fn the_block_menu_can_extend_a_selection_which_has_an_anchor() {
     assert!(text.expect("text").contains("echo two"));
     assert_eq!(state(&range).target, BlockTarget::Selection);
 }
+
+#[test]
+fn the_block_menu_reruns_the_last_of_its_targets() {
+    let mut session = TimelineSession::sized(40, 10, 1000);
+    session.command("one", &["1"], 0);
+    session.command("two", &["2"], 0);
+    session.feed("$ ");
+    let ready = Prompt {
+        editing: true,
+        bracketed: true,
+        runnable: true,
+    };
+    let mut selection = BlockSelection::default();
+    selection.press(&session.timeline, BlockId(1), false, true);
+    selection.press(&session.timeline, BlockId(0), false, true);
+    let state = block_menu_state(&session.timeline, &selection, BlockId(0), ready).unwrap();
+    assert_eq!(state.rerun_target, BlockId(1));
+    assert_eq!(state.rerun_unavailable, None);
+    // Outside the selection, the clicked block alone.
+    let state = block_menu_state(
+        &session.timeline,
+        &BlockSelection::default(),
+        BlockId(0),
+        IDLE,
+    )
+    .unwrap();
+    assert_eq!(state.rerun_target, BlockId(0));
+    assert!(state.rerun_unavailable.is_some());
+}
+
+/// A shell which reads nothing.
+const IDLE: Prompt = Prompt {
+    editing: false,
+    bracketed: false,
+    runnable: false,
+};
