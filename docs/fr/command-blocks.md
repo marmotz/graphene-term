@@ -89,8 +89,8 @@ comme un `bash` tapé là.
   `sudo su` et `sudo su -`, aussi pour un autre utilisateur (`sudo -u utilisateur -i`,
   `sudo su - utilisateur`), quand le shell à ouvrir est bash, zsh ou fish. Tout autre
   usage de `sudo` (une commande, `-l`, `-v`, `-k`, `-e`, `-b`, une autre option, un tube,
-  un script) s'exécute tel que vous l'avez tapé. `sudo su` avec le nom d'un autre
-  utilisateur n'est intégré que sous Linux, et `sudo -u utilisateur su` ne l'est pas.
+  un script) s'exécute tel que vous l'avez tapé. `sudo su` demande le `su` de
+  util-linux, comme `su` ci-dessous, et `sudo -u utilisateur su` n'est pas intégré.
 - **Mot de passe** : `sudo` le demande comme d'habitude, une seule fois.
 - **Vos règles sudoers s'appliquent** : `sudo` reçoit la demande du même shell ou `su` que
   celui tapé, avec des arguments qui démarrent l'intégration. Une règle qui fixe aussi ces

@@ -48,13 +48,8 @@ graphene_parse() {
 }
 
 if [ "$action" = check ]; then
-  # How the arguments after `--` reach the shell is only known for the su of
-  # util-linux, not for those of BSD, macOS, busybox or shadow.
   graphene_wanted && [ -f "$graphene_root/sub/inject.sh" ] && graphene_parse "$@" &&
-    case $(su --version 2>/dev/null) in
-      *util-linux*) ;;
-      *) false ;;
-    esac
+    graphene_util_linux_su
   exit
 fi
 

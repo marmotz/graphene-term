@@ -44,6 +44,15 @@ graphene_passwd() {
   [ -n "$found_home" ] && [ -n "$found_shell" ]
 }
 
+# Whether `su` is the one of util-linux. How the arguments after `--` reach the shell
+# is only known for it, not for those of BSD, macOS, busybox or shadow.
+graphene_util_linux_su() {
+  case $(su --version 2>/dev/null) in
+    *util-linux*) ;;
+    *) return 1 ;;
+  esac
+}
+
 # The number which pairs `enter` with `leave`, and the token of the new shell. Fails
 # without the token of the calling shell or a random one: no integration then.
 graphene_draw() {

@@ -875,7 +875,7 @@ fn fish_leaves_other_uses_of_su_alone() {
     check_su_untouched("fish");
 }
 
-/// The `su` of busybox, shadow or BSD is left alone.
+/// The `su` of busybox, shadow or BSD is left alone, also behind `sudo`.
 #[test]
 fn a_su_which_is_not_of_util_linux_is_left_alone() {
     if !installed("bash") {
@@ -887,5 +887,7 @@ fn a_su_which_is_not_of_util_linux_is_left_alone() {
     terminal.run("export FAKE_SU_VERSION=busybox");
     terminal.run("su -");
     assert_eq!(terminal.last_output(), "<->");
+    terminal.run("sudo su -");
+    assert_eq!(terminal.last_output(), "<su><->");
     assert!(!String::from_utf8_lossy(&terminal.output).contains(";shell-mode;"));
 }

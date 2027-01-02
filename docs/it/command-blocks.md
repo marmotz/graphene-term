@@ -86,8 +86,8 @@ configurare: `sudo -i`, poi ogni comando che digiti forma un blocco completo, co
   e `sudo su -`, anche per un altro utente (`sudo -u utente -i`, `sudo su - utente`),
   quando la shell da aprire è bash, zsh o fish. Ogni altro uso di `sudo` (un comando,
   `-l`, `-v`, `-k`, `-e`, `-b`, un'altra opzione, una pipe, uno script) viene eseguito
-  come l'hai digitato. `sudo su` con il nome di un altro utente è integrato solo su Linux,
-  e `sudo -u utente su` non lo è.
+  come l'hai digitato. `sudo su` richiede il `su` di
+  util-linux, come `su` più sotto, e `sudo -u utente su` non è integrato.
 - **Password**: `sudo` la chiede come sempre, una volta sola.
 - **Valgono le tue regole di sudoers**: a `sudo` viene chiesto di eseguire la stessa shell
   o lo stesso `su` che hai digitato, con argomenti che avviano l'integrazione. Una regola

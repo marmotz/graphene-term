@@ -201,7 +201,8 @@ Part of the [architecture](../architecture.md).
   sources `ssh/bootstrap.sh` from there with `graphene_source`, which copies them in place
   of unpacking a package.
 - The hook scripts define `su` with `sub/graphene-su`, for `su`, `su -` (`-l`) and a user
-  name, with the `su` of util-linux only (`su --version`), on Linux therefore. It reads
+  name, with the `su` of util-linux only (`su --version`, which `graphene-sudo` checks too
+  for `sudo su`), on Linux therefore. It reads
   the shell of the target user like `graphene-sudo`, stages the scripts the same way and
   runs `su [-] <user> -- -c <loader>`: the user is always named, so that the arguments
   after `--` reach the shell, and the `-c` of `su` itself is not used, as it starts a new

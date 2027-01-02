@@ -90,8 +90,8 @@ vollständigen Block, ebenso eine dort getippte `bash`.
   `sudo su` und `sudo su -`, auch für einen anderen Benutzer (`sudo -u benutzer -i`,
   `sudo su - benutzer`), wenn die zu öffnende Shell bash, zsh oder fish ist. Jede andere
   Verwendung von `sudo` (ein Befehl, `-l`, `-v`, `-k`, `-e`, `-b`, eine andere Option,
-  eine Pipe, ein Skript) läuft so, wie Sie sie getippt haben. `sudo su` mit dem Namen
-  eines anderen Benutzers wird nur unter Linux integriert, `sudo -u benutzer su` nicht.
+  eine Pipe, ein Skript) läuft so, wie Sie sie getippt haben. `sudo su` braucht das `su`
+  von util-linux, wie `su` unten, und `sudo -u benutzer su` wird nicht integriert.
 - **Passwort**: `sudo` fragt wie gewohnt danach, einmal.
 - **Ihre sudoers-Regeln gelten**: `sudo` soll dieselbe Shell oder dasselbe `su` wie
   getippt ausführen, mit Argumenten, die die Integration starten. Eine Regel, die auch

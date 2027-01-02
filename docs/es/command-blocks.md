@@ -85,8 +85,8 @@ que un `bash` escrito ahí.
   `sudo su -`, también para otro usuario (`sudo -u usuario -i`, `sudo su - usuario`),
   cuando el shell que se abre es bash, zsh o fish. Cualquier otro uso de `sudo` (un
   comando, `-l`, `-v`, `-k`, `-e`, `-b`, otra opción, una tubería, un script) se ejecuta
-  tal como lo escribió. `sudo su` con el nombre de otro usuario solo se integra en Linux,
-  y `sudo -u usuario su` no se integra.
+  tal como lo escribió. `sudo su` necesita el `su` de
+  util-linux, como `su` más abajo, y `sudo -u usuario su` no se integra.
 - **Contraseña**: `sudo` la pide como siempre, una sola vez.
 - **Se aplican sus reglas de sudoers**: a `sudo` se le pide ejecutar el mismo shell o `su`
   que escribió, con argumentos que inician la integración. Una regla que también fije esos

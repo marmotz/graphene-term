@@ -84,8 +84,7 @@ there.
   and `sudo su -`, also for another user (`sudo -u user -i`, `sudo su - user`), when the
   shell to open is bash, zsh or fish. Any other use of `sudo` (a command, `-l`, `-v`,
   `-k`, `-e`, `-b`, another option, a pipe, a script) runs as you typed it. `sudo su`
-  with the name of another user is integrated on Linux only, and `sudo -u user su` is
-  not.
+  needs the `su` of util-linux, like `su` below, and `sudo -u user su` is not integrated.
 - **Password**: `sudo` asks for it as usual, once.
 - **Your rules of sudoers apply**: `sudo` is asked to run the same shell or `su` as
   typed, with arguments which start the integration. A rule which also fixes those

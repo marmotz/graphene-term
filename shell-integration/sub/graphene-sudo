@@ -175,8 +175,7 @@ graphene_kind() {
     fi
     login=0
   elif [ "$command" = su ]; then
-    # How the arguments reach the shell is only known for the `su` of Linux.
-    [ -z "$user$group" ] && [ "$(uname -s)" = Linux ] || return 1
+    [ -z "$user$group" ] && graphene_util_linux_su || return 1
     kind=su
     su_user=${su_user:-root}
     graphene_passwd "$su_user" || return 1
