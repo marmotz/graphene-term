@@ -102,6 +102,10 @@ caractère large), donc ni repliement ni déplacement du curseur.
   dans tous les panneaux de la fenêtre.
 - Appliqué à la frame du panneau vivant et à celle du mode indices ; `FrameKey` gagne
   `masked`.
+- API : `FrameText::read` lit le texte des grilles (à la capture ; le mode indices le lit
+  avec sa frame figée), `Redactor::frame` masque la frame avant `with_preedit`,
+  `Redactor::text` masque titres, palette et infobulles. `Redactor::known` croît avec les
+  valeurs reconnues : à mettre dans `FrameKey`.
 - Hors grille, la même fonction de masquage de texte s'applique aux titres d'onglet, de
   panneau et de fenêtre, à la palette et aux infobulles de lien. `app/control.rs`
   (sortie de la ligne de commande) n'est pas un affichage : inchangé.

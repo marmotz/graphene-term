@@ -114,6 +114,11 @@ impl Masker {
         }
     }
 
+    /// Number of values remembered.
+    pub fn known(&self) -> usize {
+        self.values.len()
+    }
+
     /// The value numbered `number`.
     pub fn value(&self, number: usize) -> Option<&str> {
         self.values.get(number.checked_sub(1)?).map(String::as_str)

@@ -37,6 +37,7 @@ use crate::timeline::view::{self, RowSource, ViewRow};
 use crate::timeline::{BlockId, Phase, Status, Timeline};
 
 mod export;
+pub mod redact;
 
 pub use export::{CapturedBlocks, ExportOutputs};
 

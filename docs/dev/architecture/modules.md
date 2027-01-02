@@ -375,6 +375,8 @@ src/
     frame.rs         snapshot of the visible grid with resolved colors and block marks
     frame/export.rs  frame of exported blocks: their rows captured, then drawn as they are
                      or masked (pure)
+    frame/redact.rs  secrets of a frame and of the texts around it drawn as bullets of the same
+                     width, read from the logical lines of the grids (pure)
     frame_cache.rs   frame of each shown pane, drawn again while its key is unchanged
     glyphs.rs        font system, cell metrics, glyph cache (char, bold, italic, ui) -> atlas slot,
                      interface font shaping
