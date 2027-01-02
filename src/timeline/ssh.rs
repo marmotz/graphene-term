@@ -5,7 +5,7 @@
 //! ([`crate::timeline::signals`]):
 //!
 //! ```text
-//! ESC ] 6973 ; <token> ; ssh-mode ; <id> ; <user@host, base64> ; <connection token> ST
+//! ESC ] 6973 ; <token> ; ssh-mode ; <id> ; <user@host, base64> ; <connection token> ; <alias, base64> ST
 //! ESC ] 6973 ; <token> ; enter ; <id> ; <user@host, base64> ; <home, base64> ST
 //! ESC ] 6973 ; <token> ; leave ; <id> ; <ssh exit status> ST
 //! ESC ] 6973 ; <token> ; cwd ; <directory, base64> ST
@@ -35,7 +35,7 @@ use alacritty_terminal::term::Term;
 use serde::{Deserialize, Serialize};
 
 use crate::timeline::signals::{Origin, Signal, decode_base64};
-use crate::timeline::{Phase, Status, Timeline, detach};
+use crate::timeline::{BlockId, Phase, Status, Timeline, detach};
 
 /// Longest directory carried by a `cwd` signal, in bytes (`PATH_MAX` on Linux); a
 /// longer one is ignored.
@@ -47,12 +47,28 @@ const TOKEN_LEN: usize = 32;
 /// Longest reason of an `unsupported` signal kept, in characters.
 pub(super) const MAX_REASON_LEN: usize = 64;
 
-/// Longest `user@host` kept, in characters.
+/// Longest `user@host`, or alias, kept, in characters.
 pub(super) const MAX_HOST_LEN: usize = 512;
 
 /// Most connections recorded for a pane: a host announces as many as it wants, and they
 /// are all saved in the window layout.
 pub(super) const MAX_LINKS: usize = 64;
+
+/// Longest command line kept to reconnect, in bytes; a longer one is not cut, which
+/// would run another command, but left out.
+pub(super) const MAX_COMMAND_LEN: usize = 4096;
+
+/// The exit status of `ssh` when the connection failed or dropped.
+const SSH_FAILED: i32 = 255;
+
+/// The offer to run again the `ssh` of a connection which failed or dropped.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Reconnect {
+    /// The command line which ran `ssh`.
+    pub command: String,
+    /// `user@host` of the shell it was typed in, `None` for the local one.
+    pub from: Option<Arc<str>>,
+}
 
 /// A connection announced by `ssh-mode`.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -64,19 +80,28 @@ pub struct Link {
     parent: Option<u64>,
     /// `user@host`.
     host: String,
+    /// The name typed for the host, without user nor port; `None` in the layouts and
+    /// from the wrappers which predate it.
+    #[serde(default)]
+    alias: Option<String>,
+    /// The command line which ran `ssh`, to reconnect; `None` when the shell sent none,
+    /// when it is too long, and in the older layouts.
+    #[serde(default)]
+    command: Option<String>,
     /// The home directory on the host, from `enter`; `None` before it.
     home: Option<String>,
     /// Ended by a `leave`: its token is worth nothing anymore.
     closed: bool,
 }
 
-/// Without the token, which must not reach the logs.
+/// Without the token nor the command line, which must not reach the logs.
 impl fmt::Debug for Link {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Link")
             .field("id", &self.id)
             .field("parent", &self.parent)
             .field("host", &self.host)
+            .field("alias", &self.alias)
             .field("home", &self.home)
             .field("closed", &self.closed)
             .finish_non_exhaustive()
@@ -90,6 +115,8 @@ pub struct Level {
     pub id: u64,
     /// `user@host`.
     pub host: Arc<str>,
+    /// The name typed for the host, as announced by `ssh-mode`.
+    pub alias: Option<Arc<str>>,
     /// The home directory on the host.
     pub home: String,
     /// The current directory on the host, from the last `cwd` signal; empty before it.
@@ -126,6 +153,8 @@ pub(super) fn parse(kind: &[u8], value: &[u8]) -> Option<Signal> {
                 Some(token) => Some(connection_token(token)?),
                 None => None,
             },
+            // The integration does not depend on it: an invalid one is left out.
+            alias: field().and_then(host),
         }),
         b"enter" => Some(Signal::Enter {
             id: number(field()?)?,
@@ -248,6 +277,11 @@ impl Timeline {
         self.link(id).map(|link| link.host.as_str().into())
     }
 
+    /// The name typed for the host of the connection `id`, as announced by `ssh-mode`.
+    pub(super) fn link_alias(&self, id: u64) -> Option<Arc<str>> {
+        self.link(id)?.alias.as_deref().map(Into::into)
+    }
+
     /// The `user@host` of the open connection whose token is `token`.
     pub(super) fn token_host(&self, token: &str) -> Option<Arc<str>> {
         self.open_link(token).map(|link| link.host.as_str().into())
@@ -300,16 +334,46 @@ impl Timeline {
         }
     }
 
-    /// An `ssh-mode` sent with the token of `origin`: records the connection, marks the
-    /// current block as showing remote output and queues the request. Ignored when `id`
-    /// or `token` is already that of a connection; a repeated announce, as replayed, only
-    /// marks the block.
+    /// The offer to reconnect the connection `id`, which ended with `status`.
+    pub(super) fn reconnect_offer(&self, id: u64, status: Option<i32>) -> Option<Reconnect> {
+        if status != Some(SSH_FAILED) {
+            return None;
+        }
+        let link = self.link(id)?;
+        Some(Reconnect {
+            command: link.command.clone()?,
+            from: link.parent.and_then(|parent| self.link_host(parent)),
+        })
+    }
+
+    /// The last finished block offering to reconnect, and its offer: the only one with
+    /// the button.
+    pub fn offered_reconnect(&self) -> Option<(BlockId, &Reconnect)> {
+        self.blocks
+            .iter()
+            .rev()
+            .find_map(|block| Some((block.id, block.reconnect.as_ref()?)))
+    }
+
+    /// A new connection is announced: the earlier ones are not to be reconnected.
+    fn withdraw_reconnects(&mut self) {
+        for block in &mut self.blocks {
+            block.reconnect = None;
+        }
+    }
+
+    /// An `ssh-mode` sent with the token of `origin`: records the connection and the
+    /// command line running it, marks the current block as running it and showing remote
+    /// output, withdraws the earlier offers to reconnect and queues the request. Ignored
+    /// when `id` or `token` is already that of a connection; a repeated announce, as
+    /// replayed, only marks the block and withdraws the offers.
     pub(super) fn request_mode(
         &mut self,
         origin: &Origin,
         id: u64,
         host: String,
         token: Option<String>,
+        alias: Option<String>,
     ) {
         let parent = match origin {
             Origin::Local => None,
@@ -326,20 +390,29 @@ impl Timeline {
                 .peekable();
             if taken.peek().is_some() {
                 // The block of a connection already recorded, replayed.
-                self.current.remote_output |=
-                    taken.any(|link| link.id == id && link.token == token);
+                if taken.any(|link| link.id == id && link.token == token) {
+                    self.current.remote_output = true;
+                    self.current.connection = Some(id);
+                    self.withdraw_reconnects();
+                }
                 return;
             }
             // Even without room to record it: `ssh` runs all the same.
             self.current.remote_output = true;
+            self.withdraw_reconnects();
             if self.links.len() >= MAX_LINKS && !self.forget_link() {
                 return;
             }
+            self.current.connection = Some(id);
+            let command = Some(self.current.command.clone())
+                .filter(|command| !command.is_empty() && command.len() <= MAX_COMMAND_LEN);
             self.links.push(Link {
                 id,
                 token,
                 parent,
                 host: host.clone(),
+                alias,
+                command,
                 home: None,
                 closed: false,
             });
@@ -348,6 +421,7 @@ impl Timeline {
             return;
         } else {
             self.current.remote_output = true;
+            self.withdraw_reconnects();
         }
         let from = parent.and_then(|parent| self.link_host(parent));
         self.ssh_events
@@ -478,6 +552,7 @@ impl Timeline {
             chain.push(Level {
                 id,
                 host: link.host.as_str().into(),
+                alias: link.alias.as_deref().map(Into::into),
                 home: home.clone(),
                 cwd: String::new(),
             });
@@ -534,7 +609,8 @@ impl Timeline {
     /// The connection `id` ended with `status`: its level closes, with the levels
     /// opened inside it, whose own `leave` is lost when the outer connection drops.
     /// Their tokens are worth nothing anymore. No level closes for a connection that
-    /// opened none.
+    /// opened none. A failed or dropped one leaves the offer to reconnect on the block
+    /// it closes, which also keeps the message of `ssh` at the prompt.
     pub(super) fn leave<L: EventListener>(
         &mut self,
         term: &mut Term<L>,
@@ -553,6 +629,8 @@ impl Timeline {
         };
         self.levels.truncate(depth);
         self.progress = None;
+        let reconnect = self.reconnect_offer(id, status);
+        let closed = self.current.id;
         if self.current.phase == Phase::Running {
             // The remote shell exited without its `end`: only Graphene timed it.
             self.current.duration = self.current.duration.or_else(|| self.current.measured(now));
@@ -560,7 +638,14 @@ impl Timeline {
             self.finish(term, output, Status::from_signal(status), offset);
             self.evict();
         } else {
-            self.finish_prompt(term, Status::Empty, offset);
+            let status = match status {
+                Some(SSH_FAILED) => Status::Failure(SSH_FAILED),
+                _ => Status::Empty,
+            };
+            self.finish_prompt(term, status, offset);
+        }
+        if let Some(block) = self.block_mut(closed) {
+            block.reconnect = reconnect;
         }
     }
 }

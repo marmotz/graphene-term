@@ -1,0 +1,6 @@
+type = "change"
+guide = "command-blocks.md#ssh-sessions"
+
+en = """
+When an SSH connection drops at the prompt of the host, the block of that prompt is now shown as failed (exit status 255), with the message of `ssh`.
+"""

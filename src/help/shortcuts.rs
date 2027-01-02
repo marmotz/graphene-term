@@ -70,6 +70,7 @@ pub enum SheetKey {
     NewLine,
     PaletteChoose,
     PaletteRun,
+    PaletteSplitHost,
     PaletteHelp,
     PaletteClose,
 }
@@ -80,7 +81,7 @@ impl SheetKey {
         not(test),
         allow(dead_code, reason = "only the tests go through every text")
     )]
-    pub const ALL: [SheetKey; 14] = [
+    pub const ALL: [SheetKey; 15] = [
         SheetKey::Word,
         SheetKey::DeleteWord,
         SheetKey::Line,
@@ -93,6 +94,7 @@ impl SheetKey {
         SheetKey::NewLine,
         SheetKey::PaletteChoose,
         SheetKey::PaletteRun,
+        SheetKey::PaletteSplitHost,
         SheetKey::PaletteHelp,
         SheetKey::PaletteClose,
     ];
@@ -112,6 +114,7 @@ impl SheetKey {
             SheetKey::NewLine => "new-line",
             SheetKey::PaletteChoose => "palette-choose",
             SheetKey::PaletteRun => "palette-run",
+            SheetKey::PaletteSplitHost => "palette-split-host",
             SheetKey::PaletteHelp => "palette-help",
             SheetKey::PaletteClose => "palette-close",
         }
@@ -164,6 +167,7 @@ const MAC_PROMPT_KEYS: &[(SheetKey, &[&str])] = &[
 const PALETTE_KEYS: &[(SheetKey, &[&str])] = &[
     (SheetKey::PaletteChoose, &["Up", "Down"]),
     (SheetKey::PaletteRun, &["Enter"]),
+    (SheetKey::PaletteSplitHost, &["Shift+Enter", "Alt+Enter"]),
     (SheetKey::PaletteHelp, &["F1"]),
     (SheetKey::PaletteClose, &["Escape"]),
 ];

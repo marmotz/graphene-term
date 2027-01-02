@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#hosts-in-the-command-palette"
+
+en = """
+Connect to a host of `~/.ssh/config` from the command palette, or type `ssh user@server` there, in a new tab or a split pane.
+"""

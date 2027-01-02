@@ -232,7 +232,7 @@ impl Session {
         };
         let outcome = match asked {
             PaletteAsked::Close => Some(Outcome::Close),
-            PaletteAsked::Click(PaletteClick::Row(index)) => palette.choose(index),
+            PaletteAsked::Click(PaletteClick::Row(index)) => palette.choose(index, self.modifiers),
             PaletteAsked::Click(PaletteClick::Help) => Some(palette.help()),
             PaletteAsked::Click(PaletteClick::Caret(at)) => {
                 palette.edit(|query| {

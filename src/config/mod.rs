@@ -23,6 +23,7 @@ mod reader;
 pub mod rules;
 mod secrets;
 mod ssh;
+pub mod ssh_config;
 mod triggers;
 mod values;
 pub mod watcher;

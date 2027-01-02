@@ -4,6 +4,7 @@ fn context() -> RuleContext {
     RuleContext {
         user: Some("me".into()),
         host: None,
+        host_alias: None,
         dir: Some("/home/me/slides/2026/intro".into()),
         home: Some("/home/me".into()),
         command: Some("vim".into()),
@@ -113,4 +114,25 @@ fn matching_rules_keep_the_order_of_the_file() {
         Rule::new("c".into(), r#"user == "me""#.into()),
     ];
     assert_eq!(matching_profiles(&rules, &context()), ["a", "c"]);
+}
+
+#[test]
+fn a_host_test_holds_for_the_alias_or_the_host_name() {
+    let mut context = context();
+    context.host = Some("web-1.example.com".into());
+    context.host_alias = Some("prod".into());
+    let holds = |when: &str| Expr::parse(when).unwrap().evaluate(&context);
+    assert!(holds(r#"host == "prod""#));
+    assert!(holds(r#"host == "web-1.example.com""#));
+    assert!(holds(r#"host ~ "pr*""#));
+    assert!(holds(r#"host ~ "*.example.com""#));
+    assert!(!holds(r#"host == "db""#));
+    assert!(!holds(r#"host ~ "db*""#));
+    // The negations hold only when neither matches.
+    assert!(!holds(r#"host != "prod""#));
+    assert!(!holds(r#"host != "web-1.example.com""#));
+    assert!(!holds(r#"host !~ "pr*""#));
+    assert!(!holds(r#"host !~ "web*""#));
+    assert!(holds(r#"host != "db""#));
+    assert!(holds(r#"host !~ "db*""#));
 }

@@ -60,6 +60,7 @@ pub fn section(action: Action) -> (&'static str, &'static str) {
         Action::ToggleStructuredView => ("command-blocks.md", "structured-view"),
         Action::ToggleFilter => ("command-blocks.md", "filtering-an-output"),
         Action::RerunBlock => ("command-blocks.md", "rerunning-a-command"),
+        Action::SshReconnect => ("command-blocks.md", "reconnecting"),
         Action::WatchBlock | Action::StopWatch => ("command-blocks.md", "rerunning-on-each-change"),
         Action::ToggleBookmark
         | Action::NameBookmark

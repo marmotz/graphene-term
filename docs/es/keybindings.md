@@ -131,6 +131,10 @@ cifras del teclado numérico son los mismos atajos que la fila de cifras.
 | `Ctrl+Shift+?`  | [Hoja de referencia de los atajos](#hoja-de-referencia) |
 | `Ctrl+Shift+Q`  | Salir de Graphene          |
 
+En la paleta de comandos, sobre un [host SSH](command-blocks.md#hosts-en-la-paleta-de-comandos),
+`Enter` lo abre en una pestaña nueva, `Shift+Enter` en un panel a la derecha y
+`Alt+Enter` (`Option+Enter` en macOS) en un panel debajo.
+
 ## Atajos de macOS
 
 En macOS los atajos con `Cmd` sustituyen a los de `Ctrl`: las teclas `Ctrl` liberadas van al programa que se ejecuta en la terminal. En `keybindings.toml` se escriben con `Cmd` (`Cmd+Shift+P`); allí puedes recuperar los atajos `Ctrl`. `Cmd` es la tecla Comando y `Alt` la tecla Opción. Se conservan `Copy`, `Paste`, `Shift+Insert` y las teclas de desplazamiento.
@@ -424,6 +428,7 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 | `previous_block`, `next_block`           | Seleccionar el bloque de comando anterior / siguiente |
 | `select_all_blocks`, `clear_block_selection` | Seleccionar todos los bloques / deseleccionarlos (sin atajo por defecto) |
 | `rerun_block`                            | Volver a ejecutar el comando de un bloque (sin atajo predeterminado) |
+| `ssh_reconnect`                          | Restablecer una conexión SSH cortada (sin atajo predeterminado) |
 | `watch_block`, `stop_watch`              | Volver a ejecutar un bloque con cada cambio de archivos / detener (sin atajo predeterminado) |
 | `copy_command`, `copy_output`            | Copiar el comando / la salida de un bloque        |
 | `export_block`                           | Abrir la ventana de exportación                   |

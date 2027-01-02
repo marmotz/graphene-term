@@ -125,6 +125,22 @@ fn what_a_pane_is_asked_to_start_with_wins_over_the_profile() {
 }
 
 #[test]
+fn a_pane_of_an_ssh_host_runs_the_shell_without_the_command_of_the_profile() {
+    let mut spec = SpawnSpec::new(None, Some("/tmp".into()), None);
+    spec.program = Some(vec!["htop".to_owned()]);
+    let started = PaneStart::shell().over(spec);
+    assert_eq!(started.program, None);
+    assert_eq!(started.cwd, Some(PathBuf::from("/tmp")));
+}
+
+#[test]
+fn the_ssh_line_quotes_the_host_for_the_shell() {
+    assert_eq!(ssh_line("user@server"), "ssh user@server");
+    assert_eq!(ssh_line("a;id"), "ssh 'a;id'");
+    assert_eq!(ssh_line("[::1]"), "ssh '[::1]'");
+}
+
+#[test]
 fn only_a_split_inherits_the_font_offset_of_the_active_pane() {
     assert_eq!(NewPane::Split.font_offset(3.0), 3.0);
     assert_eq!(NewPane::Split.font_offset(-2.0), -2.0);

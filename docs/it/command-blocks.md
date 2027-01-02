@@ -62,6 +62,9 @@ sull'host. Anche un `ssh` avviato dall'host mantiene l'integrazione.
   non è possibile scrivere gli script, una nota nell'angolo dei riquadri indica **Blocchi
   non disponibili su utente@host** con il motivo, e la sessione continua normalmente. Un
   clic chiude la nota.
+- **Connessione interrotta**: quando la connessione si perde al prompt dell'host (`ssh`
+  termina con il codice 255), il blocco di quel prompt è segnato come fallito e conserva
+  il messaggio di `ssh`. Da lì puoi [riconnetterti](#riconnessione).
 - **`ssh` semplice**: `command ssh host` salta l'integrazione per una connessione. Una
   tua funzione `ssh` ha la precedenza su quella di Graphene. Una connessione con un
   comando remoto, senza terminale (`-T`, `-N`, `-W`, `-f`...), o impostata così in
@@ -86,6 +89,51 @@ integrazione e non ricorda nulla.
 
 Quando `ssh` è stato avviato da un host, una riga sotto il titolo lo indica: **Richiesto
 da user@host**.
+
+### Host nella tavolozza dei comandi
+
+La [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi) elenca gli host di
+`~/.ssh/config` come voci **Connetti a**, nel gruppo **Host SSH**; digita `ssh` per
+vedere solo quelli.
+
+- I nomi sono quelli delle righe `Host`, compresi quelli dei file inclusi (`Include`). I
+  modelli (`*`, `?`, `!`) non sono elencati. Il file è letto a ogni apertura della
+  tavolozza e non viene mai scritto.
+- Una destinazione assente dall'elenco si può digitare dopo `ssh `, per esempio
+  `ssh user@server` o `ssh ssh://user@server:2222`: la sua voce compare per prima. È una
+  sola parola, quindi le opzioni non sono accettate.
+- `Enter` o un clic apre l'host in una nuova scheda, con `Shift` in un riquadro a destra,
+  con `Alt` (`Option` su macOS) in un riquadro sotto. Il piè della tavolozza ricorda
+  questi tasti. In una scheda tmux, o quando il riquadro è troppo piccolo per essere
+  diviso, si apre invece una nuova scheda.
+- Il riquadro avvia la shell del profilo predefinito, senza il comando di quel profilo, e
+  vi digita `ssh host`: si applica l'integrazione descritta sopra, la riga resta nella
+  cronologia della shell e il riquadro rimane aperto dopo la disconnessione.
+- Le regole del [cambio automatico](profiles-and-layouts.md#cambio-automatico) si applicano
+  come per un `ssh` digitato: `host` corrisponde al nome elencato come al suo `HostName`,
+  così `host ~ "prod*"` può dare agli host di produzione un aspetto proprio.
+
+### Riconnessione
+
+Quando `ssh` fallisce o la connessione si interrompe (codice di uscita 255), il blocco riceve un
+pulsante **Riconnetti SSH** sotto la sua freccia di compressione. Esegue di nuovo la stessa riga di
+comando `ssh`, sia che tu l'abbia digitata sia che tu abbia aperto l'host dalla tavolozza dei
+comandi. Nulla viene ritentato da solo.
+
+- Il pulsante si trova solo sull'ultimo blocco di questo tipo, e scompare appena avvii un'altra
+  connessione SSH.
+- La stessa azione è nella tavolozza dei comandi, e puoi assegnarle una scorciatoia con
+  `ssh_reconnect` (vedi [Scorciatoie](keybindings.md)).
+- Il comando viene eseguito solo a un prompt della shell in cui l'hai digitato: quella locale, o
+  l'host da cui hai avviato un altro `ssh`. Come per
+  [rieseguire un comando](#rieseguire-un-comando), ciò che hai digitato viene messo da parte, e un messaggio
+  dice il motivo quando non si può eseguire nulla.
+- Un blocco troppo basso per il pulsante non lo ha: usa la tavolozza dei comandi o la tua
+  scorciatoia.
+- Un comando remoto che esce esso stesso con il codice 255, seguito dall'uscita dall'host, viene
+  preso per una connessione interrotta.
+- Una connessione che avviene senza l'integrazione a causa delle sue opzioni (un comando remoto,
+  `-N`, `-T`...) non viene proposta.
 
 ## Blocchi
 

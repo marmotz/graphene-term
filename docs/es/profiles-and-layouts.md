@@ -147,7 +147,7 @@ when = 'dir ~ "~/slides/**" && !(command == "vim")'
 | Campo | Qué contiene |
 |-------|--------------|
 | `user` | El usuario del programa en primer plano, `root` bajo `sudo`. En una sesión ssh, aquel con el que se conectó. |
-| `host` | El host de una [sesión ssh](command-blocks.md), sin el usuario. Solo se rellena ahí. |
+| `host` | El host de una [sesión ssh](command-blocks.md), sin el usuario: tanto su `HostName` como el nombre que escribió para él, como un alias de `~/.ssh/config`. Solo se rellena ahí. |
 | `dir` | El directorio actual, el del host en una sesión ssh. `~` al principio representa el directorio personal de ese lugar. |
 | `command` | El programa en primer plano, su shell cuando espera una orden. En una sesión ssh, solo mientras se ejecuta una orden. |
 
@@ -159,6 +159,11 @@ when = 'dir ~ "~/slides/**" && !(command == "vim")'
   invertida.
 - Una prueba sobre un valor que el panel no tiene es falsa, incluidas `!=` y `!~`:
   `host != "prod"` es falsa en su máquina, `!(host == "prod")` es verdadera.
+- Una prueba `host` con `==` o `~` es verdadera cuando coincide alguno de los dos nombres:
+  tras `ssh prod`, con `HostName 10.0.0.1`, se aplican tanto `host ~ "prod*"` como
+  `host ~ "10.*"`. `!=` y `!~` son lo contrario, verdaderas cuando no coincide ninguno. Los
+  nombres solo se conocen con la [integración con el shell](command-blocks.md#sesiones-ssh)
+  activa en el host, es decir, no en el modo `off`.
 - Solo se aplica el aspecto del perfil: tema, colores, fuente y color de pestaña. Un programa ya iniciado
   conserva su orden, su directorio y sus variables.
 - Cuando varias reglas coinciden, se suman en el orden del archivo: la primera que fija un

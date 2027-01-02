@@ -12,8 +12,8 @@ use super::progress_bar::progress_rects;
 use crate::i18n::{self, Msg, TerminalMsg};
 use crate::platform::notifications::format_duration;
 use crate::renderer::frame::{
-    self, BookmarkMark, CARD_ALPHA, CARD_SELECTED_ALPHA, Card, ExplanationContent, Frame,
-    FrameImage, HeaderBar, ScrollBar,
+    self, BookmarkMark, CARD_ALPHA, CARD_SELECTED_ALPHA, Card, CardButton, ExplanationContent,
+    Frame, FrameImage, HeaderBar, ScrollBar,
 };
 use crate::renderer::graphics::{ImageCell, Pixels};
 use crate::renderer::rects::{RectInstance, Shape};
@@ -733,21 +733,51 @@ fn bar_buttons(frame: &Frame, layout: &GridLayout, srgb_target: bool) -> Vec<Rec
 /// Opacity of the icon of a button which cannot act.
 const DISABLED_ALPHA: f32 = 0.35;
 
-/// Opacity of the disc behind the assistant button, at rest and under the pointer.
-const ASSISTANT_ALPHA: f32 = 0.12;
-const ASSISTANT_HOVER_ALPHA: f32 = 0.35;
+/// Opacity of the disc behind the assistant and reconnect buttons, at rest and under
+/// the pointer.
+const CARD_BUTTON_ALPHA: f32 = 0.12;
+const CARD_BUTTON_HOVER_ALPHA: f32 = 0.35;
 
-/// Assistant buttons: a `?` over a faint disc of the status color, stronger under the
-/// pointer, centered in the chevron's column.
+/// The side of the disc of a button in the chevron's column, and the column's center.
+fn card_button_zone(layout: &GridLayout) -> (f32, f32) {
+    let zone = layout.card_right() - layout.chevron_left();
+    let side = zone.min(layout.cell.height);
+    (side, layout.chevron_left() + zone / 2.0)
+}
+
+/// The faint disc of `button`, in `color`, stronger under the pointer.
+fn card_button_disc(
+    layout: &GridLayout,
+    top: f32,
+    button: CardButton,
+    mut color: [f32; 4],
+) -> RectInstance {
+    let (side, center_x) = card_button_zone(layout);
+    color[3] = if button.hovered {
+        CARD_BUTTON_HOVER_ALPHA
+    } else {
+        CARD_BUTTON_ALPHA
+    };
+    RectInstance::new(
+        [
+            (center_x - side / 2.0).round(),
+            (top + (layout.cell.height - side) / 2.0).round(),
+        ],
+        [side.round(), side.round()],
+        color,
+    )
+    .with_radius((side / 2.0).round())
+}
+
+/// Assistant buttons: a `?` over a faint disc of the status color, centered in the
+/// chevron's column.
 fn assistant_buttons(
     frame: &Frame,
     layout: &GridLayout,
     font: GridFont,
     srgb_target: bool,
 ) -> (Vec<RectInstance>, Vec<GlyphInstance>) {
-    let zone = layout.card_right() - layout.chevron_left();
-    let side = zone.min(layout.cell.height);
-    let center_x = layout.chevron_left() + zone / 2.0;
+    let (_, center_x) = card_button_zone(layout);
     let mut discs = Vec::new();
     let mut marks = Vec::new();
     for card in &frame.cards {
@@ -755,30 +785,42 @@ fn assistant_buttons(
             continue;
         };
         let top = layout.row_top(frame.row_tops[button.row]);
-        let mut color = gpu_color(control_color(frame, card), srgb_target);
+        let color = gpu_color(control_color(frame, card), srgb_target);
         marks.push(GlyphInstance {
             origin: [(center_x - layout.cell.width / 2.0).round(), top],
             key: GlyphKey::grid('?', font, true, false),
             color,
         });
-        color[3] = if button.hovered {
-            ASSISTANT_HOVER_ALPHA
-        } else {
-            ASSISTANT_ALPHA
-        };
-        discs.push(
-            RectInstance::new(
-                [
-                    (center_x - side / 2.0).round(),
-                    (top + (layout.cell.height - side) / 2.0).round(),
-                ],
-                [side.round(), side.round()],
-                color,
-            )
-            .with_radius((side / 2.0).round()),
-        );
+        discs.push(card_button_disc(layout, top, button, color));
     }
     (discs, marks)
+}
+
+/// Reconnect buttons: the circular arrow of Rerun over the same disc as the assistant
+/// button.
+fn reconnect_buttons(frame: &Frame, layout: &GridLayout, srgb_target: bool) -> Vec<RectInstance> {
+    let (disc, center_x) = card_button_zone(layout);
+    let side = (disc * 0.7).round();
+    let stroke = (layout.cell.height / 16.0).max(1.2);
+    let mut rects = Vec::new();
+    for card in &frame.cards {
+        let Some(button) = card.reconnect else {
+            continue;
+        };
+        let top = layout.row_top(frame.row_tops[button.row]);
+        let color = gpu_color(control_color(frame, card), srgb_target);
+        rects.push(card_button_disc(layout, top, button, color));
+        let icon = RectInstance::new(
+            [
+                (center_x - side / 2.0).round(),
+                (top + (layout.cell.height - side) / 2.0).round(),
+            ],
+            [side, side],
+            color,
+        );
+        rects.push(icon.rerun_icon(stroke));
+    }
+    rects
 }
 
 /// Opacity of the panel behind a failure explanation, in the failure color, on a dark
@@ -1268,6 +1310,7 @@ pub fn build(
     over.extend(checkboxes(frame, layout, srgb_target));
     let (discs, marks) = assistant_buttons(frame, layout, font, srgb_target);
     over.extend(discs);
+    over.extend(reconnect_buttons(frame, layout, srgb_target));
     glyphs.extend(marks);
     glyphs.extend(name_glyphs(frame, layout, font, &names, srgb_target));
     glyphs.extend(host_labels(frame, layout, font, &names, srgb_target));

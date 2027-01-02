@@ -306,7 +306,7 @@ contatore delle notifiche non viste resta visibile sopra di essa.
 
 `Ctrl+Shift+P` apre la tavolozza dei comandi: tutte le azioni con la loro scorciatoia,
 «Inserisci uno snippet», i tuoi [snippet](snippets.md), le schede e i riquadri aperti, per saltare a uno
-di essi. Offre anche «Entra nella modalità …» per ogni
+di essi, e gli [host SSH](command-blocks.md#host-nella-tavolozza-dei-comandi), per connettersi a uno. Offre anche «Entra nella modalità …» per ogni
 [modalità](keybindings.md#modalità), con la prima scorciatoia che la attiva.
 
 - Digita per filtrare. La ricerca è approssimativa (`dvd` trova «Dividi a destra») e
@@ -323,7 +323,7 @@ di essi. Offre anche «Entra nella modalità …» per ogni
 - Nella tavolozza completa, finché il campo è vuoto, le voci sono raccolte in gruppi con un titolo: **Recenti**, al
   massimo le ultime cinque azioni eseguite, poi **Schede** (con le schede e i riquadri
   aperti), **Riquadri**, **Appunti**, **Blocchi**, **Scorrimento e ricerca**,
-  **Carattere**, **Applicazione**, **Snippet**, **Profili e layout** e **Modalità**.
+  **Carattere**, **Applicazione**, **Snippet**, **Profili e layout**, **Host SSH** e **Modalità**.
   Un'azione recente resta anche nel suo gruppo, e un gruppo vuoto non è mostrato.
 - Mentre digiti, l'elenco è piatto, con la corrispondenza migliore per prima, e le azioni
   recenti decidono i pari merito. Sono ricordate tra un avvio e l'altro.

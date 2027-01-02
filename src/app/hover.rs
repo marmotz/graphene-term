@@ -62,6 +62,8 @@ pub(super) struct Hover {
     pub(super) checkbox: Option<(PaneId, BlockId)>,
     /// Button of a selection bar under the pointer, drawn hovered.
     pub(super) selection_bar: Option<(PaneId, SelectionBarHit)>,
+    /// Reconnect button under the pointer, drawn hovered and named by a tooltip.
+    pub(super) reconnect_button: Option<(PaneId, BlockId)>,
     /// Block whose status bar is under the pointer, drawn wider and named by a tooltip.
     pub(super) status_bar: Option<(PaneId, BlockId)>,
     /// Pane whose Insert button, under a failed block, is under the pointer.
@@ -248,7 +250,10 @@ impl Session {
             let over_view = pane.view_control_hover(self.mouse_position);
             let over_button = pane.suggestion_button_at(self.mouse_position).is_some()
                 || (self.assistant.enabled()
-                    && pane.assistant_button_at(self.mouse_position).is_some());
+                    && pane.assistant_button_at(self.mouse_position).is_some())
+                || pane
+                    .reconnect_button_at(self.mouse_position, self.assistant.enabled())
+                    .is_some();
             let over_status_bar = pane.status_bar_at(self.mouse_position).is_some();
             mouse::pointer_icon(
                 captured,
@@ -395,6 +400,7 @@ impl Session {
             self.hover.suggestion_button = suggestion;
             self.window.request_redraw();
         }
+        self.hover_reconnect_button(covered);
         let button = if covered || !self.assistant.enabled() {
             None
         } else {
@@ -472,6 +478,23 @@ impl Session {
         self.update_pointer();
     }
 
+    /// Updates the reconnect button under the pointer, none while `covered`.
+    fn hover_reconnect_button(&mut self, covered: bool) {
+        let reconnect = if covered {
+            None
+        } else {
+            let (position, assistant) = (self.mouse_position, self.assistant.enabled());
+            self.pane_under_mouse().and_then(|id| {
+                let pane = self.workspace.pane(id)?;
+                Some((id, pane.reconnect_button_at(position, assistant)?))
+            })
+        };
+        if reconnect != self.hover.reconnect_button {
+            self.hover.reconnect_button = reconnect;
+            self.window.request_redraw();
+        }
+    }
+
     /// The link at a cell: a URI, else the path already found there.
     pub(super) fn link_under(&self, id: PaneId, source: RowSource, point: Point) -> Option<Link> {
         if let Some(link) = self.workspace.pane(id)?.link_at(source, point) {
@@ -538,6 +561,20 @@ impl Session {
         Some(i18n::text(self.lang, &message).to_string())
     }
 
+    /// What the reconnect button under the pointer does, or why it cannot, unless the
+    /// wheel or a box over the window hides it.
+    fn reconnect_tooltip(&self) -> Option<String> {
+        let (pane, _) = self.hover.reconnect_button?;
+        if self.hover.tooltip_hidden || self.overlay.is_some() {
+            return None;
+        }
+        let message = self.workspace.pane(pane)?.reconnect_unavailable().map_or(
+            Msg::Action(ActionMsg::SshReconnect),
+            rerun::Unavailable::reason,
+        );
+        Some(i18n::text(self.lang, &message).to_string())
+    }
+
     /// What a click on the status bar under the pointer does, unless the wheel or a box
     /// over the window hides it.
     fn status_bar_tooltip(&self) -> Option<String> {
@@ -565,6 +602,7 @@ impl Session {
             }
             None => match self
                 .bar_button_tooltip()
+                .or_else(|| self.reconnect_tooltip())
                 .or_else(|| self.status_bar_tooltip())
             {
                 Some(label) => label,
@@ -592,6 +630,7 @@ impl Session {
             | self.hover.checkbox.take().is_some()
             | self.hover.selection_bar.take().is_some()
             | self.hover.status_bar.take().is_some()
+            | self.hover.reconnect_button.take().is_some()
             | self.assistant.hovered.take().is_some()
         {
             self.window.request_redraw();

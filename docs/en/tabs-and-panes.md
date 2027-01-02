@@ -290,6 +290,7 @@ notifications stays visible above it.
 
 `Ctrl+Shift+P` opens the command palette: every action with its shortcut, **Insert a snippet**,
 your [snippets](snippets.md), the open tabs and panes, to jump to one,
+the [SSH hosts](command-blocks.md#hosts-in-the-command-palette), to connect to one,
 the [layouts and profiles](profiles-and-layouts.md#shortcuts-palette-and-menu), and
 **Enter … mode** for each [mode](keybindings.md#modes), with the first shortcut bound to it.
 
@@ -306,7 +307,7 @@ the [layouts and profiles](profiles-and-layouts.md#shortcuts-palette-and-menu), 
 - In the full palette, while the field is empty, the entries are listed in titled groups: **Recent**, the last
   five actions you ran at most, then **Tabs** (with the open tabs and panes), **Panes**,
   **Clipboard**, **Blocks**, **Scrolling and search**, **Font**, **Application**,
-  **Snippets**, **Layouts and profiles** and **Modes**. A recent action stays in its group
+  **Snippets**, **Layouts and profiles**, **SSH hosts** and **Modes**. A recent action stays in its group
   too, and a group with nothing to show is left out.
 - While you type, the list is flat, best match first, and recent actions win a tie.
   Recent actions are remembered between launches.

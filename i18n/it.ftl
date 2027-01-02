@@ -46,6 +46,7 @@ toggle-fold-all = Comprimi / espandi tutti i blocchi
 fold-block = Comprimi il blocco
 unfold-block = Espandi il blocco
 rerun-block = Riesegui il blocco
+ssh-reconnect = Riconnetti SSH
 watch-block = Riesegui il blocco a ogni modifica
 stop-watch = Interrompi il monitoraggio
 block-submenu = Blocco
@@ -93,6 +94,7 @@ filter-count = { $total ->
 block-menu = Menu del blocco
 rerun-no-command = Questo blocco non ha un comando da rieseguire.
 rerun-other-host = Il prompt non è sull'host su cui è stato eseguito questo comando.
+reconnect-no-connection = Non c'è nessuna connessione interrotta da ristabilire.
 rerun-no-directory-change = Questa shell non può passare alla directory del blocco.
 rerun-directory-title = Eseguire nella directory del blocco?
 rerun-directory-message = Il prompt non è più nella directory in cui questo comando è stato eseguito.
@@ -823,6 +825,7 @@ help-sheet-key = { $key ->
     [new-line] Nuova riga, senza eseguire il comando
     [palette-choose] Scegliere una voce
     [palette-run] Eseguire la voce
+    [palette-split-host] Aprire l'host SSH a destra / sotto
     [palette-help] Aprire l'aiuto della voce
    *[palette-close] Chiudere la tavolozza
 }
@@ -836,6 +839,13 @@ palette-snippets = Snippet
 palette-launch = Profili e layout
 palette-modes = Modalità
 palette-bookmarks = Segnalibri
+palette-hosts = Host SSH
+# $host: a host name of the SSH configuration, or a destination such as user@server.
+connect-host = Connetti a { $host }
+# Foot of the command palette, after the keys opening the selected SSH host.
+palette-host-tab = Nuova scheda
+palette-host-right = A destra
+palette-host-down = Sotto
 secret-answer = La risposta alla domanda fondamentale
 secret-author = marmotz su GitHub
 secret-graphene = Graphene
@@ -925,6 +935,7 @@ action-description = { $action ->
     [watch-block] Riesegue il comando di un blocco a ogni modifica dei file.
     [stop-watch] Smette di rieseguire un blocco a ogni modifica dei file.
     [rerun-block] Riesegue il comando del blocco selezionato, o dell'ultimo.
+    [ssh-reconnect] Esegue di nuovo il comando ssh dell'ultima connessione fallita o interrotta.
     [toggle-bookmark] Contrassegna il blocco selezionato (o l'ultimo) o ne rimuove il segnalibro. I blocchi contrassegnati restano quando la cronologia è piena.
     [name-bookmark] Dà un nome al segnalibro del blocco selezionato (o dell'ultimo), aggiungendolo se serve.
     [previous-bookmark] Seleziona il blocco contrassegnato sopra.

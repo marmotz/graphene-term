@@ -826,6 +826,22 @@ impl Pane {
             .map(|(_, id)| id)
     }
 
+    /// Block whose reconnect button is under the pixel `position`; `assistant` says
+    /// whether the assistant buttons, above it, are shown.
+    pub fn reconnect_button_at(
+        &self,
+        position: PhysicalPosition<f64>,
+        assistant: bool,
+    ) -> Option<BlockId> {
+        let term = self.terminal.term.lock();
+        let mut timeline = lock(&self.terminal.timeline);
+        let rows = shown_rows(&self.anchor, &term, &mut timeline);
+        let (x, y) = (position.x as f32, position.y as f32);
+        frame::reconnect_button(&*term, &timeline, &rows, assistant)
+            .filter(|&(row, _)| self.layout.over_card_button(x, y, rows[row].top))
+            .map(|(_, id)| id)
+    }
+
     /// The button of an explanation under the pixel `position`, with the command it
     /// sends; `None` while it cannot be pressed.
     pub fn suggestion_button_at(
@@ -1229,6 +1245,24 @@ impl Pane {
         self.scroll_to_bottom();
         self.terminal.write(input_editor::STASH_LINE);
         Ok(())
+    }
+
+    /// Why the dropped connection cannot be reconnected now, `None` when it can.
+    pub fn reconnect_unavailable(&self) -> Option<Unavailable> {
+        let mode = self.mode();
+        let timeline = lock(&self.terminal.timeline);
+        rerun::reconnect(&timeline, prompt_state(&timeline, mode)).err()
+    }
+
+    /// Runs the `ssh` of the last dropped connection again, as
+    /// [`Self::execute_command`] does.
+    pub fn reconnect(&mut self) -> Result<(), Unavailable> {
+        let mode = self.mode();
+        let command = {
+            let timeline = lock(&self.terminal.timeline);
+            rerun::reconnect(&timeline, prompt_state(&timeline, mode))?.to_owned()
+        };
+        self.execute_command(&command).map_err(Unavailable::Refused)
     }
 
     /// The block [`Self::rerun_block`] acts on without a clicked one: the last target.

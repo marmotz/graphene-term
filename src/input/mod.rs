@@ -86,6 +86,8 @@ pub enum Action {
     ToggleFoldAll,
     /// Runs the command of a block again; no default key.
     RerunBlock,
+    /// Runs the `ssh` of the last dropped connection again.
+    SshReconnect,
     /// Runs the command of a block on each file change; no default key.
     WatchBlock,
     /// Stops the watch of the pane; no default key.
@@ -212,7 +214,7 @@ pub enum Action {
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 141] = [
+    pub const ALL: [Action; 142] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -294,6 +296,7 @@ impl Action {
         Action::ToggleFold,
         Action::ToggleFoldAll,
         Action::RerunBlock,
+        Action::SshReconnect,
         Action::WatchBlock,
         Action::StopWatch,
         Action::ToggleBookmark,
@@ -390,6 +393,7 @@ impl Action {
             Action::ToggleFold => "toggle_fold",
             Action::ToggleFoldAll => "toggle_fold_all",
             Action::RerunBlock => "rerun_block",
+            Action::SshReconnect => "ssh_reconnect",
             Action::WatchBlock => "watch_block",
             Action::StopWatch => "stop_watch",
             Action::ToggleBookmark => "toggle_bookmark",
@@ -508,6 +512,7 @@ impl Action {
             Action::ToggleFold => Msg::Action(ActionMsg::ToggleFold),
             Action::ToggleFoldAll => Msg::Action(ActionMsg::ToggleFoldAll),
             Action::RerunBlock => Msg::Action(ActionMsg::RerunBlock),
+            Action::SshReconnect => Msg::Action(ActionMsg::SshReconnect),
             Action::WatchBlock => Msg::Action(ActionMsg::WatchBlock),
             Action::StopWatch => Msg::Action(ActionMsg::StopWatch),
             Action::ToggleBookmark => Msg::Action(ActionMsg::ToggleBookmark),
@@ -687,6 +692,7 @@ impl Action {
             | Action::ToggleFold
             | Action::ToggleFoldAll
             | Action::RerunBlock
+            | Action::SshReconnect
             | Action::WatchBlock
             | Action::StopWatch
             | Action::ToggleBookmark

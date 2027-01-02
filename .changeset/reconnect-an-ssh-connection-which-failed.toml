@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#reconnecting"
+
+en = """
+Reconnect an SSH connection which failed or dropped with the Reconnect SSH button of its block, the command palette or a shortcut of your own.
+"""

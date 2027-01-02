@@ -74,6 +74,12 @@ panneaux.
 - **Sessions SSH** : joignez un hôte avec `ssh` et gardez-y les blocs de commande et
   l'éditeur d'invite, sans rien y installer :
   [sessions SSH](docs/fr/command-blocks.md#sessions-ssh).
+- **Hôtes SSH dans la palette de commandes** : les hôtes de `~/.ssh/config`, ou une
+  destination saisie, ouverts dans un nouvel onglet ou un panneau divisé :
+  [hôtes dans la palette de commandes](docs/fr/command-blocks.md#hôtes-dans-la-palette-de-commandes).
+- **Reconnexion SSH** : quand une connexion échoue ou est coupée, relancez sa commande `ssh` avec
+  un bouton sur le bloc, la palette de commandes ou un raccourci :
+  [reconnexion](docs/fr/command-blocks.md#reconnexion).
 - **Éditeur d'invite enrichi** : cliquez pour déplacer le curseur, sélectionnez à la
   souris ou avec `Shift+Flèche`, raccourcis d'éditeur :
   [éditeur de saisie](docs/fr/input-editor.md).
@@ -118,7 +124,7 @@ panneaux.
   avec un profil par défaut : [profils](docs/fr/profiles-and-layouts.md). Eux et leurs règles se
   [modifient dans les réglages](docs/fr/profiles-and-layouts.md#modifier-dans-les-réglages).
 - **Changement de profil automatique** : un panneau change de couleurs, de police et de couleur d'onglet selon des règles sur
-  l'utilisateur, l'hôte ssh, le répertoire ou la commande :
+  l'utilisateur, l'hôte ssh (alias ou `HostName`), le répertoire ou la commande :
   [changement automatique](docs/fr/profiles-and-layouts.md#changement-automatique).
 - **Layouts** : onglets avec leurs couleurs, icônes et groupes, splits et ce que lance chaque panneau, décrits dans un fichier ou capturés depuis la fenêtre :
   [layouts](docs/fr/profiles-and-layouts.md#fichiers-de-layout). Modifiez-les

@@ -308,7 +308,8 @@ Le compteur des notifications non vues reste visible par-dessus.
 
 `Ctrl+Shift+P` ouvre la palette de commandes : toutes les actions avec leur raccourci,
 « Insérer un snippet », vos [snippets](snippets.md), les onglets et panneaux ouverts, pour aller
-directement à l'un d'eux. Elle propose aussi « Entrer dans le mode … » pour chaque
+directement à l'un d'eux. Elle liste les [hôtes SSH](command-blocks.md#hôtes-dans-la-palette-de-commandes), pour
+s'y connecter. Elle propose aussi « Entrer dans le mode … » pour chaque
 [mode](keybindings.md#modes), avec le premier raccourci qui y mène.
 
 - Tapez pour filtrer. La recherche est approximative (`divdr` trouve « Diviser à
@@ -326,8 +327,8 @@ directement à l'un d'eux. Elle propose aussi « Entrer dans le mode … » pour
 - Dans la palette complète, tant que le champ est vide, les entrées sont rangées en groupes titrés : **Récentes**,
   les cinq dernières actions lancées au plus, puis **Onglets** (avec les onglets et
   panneaux ouverts), **Panneaux**, **Presse-papiers**, **Blocs**, **Défilement et
-  recherche**, **Police**, **Application**, **Snippets**, **Profils et layouts** et
-  **Modes**. Une action récente reste aussi dans son groupe, et un groupe vide n'est pas
+  recherche**, **Police**, **Application**, **Snippets**, **Profils et layouts**,
+  **Hôtes SSH** et **Modes**. Une action récente reste aussi dans son groupe, et un groupe vide n'est pas
   affiché.
 - Pendant la saisie, la liste est à plat, la meilleure correspondance d'abord, et les
   actions récentes départagent les égalités. Elles sont mémorisées d'un lancement à

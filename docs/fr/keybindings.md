@@ -135,6 +135,10 @@ disposition (en AZERTY aussi, sans `Shift`). `Ctrl+0` et `Ctrl+Shift+0` aussi ; 
 | `Ctrl+Shift+?`  | [Aide-mémoire des raccourcis](#aide-mémoire) |
 | `Ctrl+Shift+Q`  | Quitter Graphene           |
 
+Dans la palette de commandes, sur un [hôte SSH](command-blocks.md#hôtes-dans-la-palette-de-commandes),
+`Enter` l'ouvre dans un nouvel onglet, `Shift+Enter` dans un panneau à droite et
+`Alt+Enter` (`Option+Enter` sur macOS) dans un panneau en dessous.
+
 ## Raccourcis macOS
 
 Sous macOS, les raccourcis `Cmd` remplacent ceux avec `Ctrl` : les touches `Ctrl` libérées vont au programme qui tourne dans le terminal. Dans `keybindings.toml`, ils s'écrivent avec `Cmd` (`Cmd+Shift+P`) ; vous pouvez y remettre les raccourcis `Ctrl`. `Cmd` désigne la touche Commande et `Alt` la touche Option. `Copy`, `Paste`, `Shift+Insert` et les touches de défilement sont conservés.
@@ -433,6 +437,7 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `previous_block`, `next_block`           | Sélectionner le bloc de commande précédent / suivant |
 | `select_all_blocks`, `clear_block_selection` | Sélectionner tous les blocs / les désélectionner (sans raccourci par défaut) |
 | `rerun_block`                            | Relancer la commande d'un bloc (sans raccourci par défaut) |
+| `ssh_reconnect`                          | Reconnecter une connexion SSH coupée (sans raccourci par défaut) |
 | `watch_block`, `stop_watch`              | Relancer un bloc à chaque changement de fichier / arrêter (sans raccourci par défaut) |
 | `copy_command`, `copy_output`            | Copier la commande / la sortie d'un bloc          |
 | `export_block`                           | Ouvrir la fenêtre d'export                       |

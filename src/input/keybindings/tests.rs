@@ -111,6 +111,7 @@ fn labels_are_the_first_default_shortcut() {
                         | Action::SelectAllBlocks
                         | Action::ClearBlockSelection
                         | Action::RerunBlock
+                        | Action::SshReconnect
                         | Action::WatchBlock
                         | Action::StopWatch
                         | Action::DetachPane

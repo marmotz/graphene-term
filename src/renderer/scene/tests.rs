@@ -2,7 +2,7 @@ use super::*;
 use crate::platform::clock::{LocalDate, LocalDateTime};
 use crate::renderer::frame::HintBadge;
 use crate::renderer::frame::{
-    AssistantButton, BakedBlock, BlockColors, Card, CardButtons, Checkbox, CursorAnchor,
+    BakedBlock, BlockColors, Card, CardButton, CardButtons, Checkbox, CursorAnchor,
     ExplanationContent, ExplanationRow, Fold, FrameCell, FrameCursor, HeaderBar, RowDecoration,
     ScrollBar, StartTime,
 };
@@ -124,6 +124,7 @@ fn card(rows: std::ops::Range<usize>, status: Option<Status>) -> Card {
         chevron: None,
         bookmark: None,
         assistant: None,
+        reconnect: None,
         fold_progress: 1.0,
         selected: false,
         status_bar_hovered: false,
@@ -836,12 +837,14 @@ fn chevron_in_the_right_card_padding_of_the_first_row_above_the_glyphs() {
             chevron: Some(Fold::Folded),
             bookmark: None,
             assistant: None,
+            reconnect: None,
             ..card(0..2, Some(Status::Failure(1)))
         },
         Card {
             chevron: Some(Fold::Unfolded),
             bookmark: None,
             assistant: None,
+            reconnect: None,
             fold_progress: 0.5,
             selected: true,
             status_bar_hovered: false,
@@ -1281,7 +1284,8 @@ fn the_assistant_button_is_a_mark_over_a_disc_in_the_chevron_column() {
     f.row_tops = vec![0, 2];
     let l = margin_layout();
     let button = |hovered| Card {
-        assistant: Some(AssistantButton { row: 1, hovered }),
+        assistant: Some(CardButton { row: 1, hovered }),
+        reconnect: None,
         ..card(0..2, Some(Status::Failure(1)))
     };
     let drawn = |f: &Frame| {
@@ -1299,6 +1303,29 @@ fn the_assistant_button_is_a_mark_over_a_disc_in_the_chevron_column() {
     assert_eq!(glyphs, 1);
     f.cards = vec![button(true)];
     assert!(drawn(&f).0.color[3] > disc.color[3]);
+}
+
+#[test]
+fn the_reconnect_button_is_an_arrow_over_a_disc_in_the_chevron_column() {
+    let mut f = frame(vec![vec![cell(' ')]; 2]);
+    f.row_tops = vec![0, 2];
+    let l = margin_layout();
+    f.cards = vec![Card {
+        reconnect: Some(CardButton {
+            row: 1,
+            hovered: false,
+        }),
+        ..card(0..2, Some(Status::Failure(255)))
+    }];
+    let scene = build_base(&f, &l, false, false);
+    let (disc, icon) = (scene.over[0], scene.over[1]);
+    assert_eq!(icon.shape, Shape::Rerun as u32);
+    assert!(disc.position[0] >= l.chevron_left());
+    assert!(disc.position[0] + disc.size[0] <= l.card_right());
+    assert!(icon.position[0] >= disc.position[0]);
+    assert!(icon.position[0] + icon.size[0] <= disc.position[0] + disc.size[0]);
+    assert!(icon.position[1] >= l.row_top(2));
+    assert!(scene.glyphs.is_empty());
 }
 
 /// [`margin_layout`] with a grid of 30 columns.

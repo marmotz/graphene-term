@@ -167,8 +167,20 @@ impl Session {
         self.window.request_redraw();
     }
 
+    /// Reconnects the dropped connection of `target`, or says why it cannot.
+    pub(super) fn reconnect(&mut self, target: PaneId) {
+        let Some(pane) = self.workspace.pane_mut(target) else {
+            return;
+        };
+        match pane.reconnect() {
+            Ok(()) => self.reset_blink(),
+            Err(unavailable) => self.block_not_rerun(unavailable),
+        }
+        self.window.request_redraw();
+    }
+
     fn block_not_rerun(&mut self, unavailable: Unavailable) {
-        log::warn!("the block was not run again: {unavailable:?}");
+        log::warn!("the command was not run again: {unavailable:?}");
         self.show_toast(ToastNotice::BlockNotRerun(unavailable));
         self.window.request_redraw();
     }
