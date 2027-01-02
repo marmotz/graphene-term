@@ -79,11 +79,12 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   dotfiles: [shell integration](docs/en/command-blocks.md#shell-integration). A `bash`,
   `zsh` or `fish` you type there keeps it:
   [shells typed in an integrated shell](docs/en/command-blocks.md#shells-typed-in-an-integrated-shell),
-  and so do `sudo -i` and `su -`:
+  and so do `sudo -i`, `su -` and `docker exec -it`:
   [shells opened with sudo](docs/en/command-blocks.md#shells-opened-with-sudo),
-  [with su](docs/en/command-blocks.md#shells-opened-with-su).
+  [with su](docs/en/command-blocks.md#shells-opened-with-su),
+  [in a container](docs/en/command-blocks.md#shells-opened-in-a-container).
 - **Blocks in other shells**: nushell and any shell sending the standard OSC 133 marks get
-  blocks too, with their status and duration, also inside `docker exec`:
+  blocks too, with their status and duration, also inside `kubectl exec`:
   [shells without the integration](docs/en/command-blocks.md#shells-without-the-integration).
   The [current directory](docs/en/command-blocks.md#current-directory) they send with
   OSC 7 serves titles, new tabs and paths.

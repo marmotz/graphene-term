@@ -507,7 +507,10 @@ fn cache_mode_injects_each_shell_and_reuses_the_folder() {
         assert!(log.contains(&line), "{line}: {log:?}");
     }
     for (path, content) in SCRIPTS {
-        assert_eq!(fs::read_to_string(dir.join(path)).unwrap(), content);
+        assert_eq!(
+            fs::read_to_string(dir.join(path)).unwrap(),
+            without_comments(content)
+        );
     }
     let mode = fs::metadata(&dir).unwrap().permissions().mode();
     assert_eq!(mode & 0o777, 0o700);

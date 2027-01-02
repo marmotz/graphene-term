@@ -92,7 +92,8 @@ if [ "$graphene_mode" = cache ]; then
     fi
   done
 else
-  graphene_dir=$(mktemp -d "${TMPDIR:-/tmp}/graphene.XXXXXX") || graphene_unsupported write "$@"
+  graphene_dir=$(mktemp -d "${TMPDIR:-/tmp}/graphene.XXXXXX" 2>/dev/null) ||
+    graphene_unsupported write "$@"
   # Removed when the shell exits or the connection drops: sh stays its parent.
   trap 'rm -rf "${graphene_dir:?}"' EXIT
   trap 'exit 129' HUP

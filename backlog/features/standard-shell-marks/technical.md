@@ -142,7 +142,7 @@ suivent.
 | `bash`, `zsh`, `fish` | sans script ni `-c` | lancement direct avec les scripts |
 | `sudo` | `-i`, `-s`, `su`, un shell nommé ; `-u` | le shell demandé (ou `su`) avec `-c` et un chargeur court (`graphene_loader`) ; les scripts sont lus dans un dossier de `/tmp` (pas `-i` : il réécrit les arguments) |
 | `su` | `su`, `su -`, `su utilisateur` | arguments passés au shell après `--` (`-c` de `su` crée une session et casse le contrôle des tâches) ; `su` de util-linux seulement (reconnu par `--version`), l'utilisateur toujours nommé |
-| `docker`, `podman` | `exec -it`, `run -it`, `compose exec` avec bash, zsh ou fish nommé | le shell est remplacé par `sh -c` |
+| `docker`, `podman` | `exec -it`, `run -it`, `compose exec` avec bash, zsh ou fish nommé ; option inconnue : commande inchangée ; `run` seulement pour une image présente sans `ENTRYPOINT` | le shell nommé reste la commande et passe la main à `sh -c` (shell simple sans `sh`) |
 
 Réglage : `scrollback.subshell_integration` (défaut `true`), avec son contrôle. Coupé,
 Graphene écrit le fichier `subshells-off` à côté des scripts, que chaque wrapper cherche à
@@ -152,7 +152,10 @@ transmet à l'hôte.
 `sudo` demande la même commande que celle tapée (shell ou `su`), pour que `sudoers`
 l'autorise pareil, et sa ligne de commande reste courte : elle est journalisée.
 
-Limites : une règle `sudoers` qui fixe aussi les arguments refuse le chargeur ; un conteneur
+Les scripts sont installés sans leurs lignes de commentaire : le paquet voyage dans un seul
+argument, limité à 128 Kio par Linux (75 Ko mesurés pour un conteneur).
+
+Limites : `sudo docker` reste sans intégration ; une règle `sudoers` qui fixe aussi les arguments refuse le chargeur ; un conteneur
 sans `base64` ou un `sh` demandé reste sans intégration (repli sur les marques) ; le jeton
 du sous-shell est visible dans `ps` pour les transports `sh -c`, comme pour `ssh` (le
 shell tapé le reçoit par l'environnement). Un fichier de démarrage qui remplace le shell

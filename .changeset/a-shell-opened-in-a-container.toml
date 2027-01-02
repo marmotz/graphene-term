@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#shells-opened-in-a-container"
+
+en = """
+A shell opened in a container with `docker` or `podman` (`exec -it`, `run -it`, `compose exec` with bash, zsh or fish) is integrated automatically, with full command blocks and nothing to set up.
+"""

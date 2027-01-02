@@ -337,18 +337,21 @@ fn a_function_of_the_user_wins() {
         (
             "bash",
             ".bashrc",
-            "bash() { echo mine; }\nsudo() { echo mine; }\nsu() { echo mine; }\n",
+            "bash() { echo mine; }\nsudo() { echo mine; }\nsu() { echo mine; }\n\
+             docker() { echo mine; }\npodman() { echo mine; }\n",
         ),
         (
             "zsh",
             ".zshrc",
-            "bash() { echo mine }\nsudo() { echo mine }\nsu() { echo mine }\n",
+            "bash() { echo mine }\nsudo() { echo mine }\nsu() { echo mine }\n\
+             docker() { echo mine }\npodman() { echo mine }\n",
         ),
         (
             "fish",
             ".config/fish/config.fish",
             "function bash; echo mine; end\nfunction sudo; echo mine; end\n\
-             function su; echo mine; end\n",
+             function su; echo mine; end\nfunction docker; echo mine; end\n\
+             function podman; echo mine; end\n",
         ),
     ];
     for (parent, file, definition) in definitions {
@@ -359,7 +362,13 @@ fn a_function_of_the_user_wins() {
         let home = Home::new(&format!("{parent}-function"));
         home.write(file, definition);
         let mut terminal = Terminal::spawn(parent, &home);
-        for command in ["bash", "sudo -i", "su -"] {
+        for command in [
+            "bash",
+            "sudo -i",
+            "su -",
+            "docker exec -it box bash",
+            "podman exec -it box bash",
+        ] {
             terminal.run(command);
             assert_eq!(terminal.last_output(), "mine", "{parent}: {command}");
         }
@@ -505,7 +514,41 @@ fn shell_path(shell: &str) -> String {
         .into_owned()
 }
 
-/// A terminal running `parent` with the fake `sudo` and `su`, whose users log in with `target`.
+/// Stands for `docker` and `podman`: runs the command of the container with its own
+/// environment and `PATH`. Anything else is printed.
+const FAKE_DOCKER: &str = r#"#!/bin/sh
+case " $* " in
+  *" image inspect "*)
+    printf '%s\n' "$*" >>"$FAKE_LOG"
+    entry=$(cat "$FAKE_ENTRYPOINT" 2>/dev/null || echo null)
+    [ "$entry" != missing ] || exit 1
+    echo "$entry"
+    exit
+    ;;
+esac
+for arg in "$@"; do
+  case $arg in
+    *graphene_token=*) printf 'SCRIPT ' ;;
+    *) printf '%s ' "$arg" ;;
+  esac
+done >>"$FAKE_LOG"
+echo >>"$FAKE_LOG"
+case $* in
+  *graphene_token=*) ;;
+  *) for arg in "$@"; do printf '<%s>' "$arg"; done; echo; exit 0 ;;
+esac
+while [ $# -gt 1 ]; do
+  case ${1##*/} in
+    bash | zsh | fish) [ "$2" != -c ] || break ;;
+  esac
+  shift
+done
+path=$(cat "$FAKE_CONTAINER_PATH" 2>/dev/null || echo "$PATH")
+exec env -i PATH="$path" TERM="$TERM" HOME="$FAKE_HOME" "$@"
+"#;
+
+/// A terminal running `parent` with the fake `sudo`, `su`, `docker` and `podman`, whose
+/// users log in with `target`.
 fn sudo_terminal(parent: &str, target: &str, home: &Home) -> Terminal {
     use std::os::unix::fs::PermissionsExt;
 
@@ -513,6 +556,8 @@ fn sudo_terminal(parent: &str, target: &str, home: &Home) -> Terminal {
         ("sudo", FAKE_SUDO),
         ("su", FAKE_SU),
         ("getent", FAKE_GETENT),
+        ("docker", FAKE_DOCKER),
+        ("podman", FAKE_DOCKER),
     ] {
         let path = format!("bin/{name}");
         home.write(&path, content);
@@ -548,6 +593,8 @@ fn sudo_terminal(parent: &str, target: &str, home: &Home) -> Terminal {
             ("FAKE_HOME", folder("root")),
             ("FAKE_LOG", folder("sudo.log")),
             ("FAKE_DENY", folder("deny")),
+            ("FAKE_ENTRYPOINT", folder("entrypoint")),
+            ("FAKE_CONTAINER_PATH", folder("container-path")),
         ],
     )
 }
@@ -890,4 +937,318 @@ fn a_su_which_is_not_of_util_linux_is_left_alone() {
     terminal.run("sudo su -");
     assert_eq!(terminal.last_output(), "<su><->");
     assert!(!String::from_utf8_lossy(&terminal.output).contains(";shell-mode;"));
+}
+
+/// A shell in the container `name` opened by `command`: full blocks of that host, and
+/// the calling shell back after.
+fn check_container(parent: &str, command: &str, name: &str) {
+    let case = format!("{parent} > {command}");
+    let folder: String = case.chars().filter(char::is_ascii_alphanumeric).collect();
+    let home = Home::new(&folder);
+    let mut terminal = sudo_terminal(parent, "bash", &home);
+    terminal.run(command);
+    assert!(terminal.blocks.timeline.remote().is_some(), "{case}");
+    terminal.run("echo in-box; false");
+    terminal.run("basename \"$HOME\"");
+    terminal.run("bash");
+    terminal.run("echo deeper");
+    terminal.run("exit");
+    terminal.run("exit");
+    assert!(terminal.blocks.timeline.remote().is_none(), "{case}");
+    terminal.run("echo back");
+
+    assert_eq!(
+        terminal.commands(),
+        [
+            command,
+            "echo in-box; false",
+            "basename \"$HOME\"",
+            "bash",
+            "echo deeper",
+            "exit",
+            "exit",
+            "echo back"
+        ],
+        "{case}"
+    );
+    assert_eq!(terminal.output_of(1), "in-box", "{case}");
+    assert_eq!(
+        terminal.blocks.timeline.blocks()[1].status,
+        Status::Failure(1),
+        "{case}"
+    );
+    assert_eq!(terminal.output_of(2), "root", "{case}");
+    assert_eq!(terminal.output_of(4), "deeper", "{case}");
+    let hosts: Vec<Option<&str>> = terminal
+        .blocks
+        .timeline
+        .blocks()
+        .iter()
+        .map(|block| block.host.as_deref())
+        .collect();
+    assert_eq!(hosts[1..7], [Some(name); 6], "{case}");
+    assert_eq!(hosts[7], None, "{case}");
+}
+
+fn check_exec(parent: &str) {
+    if !installed(parent) || !installed("bash") {
+        eprintln!("{parent} or bash not installed, skipped");
+        return;
+    }
+    for target in SHELLS {
+        if installed(target) {
+            check_container(parent, &format!("docker exec -it box {target}"), "box");
+        }
+    }
+}
+
+#[test]
+fn docker_exec_is_integrated_from_bash() {
+    check_exec("bash");
+}
+
+#[test]
+fn docker_exec_is_integrated_from_zsh() {
+    check_exec("zsh");
+}
+
+#[test]
+fn docker_exec_is_integrated_from_fish() {
+    check_exec("fish");
+}
+
+#[test]
+fn the_other_container_shells_are_integrated() {
+    if !installed("bash") {
+        eprintln!("bash not installed, skipped");
+        return;
+    }
+    for (command, name) in [
+        ("docker run -it debian bash", "debian"),
+        (
+            "docker run --rm -it --name box -e A=1 -v /a:/b debian bash",
+            "box",
+        ),
+        ("docker run -ti --name=box debian /bin/bash -l", "box"),
+        ("docker run -i -t -uroot -p 80:80 debian bash -i", "debian"),
+        ("docker container exec -itu root box bash", "box"),
+        (
+            "docker container run --interactive --tty debian bash",
+            "debian",
+        ),
+        (
+            "docker --context other -H unix:///x.sock exec -it -w / box bash",
+            "box",
+        ),
+        ("docker compose exec web bash", "web"),
+        (
+            "docker compose -f a.yml --project-name=p exec -u root web bash --login",
+            "web",
+        ),
+        ("podman exec -it box bash", "box"),
+        ("podman run --rm -it debian bash", "debian"),
+        ("podman compose exec web bash", "web"),
+    ] {
+        check_container("bash", command, name);
+    }
+}
+
+/// Anything else than a shell reaches the engine as typed.
+fn check_docker_untouched(parent: &str) {
+    if !installed(parent) || !installed("bash") {
+        eprintln!("{parent} or bash not installed, skipped");
+        return;
+    }
+    let home = Home::new(&format!("{parent}-docker-untouched"));
+    let mut terminal = sudo_terminal(parent, "bash", &home);
+    for command in [
+        "docker ps -a",
+        "docker exec -i box bash",
+        "docker exec -t box bash",
+        "docker exec box bash",
+        "docker exec -itd box bash",
+        "docker exec -it --detach box bash",
+        "docker exec -it box sh",
+        "docker exec -it box bash -c true",
+        "docker exec -it box bash script.sh",
+        "docker exec -it box ls bash",
+        "docker exec -it --what box bash",
+        "docker --what exec -it box bash",
+        "docker exec -it -- box bash",
+        "docker run -it debian",
+        "docker run -it --entrypoint bash debian",
+        "docker run -it --pull=always debian bash",
+        "docker run -it --pull always debian bash",
+        "docker run -it -a stdin debian bash",
+        "docker run -itd debian bash",
+        "docker compose exec -T web bash",
+        "docker compose exec -d web bash",
+        "docker compose run web bash",
+        "docker start -ai box",
+        "podman exec -l bash",
+    ] {
+        terminal.run(command);
+        let words: Vec<String> = command
+            .split(' ')
+            .skip(1)
+            .map(|w| format!("<{w}>"))
+            .collect();
+        assert_eq!(
+            terminal.last_output(),
+            words.concat(),
+            "{parent}: {command}"
+        );
+    }
+    for (command, output) in [
+        ("docker exec -it box bash | cat", "<exec><-it><box><bash>"),
+        (
+            "echo x | docker exec -it box bash",
+            "<exec><-it><box><bash>",
+        ),
+        ("command docker exec -it box bash", "<exec><-it><box><bash>"),
+    ] {
+        terminal.run(command);
+        assert_eq!(terminal.last_output(), output, "{parent}: {command}");
+    }
+    // An image with an entrypoint, and one which is not there yet.
+    for entrypoint in ["[\"/entry.sh\"]", "missing"] {
+        home.write("entrypoint", entrypoint);
+        terminal.run("docker run -it img bash");
+        assert_eq!(
+            terminal.last_output(),
+            "<run><-it><img><bash>",
+            "{parent}: {entrypoint}"
+        );
+    }
+    assert!(!String::from_utf8_lossy(&terminal.output).contains(";shell-mode;"));
+
+    // With the setting off, the engine gets the command line as typed.
+    write_subshells(&home.path("integration"), false).unwrap();
+    terminal.run("docker exec -it box bash");
+    assert_eq!(terminal.last_output(), "<exec><-it><box><bash>", "{parent}");
+}
+
+#[test]
+fn bash_leaves_other_uses_of_docker_alone() {
+    check_docker_untouched("bash");
+}
+
+#[test]
+fn zsh_leaves_other_uses_of_docker_alone() {
+    check_docker_untouched("zsh");
+}
+
+#[test]
+fn fish_leaves_other_uses_of_docker_alone() {
+    check_docker_untouched("fish");
+}
+
+/// The image is read with the global options of the command.
+#[test]
+fn the_entrypoint_is_read_from_the_engine_of_the_command() {
+    if !installed("bash") {
+        eprintln!("bash not installed, skipped");
+        return;
+    }
+    let home = Home::new("inspect");
+    let mut terminal = sudo_terminal("bash", "bash", &home);
+    terminal.run("docker --context far run -it debian bash");
+    terminal.run("exit");
+    let log = fs::read_to_string(home.path("sudo.log")).unwrap();
+    assert!(
+        log.contains("--context far image inspect --format {{json .Config.Entrypoint}} debian"),
+        "{log}"
+    );
+}
+
+/// A `PATH` for the fake container holding `tools` alone.
+fn container_path(home: &Home, tools: &[&str]) {
+    let bin = home.path("container-bin");
+    fs::create_dir_all(&bin).unwrap();
+    for tool in tools {
+        if installed(tool) {
+            std::os::unix::fs::symlink(shell_path(tool), bin.join(tool)).unwrap();
+        }
+    }
+    home.write("container-path", bin.to_str().unwrap());
+}
+
+/// A container without `sh` or `base64` gets the plain shell, and one without the shell
+/// typed fails as the command would. A plain fish marks its commands itself, which cuts
+/// blocks of its own.
+#[test]
+fn a_container_lacking_tools_gets_the_plain_shell() {
+    if !installed("bash") {
+        eprintln!("bash not installed, skipped");
+        return;
+    }
+    for shell in SHELLS {
+        if !installed(shell) {
+            continue;
+        }
+        for (missing, tools) in [("sh", vec![shell]), ("base64", vec![shell, "sh"])] {
+            let home = Home::new(&format!("no-{missing}-{shell}"));
+            container_path(&home, &tools);
+            let mut terminal = sudo_terminal("bash", "bash", &home);
+            let command = format!("docker exec -it box {shell}");
+            terminal.run_plain(&command, "echo plain-box");
+            let case = format!("{shell} without {missing}");
+            assert!(
+                String::from_utf8_lossy(&terminal.output).contains("plain-box"),
+                "{case}"
+            );
+            if shell != "fish" {
+                assert_eq!(
+                    terminal.commands().last(),
+                    Some(&command.as_str()),
+                    "{case}"
+                );
+                assert!(terminal.last_output().contains("plain-box"), "{case}");
+            }
+            assert!(terminal.blocks.timeline.remote().is_none());
+        }
+    }
+
+    let home = Home::new("no-shell");
+    container_path(&home, &["sh"]);
+    let mut terminal = sudo_terminal("bash", "bash", &home);
+    terminal.run("docker exec -it box bash");
+    assert_eq!(
+        terminal.blocks.timeline.blocks().back().unwrap().status,
+        Status::Failure(127)
+    );
+    terminal.run("echo after");
+    assert_eq!(terminal.last_output(), "after");
+}
+
+/// The script of a container is one argument: Linux refuses one of 128 KiB or more.
+#[test]
+fn the_script_fits_in_one_argument() {
+    const LIMIT: usize = 128 * 1024;
+    let home = Home::new("script-size");
+    let output = std::process::Command::new("sh")
+        .arg("-c")
+        .arg(
+            r#"graphene_root=$1; . "$graphene_root/sub/common.sh"
+graphene_connection=0123456789abcdef0123456789abcdef graphene_id=4294967295
+graphene_script /usr/local/bin/bash 1"#,
+        )
+        .arg("sh")
+        .arg(home.path("integration"))
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let length = output.stdout.len();
+    assert!(length > 10_000, "{length}");
+    // Some room for the scripts to grow before the wrapper gives up.
+    let wrapper = fs::read_to_string(home.path("integration/sub/graphene-docker")).unwrap();
+    let limit: usize = wrapper
+        .split("graphene_argument_limit=")
+        .nth(1)
+        .and_then(|rest| rest.lines().next())
+        .unwrap()
+        .parse()
+        .unwrap();
+    assert!(limit < LIMIT, "{limit}");
+    assert!(length < 96 * 1024, "{length} bytes of {limit}");
 }

@@ -183,7 +183,10 @@ fn install_writes_every_script_in_a_private_folder() {
     install(&root).unwrap();
 
     for (relative, content) in SCRIPTS {
-        assert_eq!(fs::read_to_string(root.join(relative)).unwrap(), content);
+        assert_eq!(
+            fs::read_to_string(root.join(relative)).unwrap(),
+            without_comments(content)
+        );
     }
     let mode = fs::metadata(&root).unwrap().permissions().mode();
     assert_eq!(mode & 0o777, 0o700);
@@ -195,6 +198,15 @@ fn install_writes_every_script_in_a_private_folder() {
     assert_eq!(
         fs::read_to_string(root.join(VERSION_FILE)).unwrap(),
         fingerprint(&SCRIPTS)
+    );
+}
+
+#[test]
+fn installed_scripts_lose_their_comment_lines_only() {
+    let script = "# Header\nif true; then # why\n  # more\n  echo '#1' ${x#y}\nfi\n";
+    assert_eq!(
+        without_comments(script),
+        "if true; then # why\n  echo '#1' ${x#y}\nfi\n"
     );
 }
 

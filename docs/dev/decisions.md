@@ -496,7 +496,7 @@ rewriting them being what broke the first implementation. The marks carry no tok
 block cut at them has no command, no editor and no history entry. A setting
 (`scrollback.standard_marks`) turns them off.
 
-A shell run by a command of an integrated shell (`sudo -i`, `docker exec`) is cut at its
+A shell run by a command of an integrated shell (`kubectl exec`) is cut at its
 marks too, up to the `end` of that command. The marks of the integrated shell (fish 4,
 powerlevel10k with its shell integration) are told apart by their place: its `133;C`
 comes before any output, the one of an inner shell after its prompt and typed line, and

@@ -207,6 +207,15 @@ Part of the [architecture](../architecture.md).
   runs `su [-] <user> -- -c <loader>`: the user is always named, so that the arguments
   after `--` reach the shell, and the `-c` of `su` itself is not used, as it starts a new
   session without job control.
+- The hook scripts define `docker` and `podman` with `sub/graphene-docker`, for
+  `[container] exec`, `[container] run` and `compose exec` with a terminal, stdin and a
+  shell by name. It knows the options of each form; anything else reaches the engine
+  untouched. For `run`, `image inspect` must tell that the image is there and has no
+  `ENTRYPOINT`. The command of the container stays the shell typed, so that a container
+  without it fails as before: `<shell> -c <dispatcher> graphene <script>` (no `graphene`
+  for fish, whose `$argv[1]` is the script), and the dispatcher runs `sh -c <script>`, or
+  the plain shell without `sh`. The script is one argument of at most 128 KiB, which is
+  why `install` writes the scripts without their comment lines.
 - `sub/common.sh` holds what the wrappers share. One which starts a shell in a container
   announces it (`graphene_announce local|container <name>`), runs
   `sh -c "$(graphene_script <shell> <login>)"` there, and calls `graphene_leave`: the script

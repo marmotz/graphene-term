@@ -282,8 +282,8 @@ sextants and the other mosaics still come from the font.
 | Setting | Default | Values                                          |
 |---------|---------|-------------------------------------------------|
 | `lines` | `10000` | Number of history lines to keep, up to 100000. Marked blocks have a second limit of the same size (see [Bookmarks](command-blocks.md#bookmarks)). |
-| `standard_marks` | `true` | `true` or `false`. Cut [command blocks](command-blocks.md#shells-without-the-integration) at the OSC 133 marks of a shell without the integration, such as nushell or a shell of a container. Also reads the [current directory](command-blocks.md#current-directory) they send with OSC 7. |
-| `subshell_integration` | `true` | `true` or `false`. A `bash`, `zsh` or `fish` [typed in an integrated shell](command-blocks.md#shells-typed-in-an-integrated-shell), or a shell opened with [`sudo`](command-blocks.md#shells-opened-with-sudo) or [`su`](command-blocks.md#shells-opened-with-su), is integrated too, with full command blocks. |
+| `standard_marks` | `true` | `true` or `false`. Cut [command blocks](command-blocks.md#shells-without-the-integration) at the OSC 133 marks of a shell without the integration, such as nushell or a shell reached with `kubectl`. Also reads the [current directory](command-blocks.md#current-directory) they send with OSC 7. |
+| `subshell_integration` | `true` | `true` or `false`. A `bash`, `zsh` or `fish` [typed in an integrated shell](command-blocks.md#shells-typed-in-an-integrated-shell), or a shell opened with [`sudo`](command-blocks.md#shells-opened-with-sudo), [`su`](command-blocks.md#shells-opened-with-su) or [`docker` and `podman`](command-blocks.md#shells-opened-in-a-container), is integrated too, with full command blocks. |
 
 ### `[blocks]`
 

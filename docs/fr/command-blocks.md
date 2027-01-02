@@ -35,9 +35,10 @@ moment de le lancer.
 - **Le shell lancé par Graphene** est intégré, ainsi que les hôtes que vous joignez
   avec `ssh` depuis celui-ci (voir [Sessions SSH](#sessions-ssh)), les
   [shells que vous y tapez](#shells-tapés-dans-un-shell-intégré) et ceux que vous
-  [ouvrez avec `sudo`](#shells-ouverts-avec-sudo) ou
-  [`su`](#shells-ouverts-avec-su). Un autre shell lancé
-  dedans (comme `docker exec`) a des blocs quand il envoie les marques standard (voir
+  [ouvrez avec `sudo`](#shells-ouverts-avec-sudo),
+  [`su`](#shells-ouverts-avec-su) ou [dans un conteneur](#shells-ouverts-dans-un-conteneur).
+  Un autre shell lancé dedans (comme `kubectl exec`) a des blocs quand il envoie les
+  marques standard (voir
   [Shells dans un shell intégré](#shells-dans-un-shell-intégré)).
 - **macOS** : le shell démarre comme shell de connexion, comme dans Terminal.app. Le
   Bash du système (3.2) a les blocs mais pas l'[éditeur de saisie](input-editor.md) ;
@@ -128,6 +129,36 @@ configurer : `su -`, puis chaque commande que vous tapez forme un bloc complet.
   utilisé tel que vous l'avez écrit, et `command su` ouvre un shell ordinaire. Le même
   réglage le désactive.
 
+### Shells ouverts dans un conteneur
+
+Un shell ouvert dans un conteneur avec `docker` ou `podman` depuis un shell intégré est
+intégré lui aussi, sans rien configurer : `docker exec -it mon-conteneur bash`, puis chaque
+commande tapée forme un bloc complet.
+
+- **Ce qui est intégré** : `exec -it`, `run -it` et `compose exec` (aussi écrits
+  `container exec` et `container run`), avec `docker` ou `podman`, quand vous nommez
+  `bash`, `zsh` ou `fish`, seul ou par son chemin, avec au plus `-i`, `-l` ou `--login`.
+  Les options courantes (`-u`, `-w`, `-e`, `--name`, `-v`, `--rm`, `--context`, `-f`...)
+  sont conservées.
+- **Ce qui s'exécute tel que vous l'avez tapé** : une autre commande ou un autre shell
+  (`sh`), un script ou `-c`, sans terminal (`-t` absent, `compose exec -T`), un conteneur
+  détaché (`-d`), un tube, un script, une option que Graphene ne connaît pas, et
+  `compose run`.
+- **Images avec un point d'entrée** : `run` n'est intégré que pour une image déjà présente
+  sur votre machine et sans `ENTRYPOINT`, et sans `--entrypoint` ni `--pull=always` : un
+  point d'entrée recevrait les arguments ajoutés pour l'intégration. `exec` sur le
+  conteneur démarré est intégré.
+- **Dans le conteneur** : ses blocs sont ceux d'une autre machine : ils affichent le nom du
+  conteneur ou du service, et leurs chemins ne sont pas cliquables.
+- **Ce qu'il faut au conteneur** : `sh`, `base64` et un `/tmp` accessible en écriture, où
+  les scripts sont gardés tant que le shell tourne. Sinon, vous avez le shell simple.
+- **Ligne de commande du conteneur** : le moteur lance le shell que vous avez nommé, avec
+  des arguments qui démarrent l'intégration. `docker ps` et `docker inspect` les affichent
+  pour un conteneur de `run`.
+- **Votre configuration l'emporte** : une fonction ou un alias à vous nommé `docker` ou
+  `podman` est utilisé tel que vous l'avez écrit, de même que `sudo docker`.
+  `command docker` ouvre un shell simple. Le même réglage désactive l'intégration.
+
 ## Shells sans l'intégration
 
 Beaucoup de shells savent marquer le début et la fin d'une commande avec les séquences
@@ -171,12 +202,13 @@ se termine encore à sa marque.
 
 ### Shells dans un shell intégré
 
-Un shell lancé par une commande d'un shell intégré, comme `docker exec`, est
+Un shell lancé par une commande d'un shell intégré, comme `kubectl exec`, est
 lui aussi découpé en blocs quand il envoie les marques. Cela fonctionne aussi dans une
 [session SSH](#sessions-ssh). Les
 [shells que vous tapez](#shells-tapés-dans-un-shell-intégré) et ceux
-ouverts avec [`sudo`](#shells-ouverts-avec-sudo) ou
-[`su`](#shells-ouverts-avec-su) n'ont besoin de rien de tout cela.
+ouverts avec [`sudo`](#shells-ouverts-avec-sudo),
+[`su`](#shells-ouverts-avec-su) ou [dans un conteneur](#shells-ouverts-dans-un-conteneur)
+n'ont besoin de rien de tout cela.
 
 - **Dès sa première commande** : le bloc de la commande externe (`su`) se termine là,
   et les blocs suivants sont ceux du shell interne, jusqu'à la fin de la commande externe.
@@ -194,11 +226,11 @@ lignes données plus haut dans son propre fichier de démarrage, car Graphene ne
 pas :
 
 - après `su`, dans le `~/.bashrc` ou le `~/.zshrc` de l'utilisateur vers lequel vous passez ;
-- dans un conteneur, dans le `~/.bashrc` de l'utilisateur de l'image, ajoutées dans son
+- dans un conteneur atteint autrement, dans le `~/.bashrc` de l'utilisateur de l'image, ajoutées dans son
   `Dockerfile` ou tapées à l'invite pour une seule session :
 
   ```bash
-  docker exec -it my-container bash
+  kubectl exec -it my-pod -- bash
   PS0='\e]133;C\a'
   PROMPT_COMMAND='printf "\033]133;D;%s\007" "$?"'
   ```

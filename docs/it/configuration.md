@@ -301,8 +301,8 @@ provengono ancora dal font.
 | Impostazione | Predefinito | Valori                                          |
 |--------------|-------------|-------------------------------------------------|
 | `lines` | `10000` | Numero di righe di cronologia da conservare, fino a 100000. I blocchi contrassegnati hanno un secondo limite della stessa dimensione (vedere [Segnalibri](command-blocks.md#segnalibri)). |
-| `standard_marks` | `true` | `true` o `false`. Divide i [blocchi di comandi](command-blocks.md#shell-senza-lintegrazione) ai marcatori OSC 133 di una shell senza l'integrazione, come nushell o una shell di un container. Legge anche la [directory corrente](command-blocks.md#directory-corrente) che inviano con OSC 7. |
-| `subshell_integration` | `true` | `true` o `false`. Anche un `bash`, `zsh` o `fish` [digitato in una shell integrata](command-blocks.md#shell-digitate-in-una-shell-integrata), o una shell aperta con [`sudo`](command-blocks.md#shell-aperte-con-sudo) o [`su`](command-blocks.md#shell-aperte-con-su), è integrato, con blocchi di comandi completi. |
+| `standard_marks` | `true` | `true` o `false`. Divide i [blocchi di comandi](command-blocks.md#shell-senza-lintegrazione) ai marcatori OSC 133 di una shell senza l'integrazione, come nushell o una shell raggiunta con `kubectl`. Legge anche la [directory corrente](command-blocks.md#directory-corrente) che inviano con OSC 7. |
+| `subshell_integration` | `true` | `true` o `false`. Anche un `bash`, `zsh` o `fish` [digitato in una shell integrata](command-blocks.md#shell-digitate-in-una-shell-integrata), o una shell aperta con [`sudo`](command-blocks.md#shell-aperte-con-sudo), [`su`](command-blocks.md#shell-aperte-con-su) o [`docker` e `podman`](command-blocks.md#shell-aperte-in-un-container), è integrato, con blocchi di comandi completi. |
 
 ### `[blocks]`
 

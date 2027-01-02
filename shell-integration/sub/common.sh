@@ -1,6 +1,7 @@
 # Graphene Term: shared by the wrappers which open a shell inside an integrated one
-# (sub/graphene-shell, sub/graphene-sudo, sub/graphene-su, ssh/graphene-ssh). Sourced
-# by `sh`, with graphene_root set to the folder of the integration scripts.
+# (sub/graphene-shell, sub/graphene-sudo, sub/graphene-su, sub/graphene-docker,
+# ssh/graphene-ssh). Sourced by `sh`, with graphene_root set to the folder of the
+# integration scripts.
 #
 # A wrapper calls graphene_wanted before anything, then graphene_session,
 # graphene_draw, graphene_announce, runs the shell and calls graphene_leave. A shell
@@ -11,7 +12,7 @@
 # The files a shell needs on the other side of `sh -c`.
 graphene_files='zsh/.zshenv bash/graphene.bash fish/vendor_conf.d/graphene.fish
 ssh/graphene-ssh ssh/bootstrap.sh sub/common.sh sub/inject.sh sub/graphene-shell
-sub/graphene-sudo sub/graphene-su version'
+sub/graphene-sudo sub/graphene-su sub/graphene-docker version'
 
 # Whether a wrapper may act: on a terminal, with the setting on (Graphene writes the
 # file `subshells-off` when it is not).

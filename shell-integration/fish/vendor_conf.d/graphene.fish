@@ -92,8 +92,9 @@ if status is-interactive; and test -n "$__graphene_token"
     end
 
     # A `bash`, `zsh` or `fish` typed here keeps the integration, and so does a shell
-    # opened by `sudo` or `su`; `command bash` bypasses it. The script says whether the
-    # arguments are those of an interactive shell, anything else runs untouched.
+    # opened by `sudo`, `su`, `docker` or `podman`; `command bash` bypasses it. The script
+    # says whether the arguments are those of an interactive shell, anything else runs
+    # untouched.
     function __graphene_wrap
         set -l script $argv[1]
         set -e argv[1]
@@ -113,9 +114,14 @@ if status is-interactive; and test -n "$__graphene_token"
     function __graphene_wrappers --on-event fish_prompt
         functions -e __graphene_wrappers
         test -n "$__graphene_dir"; or return
-        for name in bash zsh fish sudo su
+        for name in bash zsh fish sudo su docker podman
             set -l script graphene-shell
-            string match -q 'su*' $name; and set script graphene-$name
+            switch $name
+                case su sudo
+                    set script graphene-$name
+                case docker podman
+                    set script graphene-docker
+            end
             if not functions -q $name; and command -q $name
                 function $name --inherit-variable name --inherit-variable script
                     __graphene_wrap $script $name $argv

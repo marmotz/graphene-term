@@ -33,9 +33,10 @@ integration script it loads into your shell when it starts it.
 - **The shell Graphene starts** is integrated, and so are the hosts you reach with
   `ssh` from it (see [SSH sessions](#ssh-sessions)), the
   [shells you type there](#shells-typed-in-an-integrated-shell) and those you
-  [open with `sudo`](#shells-opened-with-sudo) or
-  [`su`](#shells-opened-with-su). Another shell started inside it (such as
-  `docker exec`) gets blocks when it sends the standard marks (see
+  [open with `sudo`](#shells-opened-with-sudo),
+  [`su`](#shells-opened-with-su) or [in a container](#shells-opened-in-a-container).
+  Another shell started inside it (such as `kubectl exec`) gets blocks when it sends the
+  standard marks (see
   [Shells inside an integrated shell](#shells-inside-an-integrated-shell)).
 - **macOS**: the shell starts as a login shell, like in Terminal.app. The system Bash
   (3.2) gets blocks but not the [input editor](input-editor.md); zsh, the macOS
@@ -118,6 +119,34 @@ up: `su -`, then each command you type forms a full block.
 - **Your setup wins**: a function or an alias of your own named `su` is used as you wrote
   it, and `command su` opens a plain shell. The same setting turns it off.
 
+### Shells opened in a container
+
+A shell opened in a container with `docker` or `podman` from an integrated shell is
+integrated too, with nothing to set up: `docker exec -it my-container bash`, then each
+command you type forms a full block.
+
+- **What is integrated**: `exec -it`, `run -it` and `compose exec` (also written
+  `container exec` and `container run`), with `docker` or `podman`, when you name `bash`,
+  `zsh` or `fish`, alone or by its path, with `-i`, `-l` or `--login` at most. The usual
+  options (`-u`, `-w`, `-e`, `--name`, `-v`, `--rm`, `--context`, `-f`...) are kept.
+- **What runs as you typed it**: another command or shell (`sh`), a script or `-c`, no
+  terminal (`-t` missing, `compose exec -T`), a detached container (`-d`), a pipe, a
+  script, an option Graphene does not know, and `compose run`.
+- **Images with an entrypoint**: `run` is integrated only for an image which is already on
+  your machine and has no `ENTRYPOINT`, and without `--entrypoint` or `--pull=always`: an
+  entrypoint would receive the arguments added for the integration. `exec` on the running
+  container is integrated.
+- **In the container**: its blocks are those of another machine: they show the name of the
+  container or of the service, and their paths are not clickable.
+- **What the container needs**: `sh`, `base64` and a writable `/tmp`, where the scripts
+  are kept while the shell runs. Without them you get the plain shell.
+- **Command line of the container**: the engine runs the shell you named, with arguments
+  which start the integration. `docker ps` and `docker inspect` show them for a container
+  of `run`.
+- **Your setup wins**: a function or an alias of your own named `docker` or `podman` is
+  used as you wrote it, and so is `sudo docker`. `command docker` opens a plain shell. The
+  same setting turns it off.
+
 ## Shells without the integration
 
 Many shells can mark where a command starts and ends with the standard OSC 133 sequences.
@@ -159,11 +188,12 @@ open still ends at its mark.
 
 ### Shells inside an integrated shell
 
-A shell started by a command of an integrated shell, such as `docker exec`,
+A shell started by a command of an integrated shell, such as `kubectl exec`,
 is split into blocks too when it sends the marks. This also works inside an
 [SSH session](#ssh-sessions). The [shells you type](#shells-typed-in-an-integrated-shell)
-and those opened with [`sudo`](#shells-opened-with-sudo) or
-[`su`](#shells-opened-with-su) need none of this.
+and those opened with [`sudo`](#shells-opened-with-sudo),
+[`su`](#shells-opened-with-su) or [in a container](#shells-opened-in-a-container) need
+none of this.
 
 - **From its first command**: the block of the outer command (`su`) ends there, and
   the next blocks are those of the inner shell, until the outer command ends.
@@ -179,11 +209,11 @@ nushell and fish 4 send the marks by default. A bash or zsh there needs the line
 above in its own startup file, as Graphene does not change it:
 
 - after `su`, in the `~/.bashrc` or `~/.zshrc` of the user you switch to;
-- in a container, in the `~/.bashrc` of the user of the image, added in its `Dockerfile`
-  or typed at the prompt for one session:
+- in a container reached another way, in the `~/.bashrc` of the user of the image, added
+  in its `Dockerfile` or typed at the prompt for one session:
 
   ```bash
-  docker exec -it my-container bash
+  kubectl exec -it my-pod -- bash
   PS0='\e]133;C\a'
   PROMPT_COMMAND='printf "\033]133;D;%s\007" "$?"'
   ```

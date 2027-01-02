@@ -34,10 +34,11 @@ kleinen Integrationsskript, das es beim Start in Ihre Shell lädt.
 - **Die Shell, die Graphene startet**, ist integriert, ebenso die Hosts, die Sie von
   dort mit `ssh` erreichen (siehe [SSH-Sitzungen](#ssh-sitzungen)), die
   [Shells, die Sie dort tippen](#in-einer-integrierten-shell-getippte-shells), und jene, die
-  Sie [mit `sudo`](#mit-sudo-geöffnete-shells) oder
-  [`su` öffnen](#mit-su-geöffnete-shells). Eine andere
-  darin gestartete Shell (etwa `docker exec`) bekommt Blöcke, wenn sie die
-  Standardmarken sendet (siehe
+  Sie [mit `sudo`](#mit-sudo-geöffnete-shells),
+  [`su`](#mit-su-geöffnete-shells) oder
+  [in einem Container](#in-einem-container-geöffnete-shells) öffnen. Eine andere darin
+  gestartete Shell (etwa `kubectl exec`) bekommt Blöcke, wenn sie die Standardmarken
+  sendet (siehe
   [Shells in einer integrierten Shell](#shells-in-einer-integrierten-shell)).
 - **macOS**: Die Shell startet als Login-Shell, wie in Terminal.app. Die Bash des
   Systems (3.2) bekommt Blöcke, aber nicht den [Eingabeeditor](input-editor.md); zsh,
@@ -131,6 +132,37 @@ vollständigen Block.
   `su` wird so verwendet, wie Sie ihn geschrieben haben, und `command su` öffnet eine
   gewöhnliche Shell. Dieselbe Einstellung schaltet es ab.
 
+### In einem Container geöffnete Shells
+
+Eine aus einer integrierten Shell mit `docker` oder `podman` in einem Container geöffnete
+Shell ist ebenfalls integriert, ohne etwas einzurichten: `docker exec -it mein-container
+bash`, und jeder getippte Befehl bildet einen vollständigen Block.
+
+- **Was integriert wird**: `exec -it`, `run -it` und `compose exec` (auch als
+  `container exec` und `container run` geschrieben), mit `docker` oder `podman`, wenn Sie
+  `bash`, `zsh` oder `fish` nennen, allein oder mit Pfad, höchstens mit `-i`, `-l` oder
+  `--login`. Die üblichen Optionen (`-u`, `-w`, `-e`, `--name`, `-v`, `--rm`, `--context`,
+  `-f`...) bleiben erhalten.
+- **Was so läuft, wie Sie es getippt haben**: ein anderer Befehl oder eine andere Shell
+  (`sh`), ein Skript oder `-c`, ohne Terminal (`-t` fehlt, `compose exec -T`), ein
+  abgekoppelter Container (`-d`), eine Pipe, ein Skript, eine Option, die Graphene nicht
+  kennt, und `compose run`.
+- **Images mit Entrypoint**: `run` wird nur für ein bereits auf Ihrem Rechner vorhandenes
+  Image ohne `ENTRYPOINT` integriert, und ohne `--entrypoint` oder `--pull=always`: Ein
+  Entrypoint bekäme die für die Integration hinzugefügten Argumente. `exec` auf dem
+  laufenden Container ist integriert.
+- **Im Container**: Seine Blöcke sind die eines anderen Rechners: Sie zeigen den Namen des
+  Containers oder Dienstes, und ihre Pfade sind nicht anklickbar.
+- **Was der Container braucht**: `sh`, `base64` und ein beschreibbares `/tmp`, in dem die
+  Skripte bleiben, solange die Shell läuft. Sonst bekommen Sie die einfache Shell.
+- **Befehlszeile des Containers**: Die Engine startet die von Ihnen genannte Shell, mit
+  Argumenten, die die Integration starten. `docker ps` und `docker inspect` zeigen sie bei
+  einem Container von `run`.
+- **Ihre Einrichtung hat Vorrang**: Eine eigene Funktion oder ein eigener Alias namens
+  `docker` oder `podman` wird so benutzt, wie Sie sie geschrieben haben, ebenso
+  `sudo docker`. `command docker` öffnet eine einfache Shell. Dieselbe Einstellung schaltet
+  die Integration ab.
+
 ## Shells ohne die Integration
 
 Viele Shells können mit den Standardsequenzen OSC 133 markieren, wo ein Befehl beginnt und
@@ -176,11 +208,12 @@ Block endet weiterhin an seiner Marke.
 ### Shells in einer integrierten Shell
 
 Auch eine Shell, die ein Befehl einer integrierten Shell startet, etwa
-`docker exec`, wird in Blöcke geteilt, wenn sie die Marken sendet. Das funktioniert auch in
+`kubectl exec`, wird in Blöcke geteilt, wenn sie die Marken sendet. Das funktioniert auch in
 einer [SSH-Sitzung](#ssh-sitzungen). Die
 [Shells, die Sie tippen](#in-einer-integrierten-shell-getippte-shells), und die
-mit [`sudo`](#mit-sudo-geöffnete-shells) oder
-[`su`](#mit-su-geöffnete-shells) geöffneten brauchen nichts davon.
+mit [`sudo`](#mit-sudo-geöffnete-shells),
+[`su`](#mit-su-geöffnete-shells) oder [in einem Container](#in-einem-container-geöffnete-shells)
+geöffneten brauchen nichts davon.
 
 - **Ab ihrem ersten Befehl**: Der Block des äußeren Befehls (`su`) endet dort, und die
   folgenden Blöcke sind die der inneren Shell, bis der äußere Befehl endet.
@@ -196,11 +229,11 @@ nushell und fish 4 senden die Marken standardmäßig. Ein bash oder zsh braucht 
 angegebenen Zeilen in seiner eigenen Startdatei, da Graphene sie nicht ändert:
 
 - nach `su` in der `~/.bashrc` oder `~/.zshrc` des Benutzers, zu dem Sie wechseln;
-- in einem Container in der `~/.bashrc` des Benutzers des Images, in dessen `Dockerfile`
+- in einem auf anderem Weg erreichten Container in der `~/.bashrc` des Benutzers des Images, in dessen `Dockerfile`
   ergänzt oder für eine einzelne Sitzung am Prompt eingegeben:
 
   ```bash
-  docker exec -it my-container bash
+  kubectl exec -it my-pod -- bash
   PS0='\e]133;C\a'
   PROMPT_COMMAND='printf "\033]133;D;%s\007" "$?"'
   ```

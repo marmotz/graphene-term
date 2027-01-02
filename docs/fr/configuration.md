@@ -303,8 +303,8 @@ les sextants et les autres mosaïques viennent toujours de la police.
 | Paramètre | Défaut  | Valeurs                                                 |
 |-----------|---------|---------------------------------------------------------|
 | `lines`   | `10000` | Nombre de lignes d'historique conservées, jusqu'à 100000. Les blocs marqués ont un second plafond de la même taille (voir [Signets](command-blocks.md#signets)). |
-| `standard_marks` | `true` | `true` ou `false`. Découpe des [blocs de commandes](command-blocks.md#shells-sans-lintégration) aux marques OSC 133 d'un shell sans l'intégration, comme nushell ou un shell d'un conteneur. Lit aussi le [répertoire courant](command-blocks.md#répertoire-courant) qu'ils envoient avec OSC 7. |
-| `subshell_integration` | `true` | `true` ou `false`. Un `bash`, `zsh` ou `fish` [tapé dans un shell intégré](command-blocks.md#shells-tapés-dans-un-shell-intégré), ou un shell ouvert avec [`sudo`](command-blocks.md#shells-ouverts-avec-sudo) ou [`su`](command-blocks.md#shells-ouverts-avec-su), est intégré lui aussi, avec des blocs de commandes complets. |
+| `standard_marks` | `true` | `true` ou `false`. Découpe des [blocs de commandes](command-blocks.md#shells-sans-lintégration) aux marques OSC 133 d'un shell sans l'intégration, comme nushell ou un shell atteint avec `kubectl`. Lit aussi le [répertoire courant](command-blocks.md#répertoire-courant) qu'ils envoient avec OSC 7. |
+| `subshell_integration` | `true` | `true` ou `false`. Un `bash`, `zsh` ou `fish` [tapé dans un shell intégré](command-blocks.md#shells-tapés-dans-un-shell-intégré), ou un shell ouvert avec [`sudo`](command-blocks.md#shells-ouverts-avec-sudo), [`su`](command-blocks.md#shells-ouverts-avec-su) ou [`docker` et `podman`](command-blocks.md#shells-ouverts-dans-un-conteneur), est intégré lui aussi, avec des blocs de commandes complets. |
 
 ### `[blocks]`
 
