@@ -41,7 +41,7 @@ features:
     page: themes.md
   - id: command-blocks
     title: Bloques de comandos
-    text: Cada comando y su salida forman un bloque con su código de salida, su hora de inicio y su duración. Selecciónelos, vuelva a ejecutarlos (una vez o con cada cambio de archivos) y cópielos (también con los botones del bloque bajo el puntero), pliéguelos, márquelos, expórtelos, compárelos, fíltrelos (texto o jq) y busque en ellos. Los errores más comunes se explican bajo el bloque. Un historial cifrado opcional permite encontrarlos semanas después. Un bash, zsh o fish que inicie desde su shell tiene bloques completos sin nada que configurar. Nushell y otros shells que envían las marcas OSC 133 también tienen bloques, incluso dentro de sudo -i o docker exec.
+    text: Cada comando y su salida forman un bloque con su código de salida, su hora de inicio y su duración. Selecciónelos, vuelva a ejecutarlos (una vez o con cada cambio de archivos) y cópielos (también con los botones del bloque bajo el puntero), pliéguelos, márquelos, expórtelos, compárelos, fíltrelos (texto o jq) y busque en ellos. Los errores más comunes se explican bajo el bloque. Un historial cifrado opcional permite encontrarlos semanas después. Un bash, zsh o fish que inicie desde su shell o abra con sudo tiene bloques completos sin nada que configurar. Nushell y otros shells que envían las marcas OSC 133 también tienen bloques, incluso dentro de su o docker exec.
     screenshot:
       scene: command-blocks
       alt: 'Bloques de comandos, uno de ellos marcado, y las coincidencias de una búsqueda en el historial.'

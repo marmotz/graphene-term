@@ -1070,6 +1070,14 @@ setting is a file the script looks for, not a variable given to the shells, so t
 applies to the ones already open. A level of a sub-shell of this machine is told apart
 from a remote one, whose paths must never be opened.
 
+For `sudo`, the command given to it is the shell (or `su`) the user asked for, with `-c`:
+a restrictive sudoers allows it like the command typed, where `sh` would be refused. The
+scripts are not carried by the command line as for `ssh`: `sudo` logs it, and some 70 KB
+of base64 would flood the authentication log. The target user reads them from a folder of
+`/tmp` which only the invoking user can write. Running them from there gives nothing to
+someone who can change them, since that takes the account of the user, who can as well
+redefine `sudo` in a startup file.
+
 ### Dropped files under Wayland: our own data device
 
 The Wayland backend of winit 0.30 has no `wl_data_device`, so `platform::wayland_drop`

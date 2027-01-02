@@ -31,9 +31,10 @@ integration script it loads into your shell when it starts it.
   not modified, and they are loaded as usual. Prompt themes such as powerlevel10k keep
   working.
 - **The shell Graphene starts** is integrated, and so are the hosts you reach with
-  `ssh` from it (see [SSH sessions](#ssh-sessions)) and the
-  [shells you type there](#shells-typed-in-an-integrated-shell). Another shell started
-  inside it (`sudo -i`, `docker exec`) gets blocks when it sends the standard marks (see
+  `ssh` from it (see [SSH sessions](#ssh-sessions)), the
+  [shells you type there](#shells-typed-in-an-integrated-shell) and those you
+  [open with `sudo`](#shells-opened-with-sudo). Another shell started inside it (`su`,
+  `docker exec`) gets blocks when it sends the standard marks (see
   [Shells inside an integrated shell](#shells-inside-an-integrated-shell)).
 - **macOS**: the shell starts as a login shell, like in Terminal.app. The system Bash
   (3.2) gets blocks but not the [input editor](input-editor.md); zsh, the macOS
@@ -71,6 +72,32 @@ goes on in the shells you start from there, and on a host reached with `ssh`.
 
 A startup file of the new shell which replaces it (`exec fish` at the end of `~/.bashrc`)
 leaves it without blocks: type `command bash` there, or turn the setting off.
+
+### Shells opened with sudo
+
+A shell opened with `sudo` in an integrated shell is integrated too, with nothing to set
+up: `sudo -i`, then each command you type forms a full block, as does a `bash` typed
+there.
+
+- **What is integrated**: `sudo -i`, `sudo -s`, `sudo bash` (or `zsh`, `fish`), `sudo su`
+  and `sudo su -`, also for another user (`sudo -u user -i`, `sudo su - user`), when the
+  shell to open is bash, zsh or fish. Any other use of `sudo` (a command, `-l`, `-v`,
+  `-k`, `-e`, `-b`, another option, a pipe, a script) runs as you typed it. `sudo su`
+  with the name of another user is integrated on Linux only, and `sudo -u user su` is
+  not.
+- **Password**: `sudo` asks for it as usual, once.
+- **Your rules of sudoers apply**: `sudo` is asked to run the same shell or `su` as
+  typed, with arguments which start the integration. A rule which also fixes those
+  arguments (such as `/bin/bash ""`) refuses them: type `command sudo` there. The logs of
+  `sudo` show that longer command line.
+- **Nothing left behind**: the scripts are copied to folders of `/tmp`, removed when the
+  shell ends. Nothing is written in your home folder or in that of the other user.
+- **As a login shell**: `sudo -i` starts in the home folder of the user and reads their
+  login files. In bash, leave it with `exit` or `Ctrl+D`: `logout` and `~/.bash_logout`
+  do not work there, and the PAM service of `sudo` applies instead of `sudo-i`.
+- **Your setup wins**: a function or an alias of your own named `sudo` is used as you
+  wrote it (`alias sudo='sudo '` keeps the integration), and `command sudo` opens a
+  plain shell. The same setting turns it off.
 
 ## Shells without the integration
 
@@ -113,12 +140,12 @@ open still ends at its mark.
 
 ### Shells inside an integrated shell
 
-A shell started by a command of an integrated shell, such as `sudo -i` or `docker exec`,
+A shell started by a command of an integrated shell, such as `su` or `docker exec`,
 is split into blocks too when it sends the marks. This also works inside an
 [SSH session](#ssh-sessions). The [shells you type](#shells-typed-in-an-integrated-shell)
-need none of this.
+and those [opened with `sudo`](#shells-opened-with-sudo) need none of this.
 
-- **From its first command**: the block of the outer command (`sudo -i`) ends there, and
+- **From its first command**: the block of the outer command (`su`) ends there, and
   the next blocks are those of the inner shell, until the outer command ends.
 - **What the inner blocks have**: the same as in a
   [shell without the integration](#shells-without-the-integration).
@@ -131,7 +158,7 @@ need none of this.
 nushell and fish 4 send the marks by default. A bash or zsh there needs the lines given
 above in its own startup file, as Graphene does not change it:
 
-- after `sudo -i`, in the `~/.bashrc` or `~/.zshrc` of `root`;
+- after `su`, in the `~/.bashrc` or `~/.zshrc` of the user you switch to;
 - in a container, in the `~/.bashrc` of the user of the image, added in its `Dockerfile`
   or typed at the prompt for one session:
 

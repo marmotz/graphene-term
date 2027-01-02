@@ -65,6 +65,11 @@ struct Terminal {
 
 impl Terminal {
     fn spawn(shell: &str, home: &Home) -> Self {
+        Self::spawn_with(shell, home, &[])
+    }
+
+    /// [`Self::spawn`] with more variables in the environment.
+    fn spawn_with(shell: &str, home: &Home, variables: &[(&str, String)]) -> Self {
         let root = home.path("integration");
         let injection = injection(shell, &root, TOKEN, |_| None).unwrap();
         let folder = |relative: &str| home.path(relative).to_string_lossy().into_owned();
@@ -81,6 +86,9 @@ impl Terminal {
             env.insert(name.to_owned(), folder(relative));
         }
         env.insert("TERM".to_owned(), "xterm-256color".to_owned());
+        for (name, value) in variables {
+            env.insert((*name).to_owned(), value.clone());
+        }
         let options = tty::Options {
             shell: Some(tty::Shell::new(injection.program, injection.args)),
             working_directory: Some(home.0.clone()),
@@ -315,12 +323,20 @@ fn fish_leaves_other_uses_of_a_shell_alone() {
 #[test]
 fn a_function_of_the_user_wins() {
     let definitions = [
-        ("bash", ".bashrc", "bash() { echo mine; }\n"),
-        ("zsh", ".zshrc", "bash() { echo mine }\n"),
+        (
+            "bash",
+            ".bashrc",
+            "bash() { echo mine; }\nsudo() { echo mine; }\n",
+        ),
+        (
+            "zsh",
+            ".zshrc",
+            "bash() { echo mine }\nsudo() { echo mine }\n",
+        ),
         (
             "fish",
             ".config/fish/config.fish",
-            "function bash; echo mine; end\n",
+            "function bash; echo mine; end\nfunction sudo; echo mine; end\n",
         ),
     ];
     for (parent, file, definition) in definitions {
@@ -331,8 +347,10 @@ fn a_function_of_the_user_wins() {
         let home = Home::new(&format!("{parent}-function"));
         home.write(file, definition);
         let mut terminal = Terminal::spawn(parent, &home);
-        terminal.run("bash");
-        assert_eq!(terminal.last_output(), "mine", "{parent}");
+        for command in ["bash", "sudo -i"] {
+            terminal.run(command);
+            assert_eq!(terminal.last_output(), "mine", "{parent}: {command}");
+        }
     }
 }
 
@@ -416,5 +434,301 @@ graphene_leave $?
             })
             .count();
         assert_eq!(left, 0, "{shell}");
+    }
+}
+
+/// Stands for `sudo`: runs what the wrapper asks it to with a reset environment, as the
+/// user of the machine running the tests. Anything else is printed.
+const FAKE_SUDO: &str = r#"#!/bin/sh
+printf '%s\n' "$*" >>"$FAKE_LOG"
+case $* in
+  *graphene_token=*) ;;
+  *) for arg in "$@"; do printf '<%s>' "$arg"; done; echo; exit 0 ;;
+esac
+[ ! -e "$FAKE_DENY" ] || { echo 'sudo: 3 incorrect password attempts' >&2; exit 1; }
+while :; do
+  case $1 in
+    -u | -g | -p) shift 2 ;;
+    -* | *=*) shift ;;
+    *) break ;;
+  esac
+done
+if [ "$1" = su ]; then
+  while [ "$1" != -- ]; do shift; done
+  shift
+  set -- "$FAKE_SHELL" "$@"
+fi
+exec env -i PATH="$PATH" TERM="$TERM" HOME="$HOME" "$@"
+"#;
+
+/// Stands for `getent passwd`: every user has the same home and shell.
+const FAKE_GETENT: &str = r#"#!/bin/sh
+echo "$2:x:0:0::$FAKE_HOME:$FAKE_SHELL"
+"#;
+
+fn shell_path(shell: &str) -> String {
+    std::env::var_os("PATH")
+        .iter()
+        .flat_map(std::env::split_paths)
+        .map(|dir| dir.join(shell))
+        .find(|path| path.is_file())
+        .unwrap()
+        .to_string_lossy()
+        .into_owned()
+}
+
+/// A terminal running `parent` with the fake `sudo`, whose users log in with `target`.
+fn sudo_terminal(parent: &str, target: &str, home: &Home) -> Terminal {
+    use std::os::unix::fs::PermissionsExt;
+
+    for (name, content) in [("sudo", FAKE_SUDO), ("getent", FAKE_GETENT)] {
+        let path = format!("bin/{name}");
+        home.write(&path, content);
+        fs::set_permissions(home.path(&path), fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    // A login shell (the one of macOS) puts the system folders back first in `PATH`.
+    for (file, line) in [
+        (".bashrc", "PATH=\"$HOME/bin:$PATH\""),
+        (".bash_profile", ". ~/.bashrc"),
+        (".zshrc", "PATH=\"$HOME/bin:$PATH\""),
+        (".config/fish/config.fish", "set -gx PATH $HOME/bin $PATH"),
+    ] {
+        let content = fs::read_to_string(home.path(file)).unwrap_or_default();
+        home.write(file, &format!("{content}{line}\n"));
+    }
+    home.write("root/.bashrc", "PS1='# '\n");
+    home.write("root/.bash_profile", "PS1='# '\n");
+    home.write("root/.zshrc", "PS1='# '\n");
+    home.write("root/.config/fish/config.fish", "set -g fish_greeting\n");
+    let folder = |relative: &str| home.path(relative).to_string_lossy().into_owned();
+    let path = format!(
+        "{}:{}",
+        folder("bin"),
+        std::env::var("PATH").unwrap_or_default()
+    );
+    Terminal::spawn_with(
+        parent,
+        home,
+        &[
+            ("PATH", path),
+            ("SHELL", shell_path(target)),
+            ("FAKE_SHELL", shell_path(target)),
+            ("FAKE_HOME", folder("root")),
+            ("FAKE_LOG", folder("sudo.log")),
+            ("FAKE_DENY", folder("deny")),
+        ],
+    )
+}
+
+/// The folders of /tmp which `sudo` was given, from what it was asked.
+fn stages(home: &Home) -> Vec<PathBuf> {
+    fs::read_to_string(home.path("sudo.log"))
+        .unwrap_or_default()
+        .split("graphene_source=")
+        .skip(1)
+        .map(|rest| PathBuf::from(rest.split(';').next().unwrap()))
+        .collect()
+}
+
+/// A shell opened by `command`: full blocks, and the calling shell back after.
+fn check_sudo(parent: &str, target: &str, command: &str, login: bool) {
+    let case = format!("{parent} > {command} ({target})");
+    let name: String = case.chars().filter(char::is_ascii_alphanumeric).collect();
+    let home = Home::new(&name);
+    let mut terminal = sudo_terminal(parent, target, &home);
+    terminal.run(command);
+    terminal.run("echo in-sudo; false");
+    terminal.run("pwd");
+    terminal.run("bash");
+    terminal.run("echo deeper");
+    terminal.run("exit");
+    terminal.run("exit");
+    terminal.run("echo back");
+
+    assert_eq!(
+        terminal.commands(),
+        [
+            command,
+            "echo in-sudo; false",
+            "pwd",
+            "bash",
+            "echo deeper",
+            "exit",
+            "exit",
+            "echo back"
+        ],
+        "{case}"
+    );
+    assert_eq!(terminal.output_of(1), "in-sudo", "{case}");
+    assert_eq!(
+        terminal.blocks.timeline.blocks()[1].status,
+        Status::Failure(1),
+        "{case}"
+    );
+    let folder = if login {
+        home.path("root")
+    } else {
+        home.0.clone()
+    };
+    assert_eq!(
+        fs::canonicalize(terminal.output_of(2)).unwrap(),
+        fs::canonicalize(folder).unwrap(),
+        "{case}"
+    );
+    assert_eq!(terminal.output_of(4), "deeper", "{case}");
+    assert!(
+        terminal
+            .blocks
+            .timeline
+            .blocks()
+            .iter()
+            .all(|block| block.host.is_none()),
+        "{case}"
+    );
+    let stages = stages(&home);
+    assert_eq!(stages.len(), 1, "{case}");
+    assert!(!stages[0].exists(), "{case}: {}", stages[0].display());
+}
+
+fn check_sudo_login(parent: &str) {
+    if !installed(parent) || !installed("bash") {
+        eprintln!("{parent} or bash not installed, skipped");
+        return;
+    }
+    for target in SHELLS {
+        if installed(target) {
+            check_sudo(parent, target, "sudo -i", true);
+        }
+    }
+}
+
+#[test]
+fn sudo_i_is_integrated_from_bash() {
+    check_sudo_login("bash");
+}
+
+#[test]
+fn sudo_i_is_integrated_from_zsh() {
+    check_sudo_login("zsh");
+}
+
+#[test]
+fn sudo_i_is_integrated_from_fish() {
+    check_sudo_login("fish");
+}
+
+#[test]
+fn the_other_shells_of_sudo_are_integrated() {
+    if !installed("bash") {
+        eprintln!("bash not installed, skipped");
+        return;
+    }
+    for (command, login) in [
+        ("sudo -s", false),
+        ("sudo -Hs", false),
+        ("sudo bash", false),
+        ("sudo -u alice -i", true),
+        ("sudo -iualice", true),
+        ("sudo --user=alice --login", true),
+        ("sudo LANG=C -s", false),
+    ] {
+        check_sudo("bash", "bash", command, login);
+    }
+    // The arguments only reach the shell of `su` on Linux.
+    if cfg!(target_os = "linux") {
+        for command in ["sudo su", "sudo su -", "sudo su - alice"] {
+            // The fake `su` does not move to the home of the user.
+            check_sudo("bash", "bash", command, false);
+        }
+    }
+}
+
+/// Anything else than a shell reaches `sudo` as typed.
+fn check_sudo_untouched(parent: &str) {
+    if !installed(parent) || !installed("bash") {
+        eprintln!("{parent} or bash not installed, skipped");
+        return;
+    }
+    let home = Home::new(&format!("{parent}-sudo-untouched"));
+    let mut terminal = sudo_terminal(parent, "bash", &home);
+    for (command, output) in [
+        ("sudo ls -l", "<ls><-l>"),
+        ("sudo -l", "<-l>"),
+        ("sudo -v", "<-v>"),
+        ("sudo -k", "<-k>"),
+        ("sudo -k -s", "<-k><-s>"),
+        ("sudo -i ls 'a b'", "<-i><ls><a b>"),
+        ("sudo -s ls", "<-s><ls>"),
+        ("sudo -e file", "<-e><file>"),
+        ("sudo -b -s", "<-b><-s>"),
+        ("sudo -i -E", "<-i><-E>"),
+        ("sudo --what -s", "<--what><-s>"),
+        ("sudo bash -c true", "<bash><-c><true>"),
+        ("sudo su -c true", "<su><-c><true>"),
+        ("sudo -u alice su", "<-u><alice><su>"),
+        ("sudo -s | cat", "<-s>"),
+        ("echo x | sudo -s", "<-s>"),
+        ("command sudo -s", "<-s>"),
+    ] {
+        terminal.run(command);
+        assert_eq!(terminal.last_output(), output, "{parent}: {command}");
+    }
+    assert!(!String::from_utf8_lossy(&terminal.output).contains(";shell-mode;"));
+
+    // A refused password: the block of `sudo` ends with its status.
+    home.write("deny", "");
+    terminal.run("sudo -i");
+    assert_eq!(
+        terminal.blocks.timeline.blocks().back().unwrap().status,
+        Status::Failure(1),
+        "{parent}"
+    );
+    assert!(
+        terminal.last_output().contains("incorrect password"),
+        "{parent}"
+    );
+    terminal.run("echo after");
+    assert_eq!(terminal.last_output(), "after", "{parent}");
+    assert!(
+        stages(&home).iter().all(|stage| !stage.exists()),
+        "{parent}"
+    );
+
+    // With the setting off, `sudo` gets the command line as typed.
+    write_subshells(&home.path("integration"), false).unwrap();
+    terminal.run("sudo -i");
+    assert_eq!(terminal.last_output(), "<-i>", "{parent}");
+}
+
+#[test]
+fn bash_leaves_other_uses_of_sudo_alone() {
+    check_sudo_untouched("bash");
+}
+
+#[test]
+fn zsh_leaves_other_uses_of_sudo_alone() {
+    check_sudo_untouched("zsh");
+}
+
+#[test]
+fn fish_leaves_other_uses_of_sudo_alone() {
+    check_sudo_untouched("fish");
+}
+
+/// `alias sudo='sudo '`, which expands the aliases after `sudo`, keeps the integration.
+#[test]
+fn an_alias_of_sudo_to_itself_keeps_the_integration() {
+    for (parent, file) in [("bash", ".bashrc"), ("zsh", ".zshrc")] {
+        if !installed(parent) || !installed("bash") {
+            eprintln!("{parent} or bash not installed, skipped");
+            continue;
+        }
+        let home = Home::new(&format!("{parent}-alias"));
+        home.write(file, "alias sudo='sudo '\n");
+        let mut terminal = sudo_terminal(parent, "bash", &home);
+        terminal.run("sudo -s");
+        terminal.run("echo in-sudo");
+        assert_eq!(terminal.last_output(), "in-sudo", "{parent}");
+        terminal.run("exit");
     }
 }

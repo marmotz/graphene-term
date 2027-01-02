@@ -140,7 +140,7 @@ suivent.
 | Commande | Formes prises | Transport |
 |---|---|---|
 | `bash`, `zsh`, `fish` | sans script ni `-c` | lancement direct avec les scripts |
-| `sudo` | `-i`, `-s`, `su`, un shell nommé ; `-u` | `sudo ... -- sh -c` avec `graphene_script` (pas `-i` : il réécrit les arguments) |
+| `sudo` | `-i`, `-s`, `su`, un shell nommé ; `-u` | le shell demandé (ou `su`) avec `-c` et un chargeur court (`graphene_loader`) ; les scripts sont lus dans un dossier de `/tmp` (pas `-i` : il réécrit les arguments) |
 | `su` | `su`, `su -`, `su utilisateur` | arguments passés au shell après `--` (`-c` de `su` crée une session et casse le contrôle des tâches) |
 | `docker`, `podman` | `exec -it`, `run -it`, `compose exec` avec bash, zsh ou fish nommé | le shell est remplacé par `sh -c` |
 
@@ -149,7 +149,10 @@ Graphene écrit le fichier `subshells-off` à côté des scripts, que chaque wra
 chaque commande : l'effet vaut aussi pour les shells déjà ouverts. `graphene-ssh` le
 transmet à l'hôte.
 
-Limites : un `sudoers` qui n'autorise que certaines commandes refuse `sh` ; un conteneur
+`sudo` demande la même commande que celle tapée (shell ou `su`), pour que `sudoers`
+l'autorise pareil, et sa ligne de commande reste courte : elle est journalisée.
+
+Limites : une règle `sudoers` qui fixe aussi les arguments refuse le chargeur ; un conteneur
 sans `base64` ou un `sh` demandé reste sans intégration (repli sur les marques) ; le jeton
 du sous-shell est visible dans `ps` pour les transports `sh -c`, comme pour `ssh` (le
 shell tapé le reçoit par l'environnement). Un fichier de démarrage qui remplace le shell

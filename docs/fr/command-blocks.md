@@ -33,9 +33,10 @@ moment de le lancer.
   `config.fish`...) ne sont pas modifiés, et ils sont chargés comme d'habitude. Les
   thèmes d'invite comme powerlevel10k continuent de fonctionner.
 - **Le shell lancé par Graphene** est intégré, ainsi que les hôtes que vous joignez
-  avec `ssh` depuis celui-ci (voir [Sessions SSH](#sessions-ssh)) et les
-  [shells que vous y tapez](#shells-tapés-dans-un-shell-intégré). Un autre shell lancé
-  dedans (`sudo -i`, `docker exec`) a des blocs quand il envoie les marques standard (voir
+  avec `ssh` depuis celui-ci (voir [Sessions SSH](#sessions-ssh)), les
+  [shells que vous y tapez](#shells-tapés-dans-un-shell-intégré) et ceux que vous
+  [ouvrez avec `sudo`](#shells-ouverts-avec-sudo). Un autre shell lancé
+  dedans (`su`, `docker exec`) a des blocs quand il envoie les marques standard (voir
   [Shells dans un shell intégré](#shells-dans-un-shell-intégré)).
 - **macOS** : le shell démarre comme shell de connexion, comme dans Terminal.app. Le
   Bash du système (3.2) a les blocs mais pas l'[éditeur de saisie](input-editor.md) ;
@@ -76,6 +77,34 @@ que vous lancez à partir de là, et sur un hôte joint avec `ssh`.
 
 Un fichier de démarrage du nouveau shell qui le remplace (`exec fish` à la fin de
 `~/.bashrc`) le laisse sans blocs : tapez-y `command bash`, ou désactivez le réglage.
+
+### Shells ouverts avec sudo
+
+Un shell ouvert avec `sudo` dans un shell intégré est intégré lui aussi, sans rien à
+configurer : `sudo -i`, puis chaque commande que vous tapez forme un bloc complet, tout
+comme un `bash` tapé là.
+
+- **Ce qui est intégré** : `sudo -i`, `sudo -s`, `sudo bash` (ou `zsh`, `fish`),
+  `sudo su` et `sudo su -`, aussi pour un autre utilisateur (`sudo -u utilisateur -i`,
+  `sudo su - utilisateur`), quand le shell à ouvrir est bash, zsh ou fish. Tout autre
+  usage de `sudo` (une commande, `-l`, `-v`, `-k`, `-e`, `-b`, une autre option, un tube,
+  un script) s'exécute tel que vous l'avez tapé. `sudo su` avec le nom d'un autre
+  utilisateur n'est intégré que sous Linux, et `sudo -u utilisateur su` ne l'est pas.
+- **Mot de passe** : `sudo` le demande comme d'habitude, une seule fois.
+- **Vos règles sudoers s'appliquent** : `sudo` reçoit la demande du même shell ou `su` que
+  celui tapé, avec des arguments qui démarrent l'intégration. Une règle qui fixe aussi ces
+  arguments (comme `/bin/bash ""`) les refuse : tapez-y `command sudo`. Les journaux de
+  `sudo` montrent cette ligne de commande plus longue.
+- **Rien n'est laissé** : les scripts sont copiés dans des dossiers de `/tmp`, supprimés à
+  la fin du shell. Rien n'est écrit dans votre dossier personnel ni dans celui de l'autre
+  utilisateur.
+- **Comme shell de connexion** : `sudo -i` démarre dans le dossier personnel de
+  l'utilisateur et lit ses fichiers de connexion. Dans bash, quittez-le avec `exit` ou
+  `Ctrl+D` : `logout` et `~/.bash_logout` n'y fonctionnent pas, et c'est le service PAM de
+  `sudo` qui s'applique au lieu de `sudo-i`.
+- **Votre configuration l'emporte** : une fonction ou un alias à vous nommé `sudo` est
+  utilisé tel que vous l'avez écrit (`alias sudo='sudo '` garde l'intégration), et
+  `command sudo` ouvre un shell ordinaire. Le même réglage le désactive.
 
 ## Shells sans l'intégration
 
@@ -120,13 +149,13 @@ se termine encore à sa marque.
 
 ### Shells dans un shell intégré
 
-Un shell lancé par une commande d'un shell intégré, comme `sudo -i` ou `docker exec`, est
+Un shell lancé par une commande d'un shell intégré, comme `su` ou `docker exec`, est
 lui aussi découpé en blocs quand il envoie les marques. Cela fonctionne aussi dans une
 [session SSH](#sessions-ssh). Les
-[shells que vous tapez](#shells-tapés-dans-un-shell-intégré) n'ont besoin de rien de tout
-cela.
+[shells que vous tapez](#shells-tapés-dans-un-shell-intégré) et ceux
+[ouverts avec `sudo`](#shells-ouverts-avec-sudo) n'ont besoin de rien de tout cela.
 
-- **Dès sa première commande** : le bloc de la commande externe (`sudo -i`) se termine là,
+- **Dès sa première commande** : le bloc de la commande externe (`su`) se termine là,
   et les blocs suivants sont ceux du shell interne, jusqu'à la fin de la commande externe.
 - **Ce qu'ont les blocs internes** : la même chose que dans un
   [shell sans l'intégration](#shells-sans-lintégration).
@@ -141,7 +170,7 @@ nushell et fish 4 envoient les marques par défaut. Un bash ou un zsh doit y rec
 lignes données plus haut dans son propre fichier de démarrage, car Graphene ne le modifie
 pas :
 
-- après `sudo -i`, dans le `~/.bashrc` ou le `~/.zshrc` de `root` ;
+- après `su`, dans le `~/.bashrc` ou le `~/.zshrc` de l'utilisateur vers lequel vous passez ;
 - dans un conteneur, dans le `~/.bashrc` de l'utilisateur de l'image, ajoutées dans son
   `Dockerfile` ou tapées à l'invite pour une seule session :
 

@@ -1,15 +1,17 @@
 # Graphene Term: shared by the wrappers which open a shell inside an integrated one
-# (sub/graphene-shell, ssh/graphene-ssh). Sourced by `sh`, with graphene_root set to the
+# (sub/graphene-shell, sub/graphene-sudo, ssh/graphene-ssh). Sourced by `sh`, with graphene_root set to the
 # folder of the integration scripts.
 #
 # A wrapper calls graphene_wanted before anything, then graphene_session,
 # graphene_draw, graphene_announce, runs the shell and calls graphene_leave. A shell
-# which can read graphene_root is started with sub/inject.sh; one reached as another
-# user or in a container runs `sh -c "$(graphene_script <shell> <login>)"`.
+# which can read graphene_root is started with sub/inject.sh; one of another user of
+# this machine runs `graphene_loader` after graphene_stage; one in a container runs
+# `sh -c "$(graphene_script <shell> <login>)"`.
 
 # The files a shell needs on the other side of `sh -c`.
 graphene_files='zsh/.zshenv bash/graphene.bash fish/vendor_conf.d/graphene.fish
-ssh/graphene-ssh ssh/bootstrap.sh sub/common.sh sub/inject.sh sub/graphene-shell version'
+ssh/graphene-ssh ssh/bootstrap.sh sub/common.sh sub/inject.sh sub/graphene-shell
+sub/graphene-sudo version'
 
 # Whether a wrapper may act: on a terminal, with the setting on (Graphene writes the
 # file `subshells-off` when it is not).
@@ -80,4 +82,47 @@ graphene_b64d=-d; [ \"\$(echo Zw== | base64 -d 2>/dev/null)\" = g ] || graphene_
 if [ \"\$(echo Zw== | base64 \$graphene_b64d 2>/dev/null)\" = g ]; \
 then eval \"\$(echo $graphene_bootstrap | base64 \$graphene_b64d)\"; \
 else exec \"\${graphene_shell:-\$SHELL}\"$graphene_plain_flag \"\$@\"; fi"
+}
+
+# Copies the scripts to a folder of /tmp that another user of this machine can read,
+# and only read, and removes it when this script exits. Sets graphene_source. /tmp and
+# not TMPDIR, which may be private to this user.
+graphene_stage() {
+  graphene_source=$(mktemp -d /tmp/graphene.XXXXXX 2>/dev/null) || return 1
+  trap 'rm -rf "${graphene_source:?}"' EXIT
+  trap 'exit 129' HUP
+  trap 'exit 143' TERM
+  for graphene_file in $graphene_files; do
+    case $graphene_file in
+      */*) mkdir -p "$graphene_source/${graphene_file%/*}" || return 1 ;;
+    esac
+    cp "$graphene_root/$graphene_file" "$graphene_source/$graphene_file" || return 1
+  done
+  chmod -R a+rX "$graphene_source"
+}
+
+# Whether $1 can be written between the quotes of graphene_loader.
+graphene_quotable() {
+  case $1 in
+    *[\'\"\\\$\`]*) return 1 ;;
+  esac
+}
+
+# The command line for the `-c` of the shell of another user of this machine, which may
+# be bash, zsh or fish: it starts the shell $1 (as a login shell when $2 is 1) with the
+# scripts of graphene_stage. With $3, the home of that user, it first does what a login
+# does: HOME, SHELL and the directory. It is short, since sudo logs it. A script which
+# cannot be read there starts the plain shell.
+graphene_loader() {
+  graphene_login_setup=
+  [ -z "${3-}" ] || graphene_login_setup="HOME=\"$3\"; SHELL=\"$1\"; export HOME SHELL; \
+cd \"\$HOME\" 2>/dev/null; "
+  graphene_plain_flag=
+  [ "$2" != 1 ] || graphene_plain_flag=' -l'
+  printf '%s' "exec sh -c '${graphene_login_setup}graphene_token=$graphene_connection; \
+graphene_id=$graphene_id; graphene_mode=ephemeral; graphene_quiet=1; \
+graphene_shell=\"$1\"; graphene_login=$2; graphene_host=$(graphene_b64 shell); \
+graphene_source=$graphene_source; \
+[ ! -r $graphene_source/ssh/bootstrap.sh ] || . $graphene_source/ssh/bootstrap.sh; \
+exec \"\$graphene_shell\"$graphene_plain_flag'"
 }

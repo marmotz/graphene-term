@@ -189,8 +189,19 @@ Part of the [architecture](../architecture.md).
   shell with the scripts (`sub/inject.sh`, as `shell_integration::injection` does), sends
   `enter` with the new token, and `leave` with its status once it exits. It is run by
   `bash` for a `bash`, as `sh` may drop exported functions from the environment.
-- `sub/common.sh` holds what the wrappers share. One which starts a shell as another user
-  or in a container announces it (`graphene_announce local|container <name>`), runs
+- The hook scripts define `sudo` the same way, with `sub/graphene-sudo`. It takes `-i`,
+  `-s`, a shell by name and `su` (with `-u`, `-g` and the options which change nothing to
+  the shell) and leaves anything else to `sudo` untouched. It reads the home and shell of
+  the target user from `getent passwd` (`dscl` on macOS), announces a `local` level and
+  runs `sudo <options> <that shell> -c <loader>` (`sudo <options> su [-] <user> -- -c
+  <loader>` for `su`), so that sudoers is asked for the same command as typed. `-i` is
+  not passed on, as `sudo` would escape the arguments: the loader sets `HOME`, `SHELL`
+  and the directory itself. `graphene_stage` copies the scripts to a folder of `/tmp`
+  that the target user can only read, removed when `sudo` returns, and `graphene_loader`
+  sources `ssh/bootstrap.sh` from there with `graphene_source`, which copies them in place
+  of unpacking a package.
+- `sub/common.sh` holds what the wrappers share. One which starts a shell in a container
+  announces it (`graphene_announce local|container <name>`), runs
   `sh -c "$(graphene_script <shell> <login>)"` there, and calls `graphene_leave`: the script
   carries `ssh/bootstrap.sh` and the package like the remote command of `ssh`, writes the
   scripts to a temporary folder removed with the shell, and falls back on the plain shell

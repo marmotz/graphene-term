@@ -32,9 +32,10 @@ kleinen Integrationsskript, das es beim Start in Ihre Shell lädt.
   werden nicht verändert und wie gewohnt geladen. Prompt-Themes wie powerlevel10k
   funktionieren weiter.
 - **Die Shell, die Graphene startet**, ist integriert, ebenso die Hosts, die Sie von
-  dort mit `ssh` erreichen (siehe [SSH-Sitzungen](#ssh-sitzungen)), und die
-  [Shells, die Sie dort tippen](#in-einer-integrierten-shell-getippte-shells). Eine andere
-  darin gestartete Shell (`sudo -i`, `docker exec`) bekommt Blöcke, wenn sie die
+  dort mit `ssh` erreichen (siehe [SSH-Sitzungen](#ssh-sitzungen)), die
+  [Shells, die Sie dort tippen](#in-einer-integrierten-shell-getippte-shells), und jene, die
+  Sie [mit `sudo` öffnen](#mit-sudo-geöffnete-shells). Eine andere
+  darin gestartete Shell (`su`, `docker exec`) bekommt Blöcke, wenn sie die
   Standardmarken sendet (siehe
   [Shells in einer integrierten Shell](#shells-in-einer-integrierten-shell)).
 - **macOS**: Die Shell startet als Login-Shell, wie in Terminal.app. Die Bash des
@@ -77,6 +78,35 @@ dort aus starten, und auf einem mit `ssh` erreichten Host.
 Eine Startdatei der neuen Shell, die sie ersetzt (`exec fish` am Ende der `~/.bashrc`),
 lässt sie ohne Blöcke: Tippen Sie dort `command bash`, oder schalten Sie die Einstellung
 ab.
+
+### Mit sudo geöffnete Shells
+
+Eine in einer integrierten Shell mit `sudo` geöffnete Shell ist ebenfalls integriert, ohne
+dass etwas einzurichten ist: `sudo -i`, danach bildet jeder getippte Befehl einen
+vollständigen Block, ebenso eine dort getippte `bash`.
+
+- **Was integriert wird**: `sudo -i`, `sudo -s`, `sudo bash` (oder `zsh`, `fish`),
+  `sudo su` und `sudo su -`, auch für einen anderen Benutzer (`sudo -u benutzer -i`,
+  `sudo su - benutzer`), wenn die zu öffnende Shell bash, zsh oder fish ist. Jede andere
+  Verwendung von `sudo` (ein Befehl, `-l`, `-v`, `-k`, `-e`, `-b`, eine andere Option,
+  eine Pipe, ein Skript) läuft so, wie Sie sie getippt haben. `sudo su` mit dem Namen
+  eines anderen Benutzers wird nur unter Linux integriert, `sudo -u benutzer su` nicht.
+- **Passwort**: `sudo` fragt wie gewohnt danach, einmal.
+- **Ihre sudoers-Regeln gelten**: `sudo` soll dieselbe Shell oder dasselbe `su` wie
+  getippt ausführen, mit Argumenten, die die Integration starten. Eine Regel, die auch
+  diese Argumente festlegt (etwa `/bin/bash ""`), lehnt sie ab: Tippen Sie dort
+  `command sudo`. Die Protokolle von `sudo` zeigen diese längere Befehlszeile.
+- **Nichts bleibt zurück**: Die Skripte werden in Ordner unter `/tmp` kopiert, die beim
+  Ende der Shell entfernt werden. Weder in Ihrem persönlichen Ordner noch in dem des
+  anderen Benutzers wird etwas geschrieben.
+- **Als Login-Shell**: `sudo -i` startet im persönlichen Ordner des Benutzers und liest
+  dessen Login-Dateien. In bash verlassen Sie sie mit `exit` oder `Ctrl+D`: `logout` und
+  `~/.bash_logout` funktionieren dort nicht, und es gilt der PAM-Dienst von `sudo` statt
+  `sudo-i`.
+- **Ihre Einrichtung hat Vorrang**: Eine eigene Funktion oder ein eigener Alias namens
+  `sudo` wird so verwendet, wie Sie ihn geschrieben haben (`alias sudo='sudo '` behält die
+  Integration), und `command sudo` öffnet eine gewöhnliche Shell. Dieselbe Einstellung
+  schaltet es ab.
 
 ## Shells ohne die Integration
 
@@ -122,13 +152,13 @@ Block endet weiterhin an seiner Marke.
 
 ### Shells in einer integrierten Shell
 
-Auch eine Shell, die ein Befehl einer integrierten Shell startet, etwa `sudo -i` oder
+Auch eine Shell, die ein Befehl einer integrierten Shell startet, etwa `su` oder
 `docker exec`, wird in Blöcke geteilt, wenn sie die Marken sendet. Das funktioniert auch in
 einer [SSH-Sitzung](#ssh-sitzungen). Die
-[Shells, die Sie tippen](#in-einer-integrierten-shell-getippte-shells), brauchen nichts
-davon.
+[Shells, die Sie tippen](#in-einer-integrierten-shell-getippte-shells), und die
+[mit `sudo` geöffneten](#mit-sudo-geöffnete-shells) brauchen nichts davon.
 
-- **Ab ihrem ersten Befehl**: Der Block des äußeren Befehls (`sudo -i`) endet dort, und die
+- **Ab ihrem ersten Befehl**: Der Block des äußeren Befehls (`su`) endet dort, und die
   folgenden Blöcke sind die der inneren Shell, bis der äußere Befehl endet.
 - **Was die inneren Blöcke haben**: dasselbe wie in einer
   [Shell ohne die Integration](#shells-ohne-die-integration).
@@ -141,7 +171,7 @@ davon.
 nushell und fish 4 senden die Marken standardmäßig. Ein bash oder zsh braucht dort die oben
 angegebenen Zeilen in seiner eigenen Startdatei, da Graphene sie nicht ändert:
 
-- nach `sudo -i` in der `~/.bashrc` oder `~/.zshrc` von `root`;
+- nach `su` in der `~/.bashrc` oder `~/.zshrc` des Benutzers, zu dem Sie wechseln;
 - in einem Container in der `~/.bashrc` des Benutzers des Images, in dessen `Dockerfile`
   ergänzt oder für eine einzelne Sitzung am Prompt eingegeben:
 

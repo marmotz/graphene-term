@@ -215,9 +215,9 @@ if [[ -o interactive && -n $_graphene_token ]]; then
     $'\e[59149u' _graphene_word_end
   )
 
-  # A `bash`, `zsh` or `fish` typed here keeps the integration; `command bash`
-  # bypasses it. The script says whether the arguments are those of an interactive
-  # shell, anything else runs untouched.
+  # A `bash`, `zsh` or `fish` typed here keeps the integration, and so does a shell
+  # opened by `sudo`; `command bash` bypasses it. The script says whether the arguments
+  # are those of an interactive shell, anything else runs untouched.
   _graphene_wrap() {
     local script=$1 interpreter=sh
     shift
@@ -234,10 +234,12 @@ if [[ -o interactive && -n $_graphene_token ]]; then
   # the user wins, and their files see the commands as they are.
   _graphene_wrappers() {
     [[ -n $_graphene_dir ]] || return 0
-    local name
-    for name in bash zsh fish; do
+    local name script
+    for name in bash zsh fish sudo; do
+      script=graphene-shell
+      [[ $name != sudo ]] || script=graphene-sudo
       (( $+functions[$name] || ! $+commands[$name] )) \
-        || eval "function $name { _graphene_wrap graphene-shell $name \"\$@\" }"
+        || eval "function $name { _graphene_wrap $script $name \"\$@\" }"
     done
   }
 

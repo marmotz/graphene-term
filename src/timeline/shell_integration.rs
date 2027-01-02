@@ -40,7 +40,7 @@ const BASH_LOGIN_VAR: &str = "GRAPHENE_BASH_LOGIN";
 const BASH_SCRIPT: &str = "bash/graphene.bash";
 
 /// Embedded scripts, by path relative to the integration root.
-const SCRIPTS: [(&str, &str); 8] = [
+const SCRIPTS: [(&str, &str); 9] = [
     (
         "zsh/.zshenv",
         include_str!("../../shell-integration/zsh/.zshenv"),
@@ -74,6 +74,10 @@ const SCRIPTS: [(&str, &str); 8] = [
     (
         "sub/graphene-shell",
         include_str!("../../shell-integration/sub/graphene-shell"),
+    ),
+    (
+        "sub/graphene-sudo",
+        include_str!("../../shell-integration/sub/graphene-sudo"),
     ),
 ];
 

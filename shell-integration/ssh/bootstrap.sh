@@ -7,7 +7,9 @@
 #
 # The wrappers of sub/common.sh run it too, with graphene_quiet (no `unsupported`),
 # graphene_shell and graphene_login for the shell to start. The positional parameters
-# are given to that shell. graphene_subshells=0 turns the wrappers off there.
+# are given to that shell. graphene_subshells=0 turns the wrappers off there. For another
+# user of this machine, graphene_source is a folder holding the scripts, which replaces
+# graphene_package and graphene_b64d, in ephemeral mode.
 
 graphene_signal() {
   printf '\033]6973;%s;%s\033\\' "$graphene_token" "$1"
@@ -37,14 +39,22 @@ case $graphene_name in
 esac
 
 # The fingerprint of the scripts names their cache folder.
-graphene_version=$(printf '%s\n' "$graphene_package" | tr ';' '\n' |
-  sed -n 's/^version //p' | base64 "$graphene_b64d")
+if [ -n "${graphene_source-}" ]; then
+  graphene_version=0
+else
+  graphene_version=$(printf '%s\n' "$graphene_package" | tr ';' '\n' |
+    sed -n 's/^version //p' | base64 "$graphene_b64d")
+fi
 case $graphene_version in
   '' | *[!0-9a-f]*) graphene_unsupported package "$@" ;;
 esac
 
-# Writes the files of the package under $1.
+# Writes the scripts under $1.
 graphene_unpack() {
+  if [ -n "${graphene_source-}" ]; then
+    cp -R "$graphene_source/." "$1"
+    return
+  fi
   printf '%s\n' "$graphene_package" | tr ';' '\n' | while read -r file data; do
     [ -n "$file" ] || continue
     mkdir -p "$1/$(dirname "$file")" || exit 1

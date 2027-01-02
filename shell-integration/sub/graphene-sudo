@@ -1,0 +1,240 @@
+# Graphene Term: the `sudo` typed in an integrated shell.
+#
+# Run by the functions of the integration scripts, like sub/graphene-shell:
+#   graphene-sudo check sudo args...  succeeds when sudo is asked for an interactive
+#                                     shell to integrate;
+#   graphene-sudo run sudo args...    announces it to Graphene and opens it with the
+#                                     scripts.
+# Anything else is run by the function itself, untouched.
+#
+# The forms taken are `-i`, `-s`, a shell by name and `su`, with the options below. The
+# shell sudo is asked to run is the one it would run as typed, so that the same rules of
+# sudoers apply: `sudo -i` becomes `sudo <shell of the target> -c <loader>` (with `-i`,
+# sudo would escape the arguments again), and `sudo su` keeps running `su`.
+
+graphene_root=${0%/sub/*}
+. "$graphene_root/sub/common.sh"
+
+action=$1
+shift 2
+
+# Sets found_home and found_shell for the user $1, a name or `#uid`.
+graphene_passwd() {
+  found_home=
+  found_shell=
+  if command -v getent >/dev/null 2>&1; then
+    found_entry=$(getent passwd "${1#\#}") || return 1
+    found_shell=${found_entry##*:}
+    found_entry=${found_entry%:*}
+    found_home=${found_entry##*:}
+  elif command -v dscl >/dev/null 2>&1; then
+    found_home=$(dscl . -read "/Users/$1" NFSHomeDirectory 2>/dev/null)
+    found_home=${found_home#*: }
+    found_shell=$(dscl . -read "/Users/$1" UserShell 2>/dev/null)
+    found_shell=${found_shell#*: }
+  fi
+  [ -n "$found_home" ] && [ -n "$found_shell" ]
+}
+
+# Adds $1 to `kept`, the options to give back to sudo, quoted for `eval`.
+graphene_keep() {
+  kept="$kept '$(printf '%s' "$1" | sed "s/'/'\\\\''/g")'"
+}
+
+# Reads the command line of sudo: sets `kept` to its options without -i and -s, and
+# what graphene_kind sets. Fails on anything else than a shell.
+graphene_parse() {
+  kept=
+  login=
+  shell_flag=
+  preserve=
+  user=
+  group=
+  command=
+  su_user=
+  su_login=0
+  shell_login=0
+  value_of=
+  ended=
+  for arg in "$@"; do
+    if [ -n "$value_of" ]; then
+      case $value_of in
+        u) user=$arg ;;
+        g) group=$arg ;;
+      esac
+      value_of=
+      graphene_keep "$arg"
+      continue
+    fi
+    # The arguments of the command.
+    if [ "$command" = su ]; then
+      case $arg in
+        - | -l | --login) su_login=1 ;;
+        '' | -* | *[!A-Za-z0-9_.-]*) return 1 ;;
+        *)
+          [ -z "$su_user" ] || return 1
+          su_user=$arg
+          ;;
+      esac
+      continue
+    elif [ -n "$command" ]; then
+      case $arg in
+        -l | --login | -il | -li) shell_login=1 ;;
+        -i) ;;
+        *) return 1 ;;
+      esac
+      continue
+    fi
+    if [ -z "$ended" ]; then
+      case $arg in
+        --)
+          ended=1
+          continue
+          ;;
+        --login)
+          login=1
+          continue
+          ;;
+        --shell)
+          shell_flag=1
+          continue
+          ;;
+        --user | --group | --prompt)
+          case $arg in
+            --user) value_of=u ;;
+            --group) value_of=g ;;
+            *) value_of=p ;;
+          esac
+          graphene_keep "$arg"
+          continue
+          ;;
+        --user=* | --group=* | --prompt=*)
+          case $arg in
+            --user=*) user=${arg#*=} ;;
+            --group=*) group=${arg#*=} ;;
+          esac
+          graphene_keep "$arg"
+          continue
+          ;;
+        --preserve-env | --preserve-env=*) preserve=1 ;;
+        --set-home | --preserve-groups | --non-interactive | --bell | --askpass | --stdin) ;;
+        --* | -) return 1 ;;
+        -*)
+          flags=${arg#-}
+          cluster=
+          while [ -n "$flags" ]; do
+            flag=${flags%"${flags#?}"}
+            flags=${flags#?}
+            case $flag in
+              i) login=1 ;;
+              s) shell_flag=1 ;;
+              E)
+                preserve=1
+                cluster=$cluster$flag
+                ;;
+              H | P | n | S | B | A) cluster=$cluster$flag ;;
+              u | g | p)
+                graphene_keep "-$cluster$flag"
+                cluster=
+                if [ -z "$flags" ]; then
+                  value_of=$flag
+                else
+                  case $flag in
+                    u) user=$flags ;;
+                    g) group=$flags ;;
+                  esac
+                  graphene_keep "$flags"
+                  flags=
+                fi
+                ;;
+              *) return 1 ;;
+            esac
+          done
+          [ -z "$cluster" ] || graphene_keep "-$cluster"
+          continue
+          ;;
+        [A-Za-z_]*=*) ;;
+        *)
+          command=$arg
+          continue
+          ;;
+      esac
+      graphene_keep "$arg"
+    else
+      command=$arg
+    fi
+  done
+  [ -z "$value_of" ] || return 1
+  graphene_kind
+}
+
+# From what graphene_parse read, sets kind (`shell` or `su`), target (the shell), login
+# and home (set for `-i` alone).
+graphene_kind() {
+  kind=shell
+  home=
+  if [ -n "$login" ]; then
+    # sudo refuses these together, and says so.
+    [ -z "$shell_flag$preserve$command" ] || return 1
+    # `-g` without `-u` runs as the invoking user.
+    if [ -z "$user" ]; then
+      if [ -n "$group" ]; then user=$(id -un); else user=root; fi
+    fi
+    graphene_passwd "$user" || return 1
+    target=$found_shell
+    home=$found_home
+    login=1
+  elif [ -n "$shell_flag" ]; then
+    [ -z "$command" ] || return 1
+    target=${SHELL-}
+    if [ -z "$target" ]; then
+      graphene_passwd "$(id -un)" || return 1
+      target=$found_shell
+    fi
+    login=0
+  elif [ "$command" = su ]; then
+    # How the arguments reach the shell is only known for the `su` of Linux.
+    [ -z "$user$group" ] && [ "$(uname -s)" = Linux ] || return 1
+    kind=su
+    su_user=${su_user:-root}
+    graphene_passwd "$su_user" || return 1
+    target=$found_shell
+    login=$su_login
+  else
+    target=$command
+    login=$shell_login
+  fi
+  case ${target##*/} in
+    zsh | bash | fish) ;;
+    *) return 1 ;;
+  esac
+  graphene_quotable "$target" && graphene_quotable "$home"
+}
+
+if [ "$action" = check ]; then
+  graphene_wanted && [ -f "$graphene_root/sub/inject.sh" ] && graphene_parse "$@"
+  exit
+fi
+
+graphene_session
+graphene_parse "$@" && graphene_draw && graphene_stage || exec sudo "$@"
+
+eval "set -- $kept"
+if [ "$kind" = su ]; then
+  if [ "$su_login" = 1 ]; then
+    set -- "$@" su - "$su_user"
+  else
+    set -- "$@" su "$su_user"
+  fi
+  set -- "$@" -- -c "$(graphene_loader "$target" "$login")"
+else
+  set -- "$@" "$target" -c "$(graphene_loader "$target" "$login" "$home")"
+fi
+
+graphene_announce local sudo
+# Ctrl+C at the password prompt still sends `leave`.
+trap : INT QUIT
+sudo "$@"
+status=$?
+graphene_leave "$status"
+exit "$status"
