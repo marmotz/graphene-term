@@ -18,8 +18,10 @@ Avoir des blocs, même réduits, là où l'intégration ne s'installe pas.
 
 ## Décisions actées
 
-- Périmètre : lire les marques standard. L'extension de l'intégration à `sudo` et
-  `docker exec` (comme pour `ssh`) n'en fait pas partie.
+- Périmètre (revu le 2027-01-02) : l'intégration complète s'installe automatiquement,
+  sans rien configurer, dans les shells ouverts par `sudo`, `su`, `docker` / `podman`
+  (`exec`, `run`, `compose exec`) et dans un shell tapé à la main. La lecture des marques
+  standard reste le repli là où elle ne s'installe pas.
 - Les marques ne sont lues que là où l'intégration n'est pas active : shell principal sans
   intégration, ou pendant une commande en cours d'un shell intégré (`sudo -i`,
   `docker exec`, shell lancé à la main), où le shell interne découpe aussi des blocs.

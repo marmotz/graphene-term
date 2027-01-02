@@ -113,6 +113,41 @@ Au `End` privé avec `nested` ouvert :
 - Transmise à `Timeline` comme `set_scrollback`, y compris au rechargement. Coupée, elle
   ignore les marques suivantes et ferme une imbrication ouverte.
 
+## Intégration automatique des sous-shells
+
+Même principe que `ssh` : une fonction des scripts d'intégration enveloppe la commande
+tapée, lui fait lancer [bootstrap.sh](../../../shell-integration/ssh/bootstrap.sh), qui
+écrit les scripts et démarre zsh, bash ou fish avec eux. Les scripts redéfinissant les
+fonctions dans le sous-shell, les imbrications suivent.
+
+- Signal d'annonce distinct de `ssh-mode` : jeton propre au sous-shell, aucun dialogue,
+  mode éphémère (fichiers supprimés à la sortie). `enter` / `leave` sont réutilisés.
+- Deux natures de niveau : **local** (sudo, su, shell tapé : chemins cliquables) et
+  **conteneur** (comme un hôte distant).
+- La fonction n'agit que pour un shell interactif sur un terminal ; toute autre forme
+  passe telle quelle. Une fonction de l'utilisateur garde la priorité, `command sudo`
+  contourne.
+
+| Commande | Formes prises | Transport |
+|---|---|---|
+| `bash`, `zsh`, `fish` | sans script ni `-c` | lancement direct avec les scripts |
+| `sudo` | `-i`, `-s`, `su`, un shell nommé ; `-u` | `sudo ... -- sh -c` (pas `-i` : il réécrit les arguments) |
+| `su` | `su`, `su -`, `su utilisateur` | arguments passés au shell après `--` (`-c` de `su` crée une session et casse le contrôle des tâches) |
+| `docker`, `podman` | `exec -it`, `run -it`, `compose exec` avec bash, zsh ou fish nommé | le shell est remplacé par `sh -c` |
+
+Réglage : `scrollback.subshell_integration` (défaut `true`), avec son contrôle.
+
+Limites : un `sudoers` qui n'autorise que certaines commandes refuse `sh` ; un conteneur
+sans `base64` ou un `sh` demandé reste sans intégration (repli sur les marques) ; le jeton
+du sous-shell est visible dans `ps`, comme pour `ssh`.
+
+Tâches :
+
+1. [#824](https://github.com/marmotz/graphene-term/issues/824) Socle (signal, niveaux) et shell tapé à la main.
+2. [#825](https://github.com/marmotz/graphene-term/issues/825) `sudo` (dépend de 1).
+3. [#826](https://github.com/marmotz/graphene-term/issues/826) `su` (dépend de 1).
+4. [#827](https://github.com/marmotz/graphene-term/issues/827) `docker` / `podman` (dépend de 1).
+
 ## Limites acceptées
 
 - Un fichier affiché contenant `133;C` peut couper en deux le bloc qui l'affiche. La fin
