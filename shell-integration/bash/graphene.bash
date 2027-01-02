@@ -7,6 +7,8 @@
 # rebuilt, and the user's dotfiles are never modified.
 
 set +o posix
+# Started with --posix, bash took the history file of sh.
+[[ ${HISTFILE-} != "$HOME/.sh_history" ]] || HISTFILE=$HOME/.bash_history
 if [[ -n ${GRAPHENE_BASH_ENV+set} ]]; then
   export ENV=$GRAPHENE_BASH_ENV
   unset GRAPHENE_BASH_ENV

@@ -1103,6 +1103,23 @@ mod shells {
 
     /// A command line left out of the history (leading space with `ignorespace`,
     /// history off) starts with an empty command line, not an older entry.
+    /// Started with `--posix`, bash would read and write `~/.sh_history`.
+    #[test]
+    fn bash_keeps_its_history_file() {
+        if find("bash").is_none() {
+            eprintln!("bash not installed, skipped");
+            return;
+        }
+        let home = TempDir::new("bash-history");
+        fs::write(home.0.join(".bashrc"), BASH_READY).unwrap();
+        fs::write(home.0.join(".bash_history"), "echo from-the-history\n").unwrap();
+        let mut session = Session::spawn("bash", &home.0);
+        session.run("history; echo \"file:${HISTFILE##*/}\"");
+        let output = String::from_utf8_lossy(&session.output);
+        assert!(output.contains("echo from-the-history\r\n"), "{output:?}");
+        assert!(output.contains("file:.bash_history"), "{output:?}");
+    }
+
     #[test]
     fn bash_command_line_outside_the_history() {
         if find("bash").is_none() {
