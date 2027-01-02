@@ -485,6 +485,8 @@ impl Default for HistoryConfig {
 pub struct PresentationConfig {
     /// Text of the panes, in percent of its size outside the mode.
     pub text_size: u32,
+    /// The shortcuts and special keys pressed are shown, never the typed text.
+    pub show_keys: bool,
     /// No desktop notification nor badge while the mode is on.
     pub mute_notifications: bool,
 }
@@ -493,6 +495,7 @@ impl Default for PresentationConfig {
     fn default() -> Self {
         Self {
             text_size: DEFAULT_PRESENTATION_TEXT_SIZE,
+            show_keys: true,
             mute_notifications: true,
         }
     }

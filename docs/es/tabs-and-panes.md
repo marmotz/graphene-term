@@ -195,6 +195,18 @@ a 300. El zoom de un panel y las fuentes de los [perfiles](profiles-and-layouts.
 siendo proporcionales, mientras que la barra de pestañas, los paneles laterales y los menús
 conservan su tamaño. Como al hacer zoom, los programas disponen de menos columnas y líneas.
 
+Los atajos y las teclas especiales que pulsa se muestran en una tarjeta abajo en el centro
+de los paneles, por encima de todo lo demás de la ventana: las combinaciones con `Ctrl`,
+`Alt` (salvo en macOS) y `Super` (`Cmd`), teclas como `Intro`, `Escape`, `Tab`,
+`Retroceso`, las flechas o `F1`, y las teclas que toma un atajo, una secuencia o un
+[modo](keybindings.md#modos). La tarjeta conserva las cuatro últimas, cuenta una tecla
+repetida (`Tab ×3`) y quita cada una dos segundos después de su última pulsación. **Lo que
+escribe nunca se muestra**, así que una contraseña no puede aparecer: ni letras, cifras,
+puntuación o `Espacio`, ni los caracteres compuestos con `AltGr`, `Ctrl+Alt`, `Option` en
+macOS o una tecla muerta. Ponga
+[`presentation.show_keys`](configuration.md#presentation) en `false` para no mostrar
+ninguna tecla.
+
 La ventana tampoco envía ninguna
 [notificación de escritorio](configuration.md#notifications), y la insignia de su icono no
 aumenta. Las pestañas y los paneles siguen contando lo que no ha visto, las notificaciones

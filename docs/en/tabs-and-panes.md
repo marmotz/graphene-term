@@ -186,6 +186,16 @@ which keeps the size, to 300. The zoom of a pane and the fonts of the
 [profiles](profiles-and-layouts.md) stay in proportion, while the tab bar, the panels and
 the menus keep their size. As when you zoom, the programs get fewer columns and lines.
 
+The shortcuts and special keys you press are shown in a card at the bottom centre of the
+panes, over anything else of the window: `Ctrl`, `Alt` (not on macOS) and `Super` (`Cmd`)
+combinations, keys such as `Enter`, `Escape`, `Tab`, `Backspace`, the arrows or `F1`, and
+the keys a shortcut, a key sequence or a [mode](keybindings.md#modes) takes. The card holds
+the last four, counts a repeated key (`Tab ×3`) and removes each one two seconds after its
+last press. **What you type is never shown**, so a password cannot appear: neither letters,
+digits, punctuation or `Space`, nor the characters composed with `AltGr`, `Ctrl+Alt`,
+`Option` on macOS or a dead key. Set
+[`presentation.show_keys`](configuration.md#presentation) to `false` to show no key.
+
 The window also sends no [desktop notification](configuration.md#notifications), and the
 badge of its icon does not go up. The tabs and panes still count what you have not seen,
 the notifications held back by the

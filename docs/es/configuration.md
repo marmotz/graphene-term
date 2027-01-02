@@ -391,10 +391,11 @@ doble clic.
 
 ### `[presentation]`
 
-| Ajuste               | Por defecto | Valores                                                                                                                                         |
-|----------------------|-------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
-| `text_size`          | `150`       | Porcentaje de 100 a 300: tamaño del texto de los paneles en [modo presentación](tabs-and-panes.md#modo-presentación). `100` mantiene el tamaño. |
-| `mute_notifications` | `true`      | `true` o `false`. Sin notificaciones de escritorio ni insignia en [modo presentación](tabs-and-panes.md#modo-presentación).                     |
+| Ajuste               | Por defecto | Valores                                                                                                                                                 |
+|----------------------|-------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `text_size`          | `150`       | Porcentaje de 100 a 300: tamaño del texto de los paneles en [modo presentación](tabs-and-panes.md#modo-presentación). `100` mantiene el tamaño.         |
+| `show_keys`          | `true`      | `true` o `false`. Muestra los atajos y teclas especiales pulsados, nunca el texto escrito, en [modo presentación](tabs-and-panes.md#modo-presentación). |
+| `mute_notifications` | `true`      | `true` o `false`. Sin notificaciones de escritorio ni insignia en [modo presentación](tabs-and-panes.md#modo-presentación).                             |
 
 ### `[theme]`
 

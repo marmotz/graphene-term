@@ -397,10 +397,11 @@ par un double clic.
 
 ### `[presentation]`
 
-| Réglage              | Défaut | Valeurs                                                                                                                                     |
-|----------------------|--------|---------------------------------------------------------------------------------------------------------------------------------------------|
-| `text_size`          | `150`  | Pourcentage de 100 à 300 : taille du texte des panneaux en [mode présentation](tabs-and-panes.md#mode-présentation). `100` garde la taille. |
-| `mute_notifications` | `true` | `true` ou `false`. Ni notification de bureau ni badge en [mode présentation](tabs-and-panes.md#mode-présentation).                          |
+| Réglage              | Défaut | Valeurs                                                                                                                                                    |
+|----------------------|--------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `text_size`          | `150`  | Pourcentage de 100 à 300 : taille du texte des panneaux en [mode présentation](tabs-and-panes.md#mode-présentation). `100` garde la taille.                |
+| `show_keys`          | `true` | `true` ou `false`. Affiche les raccourcis et touches spéciales pressés, jamais le texte tapé, en [mode présentation](tabs-and-panes.md#mode-présentation). |
+| `mute_notifications` | `true` | `true` ou `false`. Ni notification de bureau ni badge en [mode présentation](tabs-and-panes.md#mode-présentation).                                         |
 
 ### `[theme]`
 

@@ -201,6 +201,18 @@ behält, bis 300. Der Zoom eines Bereichs und die Schriften der
 Seitenleisten und die Menüs ihre Größe behalten. Wie beim Zoomen erhalten die Programme
 weniger Spalten und Zeilen.
 
+Die Tastenkürzel und Sondertasten, die Sie drücken, erscheinen in einer Karte unten in der
+Mitte der Bereiche, über allem anderen im Fenster: Kombinationen mit `Strg`, `Alt` (nicht
+unter macOS) und `Super` (`Cmd`), Tasten wie `Eingabe`, `Esc`, `Tab`, `Rücktaste`, die
+Pfeile oder `F1`, sowie die Tasten, die ein Kürzel, eine Tastenfolge oder ein
+[Modus](keybindings.md#modi) übernimmt. Die Karte behält die letzten vier, zählt eine
+wiederholte Taste (`Tab ×3`) und entfernt jede zwei Sekunden nach ihrem letzten Druck.
+**Getippter Text wird nie angezeigt**, ein Passwort kann also nicht erscheinen: weder
+Buchstaben, Ziffern, Satzzeichen oder `Leertaste` noch die mit `AltGr`, `Strg+Alt`,
+`Option` unter macOS oder einer Tottaste erzeugten Zeichen. Setzen Sie
+[`presentation.show_keys`](configuration.md#presentation) auf `false`, um keine Taste
+anzuzeigen.
+
 Das Fenster sendet außerdem keine
 [Desktop-Benachrichtigung](configuration.md#notifications), und das Abzeichen seines Symbols
 steigt nicht. Die Tabs und Bereiche zählen weiterhin, was Sie nicht gesehen haben, die vom

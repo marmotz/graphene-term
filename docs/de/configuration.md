@@ -398,10 +398,11 @@ ganz ausgewählt wird.
 
 ### `[presentation]`
 
-| Einstellung          | Standard | Werte                                                                                                                                      |
-|----------------------|----------|--------------------------------------------------------------------------------------------------------------------------------------------|
-| `text_size`          | `150`    | Prozentwert von 100 bis 300: Textgröße der Bereiche im [Präsentationsmodus](tabs-and-panes.md#präsentationsmodus). `100` behält die Größe. |
-| `mute_notifications` | `true`   | `true` oder `false`. Keine Desktop-Benachrichtigung und kein Abzeichen im [Präsentationsmodus](tabs-and-panes.md#präsentationsmodus).      |
+| Einstellung          | Standard | Werte                                                                                                                                                     |
+|----------------------|----------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `text_size`          | `150`    | Prozentwert von 100 bis 300: Textgröße der Bereiche im [Präsentationsmodus](tabs-and-panes.md#präsentationsmodus). `100` behält die Größe.                |
+| `show_keys`          | `true`   | `true` oder `false`. Zeigt die gedrückten Kürzel und Sondertasten, nie den getippten Text, im [Präsentationsmodus](tabs-and-panes.md#präsentationsmodus). |
+| `mute_notifications` | `true`   | `true` oder `false`. Keine Desktop-Benachrichtigung und kein Abzeichen im [Präsentationsmodus](tabs-and-panes.md#präsentationsmodus).                     |
 
 ### `[theme]`
 

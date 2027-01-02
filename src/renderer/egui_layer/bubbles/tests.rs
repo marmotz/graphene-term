@@ -2,6 +2,7 @@ use alacritty_terminal::vte::ansi::Rgb;
 use egui::{Color32, Context, FontFamily, FontId, Shape, pos2};
 
 use super::*;
+use crate::renderer::chrome::shown_keys::ShownKeysLayout;
 use crate::renderer::chrome::tab_bar::UiMetrics;
 use crate::renderer::chrome::tip::{CLOSE_GLYPH, TipContent, TipRow};
 use crate::renderer::chrome::toast::ToastEntry;
@@ -239,4 +240,21 @@ fn key_hints_draw_the_badge_and_the_list_of_keys() {
     let boxes: Vec<_> = drawn.fills().into_iter().map(|(rect, _)| rect).collect();
     assert!(boxes.contains(&rect_of(layout.badge.rect)));
     assert!(boxes.contains(&rect_of(help.rect)));
+}
+
+#[test]
+fn the_shown_keys_are_a_card_with_a_key_cap_per_key() {
+    let labels = ["Ctrl+C".to_owned(), "Tab ×3".to_owned()];
+    let layout = ShownKeysLayout::new(&labels, area(), METRICS, measure).unwrap();
+    let drawn = draw(Bubble::ShownKeys(&layout));
+    let fills = drawn.fills();
+
+    // The shadow, then the border and the face of the card.
+    assert_eq!(fills[1], (rect_of(layout.rect), color(BORDER)));
+    assert_eq!(fills[2].1, color(BOX));
+    for cap in &layout.caps {
+        assert!(fills.contains(&(rect_of(cap.rect), color(BORDER))));
+        assert_eq!(drawn.text_color(&cap.text.text), color(TEXT));
+    }
+    assert_eq!(drawn.texts(), labels);
 }

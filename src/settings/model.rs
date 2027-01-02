@@ -687,6 +687,7 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
         Section::Tabs => &[Field::TabPosition, Field::TabIcons],
         Section::Presentation => &[
             Field::PresentationTextSize,
+            Field::PresentationShowKeys,
             Field::PresentationMuteNotifications,
         ],
         Section::Language => &[Field::Language],

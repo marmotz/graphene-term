@@ -571,6 +571,7 @@ type = "claude-code"
 
 [presentation]
 text_size = 220
+show_keys = false
 mute_notifications = false
 
 [blocks]
@@ -693,6 +694,7 @@ when = 'user == "root"'
             help: HelpConfig { tips: false },
             presentation: PresentationConfig {
                 text_size: 220,
+                show_keys: false,
                 mute_notifications: false,
             },
             blocks: BlocksConfig {

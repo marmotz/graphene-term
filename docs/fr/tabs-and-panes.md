@@ -203,6 +203,18 @@ Le zoom d'un panneau et les polices des [profils](profiles-and-layouts.md) reste
 proportionnels, tandis que la barre d'onglets, les panneaux latéraux et les menus gardent
 leur taille. Comme lors d'un zoom, les programmes disposent de moins de colonnes et de lignes.
 
+Les raccourcis et les touches spéciales que vous pressez s'affichent dans une carte en bas au
+centre des panneaux, par-dessus tout le reste de la fenêtre : les combinaisons avec `Ctrl`,
+`Alt` (sauf sous macOS) et `Super` (`Cmd`), les touches comme `Entrée`, `Échap`, `Tab`,
+`Retour arrière`, les flèches ou `F1`, et les touches prises par un raccourci, une séquence
+ou un [mode](keybindings.md#modes). La carte garde les quatre dernières, compte une touche
+répétée (`Tab ×3`) et retire chacune deux secondes après son dernier appui. **Le texte tapé
+n'est jamais affiché**, un mot de passe ne peut donc pas apparaître : ni lettres, chiffres,
+ponctuation ou `Espace`, ni les caractères composés avec `AltGr`, `Ctrl+Alt`, `Option` sous
+macOS ou une touche morte. Réglez
+[`presentation.show_keys`](configuration.md#presentation) à `false` pour n'afficher aucune
+touche.
+
 La fenêtre n'envoie pas non plus de
 [notification de bureau](configuration.md#notifications), et le badge de son icône n'augmente
 pas. Les onglets et les panneaux comptent toujours ce que vous n'avez pas vu, les

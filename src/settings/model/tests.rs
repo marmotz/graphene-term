@@ -255,6 +255,7 @@ fn the_ime_remote_control_tips_and_file_paths_switches_show_and_write_their_key(
         section_fields(Section::Presentation),
         &[
             Field::PresentationTextSize,
+            Field::PresentationShowKeys,
             Field::PresentationMuteNotifications
         ]
     );
@@ -268,6 +269,7 @@ fn the_ime_remote_control_tips_and_file_paths_switches_show_and_write_their_key(
         (Field::KeyboardIme, "keyboard", "ime"),
         (Field::RemoteControl, "window", "remote_control"),
         (Field::HelpTips, "help", "tips"),
+        (Field::PresentationShowKeys, "presentation", "show_keys"),
         (
             Field::PresentationMuteNotifications,
             "presentation",

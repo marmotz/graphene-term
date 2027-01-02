@@ -7,6 +7,7 @@ use crate::assistant::answer::Refusal as CommandRefusal;
 use crate::i18n::{self, AssistantMsg, Lang, Msg, SettingsMsg, TerminalMsg};
 use crate::renderer::UiFont;
 use crate::renderer::chrome::key_hints::KeyHintsLayout;
+use crate::renderer::chrome::shown_keys::ShownKeysLayout;
 use crate::renderer::chrome::tab_bar::UiMetrics;
 use crate::renderer::chrome::tip::TipLayout;
 use crate::renderer::chrome::toast::{self, ToastEntry, ToastLayout, ToastLevel};
@@ -339,6 +340,13 @@ fn above(area: Rect, floor: Option<f32>) -> Rect {
     }
 }
 
+/// The height the toasts of `area` stay above so as not to be covered by the card of the
+/// keys, `None` when the card is not under their corner.
+fn clear_of_keys(card: &ShownKeysLayout, area: Rect, metrics: UiMetrics) -> Option<f32> {
+    let reach = card.rect.x + card.rect.width;
+    (reach > area.x + area.width - toast::column_width(metrics)).then_some(card.rect.y)
+}
+
 /// Stacks `entries` above `floor` (see [`above`]), or over the whole `area` when more
 /// of them find room there.
 fn place(
@@ -393,11 +401,12 @@ impl Session {
     }
 
     /// The toasts laid out over the panes, above `tip` and `key_hints`, which are in the
-    /// same corner, when there is room.
+    /// same corner, and above `shown_keys` when it reaches it, when there is room.
     pub(super) fn toast_layouts(
         &mut self,
         tip: Option<&TipLayout>,
         key_hints: Option<&KeyHintsLayout>,
+        shown_keys: Option<&ShownKeysLayout>,
     ) -> Vec<ToastLayout> {
         if self.toasts.shown.is_empty() {
             return Vec::new();
@@ -430,6 +439,8 @@ impl Session {
             .collect();
         let area = self.geometry().area;
         let metrics = self.ui_metrics(UiFont::Chrome);
+        let keys_floor = shown_keys.and_then(|card| clear_of_keys(card, area, metrics));
+        let floor = floor.into_iter().chain(keys_floor).reduce(f32::min);
         let renderer = &mut self.renderer;
         let mut cards = place(&entries, area, floor, metrics, |text: &str| {
             renderer.ui_text_width(UiFont::Chrome, text)

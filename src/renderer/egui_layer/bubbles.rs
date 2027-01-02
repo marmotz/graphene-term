@@ -12,6 +12,7 @@ use super::tmux_card::CardLines;
 use crate::renderer::UiFont;
 use crate::renderer::chrome::key_hints::KeyHintsLayout;
 use crate::renderer::chrome::scene::{BUTTON_HOVER, DIALOG_BORDER, blend};
+use crate::renderer::chrome::shown_keys::{RADIUS as KEYS_RADIUS, ShownKeysLayout};
 use crate::renderer::chrome::tip::{CAP_RADIUS, RADIUS, TextLine, TipHit, TipLayout};
 use crate::renderer::chrome::toast::{RADIUS as TOAST_RADIUS, ToastLayout, ToastLevel};
 use crate::renderer::chrome::tooltip::TooltipLayout;
@@ -37,6 +38,7 @@ const MEASURE_SLACK: f32 = 4.0;
 #[derive(Debug, Clone, Copy)]
 pub enum Bubble<'a> {
     KeyHints(&'a KeyHintsLayout),
+    ShownKeys(&'a ShownKeysLayout),
     Tip(&'a TipLayout),
     Toast(&'a ToastLayout),
     Tooltip(&'a TooltipLayout),
@@ -54,6 +56,7 @@ pub fn bubbles(
     for bubble in bubbles {
         match bubble {
             Bubble::KeyHints(hints) => key_hints(&mut canvas, hints, colors, lines),
+            Bubble::ShownKeys(card) => shown_keys(&mut canvas, card, colors, lines),
             Bubble::Tip(card) => tip(&mut canvas, card, colors, lines),
             Bubble::Toast(card) => toast(&mut canvas, card, colors, lines),
             Bubble::Tooltip(card) => tooltip(&mut canvas, card, colors, lines),
@@ -212,7 +215,6 @@ fn tip(canvas: &mut Canvas<'_>, tip: &TipLayout, colors: &UiColors, lines: CardL
     if let Some(separator) = tip.separator {
         canvas.fill(separator, border);
     }
-    let cap_radius = px(CAP_RADIUS);
     for row in &tip.rows {
         for label in &row.label {
             text(canvas, label, chrome, UiFont::Chrome, body_text);
@@ -221,19 +223,7 @@ fn tip(canvas: &mut Canvas<'_>, tip: &TipLayout, colors: &UiColors, lines: CardL
             text(canvas, note, chrome, UiFont::Chrome, dim);
         }
         for cap in &row.caps {
-            // A key cap: its border, a little thicker at the bottom, then its face.
-            canvas.round(cap.rect, cap_radius, border);
-            let face = Rect {
-                x: cap.rect.x + edge,
-                y: cap.rect.y + edge,
-                width: cap.rect.width - 2.0 * edge,
-                height: cap.rect.height - 3.0 * edge,
-            };
-            canvas.round(
-                face,
-                (cap_radius - edge).max(0.0),
-                color(colors.tab_bar_background),
-            );
+            key_cap(canvas, cap.rect, scale, colors);
             canvas.centered(
                 &cap.text.text,
                 cap.rect,
@@ -253,6 +243,52 @@ fn tip(canvas: &mut Canvas<'_>, tip: &TipLayout, colors: &UiColors, lines: CardL
             height: edge,
         };
         canvas.fill(underline, accent);
+    }
+}
+
+/// The face of a key cap: its border, a little thicker at the bottom, then its face.
+fn key_cap(canvas: &mut Canvas<'_>, cap: Rect, scale: f32, colors: &UiColors) {
+    let px = |logical: f32| (logical * scale).round();
+    let (edge, radius) = (px(1.0).max(1.0), px(CAP_RADIUS));
+    canvas.round(cap, radius, color(colors.pane_border));
+    let face = Rect {
+        x: cap.x + edge,
+        y: cap.y + edge,
+        width: cap.width - 2.0 * edge,
+        height: cap.height - 3.0 * edge,
+    };
+    canvas.round(
+        face,
+        (radius - edge).max(0.0),
+        color(colors.tab_bar_background),
+    );
+}
+
+/// The keys of the presentation mode: a floating card holding one key cap per key.
+fn shown_keys(
+    canvas: &mut Canvas<'_>,
+    card: &ShownKeysLayout,
+    colors: &UiColors,
+    lines: CardLines,
+) {
+    floating_card(
+        canvas,
+        card.rect,
+        (KEYS_RADIUS * card.scale).round(),
+        card.scale,
+        color(colors.pane_border),
+        color(colors.palette_background),
+    );
+    for cap in &card.caps {
+        key_cap(canvas, cap.rect, card.scale, colors);
+        canvas.centered(
+            &cap.text.text,
+            cap.rect,
+            cap.text.y,
+            lines.title,
+            UiFont::Palette.size(),
+            color(colors.palette_text),
+        );
     }
 }
 

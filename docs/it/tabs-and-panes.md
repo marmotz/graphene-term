@@ -199,6 +199,18 @@ dimensione, a 300. Lo zoom di un riquadro e i caratteri dei
 pannelli e i menu mantengono la loro dimensione. Come con lo zoom, i programmi hanno meno
 colonne e righe.
 
+Le scorciatoie e i tasti speciali che premi compaiono in una scheda in basso al centro dei
+riquadri, sopra a tutto il resto della finestra: le combinazioni con `Ctrl`, `Alt` (non su
+macOS) e `Super` (`Cmd`), tasti come `Invio`, `Esc`, `Tab`, `Backspace`, le frecce o `F1`, e
+i tasti presi da una scorciatoia, una sequenza o una
+[modalità](keybindings.md#modalità). La scheda conserva gli ultimi quattro, conta un tasto
+ripetuto (`Tab ×3`) e toglie ciascuno due secondi dopo l'ultima pressione. **Il testo che
+digiti non viene mai mostrato**, quindi una password non può comparire: né lettere, cifre,
+punteggiatura o `Spazio`, né i caratteri composti con `AltGr`, `Ctrl+Alt`, `Option` su macOS
+o un tasto morto. Imposta
+[`presentation.show_keys`](configuration.md#presentation) su `false` per non mostrare
+alcun tasto.
+
 La finestra inoltre non invia
 [notifiche desktop](configuration.md#notifications), e il badge della sua icona non aumenta.
 Le schede e i riquadri contano comunque ciò che non hai visto, le notifiche trattenute dal

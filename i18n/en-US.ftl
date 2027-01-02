@@ -531,6 +531,7 @@ settings-field = { $field ->
     [quick-terminal-hide-on-focus-loss] Hide when the focus is lost
     [help-tips] Tips and explanations
     [presentation-text-size] Text size (%)
+    [presentation-show-keys] Show the keys pressed
     [presentation-mute-notifications] Mute notifications
     [snippets-project] Load the snippets of projects
     [ssh-integration] Integration
@@ -648,6 +649,7 @@ settings-field-hint = { $field ->
     [quick-terminal-hide-on-focus-loss] Hides it when another window takes the focus. Default: on.
     [help-tips] Occasional tips, and failed commands explained. Default: on.
     [presentation-text-size] Text of the panes in presentation mode; 100 keeps its size. Default: { $default }.
+    [presentation-show-keys] Shortcuts and special keys in presentation mode, never the typed text. Default: on.
     [presentation-mute-notifications] No desktop notification or badge in presentation mode. Default: on.
     [snippets-project] Reads .graphene/snippets here and above. Default: on.
     [ssh-integration] Command blocks on the hosts reached with ssh. Default: cached.

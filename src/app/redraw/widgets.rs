@@ -321,6 +321,8 @@ fn bubble_order(
     let over = [high_tip, boxes.tooltip.as_ref().map(Bubble::Tooltip)];
     let mut under: Vec<_> = under.into_iter().flatten().collect();
     let mut over: Vec<_> = over.into_iter().flatten().collect();
+    // The keys are over everything, modal boxes included.
+    over.extend(boxes.shown_keys.as_ref().map(Bubble::ShownKeys));
     let toasts = boxes.toasts.iter().map(Bubble::Toast);
     if covering {
         over.splice(0..0, toasts);

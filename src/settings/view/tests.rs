@@ -6354,7 +6354,11 @@ fn the_presentation_section_shows_its_controls_and_default() {
 
     assert_eq!(count(&texts, &label), 1);
     assert_eq!(count(&texts, "150"), 1);
-    let mute = Field::PresentationMuteNotifications;
-    let label = i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::Field(mute)));
-    assert_eq!(count(&texts, &label), 1);
+    for toggle in [
+        Field::PresentationShowKeys,
+        Field::PresentationMuteNotifications,
+    ] {
+        let label = i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::Field(toggle)));
+        assert_eq!(count(&texts, &label), 1);
+    }
 }

@@ -145,6 +145,12 @@ fn wrap_all(text: &str, width: f32, mut measure: impl FnMut(&str) -> f32) -> Vec
     lines
 }
 
+/// Widest the column of the cards gets from the right edge of the panes, in physical
+/// pixels.
+pub fn column_width(metrics: UiMetrics) -> f32 {
+    ((WIDTH + MARGIN) * metrics.scale).round()
+}
+
 /// Lays `entries`, oldest first, out as a stack in the bottom right corner of `area`, the
 /// newest at the bottom. The oldest ones which find no room are left out. The cards are
 /// given from the top one to the bottom one.

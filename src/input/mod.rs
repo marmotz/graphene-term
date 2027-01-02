@@ -9,6 +9,7 @@ pub mod line_edit;
 pub mod mouse;
 pub mod physical_keys;
 pub mod platform;
+pub mod shown_keys;
 
 use crate::i18n::ActionMsg;
 use crate::renderer::chrome::tab_icon::TabIcon;

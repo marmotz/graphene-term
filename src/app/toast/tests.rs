@@ -211,6 +211,23 @@ fn the_toast_goes_above_the_other_card_of_the_corner() {
 }
 
 #[test]
+fn the_toasts_stay_above_the_card_of_the_keys_reaching_their_corner() {
+    let metrics = UiMetrics {
+        line_height: 20.0,
+        scale: 1.0,
+    };
+    let card = |width: u32| {
+        let area = Rect::from_size(width, 600);
+        let card = ShownKeysLayout::new(&["Enter".to_owned()], area, metrics, |_| 50.0).unwrap();
+        (card.rect.y, clear_of_keys(&card, area, metrics))
+    };
+
+    let (top, floor) = card(600);
+    assert_eq!(floor, Some(top));
+    assert_eq!(card(1200).1, None);
+}
+
+#[test]
 fn each_notice_has_its_own_message() {
     let messages = [
         ToastNotice::PasteCleaned,

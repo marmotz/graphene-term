@@ -252,3 +252,19 @@ fn the_copy_mode_keeps_the_keys_until_escape() {
     );
     assert!(keys.state.is_normal());
 }
+
+#[test]
+fn only_a_key_added_to_a_sequence_goes_on_with_it() {
+    let mut keys = Keys::new();
+    let start = keys.state.clone();
+    keys.prefix();
+    let pending = keys.state.clone();
+    assert!(pending.went_on_from(&start));
+    keys.letter("g", KeyCode::KeyG);
+    assert!(keys.state.went_on_from(&pending));
+
+    // A key the sequence does not know drops it: it may be typed text.
+    let longer = keys.state.clone();
+    assert_eq!(keys.letter("z", KeyCode::KeyZ), Routed::Swallow);
+    assert!(!keys.state.went_on_from(&longer));
+}

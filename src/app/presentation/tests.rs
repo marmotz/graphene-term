@@ -1,4 +1,4 @@
-use super::{Presentation, mutes_notifications, text_enlargement, toggle};
+use super::{Presentation, mutes_notifications, shown_keys, text_enlargement, toggle};
 use crate::config::PresentationConfig;
 
 #[test]
@@ -49,4 +49,18 @@ fn notifications_are_muted_while_on_unless_switched_off() {
     assert!(mutes_notifications(Some(&on), config));
     assert!(!mutes_notifications(None, config));
     assert!(!mutes_notifications(Some(&on), unmuted));
+}
+
+#[test]
+fn keys_are_kept_while_on_unless_switched_off() {
+    let config = PresentationConfig::default();
+    let mut on = Presentation::default();
+    let hidden = PresentationConfig {
+        show_keys: false,
+        ..config
+    };
+
+    assert!(shown_keys(Some(&mut on), config).is_some());
+    assert!(shown_keys(Some(&mut on), hidden).is_none());
+    assert!(shown_keys(None, config).is_none());
 }
