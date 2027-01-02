@@ -493,7 +493,6 @@ fn the_buttons_ask_for_the_other_view_and_the_swap() {
         "Unified",
         "Side by side",
         "Swap sides",
-        NOISE_LABEL,
         "Copy the diff",
     ];
     let tops: Vec<f32> = bar
@@ -504,6 +503,7 @@ fn the_buttons_ask_for_the_other_view_and_the_swap() {
         tops.iter().all(|top| (top - tops[0]).abs() <= 1.0),
         "{tops:?}"
     );
+    assert!(place(&texts, NOISE_LABEL).top() > place(&texts, "Copy the diff").bottom());
 
     let mode = ViewMode::Unified;
     let (_, asked) = draw_as(&ctx, &mut tab, mode, click(place(&texts, "Side by side")));

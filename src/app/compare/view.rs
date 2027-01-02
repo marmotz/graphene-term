@@ -252,18 +252,18 @@ fn bar(
             asked = Some(Ask::Swap);
         }
         ui.separator();
-        let mut ignore_noise = shown.ignore_noise;
-        let label = text(lang, TerminalMsg::CompareIgnoreNoise).into_string();
-        if ui.checkbox(&mut ignore_noise, label).changed() {
-            asked = Some(Ask::IgnoreNoise(ignore_noise));
-        }
-        ui.separator();
         // Identical outputs have no difference to copy.
         let button = Button::new(text(lang, TerminalMsg::CompareCopy).into_string());
         if ui.add_enabled(count > 0, button).clicked() {
             asked = Some(Ask::Copy);
         }
     });
+    // On its own row: the buttons above stay on one line in a narrow window.
+    let mut ignore_noise = shown.ignore_noise;
+    let label = text(lang, TerminalMsg::CompareIgnoreNoise).into_string();
+    if ui.checkbox(&mut ignore_noise, label).changed() {
+        asked = Some(Ask::IgnoreNoise(ignore_noise));
+    }
     asked
 }
 
