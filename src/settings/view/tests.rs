@@ -6345,3 +6345,13 @@ fn showing_a_section_clears_the_modified_filter() {
     view.show_section(SettingsSection::Triggers);
     assert!(!view.modified_only);
 }
+
+#[test]
+fn the_presentation_section_shows_its_text_size_and_default() {
+    let (texts, _) = section_texts(View::default(), SettingsSection::Presentation, "");
+    let field = Field::PresentationTextSize;
+    let label = i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::Field(field)));
+
+    assert_eq!(count(&texts, &label), 1);
+    assert_eq!(count(&texts, "150"), 1);
+}

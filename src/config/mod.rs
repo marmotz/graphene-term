@@ -57,9 +57,9 @@ pub use self::values::WindowScope;
 pub use self::values::{
     BlocksConfig, ClipboardConfig, CursorShape, EffectsConfig, FontConfig, FontFeatureList,
     HelpConfig, HistoryConfig, Language, MinimumContrast, NotificationsConfig, OnClose,
-    ProgramWrite, QuickTerminalConfig, QuickTerminalEdge, QuickTerminalScreen, RateLimit,
-    SnippetsConfig, StartupMode, TabPosition, ThemeConfig, UpdateInterval, UpdatesConfig,
-    WindowConfig, WindowStartup,
+    PresentationConfig, ProgramWrite, QuickTerminalConfig, QuickTerminalEdge, QuickTerminalScreen,
+    RateLimit, SnippetsConfig, StartupMode, TabPosition, ThemeConfig, UpdateInterval,
+    UpdatesConfig, WindowConfig, WindowStartup,
 };
 pub use self::values::{BuiltinEffect, EffectSource};
 use self::values::{CursorConfig, KeyboardConfig};
@@ -114,6 +114,10 @@ pub const MIN_QUICK_TERMINAL_SIZE: u32 = 10;
 pub const MAX_QUICK_TERMINAL_SIZE: u32 = 100;
 /// Upper bound of `quick_terminal.animation_ms`.
 pub const MAX_QUICK_TERMINAL_ANIMATION_MS: u32 = 1000;
+/// Bounds and default of `presentation.text_size`, in percent.
+pub const MIN_PRESENTATION_TEXT_SIZE: u32 = 100;
+pub const MAX_PRESENTATION_TEXT_SIZE: u32 = 300;
+pub const DEFAULT_PRESENTATION_TEXT_SIZE: u32 = 150;
 
 /// The tables of `keybindings.toml`.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -153,6 +157,7 @@ pub struct Config {
     pub notifications: NotificationsConfig,
     pub quick_terminal: QuickTerminalConfig,
     pub help: HelpConfig,
+    pub presentation: PresentationConfig,
     pub blocks: BlocksConfig,
     pub history: HistoryConfig,
     pub snippets: SnippetsConfig,
@@ -248,6 +253,7 @@ impl Default for Config {
                 autostart: false,
             },
             help: HelpConfig { tips: true },
+            presentation: PresentationConfig::default(),
             blocks: BlocksConfig {
                 show_duration: true,
                 show_exit_code: true,
@@ -323,7 +329,7 @@ impl Config {
                 "font" | "window" | "scrollback" | "cursor" | "keyboard" | "selection" | "tabs"
                 | "clipboard" | "theme" | "updates" | "notifications" | "quick_terminal"
                 | "help" | "snippets" | "effects" | "ssh" | "profiles" | "layouts" | "links"
-                | "hints" | "ai" | "blocks" | "history" | "secrets" => {
+                | "hints" | "ai" | "blocks" | "history" | "secrets" | "presentation" => {
                     let DeValue::Table(table) = value.get_ref() else {
                         reader.error(
                             Some(value.span()),

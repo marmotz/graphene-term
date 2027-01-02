@@ -466,6 +466,7 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 | `move_tab_to_window`                     | Den Tab in ein anderes Fenster verschieben (kein Standard-Tastenkürzel) |
 | `new_window`                             | Ein weiteres Fenster im Ordner des aktiven Bereichs öffnen |
 | `toggle_fullscreen`                      | Den Bildschirm mit dem Fenster füllen, oder zurück |
+| `toggle_presentation_mode`               | Den [Präsentationsmodus](tabs-and-panes.md#präsentationsmodus) ein- oder ausschalten (kein Standardkürzel) |
 | `reopen_closed`                          | Den zuletzt geschlossenen Tab oder Bereich wieder öffnen |
 | `new_tab`, `close_tab`                   | Einen Tab öffnen / schließen                      |
 | `rename_tab`                             | Den Tab umbenennen (kein Standard-Tastenkürzel)   |

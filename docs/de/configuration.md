@@ -132,7 +132,7 @@ Die Seitenleiste zeigt die Abschnitte in Gruppen:
 
 | Gruppe | Abschnitte |
 |---|---|
-| Darstellung | **Design**, **Schrift**, **Cursor**, **Effekte**, **Fenster**, **Tabs** |
+| Darstellung | **Design**, **Schrift**, **Cursor**, **Effekte**, **Fenster**, **Tabs**, **Präsentation** |
 | Terminal | **Verlauf**, **Blöcke**, **Blockverlauf**, **Auswahl**, **Links**, **Hints**, **Geheimnisse**, **Benachrichtigungen** |
 | Tastatur und Automatisierung | **Tastatur**, **Snippets**, **Trigger**, **Quick terminal** |
 | Sitzungen | **Profile**, **Layouts**, **SSH** |
@@ -395,6 +395,12 @@ ganz ausgewählt wird.
 |-------------|----------|------------------------------------------------------------------------|
 | `position` | `"top"` | Rand der Tableiste: `"top"`, `"bottom"`, `"left"` oder `"right"`. Siehe [Tabs und Bereiche](tabs-and-panes.md#tabs). |
 | `icons`    | `true`  | Zeigt auf jedem Tab das Symbol des Programms seines aktiven Bereichs. Siehe [Tab-Symbole](tabs-and-panes.md#tab-symbole). |
+
+### `[presentation]`
+
+| Einstellung | Standard | Werte |
+|-------------|----------|-------|
+| `text_size` | `150`    | Prozentwert von 100 bis 300: Textgröße der Bereiche im [Präsentationsmodus](tabs-and-panes.md#präsentationsmodus). `100` behält die Größe. |
 
 ### `[theme]`
 

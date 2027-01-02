@@ -2007,18 +2007,19 @@ fn section_icon(section: SettingsSection) -> char {
         SettingsSection::Hints => '\u{e478}',         // tag
         SettingsSection::Secrets => '\u{e4e2}',       // warning-circle
         SettingsSection::Tabs => '\u{e778}',          // tabs
-        SettingsSection::Theme => '\u{e6c8}',         // palette
-        SettingsSection::Profiles => '\u{e4c2}',      // user
-        SettingsSection::Layouts => '\u{e6d6}',       // layout
-        SettingsSection::Keyboard => '\u{e2d8}',      // keyboard
+        SettingsSection::Presentation => '\u{f003}', // projection screen, drawn by the subset script
+        SettingsSection::Theme => '\u{e6c8}',        // palette
+        SettingsSection::Profiles => '\u{e4c2}',     // user
+        SettingsSection::Layouts => '\u{e6d6}',      // layout
+        SettingsSection::Keyboard => '\u{e2d8}',     // keyboard
         SettingsSection::Notifications => '\u{e0ce}', // bell
-        SettingsSection::Triggers => '\u{e1d6}',      // crosshair
+        SettingsSection::Triggers => '\u{e1d6}',     // crosshair
         SettingsSection::QuickTerminal => '\u{e2de}', // lightning
-        SettingsSection::Snippets => '\u{e1bc}',      // code
-        SettingsSection::Ssh => '\u{eae8}',           // terminal-window
-        SettingsSection::Assistant => '\u{f000}',     // robot, drawn by the subset script
-        SettingsSection::Updates => '\u{e094}',       // arrows-clockwise
-        SettingsSection::Help => '\u{e3e8}',          // question
+        SettingsSection::Snippets => '\u{e1bc}',     // code
+        SettingsSection::Ssh => '\u{eae8}',          // terminal-window
+        SettingsSection::Assistant => '\u{f000}',    // robot, drawn by the subset script
+        SettingsSection::Updates => '\u{e094}',      // arrows-clockwise
+        SettingsSection::Help => '\u{e3e8}',         // question
     }
 }
 

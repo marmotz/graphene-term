@@ -1497,6 +1497,7 @@ fn the_tab_menu_of_a_tab_off_a_group_is_grouped_into_sections() {
             "Color",
             "Icon",
             "---",
+            "Toggle presentation mode",
             "Settings",
             "Themes",
             "Quit Graphene"
@@ -1533,6 +1534,7 @@ fn the_tab_menu_of_a_tab_in_a_group_leaves_it_or_moves_to_another() {
             "Color",
             "Icon",
             "---",
+            "Toggle presentation mode",
             "Settings",
             "Themes",
             "Quit Graphene"
@@ -1947,7 +1949,13 @@ const PANE_ROWS: [&str; 7] = [
     "Close pane",
 ];
 
-const APPLICATION_ROWS: [&str; 4] = ["---", "Settings", "Themes", "Quit Graphene"];
+const APPLICATION_ROWS: [&str; 5] = [
+    "---",
+    "Toggle presentation mode",
+    "Settings",
+    "Themes",
+    "Quit Graphene",
+];
 
 /// The pane menu of `context`, which holds `before`, the clipboard and pane actions,
 /// `middle`, then the application entries.

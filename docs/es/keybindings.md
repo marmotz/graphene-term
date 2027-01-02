@@ -457,6 +457,7 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 | `move_tab_to_window`                     | Mover la pestaña a otra ventana (sin atajo por defecto) |
 | `new_window`                             | Abrir otra ventana en la carpeta del panel activo |
 | `toggle_fullscreen`                      | Ocupar la pantalla con la ventana, o volver       |
+| `toggle_presentation_mode`               | Activar o desactivar el [modo presentación](tabs-and-panes.md#modo-presentación) (sin atajo por defecto) |
 | `reopen_closed`                          | Reabrir la última pestaña o panel cerrado |
 | `new_tab`, `close_tab`                   | Abrir / cerrar una pestaña                        |
 | `rename_tab`                             | Renombrar la pestaña (sin atajo por defecto)      |

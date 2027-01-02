@@ -12,6 +12,7 @@ mod geometry;
 mod hotkey;
 mod notices;
 mod panes;
+mod presentation;
 mod private;
 mod quick;
 mod refresh;
@@ -67,8 +68,8 @@ use winit::window::Window;
 use crate::config::LinksConfig;
 use crate::config::rules::Rule;
 use crate::config::{
-    BlocksConfig, NotificationsConfig, OnClose, ProgramWrite, SnippetsConfig, SshConfig,
-    ThemeConfig,
+    BlocksConfig, NotificationsConfig, OnClose, PresentationConfig, ProgramWrite, SnippetsConfig,
+    SshConfig, ThemeConfig,
 };
 use crate::easter_eggs::{honeycomb::Honeycomb, konami::KonamiDetector, special_days::Decoration};
 use crate::help::HelpPanel;
@@ -451,6 +452,11 @@ struct Session {
     /// Next local midnight, when `today` is computed again; `None` if the local time is
     /// unknown.
     midnight: Option<Instant>,
+    /// The presentation mode, `None` while it is off. It lies over the window: no size,
+    /// zoom or setting is changed, and it is not saved.
+    presentation: Option<presentation::Presentation>,
+    /// `[presentation]`.
+    presentation_config: PresentationConfig,
     /// Which notices raise a desktop notification.
     notifications: NotificationsConfig,
     /// What the header bars of the blocks show, given to the timeline of each pane.

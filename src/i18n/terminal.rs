@@ -220,6 +220,7 @@ messages! {
         /// shortcut of its own: the palette finds it.
         TipViaPalette => "tip-via-palette",
         /// Toast saying that control characters were removed from a paste.
+        PresentationStarted => "presentation-started",
         PasteCleaned => "paste-cleaned",
         /// Toast saying that a program wrote the clipboard.
         ProgramCopied => "program-copied",

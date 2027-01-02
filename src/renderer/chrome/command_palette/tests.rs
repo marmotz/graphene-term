@@ -648,6 +648,7 @@ fn a_lone_pane_with_nothing_to_act_on_offers_only_what_it_can_do() {
             Action::Restart,
             Action::NewWindow,
             Action::ToggleFullscreen,
+            Action::TogglePresentationMode,
             Action::Quit,
             Action::Snippets,
         ]

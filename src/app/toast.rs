@@ -28,6 +28,8 @@ const CAPACITY: usize = 3;
 /// What a toast says.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum ToastNotice {
+    /// The presentation mode of the window was turned on.
+    PresentationStarted,
     /// Control characters were removed from the pasted text.
     PasteCleaned,
     /// A program wrote the clipboard.
@@ -93,7 +95,8 @@ pub(super) enum ToastNotice {
 impl ToastNotice {
     fn level(&self) -> ToastLevel {
         match self {
-            Self::PasteCleaned
+            Self::PresentationStarted
+            | Self::PasteCleaned
             | Self::ProgramCopied
             | Self::Copied
             | Self::NoPreviousRun
@@ -132,6 +135,7 @@ impl ToastNotice {
             i18n::text(lang, &Msg::Assistant(AssistantMsg::Refusal(*refusal))).to_string()
         };
         match self {
+            Self::PresentationStarted => Msg::Terminal(TerminalMsg::PresentationStarted),
             Self::PasteCleaned => Msg::Terminal(TerminalMsg::PasteCleaned),
             Self::ProgramCopied => Msg::Terminal(TerminalMsg::ProgramCopied),
             Self::ProgramCopyRefused => Msg::Terminal(TerminalMsg::ProgramCopyRefused),

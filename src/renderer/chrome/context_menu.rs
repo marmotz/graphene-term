@@ -447,8 +447,15 @@ fn sections(sections: Vec<Vec<Item>>) -> Vec<Item> {
 }
 
 /// The entries about the application, closing the pane and tab menus.
-fn common_tail(context: &MenuContext<'_>, lang: Lang) -> Vec<Item> {
+fn common_tail(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lang) -> Vec<Item> {
     let mut items = vec![
+        action(
+            Action::TogglePresentationMode,
+            Msg::Action(ActionMsg::TogglePresentationMode),
+            true,
+            keybindings,
+            lang,
+        ),
         entry(
             Msg::Action(ActionMsg::OpenSettings),
             None,
@@ -1021,7 +1028,7 @@ pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
         pane,
         copies,
         menus,
-        common_tail(context, lang),
+        common_tail(context, keybindings, lang),
     ])
 }
 
@@ -1074,7 +1081,7 @@ pub fn tab_menu(
         move_menu(index, moves, lang).into_iter().collect(),
         group_entries(index, groups, context.theme_rows, lang),
         look,
-        common_tail(context, lang),
+        common_tail(context, keybindings, lang),
     ])
 }
 

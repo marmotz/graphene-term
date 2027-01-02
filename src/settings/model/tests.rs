@@ -251,6 +251,14 @@ fn the_ime_remote_control_tips_and_file_paths_switches_show_and_write_their_key(
         ))
     );
     assert_eq!(section_fields(Section::Help), &[Field::HelpTips]);
+    assert_eq!(
+        section_fields(Section::Presentation),
+        &[Field::PresentationTextSize]
+    );
+    assert_eq!(
+        path(Field::PresentationTextSize),
+        Some(&["presentation", "text_size"][..])
+    );
 
     // All on by default.
     for (field, table, key) in [

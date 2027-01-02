@@ -212,6 +212,8 @@ pub enum Action {
     MoveTabToWindow,
     /// Closes the window; the quick terminal hides and starts over.
     Quit,
+    /// Enters the presentation mode of the window, or leaves it; no default key.
+    TogglePresentationMode,
     /// Ends the quick terminal process; no default key, nothing in an ordinary window.
     QuitQuickTerminal,
     /// Restarts Graphene on the installed binary, keeping the programs of a window that
@@ -233,6 +235,7 @@ impl Action {
                 | Action::ReopenClosed
                 | Action::NewWindow
                 | Action::ToggleFullscreen
+                | Action::TogglePresentationMode
                 | Action::Quit
                 | Action::QuitQuickTerminal
                 | Action::Restart
@@ -248,7 +251,7 @@ impl Action {
 
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 146] = [
+    pub const ALL: [Action; 147] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -392,6 +395,7 @@ impl Action {
         Action::Restart,
         Action::NewWindow,
         Action::ToggleFullscreen,
+        Action::TogglePresentationMode,
         Action::ReopenClosed,
         Action::Quit,
         Action::QuitQuickTerminal,
@@ -505,6 +509,7 @@ impl Action {
             Action::Changelog => "changelog",
             Action::NewWindow => "new_window",
             Action::ToggleFullscreen => "toggle_fullscreen",
+            Action::TogglePresentationMode => "toggle_presentation_mode",
             Action::ReopenClosed => "reopen_closed",
             Action::Quit => "quit",
             Action::QuitQuickTerminal => "quit_quick_terminal",
@@ -623,6 +628,7 @@ impl Action {
             Action::Changelog => Msg::Terminal(TerminalMsg::WhatsNewTitle),
             Action::NewWindow => Msg::Action(ActionMsg::NewWindow),
             Action::ToggleFullscreen => Msg::Action(ActionMsg::ToggleFullscreen),
+            Action::TogglePresentationMode => Msg::Action(ActionMsg::TogglePresentationMode),
             Action::ReopenClosed => Msg::Action(ActionMsg::ReopenClosed),
             Action::Quit => Msg::Action(ActionMsg::Quit),
             Action::QuitQuickTerminal => Msg::Action(ActionMsg::QuitQuickTerminal),
@@ -778,6 +784,7 @@ impl Action {
             | Action::Changelog
             | Action::NewWindow
             | Action::ToggleFullscreen
+            | Action::TogglePresentationMode
             | Action::ReopenClosed
             | Action::Quit
             | Action::QuitQuickTerminal

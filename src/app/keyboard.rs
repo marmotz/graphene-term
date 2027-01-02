@@ -56,6 +56,7 @@ impl Session {
             Action::MarkForCompare => self.mark_targeted_for_compare(),
             Action::CompareWithMarked => self.compare_targeted_with_marked(),
             Action::ToggleFullscreen => self.toggle_fullscreen(),
+            Action::TogglePresentationMode => self.toggle_presentation_mode(),
             Action::ReopenClosed => self.reopen_closed(),
             Action::NewTab => self.new_tab(),
             Action::CloseTab => {
@@ -1308,6 +1309,7 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::NewTab
         | Action::NewWindow
         | Action::ToggleFullscreen
+        | Action::TogglePresentationMode
         | Action::ReopenClosed
         | Action::CloseTab
         | Action::NextTab

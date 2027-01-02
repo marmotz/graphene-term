@@ -199,6 +199,7 @@ search-status-failure = Fallos
 
 new-window = Ventana nueva
 toggle-fullscreen = Activar o desactivar la pantalla completa
+toggle-presentation-mode = Activar o desactivar el modo presentación
 reopen-closed = Reabrir la pestaña o el panel cerrado
 new-tab = Nueva pestaña
 close-tab = Cerrar la pestaña
@@ -404,6 +405,7 @@ settings-section = { $section ->
     [effects] Efectos
     [selection] Selección
     [tabs] Pestañas
+    [presentation] Presentación
     [theme] Tema
     [keyboard] Teclado
     [triggers] Disparadores
@@ -502,6 +504,7 @@ settings-field = { $field ->
     [quick-terminal-animation] Duración del deslizamiento (ms)
     [quick-terminal-hide-on-focus-loss] Ocultar al perder el foco
     [help-tips] Consejos y explicaciones
+    [presentation-text-size] Tamaño del texto (%)
     [snippets-project] Cargar los snippets de los proyectos
     [ssh-integration] Integración
     [default-profile] Perfil predeterminado
@@ -617,6 +620,7 @@ settings-field-hint = { $field ->
     [quick-terminal-animation] Duración del deslizamiento; 0 para ninguno. Predeterminado: { $default }.
     [quick-terminal-hide-on-focus-loss] Lo oculta cuando otra ventana toma el foco. Predeterminado: activado.
     [help-tips] Algunos consejos y la explicación de los comandos fallidos. Predeterminado: activado.
+    [presentation-text-size] Texto de los paneles en modo presentación; 100 mantiene su tamaño. Por defecto: { $default }.
     [snippets-project] Lee .graphene/snippets aquí y más arriba. Por defecto: activado.
     [ssh-integration] Bloques de comandos en los hosts alcanzados por ssh. Predeterminado: en caché.
     [default-profile] Perfil de los paneles abiertos sin ninguno, de la carpeta profiles. Predeterminado: ninguno.
@@ -858,6 +862,7 @@ pane-entry = Pestaña { $tab } > panel { $pane }: { $title }
 action-description = { $action ->
     [new-window] Abre otra ventana, en la carpeta del panel activo.
     [toggle-fullscreen] Hace que la ventana ocupe la pantalla, o le devuelve su tamaño.
+    [toggle-presentation-mode] Amplía el texto de los paneles para mostrar la ventana, o lo restaura.
     [reopen-closed] Vuelve a abrir la última pestaña o panel cerrado, con shells nuevos.
     [new-tab] Abre una pestaña después de la última, con un shell nuevo.
     [close-tab] Cierra la pestaña y sus paneles, pidiendo confirmación si un programa se ejecuta.
@@ -1051,6 +1056,7 @@ tip-text = { $tip ->
 tip-via-palette = Paleta
 
 ## Aviso en la esquina inferior derecha de los paneles
+presentation-started = El modo presentación está activado.
 paste-cleaned = Se han eliminado caracteres de control del texto pegado.
 program-copied = Un programa ha copiado texto en el portapapeles.
 tab-not-moved = No se ha podido mover la pestaña.

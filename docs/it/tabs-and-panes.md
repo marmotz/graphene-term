@@ -183,6 +183,26 @@ compare nell'elenco. Se una scheda non può raggiungere la destinazione dopo ess
 conservata in una [finestra in background](#chiusura-e-conferma).
 Rilasciare una di queste schede fuori dalla sua finestra non sposta nulla.
 
+## Modalità presentazione
+
+**Attiva o disattiva la modalità presentazione**, nella
+[tavolozza dei comandi](#tavolozza-dei-comandi) o nel menu del clic destro di un riquadro o di
+una scheda, rende la finestra più facile da seguire in un video o in una condivisione dello
+schermo; la stessa voce la riporta com'era. Non ha una scorciatoia predefinita: puoi
+assegnarne [una tua](keybindings.md) a `toggle_presentation_mode`.
+
+Finché è attiva, il testo dei riquadri è disegnato al 150 % della sua dimensione, fino a 72
+punti. Imposta la percentuale con
+[`presentation.text_size`](configuration.md#presentation), da 100, che mantiene la
+dimensione, a 300. Lo zoom di un riquadro e i caratteri dei
+[profili](profiles-and-layouts.md) restano proporzionali, mentre la barra delle schede, i
+pannelli e i menu mantengono la loro dimensione. Come con lo zoom, i programmi hanno meno
+colonne e righe.
+
+La modalità riguarda solo la finestra in cui la attivi, e un breve avviso la segnala. Non
+cambia alcuna impostazione né alcuno zoom: uscendo si ripristina tutto, e non viene
+ricordata al prossimo avvio.
+
 ## Riquadri
 
 | Per fare questo                        | Con                                              |

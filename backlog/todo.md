@@ -83,11 +83,11 @@ _tâches créées, voir [technical.md](features/compressed-scrollback/technical.
 
 ## Mode présentation ·  [overview](features/presentation-mode/overview.md)
 
-_tâches créées, voir [technical.md](features/presentation-mode/technical.md)_ — 0/5 tasks done
+_tâches créées, voir [technical.md](features/presentation-mode/technical.md)_ — 1/5 tasks done
 
 | Done | Issue                                                       | Title                                                | Blocked by |
 |------|-------------------------------------------------------------|------------------------------------------------------|------------|
-| [ ]  | [#735](https://github.com/marmotz/graphene-term/issues/735) | Add presentation mode with enlarged pane text        | #712       |
+| [x]  | [#735](https://github.com/marmotz/graphene-term/issues/735) | Add presentation mode with enlarged pane text        | #712       |
 | [ ]  | [#737](https://github.com/marmotz/graphene-term/issues/737) | Mute notifications in presentation mode              | #735       |
 | [ ]  | [#739](https://github.com/marmotz/graphene-term/issues/739) | Show shortcuts and special keys in presentation mode | #735, #703 |
 | [ ]  | [#741](https://github.com/marmotz/graphene-term/issues/741) | Redact recognized secrets in terminal frames         | #658       |

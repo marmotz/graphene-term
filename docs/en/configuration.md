@@ -124,7 +124,7 @@ The sidebar lists the sections in groups:
 
 | Group | Sections |
 |---|---|
-| Appearance | **Theme**, **Font**, **Cursor**, **Effects**, **Window**, **Tabs** |
+| Appearance | **Theme**, **Font**, **Cursor**, **Effects**, **Window**, **Tabs**, **Presentation** |
 | Terminal | **Scrollback**, **Blocks**, **Block history**, **Selection**, **Links**, **Hints**, **Secrets**, **Notifications** |
 | Keyboard and automation | **Keyboard**, **Snippets**, **Triggers**, **Quick terminal** |
 | Sessions | **Profiles**, **Layouts**, **SSH** |
@@ -371,6 +371,12 @@ word_separators = ",│`|\"' ()[]{}<>\t"
 |------------|---------|----------------------------------------------------------------------------|
 | `position` | `"top"` | Edge of the tab bar: `"top"`, `"bottom"`, `"left"` or `"right"`. See [Tabs and panes](tabs-and-panes.md#tabs). |
 | `icons`    | `true`  | Shows on each tab the icon of the program of its active pane. See [Tab icons](tabs-and-panes.md#tab-icons). |
+
+### `[presentation]`
+
+| Setting     | Default | Values                                                                                          |
+|-------------|---------|-------------------------------------------------------------------------------------------------|
+| `text_size` | `150`   | Percentage from 100 to 300: size of the text of the panes in [presentation mode](tabs-and-panes.md#presentation-mode). `100` keeps the size. |
 
 ### `[theme]`
 

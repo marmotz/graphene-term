@@ -466,6 +466,7 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `move_tab_to_window`                     | Déplacer l'onglet vers une autre fenêtre (sans raccourci par défaut) |
 | `new_window`                             | Ouvrir une autre fenêtre dans le dossier du panneau actif |
 | `toggle_fullscreen`                      | Remplir l'écran avec la fenêtre, ou revenir       |
+| `toggle_presentation_mode`               | Activer ou désactiver le [mode présentation](tabs-and-panes.md#mode-présentation) (aucun raccourci par défaut) |
 | `reopen_closed`                          | Rouvrir le dernier onglet ou panneau fermé |
 | `new_tab`, `close_tab`                   | Ouvrir / fermer un onglet                         |
 | `rename_tab`                             | Renommer l'onglet (pas de raccourci par défaut)   |

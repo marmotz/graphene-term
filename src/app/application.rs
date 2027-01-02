@@ -719,6 +719,8 @@ impl App {
             tip_drawn: None,
             tip_hovered: None,
             toasts: Default::default(),
+            presentation: None,
+            presentation_config: self.config.presentation,
             toasts_drawn: Vec::new(),
             toast_hovered: None,
             sized_by_grid: self.grid.is_set(),

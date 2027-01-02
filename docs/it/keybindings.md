@@ -457,6 +457,7 @@ Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
 | `move_tab_to_window`                     | Spostare la scheda in un'altra finestra (nessuna scorciatoia predefinita) |
 | `new_window`                             | Aprire un'altra finestra nella cartella del riquadro attivo |
 | `toggle_fullscreen`                      | Occupare lo schermo con la finestra, o tornare    |
+| `toggle_presentation_mode`               | Attivare o disattivare la [modalità presentazione](tabs-and-panes.md#modalità-presentazione) (nessuna scorciatoia predefinita) |
 | `reopen_closed`                          | Riaprire l'ultima scheda o riquadro chiuso |
 | `new_tab`, `close_tab`                   | Aprire / chiudere una scheda                      |
 | `rename_tab`                             | Rinominare la scheda (nessuna scorciatoia predefinita) |

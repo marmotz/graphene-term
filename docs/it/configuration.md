@@ -131,7 +131,7 @@ La barra laterale presenta le sezioni per gruppi:
 
 | Gruppo | Sezioni |
 |---|---|
-| Aspetto | **Tema**, **Carattere**, **Cursore**, **Effetti**, **Finestra**, **Schede** |
+| Aspetto | **Tema**, **Carattere**, **Cursore**, **Effetti**, **Finestra**, **Schede**, **Presentazione** |
 | Terminale | **Cronologia**, **Blocchi**, **Cronologia dei blocchi**, **Selezione**, **Collegamenti**, **Hints**, **Segreti**, **Notifiche** |
 | Tastiera e automazione | **Tastiera**, **Snippet**, **Trigger**, **Quick terminal** |
 | Sessioni | **Profili**, **Layout**, **SSH** |
@@ -392,6 +392,12 @@ un doppio clic.
 |--------------|-------------|-----------------------------------------------------------------------|
 | `position` | `"top"` | Bordo della barra delle schede: `"top"`, `"bottom"`, `"left"` o `"right"`. Vedi [Schede e riquadri](tabs-and-panes.md#schede). |
 | `icons`    | `true`  | Mostra su ogni scheda l'icona del programma del riquadro attivo. Vedi [Icone delle schede](tabs-and-panes.md#icone-delle-schede). |
+
+### `[presentation]`
+
+| Impostazione | Predefinito | Valori |
+|--------------|-------------|--------|
+| `text_size`  | `150`       | Percentuale da 100 a 300: dimensione del testo dei riquadri in [modalità presentazione](tabs-and-panes.md#modalità-presentazione). `100` mantiene la dimensione. |
 
 ### `[theme]`
 

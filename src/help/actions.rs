@@ -34,6 +34,7 @@ pub fn section(action: Action) -> (&'static str, &'static str) {
         | Action::DetachPane => ("tabs-and-panes.md", "panes"),
         Action::ToggleZoom => ("tabs-and-panes.md", "zoom"),
         Action::ToggleBroadcastAll => ("tabs-and-panes.md", "broadcast"),
+        Action::TogglePresentationMode => ("tabs-and-panes.md", "presentation-mode"),
         Action::TogglePanePrivate | Action::ToggleTabPrivate => {
             ("command-blocks.md", "private-panes-and-tabs")
         }

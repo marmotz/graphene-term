@@ -128,6 +128,9 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   drag it out of the window, its programs running on: [windows](docs/en/tabs-and-panes.md#windows).
 - **Full screen** with `F11` (`Ctrl+Cmd+F` on macOS) or the command palette:
   [windows](docs/en/tabs-and-panes.md#windows).
+- **Presentation mode** from the command palette or the right-click menu, enlarging the text
+  of the panes of a window to show it:
+  [presentation mode](docs/en/tabs-and-panes.md#presentation-mode).
 - **Reopen closed tabs and panes** with `Ctrl+Alt+U` (`Cmd+Shift+T` on macOS), layout,
   directories and name included, with new shells, and their previous output when the block
   history is on:

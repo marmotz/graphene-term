@@ -382,3 +382,14 @@ fn a_file_not_written_is_named_with_the_error() {
         "Could not write /state/palette.json: denied"
     );
 }
+
+#[test]
+fn entering_the_presentation_mode_is_a_brief_information() {
+    let notice = ToastNotice::PresentationStarted;
+
+    assert_eq!(notice.level(), ToastLevel::Info);
+    assert_eq!(
+        notice.message(Lang::EnUs),
+        Msg::Terminal(TerminalMsg::PresentationStarted)
+    );
+}

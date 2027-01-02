@@ -1,5 +1,6 @@
 //! Values of the configuration options that are not plain numbers or strings.
 
+use super::DEFAULT_PRESENTATION_TEXT_SIZE;
 use super::rules::Rule;
 use std::fmt;
 
@@ -475,6 +476,21 @@ impl Default for HistoryConfig {
             hosts: Vec::new(),
             exclude_commands: Vec::new(),
             exclude_directories: Vec::new(),
+        }
+    }
+}
+
+/// The `[presentation]` section: what the presentation mode changes while it is on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PresentationConfig {
+    /// Text of the panes, in percent of its size outside the mode.
+    pub text_size: u32,
+}
+
+impl Default for PresentationConfig {
+    fn default() -> Self {
+        Self {
+            text_size: DEFAULT_PRESENTATION_TEXT_SIZE,
         }
     }
 }

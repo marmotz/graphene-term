@@ -173,6 +173,23 @@ its destination once it has left, it is kept in a
 [background window](#closing-and-confirmation).
 Releasing such a tab outside its window moves nothing.
 
+## Presentation mode
+
+**Toggle presentation mode**, in the [command palette](#command-palette) or the right-click
+menu of a pane or a tab, makes the window easier to follow in a video or a shared screen,
+and the same entry puts it back. It has no default shortcut: you can give
+`toggle_presentation_mode` [your own](keybindings.md).
+
+While it is on, the text of the panes is drawn at 150 % of its size, up to 72 points. Set
+the percentage with [`presentation.text_size`](configuration.md#presentation), from 100,
+which keeps the size, to 300. The zoom of a pane and the fonts of the
+[profiles](profiles-and-layouts.md) stay in proportion, while the tab bar, the panels and
+the menus keep their size. As when you zoom, the programs get fewer columns and lines.
+
+The mode only concerns the window where you turn it on, and a short toast says it is on.
+It changes no setting and no zoom, so leaving it restores everything, and it is not
+remembered at the next launch.
+
 ## Panes
 
 | Do this                                | With                                             |

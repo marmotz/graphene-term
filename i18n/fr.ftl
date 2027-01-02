@@ -199,6 +199,7 @@ search-status-failure = Échecs
 
 new-window = Nouvelle fenêtre
 toggle-fullscreen = Basculer en plein écran
+toggle-presentation-mode = Activer ou désactiver le mode présentation
 reopen-closed = Rouvrir l'onglet ou le panneau fermé
 new-tab = Nouvel onglet
 close-tab = Fermer l'onglet
@@ -404,6 +405,7 @@ settings-section = { $section ->
     [effects] Effets
     [selection] Sélection
     [tabs] Onglets
+    [presentation] Présentation
     [theme] Thème
     [keyboard] Clavier
     [triggers] Triggers
@@ -503,6 +505,7 @@ settings-field = { $field ->
     [quick-terminal-animation] Durée du glissement (ms)
     [quick-terminal-hide-on-focus-loss] Masquer à la perte du focus
     [help-tips] Astuces et explications
+    [presentation-text-size] Taille du texte (%)
     [snippets-project] Charger les snippets des projets
     [ssh-integration] Intégration
     [default-profile] Profil par défaut
@@ -618,6 +621,7 @@ settings-field-hint = { $field ->
     [quick-terminal-animation] Durée du glissement ; 0 pour aucun. Par défaut : { $default }.
     [quick-terminal-hide-on-focus-loss] Le masque quand une autre fenêtre prend le focus. Par défaut : activé.
     [help-tips] Quelques astuces, et les commandes en échec expliquées. Par défaut : activé.
+    [presentation-text-size] Texte des panneaux en mode présentation ; 100 garde sa taille. Par défaut : { $default }.
     [snippets-project] Lit .graphene/snippets ici et au-dessus. Par défaut : activé.
     [ssh-integration] Blocs de commande sur les hôtes joints par ssh. Par défaut : en cache.
     [default-profile] Profil des panes ouverts sans profil, pris dans le dossier profiles. Par défaut : aucun.
@@ -859,6 +863,7 @@ pane-entry = Onglet { $tab } > panneau { $pane } : { $title }
 action-description = { $action ->
     [new-window] Ouvre une autre fenêtre, dans le dossier du panneau actif.
     [toggle-fullscreen] Fait remplir l'écran à la fenêtre, ou lui rend sa taille.
+    [toggle-presentation-mode] Agrandit le texte des panneaux pour montrer la fenêtre, ou le remet.
     [reopen-closed] Rouvre le dernier onglet ou panneau fermé, avec des shells neufs.
     [new-tab] Ouvre un onglet après le dernier, avec un nouveau shell.
     [close-tab] Ferme l'onglet et ses panneaux, après confirmation si un programme tourne.
@@ -1052,6 +1057,7 @@ tip-text = { $tip ->
 tip-via-palette = Palette
 
 ## Encart en bas à droite des panneaux
+presentation-started = Le mode présentation est activé.
 paste-cleaned = Des caractères de contrôle ont été retirés du texte collé.
 program-copied = Un programme a copié du texte dans le presse-papiers.
 tab-not-moved = L'onglet n'a pas pu être déplacé.

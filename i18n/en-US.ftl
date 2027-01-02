@@ -206,6 +206,7 @@ search-status-failure = Failure
 
 new-window = New window
 toggle-fullscreen = Toggle full screen
+toggle-presentation-mode = Toggle presentation mode
 reopen-closed = Reopen closed tab or pane
 new-tab = New tab
 close-tab = Close the tab
@@ -429,6 +430,7 @@ settings-section = { $section ->
     [effects] Effects
     [selection] Selection
     [tabs] Tabs
+    [presentation] Presentation
     [theme] Theme
     [keyboard] Keyboard
     [triggers] Triggers
@@ -528,6 +530,7 @@ settings-field = { $field ->
     [quick-terminal-animation] Slide duration (ms)
     [quick-terminal-hide-on-focus-loss] Hide when the focus is lost
     [help-tips] Tips and explanations
+    [presentation-text-size] Text size (%)
     [snippets-project] Load the snippets of projects
     [ssh-integration] Integration
     [default-profile] Default profile
@@ -643,6 +646,7 @@ settings-field-hint = { $field ->
     [quick-terminal-animation] Duration of the slide; 0 for none. Default: { $default }.
     [quick-terminal-hide-on-focus-loss] Hides it when another window takes the focus. Default: on.
     [help-tips] Occasional tips, and failed commands explained. Default: on.
+    [presentation-text-size] Text of the panes in presentation mode; 100 keeps its size. Default: { $default }.
     [snippets-project] Reads .graphene/snippets here and above. Default: on.
     [ssh-integration] Command blocks on the hosts reached with ssh. Default: cached.
     [default-profile] Profile of the panes opened without one, from the profiles folder. Default: none.
@@ -892,6 +896,7 @@ pane-entry = Tab { $tab } > pane { $pane }: { $title }
 action-description = { $action ->
     [new-window] Opens another window, in the folder of the active pane.
     [toggle-fullscreen] Makes the window fill the screen, or gives it back its size.
+    [toggle-presentation-mode] Enlarges the text of the panes to show the window, or puts it back.
     [reopen-closed] Opens the last closed tab or pane again, with new shells.
     [new-tab] Opens a tab after the last one, with a new shell.
     [close-tab] Closes the tab and its panes, asking first if a program runs.
@@ -1086,6 +1091,7 @@ tip-text = { $tip ->
 tip-via-palette = Palette
 
 ## Toast in the bottom right corner of the panes
+presentation-started = Presentation mode is on.
 paste-cleaned = Control characters were removed from the pasted text.
 program-copied = A program copied text to the clipboard.
 tab-not-moved = The tab could not be moved.

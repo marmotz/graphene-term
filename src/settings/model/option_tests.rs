@@ -79,6 +79,7 @@ const PREVIOUS: &[(&str, &str)] = &[
     ("history.max_age_days", "7"),
     ("snippets.project", "false"),
     ("help.tips", "false"),
+    ("presentation.text_size", "200"),
     ("blocks.show_duration", "false"),
     ("blocks.show_exit_code", "false"),
     ("blocks.show_start_time", "false"),
@@ -711,6 +712,30 @@ const REFUSED: &[(&str, &str, Held, &str)] = &[
         "3",
         Previous,
         "invalid value for `quick_terminal.hotkey`: invalid type: integer `3`, expected a string",
+    ),
+    (
+        "presentation.text_size",
+        "99",
+        Value("100"),
+        "`presentation.text_size`: 99 is out of 100 to 300, using 100",
+    ),
+    (
+        "presentation.text_size",
+        "301",
+        Value("300"),
+        "`presentation.text_size`: 301 is out of 100 to 300, using 300",
+    ),
+    (
+        "presentation.text_size",
+        "-1",
+        Previous,
+        "invalid value for `presentation.text_size`: invalid value: integer `-1`, expected u32",
+    ),
+    (
+        "presentation.text_size",
+        r#""x""#,
+        Previous,
+        "invalid value for `presentation.text_size`: invalid type: string \"x\", expected u32",
     ),
     (
         "quick_terminal.size",

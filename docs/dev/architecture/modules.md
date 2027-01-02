@@ -129,6 +129,8 @@ src/
     rules.rs         automatic profile switching: reads the pane contexts, applies the rules
     pane_drag.rs     dragging a pane to another place of the workspace
     private.rs       private panes and tabs: toggles, inherited by a split
+    presentation.rs  presentation mode of the window: its state, a layer over the session which
+                     changes none of its values, and the enlargement of the pane text
     panes.rs         panes and tabs: focus, split, creation, closing
     pointer.rs       mouse buttons, moves and wheel
     quick.rs         window of the quick terminal: placement, shown and hidden on the commands of

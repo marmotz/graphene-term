@@ -186,6 +186,25 @@ aufgeführt. Kann ein Tab sein Ziel nach dem Verlassen nicht erreichen, bleibt e
 [Hintergrundfenster](#schließen-und-bestätigung) erhalten.
 Wird ein solcher Tab außerhalb seines Fensters losgelassen, wird nichts verschoben.
 
+## Präsentationsmodus
+
+**Präsentationsmodus ein- oder ausschalten** in der [Befehlspalette](#befehlspalette) oder im
+Rechtsklickmenü eines Bereichs oder Tabs macht das Fenster in einem Video oder beim Teilen
+des Bildschirms besser lesbar; derselbe Eintrag stellt es wieder her. Es gibt kein
+Standardkürzel: Sie können `toggle_presentation_mode` [ein eigenes](keybindings.md) geben.
+
+Solange er eingeschaltet ist, wird der Text der Bereiche mit 150 % seiner Größe gezeichnet,
+höchstens mit 72 Punkt. Den Prozentwert legen Sie mit
+[`presentation.text_size`](configuration.md#presentation) fest, von 100, das die Größe
+behält, bis 300. Der Zoom eines Bereichs und die Schriften der
+[Profile](profiles-and-layouts.md) bleiben im Verhältnis, während die Tableiste, die
+Seitenleisten und die Menüs ihre Größe behalten. Wie beim Zoomen erhalten die Programme
+weniger Spalten und Zeilen.
+
+Der Modus betrifft nur das Fenster, in dem Sie ihn einschalten, und eine kurze Meldung zeigt
+ihn an. Er ändert weder Einstellungen noch Zoom: Beim Verlassen ist alles wie zuvor, und
+beim nächsten Start ist er nicht mehr aktiv.
+
 ## Bereiche
 
 | Aktion                                 | Mit                                              |

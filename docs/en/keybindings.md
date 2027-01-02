@@ -443,6 +443,7 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `move_tab_to_window`                     | Move the tab to another window (no default shortcut) |
 | `new_window`                             | Open another window in the folder of the active pane |
 | `toggle_fullscreen`                      | Fill the screen with the window, or back          |
+| `toggle_presentation_mode`               | Turn the [presentation mode](tabs-and-panes.md#presentation-mode) on or off (no default shortcut) |
 | `reopen_closed`                          | Open the last closed tab or pane again            |
 | `new_tab`, `close_tab`                   | Open / close a tab                                |
 | `rename_tab`                             | Rename the tab (no default shortcut)              |

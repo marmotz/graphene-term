@@ -200,6 +200,10 @@
 ## Start the hidden quick terminal when your graphical session opens, so the global shortcut works at once.
 # autostart = false
 
+# [presentation]
+## Text size of the panes in presentation mode, in percent of their size, from 100 (unchanged) to 300.
+# text_size = 150
+
 # [help]
 ## Show each tip once, when its feature becomes useful, and the explanations of failed commands under their block (true or false).
 # tips = true

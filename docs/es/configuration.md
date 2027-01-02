@@ -130,7 +130,7 @@ La barra lateral presenta las secciones por grupos:
 
 | Grupo | Secciones |
 |---|---|
-| Apariencia | **Tema**, **Fuente**, **Cursor**, **Efectos**, **Ventana**, **Pestañas** |
+| Apariencia | **Tema**, **Fuente**, **Cursor**, **Efectos**, **Ventana**, **Pestañas**, **Presentación** |
 | Terminal | **Historial**, **Bloques**, **Historial de bloques**, **Selección**, **Enlaces**, **Hints**, **Secretos**, **Notificaciones** |
 | Teclado y automatización | **Teclado**, **Snippets**, **Disparadores**, **Quick terminal** |
 | Sesiones | **Perfiles**, **Diseños**, **SSH** |
@@ -388,6 +388,12 @@ doble clic.
 |------------|-------------|--------------------------------------------------------------------------|
 | `position` | `"top"` | Borde de la barra de pestañas: `"top"`, `"bottom"`, `"left"` o `"right"`. Consulte [Pestañas y paneles](tabs-and-panes.md#pestañas). |
 | `icons`    | `true`  | Muestra en cada pestaña el icono del programa de su panel activo. Consulte [Iconos de las pestañas](tabs-and-panes.md#iconos-de-las-pestañas). |
+
+### `[presentation]`
+
+| Ajuste      | Por defecto | Valores |
+|-------------|-------------|---------|
+| `text_size` | `150`       | Porcentaje de 100 a 300: tamaño del texto de los paneles en [modo presentación](tabs-and-panes.md#modo-presentación). `100` mantiene el tamaño. |
 
 ### `[theme]`
 

@@ -199,6 +199,7 @@ search-status-failure = Falliti
 
 new-window = Nuova finestra
 toggle-fullscreen = Attiva o disattiva lo schermo intero
+toggle-presentation-mode = Attiva o disattiva la modalità presentazione
 reopen-closed = Riapri la scheda o il riquadro chiuso
 new-tab = Nuova scheda
 close-tab = Chiudi la scheda
@@ -404,6 +405,7 @@ settings-section = { $section ->
     [effects] Effetti
     [selection] Selezione
     [tabs] Schede
+    [presentation] Presentazione
     [theme] Tema
     [keyboard] Tastiera
     [triggers] Trigger
@@ -502,6 +504,7 @@ settings-field = { $field ->
     [quick-terminal-animation] Durata dello scorrimento (ms)
     [quick-terminal-hide-on-focus-loss] Nascondi alla perdita del focus
     [help-tips] Suggerimenti e spiegazioni
+    [presentation-text-size] Dimensione del testo (%)
     [snippets-project] Carica gli snippet dei progetti
     [ssh-integration] Integrazione
     [default-profile] Profilo predefinito
@@ -617,6 +620,7 @@ settings-field-hint = { $field ->
     [quick-terminal-animation] Durata dello scorrimento; 0 per nessuno. Predefinito: { $default }.
     [quick-terminal-hide-on-focus-loss] Lo nasconde quando un'altra finestra prende il focus. Predefinito: attivo.
     [help-tips] Qualche suggerimento e la spiegazione dei comandi non riusciti. Predefinito: attivo.
+    [presentation-text-size] Testo dei riquadri in modalità presentazione; 100 ne mantiene la dimensione. Predefinito: { $default }.
     [snippets-project] Legge .graphene/snippets qui e più in alto. Predefinito: attivo.
     [ssh-integration] Blocchi dei comandi sugli host raggiunti con ssh. Predefinito: in cache.
     [default-profile] Profilo dei riquadri aperti senza profilo, preso dalla cartella profiles. Predefinito: nessuno.
@@ -858,6 +862,7 @@ pane-entry = Scheda { $tab } > riquadro { $pane }: { $title }
 action-description = { $action ->
     [new-window] Apre un'altra finestra, nella cartella del riquadro attivo.
     [toggle-fullscreen] Fa occupare lo schermo alla finestra, o le restituisce le dimensioni.
+    [toggle-presentation-mode] Ingrandisce il testo dei riquadri per mostrare la finestra, o lo ripristina.
     [reopen-closed] Riapre l'ultima scheda o riquadro chiuso, con nuove shell.
     [new-tab] Apre una scheda dopo l'ultima, con una nuova shell.
     [close-tab] Chiude la scheda e i suoi riquadri, chiedendo conferma se un programma è in esecuzione.
@@ -1051,6 +1056,7 @@ tip-text = { $tip ->
 tip-via-palette = Tavolozza
 
 ## Avviso in basso a destra dei riquadri
+presentation-started = La modalità presentazione è attiva.
 paste-cleaned = Dal testo incollato sono stati rimossi dei caratteri di controllo.
 program-copied = Un programma ha copiato del testo negli appunti.
 tab-not-moved = Impossibile spostare la scheda.

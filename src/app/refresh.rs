@@ -69,11 +69,13 @@ impl Session {
             .appearances
             .of_layers(&pane.rule_profiles, pane.profile.as_deref())
             .font;
+        let enlargement = self.text_enlargement();
         Some(renderer::GridFont {
             faces: self.renderer.face_set(font.faces()),
             size: grid_size(
                 font.base_size(self.font_size),
                 pane.font_offset,
+                enlargement,
                 self.window.scale_factor() as f32,
             ),
         })
@@ -83,7 +85,12 @@ impl Session {
     fn tmux_font(&self, offset: f32) -> renderer::GridFont {
         renderer::GridFont {
             faces: FaceSetId::CONFIGURED,
-            size: grid_size(self.font_size, offset, self.window.scale_factor() as f32),
+            size: grid_size(
+                self.font_size,
+                offset,
+                self.text_enlargement(),
+                self.window.scale_factor() as f32,
+            ),
         }
     }
 
@@ -303,6 +310,7 @@ impl Session {
         shell_integration::set_subshells(new.subshell_integration);
         self.sync_bars();
         self.notifications = new.notifications.clone();
+        self.presentation_config = new.presentation;
         self.tab_position = new.tab_position.into();
         self.tab_icons = new.tab_icons;
         self.default_profile.clone_from(&new.profiles.default);
@@ -580,7 +588,17 @@ impl Session {
 }
 
 /// Physical font size of the grid of a pane `offset` points away from the configured
-/// size `base`, at the UI `scale`.
-pub(super) fn grid_size(base: f32, offset: f32, scale: f32) -> renderer::GridSize {
-    renderer::GridSize::new(pane::pane_font_size(base, offset) * scale)
+/// size `base`, `enlargement` times as large (1.0 outside the presentation mode) within
+/// the largest size, at the UI `scale`.
+pub(super) fn grid_size(
+    base: f32,
+    offset: f32,
+    enlargement: f32,
+    scale: f32,
+) -> renderer::GridSize {
+    let size = (pane::pane_font_size(base, offset) * enlargement).min(MAX_FONT_SIZE);
+    renderer::GridSize::new(size * scale)
 }
+
+#[cfg(test)]
+mod tests;

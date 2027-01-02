@@ -181,6 +181,24 @@ aparece en la lista. Si una pestaña no puede llegar a su destino después de sa
 en una [ventana en segundo plano](#cierre-y-confirmación).
 Soltar una de estas pestañas fuera de su ventana no mueve nada.
 
+## Modo presentación
+
+**Activar o desactivar el modo presentación**, en la [paleta de comandos](#paleta-de-comandos)
+o en el menú del botón derecho de un panel o de una pestaña, hace que la ventana se siga
+mejor en un vídeo o al compartir pantalla; la misma entrada la deja como estaba. No tiene
+atajo por defecto: puede dar [el suyo](keybindings.md) a `toggle_presentation_mode`.
+
+Mientras está activo, el texto de los paneles se dibuja al 150 % de su tamaño, hasta 72
+puntos. Ajuste el porcentaje con
+[`presentation.text_size`](configuration.md#presentation), de 100, que mantiene el tamaño,
+a 300. El zoom de un panel y las fuentes de los [perfiles](profiles-and-layouts.md) siguen
+siendo proporcionales, mientras que la barra de pestañas, los paneles laterales y los menús
+conservan su tamaño. Como al hacer zoom, los programas disponen de menos columnas y líneas.
+
+El modo solo afecta a la ventana donde lo activa, y un breve aviso lo indica. No cambia
+ningún ajuste ni ningún zoom: al salir se restaura todo, y no se recuerda en el siguiente
+inicio.
+
 ## Paneles
 
 | Hacer esto                             | Con                                              |

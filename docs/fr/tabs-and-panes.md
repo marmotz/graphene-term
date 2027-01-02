@@ -189,6 +189,24 @@ n'est pas listée. Si un onglet ne peut pas atteindre sa destination après son 
 gardé dans une [fenêtre en arrière-plan](#fermeture-et-confirmation).
 Relâcher un tel onglet hors de sa fenêtre ne déplace rien.
 
+## Mode présentation
+
+**Activer ou désactiver le mode présentation**, dans la [palette de commandes](#palette-de-commandes)
+ou le menu du clic droit d'un panneau ou d'un onglet, rend la fenêtre plus facile à suivre
+dans une vidéo ou un partage d'écran ; la même entrée la remet comme avant. Aucun raccourci
+par défaut : vous pouvez donner [le vôtre](keybindings.md) à `toggle_presentation_mode`.
+
+Tant qu'il est actif, le texte des panneaux est dessiné à 150 % de sa taille, dans la limite
+de 72 points. Réglez le pourcentage avec
+[`presentation.text_size`](configuration.md#presentation), de 100, qui garde la taille, à 300.
+Le zoom d'un panneau et les polices des [profils](profiles-and-layouts.md) restent
+proportionnels, tandis que la barre d'onglets, les panneaux latéraux et les menus gardent
+leur taille. Comme lors d'un zoom, les programmes disposent de moins de colonnes et de lignes.
+
+Le mode ne concerne que la fenêtre où vous l'activez, et un bref toast le signale. Il ne
+change aucun réglage ni aucun zoom : le quitter restaure tout, et il n'est pas repris au
+lancement suivant.
+
 ## Panneaux
 
 | Pour                                   | Utilisez                                         |
