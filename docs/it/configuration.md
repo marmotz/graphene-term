@@ -395,9 +395,10 @@ un doppio clic.
 
 ### `[presentation]`
 
-| Impostazione | Predefinito | Valori |
-|--------------|-------------|--------|
-| `text_size`  | `150`       | Percentuale da 100 a 300: dimensione del testo dei riquadri in [modalità presentazione](tabs-and-panes.md#modalità-presentazione). `100` mantiene la dimensione. |
+| Impostazione         | Predefinito | Valori                                                                                                                                                           |
+|----------------------|-------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `text_size`          | `150`       | Percentuale da 100 a 300: dimensione del testo dei riquadri in [modalità presentazione](tabs-and-panes.md#modalità-presentazione). `100` mantiene la dimensione. |
+| `mute_notifications` | `true`      | `true` o `false`. Nessuna notifica desktop né badge in [modalità presentazione](tabs-and-panes.md#modalità-presentazione).                                       |
 
 ### `[theme]`
 

@@ -506,6 +506,7 @@ settings-field = { $field ->
     [quick-terminal-hide-on-focus-loss] Masquer à la perte du focus
     [help-tips] Astuces et explications
     [presentation-text-size] Taille du texte (%)
+    [presentation-mute-notifications] Couper les notifications
     [snippets-project] Charger les snippets des projets
     [ssh-integration] Intégration
     [default-profile] Profil par défaut
@@ -622,6 +623,7 @@ settings-field-hint = { $field ->
     [quick-terminal-hide-on-focus-loss] Le masque quand une autre fenêtre prend le focus. Par défaut : activé.
     [help-tips] Quelques astuces, et les commandes en échec expliquées. Par défaut : activé.
     [presentation-text-size] Texte des panneaux en mode présentation ; 100 garde sa taille. Par défaut : { $default }.
+    [presentation-mute-notifications] Ni notification de bureau ni badge en mode présentation. Par défaut : activé.
     [snippets-project] Lit .graphene/snippets ici et au-dessus. Par défaut : activé.
     [ssh-integration] Blocs de commande sur les hôtes joints par ssh. Par défaut : en cache.
     [default-profile] Profil des panes ouverts sans profil, pris dans le dossier profiles. Par défaut : aucun.

@@ -485,12 +485,15 @@ impl Default for HistoryConfig {
 pub struct PresentationConfig {
     /// Text of the panes, in percent of its size outside the mode.
     pub text_size: u32,
+    /// No desktop notification nor badge while the mode is on.
+    pub mute_notifications: bool,
 }
 
 impl Default for PresentationConfig {
     fn default() -> Self {
         Self {
             text_size: DEFAULT_PRESENTATION_TEXT_SIZE,
+            mute_notifications: true,
         }
     }
 }

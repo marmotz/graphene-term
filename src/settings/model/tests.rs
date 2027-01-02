@@ -253,7 +253,10 @@ fn the_ime_remote_control_tips_and_file_paths_switches_show_and_write_their_key(
     assert_eq!(section_fields(Section::Help), &[Field::HelpTips]);
     assert_eq!(
         section_fields(Section::Presentation),
-        &[Field::PresentationTextSize]
+        &[
+            Field::PresentationTextSize,
+            Field::PresentationMuteNotifications
+        ]
     );
     assert_eq!(
         path(Field::PresentationTextSize),
@@ -265,6 +268,11 @@ fn the_ime_remote_control_tips_and_file_paths_switches_show_and_write_their_key(
         (Field::KeyboardIme, "keyboard", "ime"),
         (Field::RemoteControl, "window", "remote_control"),
         (Field::HelpTips, "help", "tips"),
+        (
+            Field::PresentationMuteNotifications,
+            "presentation",
+            "mute_notifications",
+        ),
         (Field::FilePaths, "links", "file_paths"),
         (Field::TabIcons, "tabs", "icons"),
         (Field::StandardMarks, "scrollback", "standard_marks"),

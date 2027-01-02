@@ -199,6 +199,15 @@ dimensione, a 300. Lo zoom di un riquadro e i caratteri dei
 pannelli e i menu mantengono la loro dimensione. Come con lo zoom, i programmi hanno meno
 colonne e righe.
 
+La finestra inoltre non invia
+[notifiche desktop](configuration.md#notifications), e il badge della sua icona non aumenta.
+Le schede e i riquadri contano comunque ciò che non hai visto, le notifiche trattenute dal
+[limite di frequenza](configuration.md#notificationsrate_limit) vengono scartate all'avvio
+della modalità e nessuna viene inviata in seguito: uscire dalla modalità aggiorna solo il
+badge. Le altre finestre continuano a notificare. Imposta
+[`presentation.mute_notifications`](configuration.md#presentation) su `false` per mantenere
+le notifiche.
+
 La modalità riguarda solo la finestra in cui la attivi, e un breve avviso la segnala. Non
 cambia alcuna impostazione né alcuno zoom: uscendo si ripristina tutto, e non viene
 ricordata al prossimo avvio.

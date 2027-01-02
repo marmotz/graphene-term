@@ -571,6 +571,7 @@ type = "claude-code"
 
 [presentation]
 text_size = 220
+mute_notifications = false
 
 [blocks]
 show_duration = false
@@ -690,7 +691,10 @@ when = 'user == "root"'
                 )]),
             },
             help: HelpConfig { tips: false },
-            presentation: PresentationConfig { text_size: 220 },
+            presentation: PresentationConfig {
+                text_size: 220,
+                mute_notifications: false,
+            },
             blocks: BlocksConfig {
                 show_duration: false,
                 show_exit_code: false,

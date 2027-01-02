@@ -186,6 +186,15 @@ which keeps the size, to 300. The zoom of a pane and the fonts of the
 [profiles](profiles-and-layouts.md) stay in proportion, while the tab bar, the panels and
 the menus keep their size. As when you zoom, the programs get fewer columns and lines.
 
+The window also sends no [desktop notification](configuration.md#notifications), and the
+badge of its icon does not go up. The tabs and panes still count what you have not seen,
+the notifications held back by the
+[rate limit](configuration.md#notificationsrate_limit) are dropped when the mode starts,
+and none is sent afterwards: leaving the mode only brings the badge up to date. The other
+windows keep notifying. Set
+[`presentation.mute_notifications`](configuration.md#presentation) to `false` to keep the
+notifications.
+
 The mode only concerns the window where you turn it on, and a short toast says it is on.
 It changes no setting and no zoom, so leaving it restores everything, and it is not
 remembered at the next launch.

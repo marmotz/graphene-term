@@ -203,6 +203,16 @@ Le zoom d'un panneau et les polices des [profils](profiles-and-layouts.md) reste
 proportionnels, tandis que la barre d'onglets, les panneaux latéraux et les menus gardent
 leur taille. Comme lors d'un zoom, les programmes disposent de moins de colonnes et de lignes.
 
+La fenêtre n'envoie pas non plus de
+[notification de bureau](configuration.md#notifications), et le badge de son icône n'augmente
+pas. Les onglets et les panneaux comptent toujours ce que vous n'avez pas vu, les
+notifications retenues par la
+[limite de débit](configuration.md#notificationsrate_limit) sont abandonnées au démarrage du
+mode, et aucune n'est envoyée ensuite : quitter le mode met seulement le badge à jour. Les
+autres fenêtres continuent de notifier. Réglez
+[`presentation.mute_notifications`](configuration.md#presentation) à `false` pour garder les
+notifications.
+
 Le mode ne concerne que la fenêtre où vous l'activez, et un bref toast le signale. Il ne
 change aucun réglage ni aucun zoom : le quitter restaure tout, et il n'est pas repris au
 lancement suivant.

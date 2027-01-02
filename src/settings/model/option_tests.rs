@@ -80,6 +80,7 @@ const PREVIOUS: &[(&str, &str)] = &[
     ("snippets.project", "false"),
     ("help.tips", "false"),
     ("presentation.text_size", "200"),
+    ("presentation.mute_notifications", "false"),
     ("blocks.show_duration", "false"),
     ("blocks.show_exit_code", "false"),
     ("blocks.show_start_time", "false"),
@@ -736,6 +737,18 @@ const REFUSED: &[(&str, &str, Held, &str)] = &[
         r#""x""#,
         Previous,
         "invalid value for `presentation.text_size`: invalid type: string \"x\", expected u32",
+    ),
+    (
+        "presentation.mute_notifications",
+        r#""yes""#,
+        Previous,
+        "invalid value for `presentation.mute_notifications`: invalid type: string \"yes\", expected a boolean",
+    ),
+    (
+        "presentation.mute_notifications",
+        "1",
+        Previous,
+        "invalid value for `presentation.mute_notifications`: invalid type: integer `1`, expected a boolean",
     ),
     (
         "quick_terminal.size",

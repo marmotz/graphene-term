@@ -203,6 +203,8 @@
 # [presentation]
 ## Text size of the panes in presentation mode, in percent of their size, from 100 (unchanged) to 300.
 # text_size = 150
+## Send no desktop notification nor badge in presentation mode (true or false).
+# mute_notifications = true
 
 # [help]
 ## Show each tip once, when its feature becomes useful, and the explanations of failed commands under their block (true or false).

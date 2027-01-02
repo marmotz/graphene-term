@@ -195,6 +195,15 @@ a 300. El zoom de un panel y las fuentes de los [perfiles](profiles-and-layouts.
 siendo proporcionales, mientras que la barra de pestañas, los paneles laterales y los menús
 conservan su tamaño. Como al hacer zoom, los programas disponen de menos columnas y líneas.
 
+La ventana tampoco envía ninguna
+[notificación de escritorio](configuration.md#notifications), y la insignia de su icono no
+aumenta. Las pestañas y los paneles siguen contando lo que no ha visto, las notificaciones
+retenidas por el [límite de frecuencia](configuration.md#notificationsrate_limit) se
+descartan al activar el modo y ninguna se envía después: salir del modo solo actualiza la
+insignia. Las demás ventanas siguen notificando. Ponga
+[`presentation.mute_notifications`](configuration.md#presentation) en `false` para conservar
+las notificaciones.
+
 El modo solo afecta a la ventana donde lo activa, y un breve aviso lo indica. No cambia
 ningún ajuste ni ningún zoom: al salir se restaura todo, y no se recuerda en el siguiente
 inicio.

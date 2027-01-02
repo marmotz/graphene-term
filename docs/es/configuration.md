@@ -391,9 +391,10 @@ doble clic.
 
 ### `[presentation]`
 
-| Ajuste      | Por defecto | Valores |
-|-------------|-------------|---------|
-| `text_size` | `150`       | Porcentaje de 100 a 300: tamaño del texto de los paneles en [modo presentación](tabs-and-panes.md#modo-presentación). `100` mantiene el tamaño. |
+| Ajuste               | Por defecto | Valores                                                                                                                                         |
+|----------------------|-------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
+| `text_size`          | `150`       | Porcentaje de 100 a 300: tamaño del texto de los paneles en [modo presentación](tabs-and-panes.md#modo-presentación). `100` mantiene el tamaño. |
+| `mute_notifications` | `true`      | `true` o `false`. Sin notificaciones de escritorio ni insignia en [modo presentación](tabs-and-panes.md#modo-presentación).                     |
 
 ### `[theme]`
 

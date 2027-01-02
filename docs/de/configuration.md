@@ -398,9 +398,10 @@ ganz ausgewählt wird.
 
 ### `[presentation]`
 
-| Einstellung | Standard | Werte |
-|-------------|----------|-------|
-| `text_size` | `150`    | Prozentwert von 100 bis 300: Textgröße der Bereiche im [Präsentationsmodus](tabs-and-panes.md#präsentationsmodus). `100` behält die Größe. |
+| Einstellung          | Standard | Werte                                                                                                                                      |
+|----------------------|----------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| `text_size`          | `150`    | Prozentwert von 100 bis 300: Textgröße der Bereiche im [Präsentationsmodus](tabs-and-panes.md#präsentationsmodus). `100` behält die Größe. |
+| `mute_notifications` | `true`   | `true` oder `false`. Keine Desktop-Benachrichtigung und kein Abzeichen im [Präsentationsmodus](tabs-and-panes.md#präsentationsmodus).      |
 
 ### `[theme]`
 

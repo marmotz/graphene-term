@@ -505,6 +505,7 @@ settings-field = { $field ->
     [quick-terminal-hide-on-focus-loss] Bei Fokusverlust ausblenden
     [help-tips] Tipps und Erklärungen
     [presentation-text-size] Textgröße (%)
+    [presentation-mute-notifications] Benachrichtigungen stummschalten
     [snippets-project] Snippets der Projekte laden
     [ssh-integration] Integration
     [default-profile] Standardprofil
@@ -621,6 +622,7 @@ settings-field-hint = { $field ->
     [quick-terminal-hide-on-focus-loss] Verbirgt es, wenn ein anderes Fenster den Fokus nimmt. Standard: an.
     [help-tips] Gelegentliche Tipps und Erklärungen zu fehlgeschlagenen Befehlen. Standard: ein.
     [presentation-text-size] Text der Bereiche im Präsentationsmodus; 100 behält die Größe. Standard: { $default }.
+    [presentation-mute-notifications] Keine Desktop-Benachrichtigung und kein Abzeichen im Präsentationsmodus. Standard: an.
     [snippets-project] Liest .graphene/snippets hier und darüber. Standard: an.
     [ssh-integration] Befehlsblöcke auf den per ssh erreichten Hosts. Standard: im Cache.
     [default-profile] Profil der Bereiche, die ohne Profil geöffnet werden, aus dem Ordner profiles. Standard: keines.

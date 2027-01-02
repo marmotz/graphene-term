@@ -505,6 +505,7 @@ settings-field = { $field ->
     [quick-terminal-hide-on-focus-loss] Nascondi alla perdita del focus
     [help-tips] Suggerimenti e spiegazioni
     [presentation-text-size] Dimensione del testo (%)
+    [presentation-mute-notifications] Silenzia le notifiche
     [snippets-project] Carica gli snippet dei progetti
     [ssh-integration] Integrazione
     [default-profile] Profilo predefinito
@@ -621,6 +622,7 @@ settings-field-hint = { $field ->
     [quick-terminal-hide-on-focus-loss] Lo nasconde quando un'altra finestra prende il focus. Predefinito: attivo.
     [help-tips] Qualche suggerimento e la spiegazione dei comandi non riusciti. Predefinito: attivo.
     [presentation-text-size] Testo dei riquadri in modalità presentazione; 100 ne mantiene la dimensione. Predefinito: { $default }.
+    [presentation-mute-notifications] Nessuna notifica desktop né badge in modalità presentazione. Predefinito: attivo.
     [snippets-project] Legge .graphene/snippets qui e più in alto. Predefinito: attivo.
     [ssh-integration] Blocchi dei comandi sugli host raggiunti con ssh. Predefinito: in cache.
     [default-profile] Profilo dei riquadri aperti senza profilo, preso dalla cartella profiles. Predefinito: nessuno.

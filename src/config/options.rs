@@ -206,6 +206,7 @@ pub(crate) fn spec(field: Field) -> Option<&'static OptionSpec> {
         Field::SnippetsProject => &SNIPPETS_PROJECT,
         Field::HelpTips => &HELP_TIPS,
         Field::PresentationTextSize => &PRESENTATION_TEXT_SIZE,
+        Field::PresentationMuteNotifications => &PRESENTATION_MUTE_NOTIFICATIONS,
         Field::BlocksShowDuration => &BLOCKS_SHOW_DURATION,
         Field::BlocksShowExitCode => &BLOCKS_SHOW_EXIT_CODE,
         Field::BlocksShowStartTime => &BLOCKS_SHOW_START_TIME,
@@ -1501,6 +1502,22 @@ const PRESENTATION_TEXT_SIZE: OptionSpec = OptionSpec {
                     Checked::Clamped(clamped, clamp)
                 }
             },
+        );
+    },
+};
+
+const PRESENTATION_MUTE_NOTIFICATIONS: OptionSpec = OptionSpec {
+    path: &["presentation", "mute_notifications"],
+    control: Control::Toggle,
+    get: |config| Scalar::Bool(config.presentation.mute_notifications),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.presentation.mute_notifications,
+            &previous.presentation.mute_notifications,
+            Checked::Valid,
         );
     },
 };

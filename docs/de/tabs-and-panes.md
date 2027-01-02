@@ -201,6 +201,15 @@ behält, bis 300. Der Zoom eines Bereichs und die Schriften der
 Seitenleisten und die Menüs ihre Größe behalten. Wie beim Zoomen erhalten die Programme
 weniger Spalten und Zeilen.
 
+Das Fenster sendet außerdem keine
+[Desktop-Benachrichtigung](configuration.md#notifications), und das Abzeichen seines Symbols
+steigt nicht. Die Tabs und Bereiche zählen weiterhin, was Sie nicht gesehen haben, die vom
+[Ratenlimit](configuration.md#notificationsrate_limit) zurückgehaltenen Benachrichtigungen
+werden beim Start des Modus verworfen, und keine wird nachträglich gesendet: Beim Verlassen
+wird nur das Abzeichen aktualisiert. Die anderen Fenster benachrichtigen weiterhin. Setzen
+Sie [`presentation.mute_notifications`](configuration.md#presentation) auf `false`, um die
+Benachrichtigungen zu behalten.
+
 Der Modus betrifft nur das Fenster, in dem Sie ihn einschalten, und eine kurze Meldung zeigt
 ihn an. Er ändert weder Einstellungen noch Zoom: Beim Verlassen ist alles wie zuvor, und
 beim nächsten Start ist er nicht mehr aktiv.
