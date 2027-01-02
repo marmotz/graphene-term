@@ -476,6 +476,88 @@ korrigieren: Korrigieren Sie in einem Textformat und wählen Sie dann **PNG-Bild
 Die Erkennung findet nicht alles: Prüfen Sie die Vorschau vor dem Teilen. Das Kopieren eines
 Befehls oder seiner Ausgabe außerhalb dieses Fensters verbirgt nichts.
 
+## Blöcke vergleichen
+
+Um zu sehen, was sich zwischen zwei Ausführungen geändert hat, etwa zwischen zwei Testläufen
+oder zwei Plänen, wählen Sie die beiden Blöcke aus (`Ctrl` + Klick auf ihre Kopfzeilen, `Cmd`
+unter macOS) und dann **Ausgaben vergleichen** im Untermenü **Block** des Kontextmenüs oder in
+der Befehlspalette. Nur zwei beendete Befehle desselben Bereichs lassen
+sich zusammen auswählen.
+
+Ein einzelner beendeter Block lässt sich auf zwei weitere Arten vergleichen, von denselben
+Stellen aus:
+
+- **Mit vorheriger Ausführung vergleichen** vergleicht ihn mit der letzten früheren
+  Ausführung desselben Befehls im selben Bereich, im selben Ordner und auf demselben Host.
+  Hat der Bereich keine, wird sie im [Blockverlauf](#blockverlauf) gesucht, sofern er
+  eingeschaltet ist, und eine Nachricht meldet, wenn es auch dort keine gibt. Ohne den
+  Verlauf ist der Eintrag im Menü ausgegraut, wenn der Bereich keine vorherige Ausführung
+  hat; mit einem Kürzel meldet es eine Nachricht.
+- **Zum Vergleich markieren** auf einem Block und dann **Mit markiertem Block vergleichen**
+  auf einem anderen vergleicht die beiden, auch aus einem anderen Bereich oder Tab des
+  Fensters. Ein Fenster hält eine einzige Markierung: Einen anderen Block zu markieren
+  ersetzt sie, und sie verschwindet mit ihrem Block (Bereich geschlossen, Block aus dem
+  Verlaufspuffer verdrängt oder im Verlaufsfenster gelöscht).
+
+Ausführungen früherer Sitzungen werden auch im [Verlaufsfenster](#verlaufsfenster) markiert
+und verglichen.
+
+Aus der Befehlspalette oder über ein Kürzel wirken diese Aktionen auf den ausgewählten Block,
+sonst auf den zuletzt beendeten. Keine von ihnen hat ein Standardkürzel: Weisen Sie
+`compare_blocks`, `compare_previous`, `mark_for_compare` und `compare_with_marked` eines zu
+(siehe [Tastenkürzel](keybindings.md)).
+
+Der Vergleich öffnet sich in einem eigenen Tab namens `Diff:` mit dem Befehl des neueren
+Blocks. Der ältere Block steht links in der Kopfzeile, der neuere rechts, jeweils mit Befehl,
+Verzeichnis, Host, Startzeit, Exit-Status und Laufzeit. Darunter zeigt eine Leiste die
+hinzugefügten (`+`) und entfernten (`−`) Zeilen und die Schaltflächen, danach folgt der
+Unterschied der beiden Ausgaben:
+
+- Eine entfernte Zeile beginnt mit `-`, eine hinzugefügte mit `+`; in einer geänderten Zeile
+  sind die geänderten Zeichen hervorgehoben.
+- Gleiche Abschnitte sind eingeklappt, bis auf drei Zeilen um jeden Unterschied: Klicken Sie
+  auf „n identische Zeilen“, um einen auszuklappen.
+- Nur die Ausgaben werden verglichen, ohne ihre Farben und ihre Leerzeichen am Zeilenende.
+  Zeilen werden nicht umbrochen: Scrollen Sie seitwärts oder nutzen Sie die Pfeiltasten,
+  `PageUp`, `PageDown`, `Home` und `End`.
+
+Die Leiste bietet außerdem:
+
+| Schaltfläche | Wirkung |
+|-----------------------------|-----------------------------------------------------------------|
+| **Zurück** / **Weiter** | Springt zum vorherigen oder nächsten Unterschied, der links markiert wird, wie `p` und `n`. Die Zahl daneben zeigt, bei welchem Sie sind |
+| **Einspaltig** / **Nebeneinander** | Zeigt die entfernten Zeilen über den hinzugefügten in einer Spalte, oder die ältere Ausgabe links und die neuere rechts, die gemeinsam seitwärts scrollen. Ihre Wahl wird gemerkt |
+| **Seiten tauschen** | Setzt jede Ausgabe an die Stelle der anderen: Hinzugefügtes erscheint als entfernt |
+| **Datum, Dauer und Kennungen ignorieren** | Lässt beim Vergleich weg, was sich von einem Lauf zum nächsten ändert. Anfangs aus; Ihre Wahl wird gemerkt |
+| **Diff kopieren** | Kopiert den ganzen Vergleich als Unified Diff, von der linken zur rechten Seite, jede mit ihrem Befehl und ihrer Startzeit benannt. Bei identischen Ausgaben gibt es nichts zu kopieren |
+
+Ist **Datum, Dauer und Kennungen ignorieren** angehakt, werden die Zeilen verglichen ohne:
+
+- Datumsangaben (`2027-01-31`, `31/01/2027`, Syslog `Jan  3 08:09:10`) und Uhrzeiten, samt
+  Sekundenbruchteil und Zeitzone;
+- Dauern wie `450ms`, `1.23s`, `2m 3s` oder `4.5 seconds`;
+- Kennungen: UUIDs, `0x…`-Adressen, Hashes aus mindestens sieben Hexadezimalzeichen mit
+  Ziffern und Buchstaben sowie Prozesskennungen (`pid=123` oder drei und mehr Ziffern in
+  eckigen Klammern wie `sshd[1234]`).
+
+Zeilen, die sich nur darin unterscheiden, erscheinen als identisch (die einspaltige Ansicht
+zeigt den Text der neueren Seite), und in einer geänderten Zeile werden diese Werte nicht
+hervorgehoben. Die Erkennung ist fest eingebaut: Sie hat keine Einstellung, und ein Wert, den
+sie nicht erkennt, bleibt ein Unterschied.
+
+Der kopierte Diff enthält die Zeilen so, wie sie ausgegeben wurden, mit drei identischen Zeilen
+um jeden Unterschied, ob sie auf dem Bildschirm eingeklappt sind oder nicht. Mit ignoriertem
+Rauschen enthält er nur die angezeigten Unterschiede, `patch` kann ihn also nicht anwenden.
+
+Der [Verlauf](#blockverlauf) macht die Geheimnisse, die er erkennt, vor dem Schreiben
+unkenntlich. Stammt eine Seite aus ihm, werden sie auch auf der anderen Seite unkenntlich
+gemacht, damit sie nicht als Unterschiede zählen, und der Tab sagt es.
+
+Dieselben zwei Blöcke erneut zu vergleichen, zeigt ihren Tab. Ein Vergleich behält eine Kopie
+beider Blöcke, das Schließen ihres Bereichs ändert ihn also nicht. Schließen Sie ihn wie jeden
+Tab, mit seinem `×`, einem Mittelklick oder dem Kürzel zum Schließen eines Tabs; er wird nicht
+mit dem Fenster wieder geöffnet.
+
 ## Einklappen
 
 Ein eingeklappter Block verbirgt seine Ausgabe hinter einer einzigen Zeile
@@ -877,6 +959,11 @@ Die Schaltflächen unter der Liste wirken auf den ausgewählten Block:
   Das Fenster sagt warum.
 - **Kopieren** legt den Befehl, seine Ausgabe oder beides als reinen Text in die
   Zwischenablage.
+- **Vergleichen** markiert den Block (**Zum Vergleich markieren**) oder
+  [vergleicht](#blöcke-vergleichen) ihn mit dem markierten, aus einem Bereich oder dem Verlauf
+  (**Mit markiertem Block vergleichen**), was das Fenster schließt. Die Fußzeile zeigt an, wenn
+  der ausgewählte Block der markierte ist. Ein unterbrochener Befehl lässt sich nicht
+  vergleichen.
 - **Exportieren…** öffnet das [Exportfenster](#blöcke-exportieren) für den Block, gezeichnet
   in den Farben des Themes und in der Breite des aktiven Bereichs, um ihn als Markdown, HTML,
   ANSI-Text oder PNG zu kopieren oder zu speichern.

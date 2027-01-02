@@ -77,6 +77,14 @@ src/
                      close, focus, type, read), the window described with the ids of its tabs and panes,
                      its events told while `graphene ctl watch` runs
     copy_mode.rs     the copy mode of the pane with the keyboard, following the active key mode
+    compare/         comparison tabs, shown over the panes and outside the workspace
+      mod.rs         the tabs, one per pair of blocks, and the copy each side holds; swap and
+                     moves between differences (pure)
+      recorded.rs    the sides which come from the block history: copy of a record, search
+                     of a previous run, secrets of the other side masked
+      session.rs     opening, showing and closing them, their keys, the `compare` thread
+      view.rs        egui drawing: the two sides, the bar (counter, moves, layout, swap), the
+                     unified or side by side difference
     copy_paste.rs    clipboard and primary selection, paste fan-out to the broadcast targets,
                      paste held for the user's answer
     effects.rs       Effects: what the cursor effect paints and when its next frame is due
@@ -578,6 +586,7 @@ src/
                      save, heartbeat), start (pick and adopt the snapshot to reopen, GRACE)
     window_state.rs  window.json state file: last window size and maximized state
                      (window.startup_mode)
+    compare.rs       compare.json state file: choices of the comparisons (unified or side by side, noise ignored)
     export.rs        export.json state file: format of the last export
     assistant.rs     assistant.json state file: the provider used last
     help.rs          help.json state file: help panel width and shade, first steps window and tips seen,
@@ -590,8 +599,10 @@ src/
                        listed hosts, the exclusions and, for a replayed one, its date on the
                        writer thread (pure)
       mask.rs          secrets of the command, header and output replaced before they are
-                       written (`timeline::secrets::Masker`, one per block; pure)
-      reader.rs        the `history-reader` thread of the history window: listings and previews
+                       written (`timeline::secrets::Masker`, one per block), and the same for
+                       the live side of a comparison with the history (pure)
+      reader.rs        the `history-reader` thread: listings and previews of the history window,
+                       previous run of a command for a comparison
       replay.rs        the stored SGR text replayed into a terminal, for the previews and the
                        exported picture (pure)
       writer.rs        the `history` thread: state, activation, insertion, purge, erasure;
@@ -701,6 +712,12 @@ src/
                      history (pure)
     pane_text.rs     text of a pane read by a program: screen, history, one block, plain or with
                      its SGR sequences (pure)
+    compare/         comparison of the outputs of two blocks (pure)
+      mod.rs         whether two blocks compare, the previous run of a command; line diff (`similar` crate, 2 s at most): rows, replaced lines paired and
+                     their changed characters, differences and folded identical stretches, unified and
+                     side by side lines
+      noise.rs       dates, durations and identifiers of a line, left out of its comparison key
+      unified.rs     a comparison written as a unified diff, with the original lines
     export/          exported blocks (pure)
       mod.rs         Document::capture: command and styled lines of the
                      finished blocks; unstyled text
@@ -794,7 +811,7 @@ Pure modules (`config/ai`, `config/mod`, `config/reader`, `config/values`, `i18n
 `renderer/graphics/sequence`, `renderer/graphics/store`, `renderer/scene`, `search/mod`,
 `search/pane_search`, `search/selection`, `settings/model`, `settings/search`, `renderer/egui_layer/visuals`,
 `terminal/layout`, `terminal/links`, `terminal/tmux` but its gateway, `theme/mod`, `theme/palette`,
-`timeline/block_actions`, `timeline/fold_animation`, `timeline/mod`, `timeline/pane_text`,
+`timeline/block_actions`, `timeline/compare`, `timeline/fold_animation`, `timeline/mod`, `timeline/pane_text`,
 `timeline/private`,
 `timeline/signals`,
 `timeline/view`, `timeline/export`, `timeline/filter`, `timeline/structured`, `update`, `workspace`) hold the logic and are unit tested. GPU, window

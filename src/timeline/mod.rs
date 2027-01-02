@@ -11,6 +11,7 @@
 pub mod block_actions;
 pub mod block_selection;
 pub mod bookmarks;
+pub mod compare;
 pub mod diagnosis;
 pub mod explanation;
 pub mod export;

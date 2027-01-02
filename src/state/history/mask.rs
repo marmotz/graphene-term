@@ -27,6 +27,30 @@ pub fn mask(block: &mut Finished) {
     replace(&mut block.output, &ranges);
 }
 
+/// The command and output of a block which is not from the history, masked as a recorded
+/// one is, so that the two compare without every secret being a difference. A secret over
+/// several lines leaves one, and blank lines at the end are left out, as when recording.
+pub fn mask_text(command: &str, output: &[String]) -> (String, Vec<String>) {
+    let mut masker = Masker::default();
+    let mut output = output.to_vec();
+    while output.last().is_some_and(|line| line.trim_end().is_empty()) {
+        output.pop();
+    }
+    let lines = output.len();
+    let output = output.join("\n");
+    // As in [`mask`]: the values of both parts are known before either is masked.
+    masker.ranges(command);
+    masker.ranges(&output);
+    let command = masker.mask(command, &BTreeSet::new()).text;
+    let output = masker.mask(&output, &BTreeSet::new()).text;
+    let output = if lines == 0 {
+        Vec::new()
+    } else {
+        output.split('\n').map(str::to_owned).collect()
+    };
+    (command, output)
+}
+
 /// The text of `lines`: a secret may span several of them, such as a private key.
 fn joined(lines: &[Vec<Span>]) -> String {
     let lines: Vec<String> = lines

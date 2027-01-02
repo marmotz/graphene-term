@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#comparing-blocks"
+
+en = """
+Read a block comparison unified or side by side, swap its sides and move between differences with the Previous and Next buttons or `p` and `n`.
+"""

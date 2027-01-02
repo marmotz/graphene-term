@@ -53,6 +53,10 @@ pub fn section(action: Action) -> (&'static str, &'static str) {
         | Action::SelectAllBlocks
         | Action::ClearBlockSelection => ("command-blocks.md", "selecting-a-block"),
         Action::ExportBlock => ("command-blocks.md", "exporting-blocks"),
+        Action::CompareBlocks
+        | Action::ComparePrevious
+        | Action::MarkForCompare
+        | Action::CompareWithMarked => ("command-blocks.md", "comparing-blocks"),
         Action::CopyCommand | Action::CopyOutput => {
             ("command-blocks.md", "copying-a-command-or-its-output")
         }

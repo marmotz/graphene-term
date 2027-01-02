@@ -52,6 +52,13 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   the secrets it recognizes (with rules you can change and add to) and, if asked, your user name, machine and home folder, and lets you
   restore them or hide more:
   [exporting blocks](docs/en/command-blocks.md#exporting-blocks).
+- **Block comparison**: select two blocks, or compare one with the previous run of its
+  command (of an earlier session too, with the block history) or with a block you marked,
+  and see their outputs in a tab of its own,
+  unified or side by side, with the changed characters highlighted, the identical lines
+  folded, `n` / `p` to move between differences, if asked dates, durations and
+  identifiers ignored, and the result copied as a unified diff:
+  [comparing blocks](docs/en/command-blocks.md#comparing-blocks).
 - **Structured view**: show JSON, YAML, TOML, CSV or column aligned outputs as a tree or a
   table inside their block, even while the command runs for line by line formats, with a label or `Ctrl+Shift+J`, then fold, sort and filter it, and copy or export from the right-click menu:
   [structured view](docs/en/command-blocks.md#structured-view).

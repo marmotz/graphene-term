@@ -109,6 +109,10 @@ fn the_menu_of_an_open_filter_copies_its_result_or_its_command() {
         output_copyable: true,
         folded: false,
         exportable: 1,
+        comparable: false,
+        markable: true,
+        previous_run: false,
+        compare_marked: false,
         finished: true,
         bookmarkable: true,
         bookmarked: false,
@@ -167,6 +171,10 @@ fn the_block_menu_marks_and_the_running_command_has_nothing_else() {
         output_copyable: false,
         folded: false,
         exportable: 0,
+        comparable: false,
+        markable: true,
+        previous_run: false,
+        compare_marked: false,
         finished: false,
         bookmarkable: true,
         bookmarked: false,
@@ -225,6 +233,10 @@ fn the_menu_of_the_header_bar_button_only_acts_on_its_block() {
         output_copyable: true,
         folded: false,
         exportable: 1,
+        comparable: false,
+        markable: true,
+        previous_run: false,
+        compare_marked: false,
         finished: true,
         bookmarkable: true,
         bookmarked: false,
@@ -261,6 +273,10 @@ fn the_menu_of_the_header_bar_button_only_acts_on_its_block() {
             "  Copy block",
             "  Export block…",
             "  Fold block",
+            "  ---",
+            "  Compare with previous run",
+            "  Mark for comparison",
+            "  Compare with marked block",
             "  ---",
             "  Bookmark block",
             "  Name the bookmark",
@@ -405,6 +421,10 @@ fn the_block_menu_switches_the_structured_view_of_a_detected_output() {
         output_copyable: true,
         folded: false,
         exportable: 1,
+        comparable: false,
+        markable: true,
+        previous_run: false,
+        compare_marked: false,
         finished: true,
         bookmarkable: true,
         bookmarked: false,
@@ -473,6 +493,10 @@ fn pane_menu_has_context_sensitive_block_zoom_and_close_entries() {
         output_copyable: true,
         folded: true,
         exportable: 1,
+        comparable: false,
+        markable: true,
+        previous_run: false,
+        compare_marked: false,
         finished: true,
         bookmarkable: true,
         bookmarked: false,
@@ -1621,6 +1645,10 @@ fn the_block_menu_opens_and_closes_the_filter_of_an_output() {
         output_copyable: true,
         folded: false,
         exportable: 1,
+        comparable: false,
+        markable: true,
+        previous_run: false,
+        compare_marked: false,
         finished: true,
         bookmarkable: true,
         bookmarked: false,
@@ -1679,6 +1707,10 @@ fn the_block_menus_select_and_deselect_blocks() {
         output_copyable: true,
         folded: false,
         exportable: 1,
+        comparable: false,
+        markable: true,
+        previous_run: false,
+        compare_marked: false,
         finished: true,
         bookmarkable: true,
         bookmarked: false,
@@ -1757,6 +1789,10 @@ fn the_block_menu_reruns_its_block_or_tells_why_not() {
         output_copyable: true,
         folded: false,
         exportable: 2,
+        comparable: false,
+        markable: true,
+        previous_run: false,
+        compare_marked: false,
         finished: true,
         bookmarkable: true,
         bookmarked: false,
@@ -1817,6 +1853,10 @@ fn a_block_is_watched_or_says_why_not_and_a_watch_can_be_stopped() {
         output_copyable: true,
         folded: false,
         exportable: 1,
+        comparable: false,
+        markable: true,
+        previous_run: false,
+        compare_marked: false,
         finished: true,
         bookmarkable: true,
         bookmarked: false,
@@ -1882,6 +1922,10 @@ fn finished_block() -> BlockState {
         output_copyable: true,
         folded: false,
         exportable: 1,
+        comparable: false,
+        markable: true,
+        previous_run: false,
+        compare_marked: false,
         finished: true,
         bookmarkable: true,
         bookmarked: false,
@@ -1940,6 +1984,10 @@ fn the_pane_menu_on_a_block_groups_its_actions_in_submenus() {
             "  Copy block",
             "  Export block…",
             "  Fold block",
+            "  ---",
+            "  Compare with previous run",
+            "  Mark for comparison",
+            "  Compare with marked block",
             "  ---",
             "  Show as JSON",
             "  Filter the output",
@@ -2012,6 +2060,10 @@ fn the_pane_menu_of_a_structured_view_puts_its_copies_under_data() {
             "  Copy block",
             "  Export block…",
             "  Fold block",
+            "  ---",
+            "  Compare with previous run",
+            "  Mark for comparison",
+            "  Compare with marked block",
             "  ---",
             "  Show the text",
             "  ---",
@@ -2091,6 +2143,60 @@ fn copy_block_follows_the_output_copy_and_needs_a_command_or_an_output() {
                 Command::BlockCopyWhole(BlockTarget::One(BlockId(9)))
             );
             assert_eq!(*enabled, command_copyable || output_copyable);
+        }
+    }
+}
+
+#[test]
+fn two_selected_finished_blocks_can_be_compared_from_the_block_submenu() {
+    let keys = Keybindings::default();
+    let menu = |comparable| {
+        let mut ctx = context();
+        ctx.block = Some(BlockState {
+            comparable,
+            ..finished_block()
+        });
+        tree(&pane_menu(&ctx, &keys, Lang::EnUs))
+    };
+    let offered = |lines: Vec<String>| lines.iter().any(|line| line.contains("Compare outputs"));
+
+    assert!(offered(menu(true)));
+    assert!(!offered(menu(false)));
+}
+
+#[test]
+fn the_block_submenu_greys_out_the_comparisons_which_do_not_apply() {
+    let keys = Keybindings::default();
+    let entries = |block: BlockState| {
+        let mut ctx = context();
+        ctx.block = Some(block);
+        let menu = pane_menu(&ctx, &keys, Lang::EnUs);
+        submenu(&menu, "Block")
+            .iter()
+            .filter_map(|item| match item {
+                Item::Entry {
+                    enabled, command, ..
+                } => Some((command.clone(), *enabled)),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    let clicked = BlockId(9);
+    let commands = [
+        Command::BlockComparePrevious(clicked),
+        Command::BlockMarkForCompare(clicked),
+        Command::BlockCompareMarked(clicked),
+    ];
+
+    for applies in [true, false] {
+        let shown = entries(BlockState {
+            previous_run: applies,
+            markable: applies,
+            compare_marked: applies,
+            ..finished_block()
+        });
+        for command in &commands {
+            assert!(shown.contains(&(command.clone(), applies)), "{command:?}");
         }
     }
 }

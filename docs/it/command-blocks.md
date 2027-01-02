@@ -467,6 +467,85 @@ fai la correzione da un formato di testo, poi scegli **Immagine PNG**.
 Il rilevamento non trova tutto: controlla l'anteprima prima di condividere. Copiare un comando o
 il suo output fuori da questa finestra non nasconde nulla.
 
+## Confrontare i blocchi
+
+Per vedere che cosa è cambiato tra due esecuzioni, per esempio due lanci di test o due piani,
+seleziona i due blocchi (`Ctrl` + clic sulle loro righe di intestazione, `Cmd` su macOS), poi
+scegli **Confronta gli output** nel sottomenu **Blocco** del menu del clic destro, o nella
+tavolozza dei comandi. Si possono selezionare insieme solo due comandi terminati dello stesso
+riquadro.
+
+Un solo blocco terminato si confronta in altri due modi, dagli stessi punti:
+
+- **Confronta con l'esecuzione precedente** lo confronta con l'ultima esecuzione precedente,
+  nello stesso riquadro, dello stesso comando, nella stessa cartella e sullo stesso host.
+  Quando il riquadro non ne ha, viene cercata nella
+  [cronologia dei blocchi](#cronologia-dei-blocchi), se è attiva, e un messaggio segnala
+  quando non ce n'è nemmeno lì. Senza la cronologia, la voce del menu è disattivata quando il
+  riquadro non ha un'esecuzione precedente; con una scorciatoia, un messaggio lo segnala.
+- **Segna per il confronto** su un blocco, poi **Confronta con il blocco segnato** su un
+  altro, confronta i due, anche da un altro riquadro o da un'altra scheda della finestra. Una
+  finestra conserva un solo segno: segnare un altro blocco lo sostituisce, e scompare con il
+  suo blocco (riquadro chiuso, blocco uscito dalla cronologia di scorrimento o eliminato dalla finestra della cronologia).
+
+Le esecuzioni di sessioni passate si segnano e si confrontano anche dalla
+[finestra della cronologia](#finestra-della-cronologia).
+
+Dalla tavolozza dei comandi o da una scorciatoia, queste azioni agiscono sul blocco
+selezionato, altrimenti sull'ultimo terminato. Nessuna di esse ha una scorciatoia
+predefinita: assegnane una a `compare_blocks`, `compare_previous`, `mark_for_compare` e
+`compare_with_marked` (vedi [Scorciatoie da tastiera](keybindings.md)).
+
+Il confronto si apre in una scheda propria, chiamata `Diff:` seguito dal comando del blocco
+più recente. Il blocco più vecchio è a sinistra dell'intestazione e il più recente a destra,
+ognuno con comando, cartella, host, ora di avvio, codice di uscita e durata. Sotto, una barra
+mostra le righe aggiunte (`+`) e rimosse (`−`) e contiene i pulsanti, poi viene la differenza
+tra i due output:
+
+- Una riga rimossa inizia con `-`, una aggiunta con `+`; in una riga modificata i caratteri
+  cambiati sono evidenziati.
+- I tratti identici sono compressi, tranne tre righe attorno a ogni differenza: fai clic su
+  "n righe identiche" per espanderne uno.
+- Si confrontano solo gli output, senza i colori né gli spazi finali. Le righe non vanno a
+  capo: scorri di lato, o usa le frecce, `PageUp`, `PageDown`, `Home` e `End`.
+
+La barra offre anche:
+
+| Pulsante | Cosa fa |
+|-----------------------------|-----------------------------------------------------------------|
+| **Precedente** / **Successiva** | Va alla differenza precedente o successiva, segnata alla sua sinistra, come `p` e `n`. Il conteggio accanto indica su quale sei |
+| **Unificata** / **Affiancata** | Mette le righe rimosse sopra quelle aggiunte in una colonna, oppure l'output precedente a sinistra e il più recente a destra, che scorrono insieme di lato. La scelta viene ricordata |
+| **Scambia i lati** | Mette ogni output al posto dell'altro: ciò che era aggiunto appare rimosso |
+| **Ignora date, durate, identificativi** | Esclude dal confronto ciò che cambia da un'esecuzione all'altra. Disattivata all'inizio; la scelta viene ricordata |
+| **Copia il diff** | Copia tutto il confronto come diff unificato, dal lato sinistro a quello destro, ciascuno indicato con il suo comando e l'ora di avvio. Non c'è nulla da copiare quando gli output sono identici |
+
+Con **Ignora date, durate, identificativi** selezionata, le righe sono confrontate senza:
+
+- le date (`2027-01-31`, `31/01/2027`, formato syslog `Jan  3 08:09:10`) e gli orari, con la
+  frazione e il fuso orario;
+- le durate, come `450ms`, `1.23s`, `2m 3s` o `4.5 seconds`;
+- gli identificativi: UUID, indirizzi `0x…`, hash di almeno sette caratteri esadecimali che
+  mescolano cifre e lettere, e identificativi di processo (`pid=123`, o tre o più cifre tra
+  parentesi quadre, come `sshd[1234]`).
+
+Le righe che differiscono solo per questi valori appaiono identiche (la vista unificata mostra
+il testo del lato più recente), e in una riga modificata non vengono evidenziati. Il
+riconoscimento è integrato: non ha impostazioni, e un valore che non riconosce resta una
+differenza.
+
+Il diff copiato contiene le righe così come sono state scritte, con tre righe identiche intorno
+a ogni differenza, compresse o no sullo schermo. Con il rumore ignorato contiene solo le
+differenze mostrate, quindi `patch` non può applicarlo.
+
+La [cronologia](#cronologia-dei-blocchi) nasconde i segreti che riconosce prima di
+scriverli. Quando un lato viene da essa, sono nascosti anche nell'altro, perché non contino
+come differenze, e la scheda lo segnala.
+
+Confrontare di nuovo gli stessi due blocchi mostra la loro scheda. Un confronto conserva una
+copia dei due blocchi, quindi chiudere il loro riquadro non lo cambia. Chiudilo come una
+scheda, con la sua `×`, un clic centrale o la scorciatoia di chiusura scheda; non viene
+riaperto con la finestra.
+
 ## Compressione
 
 Un blocco compresso nasconde il suo output dietro un'unica riga "n righe nascoste".
@@ -853,6 +932,11 @@ I pulsanti sotto l'elenco agiscono sul blocco selezionato:
   rifiutato. Sono rifiutati anche i comandi con caratteri nascosti o di controllo. La finestra
   dice perché.
 - **Copia** mette il comando, il suo output o entrambi negli appunti, come testo semplice.
+- **Confronta** segna il blocco (**Segna per il confronto**), o lo
+  [confronta](#confrontare-i-blocchi) con quello segnato, di un riquadro o della cronologia
+  (**Confronta con il blocco segnato**), il che chiude la finestra. Il piè della finestra
+  indica quando il blocco selezionato è quello segnato. Un comando interrotto non si può
+  confrontare.
 - **Esporta…** apre la [finestra di esportazione](#esportare-blocchi) sul blocco, disegnato
   con i colori del tema e alla larghezza del riquadro attivo, per copiarlo o salvarlo come
   Markdown, HTML, testo ANSI o PNG.

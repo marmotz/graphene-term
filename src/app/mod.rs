@@ -5,6 +5,7 @@ mod assistant_panel;
 mod attach;
 mod banners;
 mod clipboard_policy;
+pub(crate) mod compare;
 mod control;
 mod copy_mode;
 mod geometry;
@@ -417,6 +418,8 @@ struct Session {
     /// The egui layer the help panel and the export window are drawn
     /// in, while one of them is shown: no GPU resources are held for egui otherwise.
     egui: Option<EguiLayer>,
+    /// The comparison tabs, after those of the workspace.
+    compares: compare::Compares,
     /// The help panel, on the right of the window while it is open.
     help: HelpPanel,
     /// The assistant panel, beside the terminal while it is open.

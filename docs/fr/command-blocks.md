@@ -466,6 +466,87 @@ faites la correction depuis un format texte, puis choisissez **Image PNG**.
 La détection ne trouve pas tout : vérifiez l'aperçu avant de partager. Copier une commande ou sa
 sortie hors de cette fenêtre ne masque rien.
 
+## Comparer des blocs
+
+Pour voir ce qui a changé entre deux exécutions, deux lancements de tests ou deux plans par
+exemple, sélectionnez les deux blocs (`Ctrl` + clic sur leur ligne d'en-tête, `Cmd` sur
+macOS), puis choisissez **Comparer les sorties** dans le sous-menu **Bloc** du menu du clic
+droit, ou dans la palette de commandes. Seules deux commandes terminées du même panneau
+peuvent être sélectionnées ensemble.
+
+Un seul bloc terminé se compare de deux autres façons, depuis les mêmes endroits :
+
+- **Comparer à l'exécution précédente** le compare à la dernière exécution antérieure, dans
+  le même panneau, de la même commande, dans le même dossier et sur le même hôte. Quand le
+  panneau n'en a pas, elle est cherchée dans l'[historique des blocs](#historique-des-blocs),
+  s'il est activé, et un message indique qu'il n'y en a pas là non plus. Sans l'historique,
+  l'entrée est grisée dans le menu quand le panneau n'a pas d'exécution précédente ; avec un
+  raccourci, un message l'indique.
+- **Marquer pour comparaison** sur un bloc, puis **Comparer avec le bloc marqué** sur un
+  autre, compare les deux, même depuis un autre panneau ou onglet de la fenêtre. Une fenêtre
+  garde une seule marque : marquer un autre bloc la remplace, et elle disparaît avec son bloc
+  (panneau fermé, bloc sorti de l'historique de défilement, ou effacé depuis la fenêtre de
+  l'historique).
+
+Les exécutions des sessions passées se marquent et se comparent aussi depuis la
+[fenêtre de l'historique](#fenêtre-de-lhistorique).
+
+Depuis la palette de commandes ou un raccourci, ces actions visent le bloc sélectionné, sinon
+le dernier terminé. Aucune de ces actions n'a de raccourci par défaut : attribuez-en un à
+`compare_blocks`, `compare_previous`, `mark_for_compare` et `compare_with_marked` (voir
+[Raccourcis clavier](keybindings.md)).
+
+La comparaison s'ouvre dans son propre onglet, nommé `Diff :` suivi de la commande du bloc le
+plus récent. Le bloc le plus ancien est à gauche de l'en-tête et le plus récent à droite,
+chacun avec sa commande, son dossier, son hôte, son heure de lancement, son code de retour et
+sa durée. En dessous, une barre indique les lignes ajoutées (`+`) et retirées (`−`) et porte
+les boutons, puis vient la différence des deux sorties :
+
+- Une ligne retirée commence par `-`, une ligne ajoutée par `+` ; dans une ligne modifiée,
+  les caractères changés sont surlignés.
+- Les passages identiques sont repliés, sauf trois lignes autour de chaque écart : cliquez
+  sur « n lignes identiques » pour en déplier un.
+- Seules les sorties sont comparées, sans leurs couleurs ni leurs espaces de fin. Les lignes
+  ne sont pas coupées : faites défiler sur le côté, ou utilisez les flèches, `PageUp`,
+  `PageDown`, `Home` et `End`.
+
+La barre propose aussi :
+
+| Bouton | Effet |
+|-----------------------------|-----------------------------------------------------------------|
+| **Précédent** / **Suivant** | Va à l'écart précédent ou suivant, marqué sur sa gauche, comme `p` et `n`. Le compte à côté indique sur lequel vous êtes |
+| **Unifiée** / **Côte à côte** | Place les lignes retirées au-dessus des lignes ajoutées dans une colonne, ou l'ancienne sortie à gauche et la récente à droite, les deux défilant ensemble sur le côté. Votre choix est mémorisé |
+| **Inverser les côtés** | Met chaque sortie à la place de l'autre : ce qui était ajouté apparaît retiré |
+| **Ignorer dates, durées, identifiants** | Écarte de la comparaison ce qui change d'une exécution à l'autre. Désactivé au départ ; votre choix est mémorisé |
+| **Copier le diff** | Copie toute la comparaison en diff unifié, du côté gauche vers le côté droit, chacun désigné par sa commande et son heure de lancement. Rien à copier quand les sorties sont identiques |
+
+Avec **Ignorer dates, durées, identifiants** coché, les lignes sont comparées sans :
+
+- les dates (`2027-01-31`, `31/01/2027`, format syslog `Jan  3 08:09:10`) et les heures, avec
+  leur fraction et leur fuseau horaire ;
+- les durées, comme `450ms`, `1.23s`, `2m 3s` ou `4.5 seconds` ;
+- les identifiants : UUID, adresses `0x…`, empreintes d'au moins sept caractères hexadécimaux
+  mêlant chiffres et lettres, et numéros de processus (`pid=123`, ou trois chiffres et plus
+  entre crochets, comme `sshd[1234]`).
+
+Les lignes qui ne diffèrent que par ces valeurs s'affichent comme identiques (la vue unifiée
+montre le texte du côté récent), et dans une ligne modifiée elles ne sont pas surlignées. La
+détection est intégrée : elle n'a pas de réglage, et une valeur qu'elle ne reconnaît pas reste
+un écart.
+
+Le diff copié reprend les lignes telles qu'elles ont été écrites, avec trois lignes identiques
+autour de chaque écart, repliées ou non à l'écran. Avec le bruit ignoré, il ne contient que les
+écarts affichés : `patch` ne peut pas l'appliquer.
+
+L'[historique](#historique-des-blocs) masque les secrets qu'il reconnaît avant de les
+écrire. Quand un côté en vient, ils sont aussi masqués de l'autre côté, pour ne pas compter
+comme des écarts, et l'onglet le signale.
+
+Comparer de nouveau les deux mêmes blocs affiche leur onglet. Une comparaison garde une copie
+des deux blocs : fermer leur panneau ne la change pas. Fermez-la comme un onglet, avec son
+`×`, un clic du milieu ou le raccourci de fermeture d'onglet ; elle ne revient pas à la
+réouverture de la fenêtre.
+
 ## Replier
 
 Un bloc replié cache sa sortie derrière une seule ligne « n lignes masquées ».
@@ -857,6 +938,10 @@ Les boutons sous la liste agissent sur le bloc sélectionné :
   l'exécuteraient, elle est donc refusée. Les commandes contenant des caractères cachés ou de
   contrôle sont refusées aussi. La fenêtre dit pourquoi.
 - **Copier** met la commande, sa sortie ou les deux dans le presse-papiers, en texte brut.
+- **Comparer** marque le bloc (**Marquer pour comparaison**), ou le
+  [compare](#comparer-des-blocs) au bloc marqué, d'un panneau ou de l'historique
+  (**Comparer avec le bloc marqué**), ce qui ferme la fenêtre. Le pied de la fenêtre indique
+  quand le bloc sélectionné est celui marqué. Une commande interrompue ne se compare pas.
 - **Exporter…** ouvre la [fenêtre d'export](#exporter-des-blocs) sur le bloc, dessiné aux
   couleurs du thème et à la largeur du panneau actif, pour le copier ou l'enregistrer en
   Markdown, HTML, texte ANSI ou PNG.

@@ -44,6 +44,12 @@ d'onglets est défini par
 `"top"` (par défaut), `"bottom"`, `"left"` ou `"right"`. À gauche ou à droite, les
 onglets sont empilés.
 
+Les [onglets de comparaison](command-blocks.md#comparer-des-blocs) viennent après les autres
+onglets. Ils se cliquent, se ferment et s'atteignent avec les raccourcis d'onglets comme les
+autres, mais ne peuvent être ni déplacés, ni renommés, ni groupés, et n'ont pas de menu
+d'onglet. Tant que l'un d'eux est affiché, les panneaux sont masqués et les raccourcis qui
+agissent sur eux ne font rien.
+
 Un onglet affiche le titre de son panneau actif. Le renommer ouvre une boîte qui
 contient ce titre, entièrement sélectionné : tapez le nouveau puis `Entrée`, ou
 `Échap` pour le laisser tel quel. Le nom suit l'onglet quand on le déplace, et le titre

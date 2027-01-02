@@ -47,6 +47,7 @@ use crate::terminal::PaneId;
 use crate::timeline::block_actions::{self, Direction as BlockDirection, Part};
 use crate::timeline::block_selection::BlockSelection;
 use crate::timeline::bookmarks::BookmarkedBlock;
+use crate::timeline::compare::{comparable, markable, previous_run};
 use crate::timeline::export;
 use crate::timeline::structured::Detection;
 use crate::timeline::view::{self, ScrollTarget};
@@ -210,6 +211,12 @@ pub struct PaneContext {
     pub copy: bool,
     pub copy_command: bool,
     pub copy_output: bool,
+    /// Two finished commands are selected.
+    pub compare: bool,
+    /// The target block has a previous run in the pane.
+    pub compare_previous: bool,
+    /// The target block is a finished command.
+    pub mark_for_compare: bool,
     /// A finished block to export.
     /// Finished commands to export.
     pub export: usize,
@@ -314,6 +321,11 @@ impl PaneContext {
                 || block_actions::blocks_text(timeline, &selection.present(timeline)).is_some(),
             copy_command: part(Part::Command).is_some(),
             copy_output: part(Part::Output).is_some(),
+            compare: comparable(timeline, &selection.present(timeline)),
+            compare_previous: block_actions::focused_target(timeline, selection)
+                .is_some_and(|id| previous_run(timeline, id).is_some()),
+            mark_for_compare: block_actions::focused_target(timeline, selection)
+                .is_some_and(|id| markable(timeline, id)),
             export: export::exportable_count(timeline, &targets),
             previous_block: moves(BlockDirection::Previous),
             next_block: moves(BlockDirection::Next),
@@ -373,6 +385,12 @@ pub struct Context {
     pub any_pane_font_changed: bool,
     /// The window is the quick terminal.
     pub quick: bool,
+    /// Comparison tabs, after the tabs of the workspace.
+    pub comparisons: usize,
+    /// One of them covers the panes.
+    pub comparing: bool,
+    /// The block targeted in the active pane can be compared with the marked one.
+    pub compare_with_marked: bool,
     /// The assistant is on.
     pub assistant: bool,
     /// A closed tab or pane can be opened again.
@@ -401,6 +419,9 @@ pub fn available<P>(
 ) -> bool {
     let several_panes = workspace.active_tab().is_some_and(|tab| !tab.is_single());
     let pane = context.pane.unwrap_or_default();
+    if context.comparing && !action.acts_while_comparing() {
+        return false;
+    }
     match action {
         Action::NewTab
         | Action::CloseTab
@@ -445,12 +466,14 @@ pub fn available<P>(
             .active_tab()
             .and_then(|tab| tab.group)
             .is_some_and(|group| workspace.can_collapse(group)),
-        Action::GoToTab(number) => usize::from(number) <= workspace.tabs().len(),
+        Action::GoToTab(number) => {
+            usize::from(number) <= workspace.tabs().len() + context.comparisons
+        }
         Action::SplitRight => workspace.can_split(Axis::Horizontal, geometry),
         Action::SplitDown => workspace.can_split(Axis::Vertical, geometry),
         Action::ClosePane => workspace.active_pane_id().is_some(),
         Action::NextTab | Action::PreviousTab => {
-            workspace.tabs().len() > 1
+            workspace.tabs().len() + context.comparisons > 1
         }
         // At the edge of the bar, a grouped tab still leaves its group.
         Action::MoveTabLeft => {
@@ -488,6 +511,10 @@ pub fn available<P>(
         Action::CopyCommand => pane.copy_command,
         Action::CopyOutput => pane.copy_output,
         Action::ExportBlock => pane.export > 0,
+        Action::CompareBlocks => pane.compare,
+        Action::ComparePrevious => pane.compare_previous,
+        Action::MarkForCompare => pane.mark_for_compare,
+        Action::CompareWithMarked => context.compare_with_marked,
         Action::PreviousBlock => pane.previous_block,
         Action::NextBlock => pane.next_block,
         Action::SelectAllBlocks => pane.select_all_blocks,

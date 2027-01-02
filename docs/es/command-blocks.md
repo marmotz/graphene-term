@@ -463,6 +463,85 @@ correcciones: hágalas desde un formato de texto y elija después **Imagen PNG**
 La detección no lo encuentra todo: revise la vista previa antes de compartir. Copiar un comando o
 su salida fuera de esta ventana no oculta nada.
 
+## Comparar bloques
+
+Para ver qué ha cambiado entre dos ejecuciones, por ejemplo dos ejecuciones de pruebas o dos
+planes, seleccione los dos bloques (`Ctrl` + clic en sus líneas de cabecera, `Cmd` en macOS)
+y elija **Comparar las salidas** en el submenú **Bloque** del menú del clic derecho, o en la
+paleta de comandos. Solo dos comandos terminados del mismo panel se
+pueden seleccionar juntos.
+
+Un solo bloque terminado se compara de otras dos formas, desde los mismos sitios:
+
+- **Comparar con la ejecución anterior** lo compara con la última ejecución anterior, en el
+  mismo panel, del mismo comando, en la misma carpeta y en el mismo host. Cuando el panel no
+  tiene ninguna, se busca en el [historial de bloques](#historial-de-bloques), si está
+  activado, y un mensaje indica que tampoco hay ninguna allí. Sin el historial, aparece
+  atenuada en el menú cuando el panel no tiene ejecución anterior; con un atajo, un mensaje
+  lo indica.
+- **Marcar para comparar** en un bloque y luego **Comparar con el bloque marcado** en otro
+  compara los dos, incluso desde otro panel o pestaña de la ventana. Una ventana conserva una
+  sola marca: marcar otro bloque la sustituye, y desaparece con su bloque (panel cerrado,
+  bloque fuera del historial de desplazamiento o borrado desde la ventana del historial).
+
+Las ejecuciones de sesiones pasadas también se marcan y comparan desde la
+[ventana del historial](#ventana-del-historial).
+
+Desde la paleta de comandos o un atajo, estas acciones actúan sobre el bloque seleccionado o,
+si no, sobre el último terminado. Ninguna de ellas tiene atajo por defecto: asigne uno a
+`compare_blocks`, `compare_previous`, `mark_for_compare` y `compare_with_marked` (consulte
+[Atajos de teclado](keybindings.md)).
+
+La comparación se abre en una pestaña propia, llamada `Diff:` y el comando del bloque más
+reciente. El bloque más antiguo está a la izquierda de la cabecera y el más reciente a la
+derecha, cada uno con su comando, carpeta, host, hora de inicio, código de salida y duración.
+Debajo, una barra muestra las líneas añadidas (`+`) y quitadas (`−`) y contiene los botones,
+y después viene la diferencia de las dos salidas:
+
+- Una línea quitada empieza por `-` y una añadida por `+`; en una línea modificada, los
+  caracteres cambiados se resaltan.
+- Los tramos idénticos se pliegan, salvo tres líneas alrededor de cada diferencia: haga clic
+  en «n líneas idénticas» para desplegar uno.
+- Solo se comparan las salidas, sin sus colores ni sus espacios finales. Las líneas no se
+  parten: desplácese hacia los lados, o use las flechas, `PageUp`, `PageDown`, `Home` y
+  `End`.
+
+La barra también ofrece:
+
+| Botón | Qué hace |
+|-----------------------------|-----------------------------------------------------------------|
+| **Anterior** / **Siguiente** | Va a la diferencia anterior o siguiente, marcada a su izquierda, como `p` y `n`. El contador de al lado indica en cuál está |
+| **Unificada** / **En paralelo** | Pone las líneas quitadas encima de las añadidas en una columna, o la salida anterior a la izquierda y la reciente a la derecha, desplazándose juntas hacia los lados. La elección se recuerda |
+| **Intercambiar lados** | Pone cada salida en el lugar de la otra: lo añadido aparece como quitado |
+| **Ignorar fechas, duraciones, identificadores** | Deja fuera de la comparación lo que cambia de una ejecución a otra. Desactivado al principio; la elección se recuerda |
+| **Copiar el diff** | Copia toda la comparación como diff unificado, del lado izquierdo al derecho, cada uno designado por su orden y su hora de inicio. No hay nada que copiar cuando las salidas son idénticas |
+
+Con **Ignorar fechas, duraciones, identificadores** marcado, las líneas se comparan sin:
+
+- las fechas (`2027-01-31`, `31/01/2027`, formato syslog `Jan  3 08:09:10`) y las horas, con
+  su fracción y su zona horaria;
+- las duraciones, como `450ms`, `1.23s`, `2m 3s` o `4.5 seconds`;
+- los identificadores: UUID, direcciones `0x…`, hashes de al menos siete caracteres
+  hexadecimales que mezclan cifras y letras, e identificadores de proceso (`pid=123`, o tres
+  cifras o más entre corchetes, como `sshd[1234]`).
+
+Las líneas que solo difieren en esto se muestran como idénticas (la vista unificada muestra el
+texto del lado reciente), y en una línea modificada no se resaltan. La detección está
+integrada: no tiene ajustes, y un valor que no reconoce sigue siendo una diferencia.
+
+El diff copiado contiene las líneas tal como se escribieron, con tres líneas idénticas
+alrededor de cada diferencia, estén plegadas en pantalla o no. Con el ruido ignorado, solo
+contiene las diferencias mostradas, así que `patch` no puede aplicarlo.
+
+El [historial](#historial-de-bloques) oculta los secretos que reconoce antes de
+escribirlos. Cuando un lado viene de él, se ocultan también en el otro, para que no cuenten
+como diferencias, y la pestaña lo indica.
+
+Comparar de nuevo los mismos dos bloques muestra su pestaña. Una comparación conserva una
+copia de ambos bloques, así que cerrar su panel no la cambia. Ciérrela como cualquier
+pestaña, con su `×`, un clic central o el atajo de cerrar pestaña; no se vuelve a abrir con
+la ventana.
+
 ## Plegado
 
 Un bloque plegado oculta su salida tras una sola línea "n líneas ocultas".
@@ -850,6 +929,10 @@ Los botones bajo la lista actúan sobre el bloque seleccionado:
   ejecutarían, por lo que se rechaza. También se rechazan los comandos con caracteres ocultos
   o de control. La ventana explica por qué.
 - **Copiar** pone el comando, su salida o ambos en el portapapeles, como texto sin formato.
+- **Comparar** marca el bloque (**Marcar para comparar**), o lo
+  [compara](#comparar-bloques) con el marcado, de un panel o del historial
+  (**Comparar con el bloque marcado**), lo que cierra la ventana. El pie de la ventana indica
+  cuándo el bloque seleccionado es el marcado. Un comando interrumpido no se puede comparar.
 - **Exportar…** abre la [ventana de exportación](#exportar-bloques) con el bloque, dibujado
   con los colores del tema y el ancho del panel activo, para copiarlo o guardarlo como
   Markdown, HTML, texto ANSI o PNG.

@@ -4,12 +4,13 @@
 use std::time::{Duration, Instant};
 
 use crate::assistant::answer::Refusal as CommandRefusal;
-use crate::i18n::{self, AssistantMsg, Lang, Msg, TerminalMsg};
+use crate::i18n::{self, AssistantMsg, Lang, Msg, SettingsMsg, TerminalMsg};
 use crate::renderer::UiFont;
 use crate::renderer::chrome::key_hints::KeyHintsLayout;
 use crate::renderer::chrome::tab_bar::UiMetrics;
 use crate::renderer::chrome::tip::TipLayout;
 use crate::renderer::chrome::toast::{self, ToastEntry, ToastLayout, ToastLevel};
+use crate::state::history::writer::Problem;
 use crate::terminal::layout::Rect;
 use crate::terminal::links::Refusal as LinkRefusal;
 use crate::terminal::watch::End;
@@ -79,6 +80,14 @@ pub(super) enum ToastNotice {
     RerunDirectoryFailed { path: String },
     /// A watch stopped by itself.
     WatchEnded(End),
+    /// A block to compare with its previous run has none.
+    NoPreviousRun,
+    /// Neither the pane nor the history has a previous run of the block.
+    NoRecordedRun,
+    /// The history could not be searched for a previous run.
+    HistoryNotRead(Problem),
+    /// A block was marked to be compared with another one.
+    MarkedForComparison,
 }
 
 impl ToastNotice {
@@ -87,6 +96,9 @@ impl ToastNotice {
             Self::PasteCleaned
             | Self::ProgramCopied
             | Self::Copied
+            | Self::NoPreviousRun
+            | Self::NoRecordedRun
+            | Self::MarkedForComparison
             | Self::WatchEnded(End::Cleared | End::HostChanged) => ToastLevel::Info,
             Self::ProgramCopyRefused
             | Self::TabNotMoved
@@ -107,6 +119,7 @@ impl ToastNotice {
             | Self::CommandNotRun(_)
             | Self::BlockNotRerun(_)
             | Self::RerunDirectoryFailed { .. }
+            | Self::HistoryNotRead(_)
             | Self::WatchEnded(End::DirectoryGone | End::Limit | End::Failed(_)) => {
                 ToastLevel::Error
             }
@@ -123,6 +136,17 @@ impl ToastNotice {
             Self::ProgramCopied => Msg::Terminal(TerminalMsg::ProgramCopied),
             Self::ProgramCopyRefused => Msg::Terminal(TerminalMsg::ProgramCopyRefused),
             Self::Copied => Msg::Terminal(TerminalMsg::Copied),
+            Self::NoPreviousRun => Msg::Terminal(TerminalMsg::CompareNoPreviousRun),
+            Self::NoRecordedRun => Msg::Terminal(TerminalMsg::CompareNoRecordedRun),
+            Self::HistoryNotRead(problem) => Msg::Settings(match problem {
+                Problem::NoKeychain => SettingsMsg::HistoryNoKeychain,
+                Problem::Locked => SettingsMsg::HistoryLocked,
+                Problem::KeyMissing => SettingsMsg::HistoryKeyMissing,
+                Problem::Failed(detail) => SettingsMsg::HistoryFailed {
+                    detail: detail.clone(),
+                },
+            }),
+            Self::MarkedForComparison => Msg::Terminal(TerminalMsg::CompareMarked),
             Self::TabNotMoved => Msg::Terminal(TerminalMsg::TabNotMoved),
             Self::TabLeftDetached => Msg::Terminal(TerminalMsg::TabLeftDetached),
             Self::HiddenCharactersRefused { excerpt } => {

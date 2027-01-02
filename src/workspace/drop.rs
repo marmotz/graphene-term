@@ -116,8 +116,13 @@ pub fn target(
         return match bar.hit(x, y) {
             Some(TabBarHit::Tab(index) | TabBarHit::Close(index)) => Some(DropTarget::Tab(index)),
             Some(TabBarHit::NewTab | TabBarHit::NewTabMenu) | None => Some(DropTarget::NewTab),
-            // A pane has no place on the settings button, nor on a group label.
-            Some(TabBarHit::Settings | TabBarHit::Group(_)) => None,
+            // A pane has no place on the settings button, a group label or a comparison.
+            Some(
+                TabBarHit::Settings
+                | TabBarHit::Group(_)
+                | TabBarHit::Comparison(_)
+                | TabBarHit::CloseComparison(_),
+            ) => None,
         };
     }
     let (pane, rect) = panes

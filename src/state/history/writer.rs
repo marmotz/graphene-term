@@ -97,6 +97,8 @@ pub enum Event {
     EraseFailed,
     /// The blocks a [`History::fetch`] asked for were sent.
     Restored,
+    /// The [reader](crate::state::history::reader) searching a previous run answered.
+    Found,
 }
 
 /// The blocks to erase.

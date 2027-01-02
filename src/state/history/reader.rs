@@ -1,11 +1,12 @@
-//! The thread which reads the history for the history window, so that neither the
-//! keychain nor the database is called on the UI thread. One per open window: it ends
-//! with the channel of its requests.
+//! The thread which reads the history, so that neither the keychain nor the database is
+//! called on the UI thread: one per open history window, and one per search of a previous
+//! run. It ends with the channel of its requests, once they are answered.
 
 use std::iter;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
+use std::time::SystemTime;
 
 use crate::platform::keychain::Keychain;
 use crate::state::history::Record;
@@ -27,6 +28,13 @@ pub enum Request {
     },
     /// The whole block `id`, its stored text replayed.
     Preview { seq: u64, id: i64 },
+    /// The previous run of a command, see [`Store::previous`].
+    Previous {
+        command: String,
+        directory: Option<PathBuf>,
+        host: Option<String>,
+        before: SystemTime,
+    },
 }
 
 /// The blocks of a listing.
@@ -59,6 +67,8 @@ pub enum Reply {
         seq: u64,
         preview: Result<Option<Box<Preview>>, Problem>,
     },
+    /// `None` when the history has no earlier run.
+    Previous(Result<Option<Box<Preview>>, Problem>),
 }
 
 /// Starts a thread reading the history of the folder `dir` with the keys of `keychain`.
@@ -86,14 +96,15 @@ fn run(
     let mut store = None;
     while let Ok(first) = requests.recv() {
         // Only the last question of each kind matters: typing does not queue searches.
-        let (mut list, mut preview) = (None, None);
+        let (mut list, mut preview, mut previous) = (None, None, None);
         for request in iter::once(first).chain(requests.try_iter()) {
             match request {
                 Request::List { .. } => list = Some(request),
                 Request::Preview { .. } => preview = Some(request),
+                Request::Previous { .. } => previous = Some(request),
             }
         }
-        for request in list.into_iter().chain(preview) {
+        for request in list.into_iter().chain(preview).chain(previous) {
             let reply = answer(keychain, dir, &mut store, request);
             if replies.send(reply).is_err() {
                 return;
@@ -125,6 +136,19 @@ fn answer(
                 None => Ok(None),
             }),
         },
+        Request::Previous {
+            command,
+            directory,
+            host,
+            before,
+        } => Reply::Previous(opened.and_then(|store| match store {
+            Some(store) => {
+                let record =
+                    store.previous(&command, directory.as_deref(), host.as_deref(), before)?;
+                Ok(record.map(replayed))
+            }
+            None => Ok(None),
+        })),
     }
 }
 
@@ -163,13 +187,15 @@ fn list(store: &Store, filter: &Filter, limit: usize) -> Result<Listing, Problem
 }
 
 fn preview(store: &Store, id: i64) -> Result<Option<Box<Preview>>, Problem> {
-    Ok(store.get(id)?.map(|record| {
-        Box::new(Preview {
-            header: replay::lines(&record.header),
-            output: replay::lines(&record.output),
-            record,
-        })
-    }))
+    Ok(store.get(id)?.map(replayed))
+}
+
+fn replayed(record: Record) -> Box<Preview> {
+    Box::new(Preview {
+        header: replay::lines(&record.header),
+        output: replay::lines(&record.output),
+        record,
+    })
 }
 
 #[cfg(test)]

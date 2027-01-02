@@ -449,6 +449,81 @@ make it from a text format, then choose **PNG image**.
 The detection does not find everything: check the preview before sharing. Copying a command or
 its output outside this window hides nothing.
 
+## Comparing blocks
+
+To see what changed between two runs, such as two test runs or two plans, select the two
+blocks (`Ctrl` + click their header lines, `Cmd` on macOS), then choose **Compare outputs**
+in the **Block** submenu of the right-click menu, or in the command palette. Only two
+finished commands of the same pane can be selected together.
+
+A single finished block compares in two other ways, from the same places:
+
+- **Compare with previous run** compares it with the last run before it, in the same pane,
+  of the same command, in the same folder and on the same host. When the pane has none, it
+  is searched for in the [block history](#block-history), if it is on, and a message says
+  when there is none there either. Without the history, it is greyed out in the menu when
+  the pane has no previous run; run from a shortcut, a message says so.
+- **Mark for comparison** on one block, then **Compare with marked block** on another one,
+  compares the two, even from another pane or tab of the window. A window holds one mark:
+  marking another block replaces it, and it is gone with its block (pane closed, block out
+  of the scrollback, or erased from the history window).
+
+Runs of past sessions are marked and compared from the
+[history window](#history-window) too.
+
+From the command palette or a shortcut, these act on the selected block, or else on the
+last finished one. None of these actions has a default shortcut: bind them as
+`compare_blocks`, `compare_previous`, `mark_for_compare` and `compare_with_marked` (see
+[Keybindings](keybindings.md)).
+
+The comparison opens in a tab of its own, named `Diff:` and the command of the newer block.
+The older block is on the left of the header and the newer one on the right, each with its
+command, folder, host, start time, exit status and run time. Below, a bar shows the lines
+added (`+`) and removed (`−`) and holds the buttons, then comes the difference of the two
+outputs:
+
+- A removed line starts with `-`, an added one with `+`; in a line which changed, the
+  changed characters are highlighted.
+- Identical stretches are folded, but three lines around each difference: click
+  "n identical lines" to unfold one.
+- Only the outputs are compared, without their colors or their trailing blanks. Lines are
+  not wrapped: scroll sideways, or with the arrows, `PageUp`, `PageDown`, `Home` and `End`.
+
+The bar also has:
+
+| Button                      | What it does                                                    |
+|-----------------------------|-----------------------------------------------------------------|
+| **Previous** / **Next**     | Moves to the previous or next difference, marked on its left, as `p` and `n` do. The count beside them tells which one you are on |
+| **Unified** / **Side by side** | Puts the removed lines above the added ones in one column, or the older output on the left and the newer one on the right, both scrolling sideways together. Your choice is remembered |
+| **Swap sides**              | Puts each output in the place of the other: what was added shows as removed |
+| **Ignore dates, durations, identifiers** | Leaves out of the comparison what changes from one run to the next. Off at first; your choice is remembered |
+| **Copy the diff**           | Copies the whole comparison as a unified diff, from the left side to the right one, each named by its command and start time. Nothing to copy when the outputs are identical |
+
+With **Ignore dates, durations, identifiers** checked, the lines are compared without:
+
+- dates (`2027-01-31`, `31/01/2027`, syslog `Jan  3 08:09:10`) and times of day, with their
+  fraction and time zone;
+- durations, such as `450ms`, `1.23s`, `2m 3s` or `4.5 seconds`;
+- identifiers: UUIDs, `0x…` addresses, hashes of at least seven hexadecimal characters
+  mixing digits and letters, and process ids (`pid=123`, or three digits and more in
+  brackets, as `sshd[1234]`).
+
+Lines which differ only by these show as identical (the unified view shows the text of the
+newer side), and in a changed line they are not highlighted. The detection is built in: it
+has no setting, and a value it does not recognize stays a difference.
+
+The copied diff holds the lines as they ran, with three identical lines around each
+difference, folded on screen or not. With noise ignored it holds the differences shown only,
+so `patch` cannot apply it.
+
+The [history](#block-history) masks the secrets it recognizes before writing them. When one
+side comes from it, they are masked on the other side too, so that they are not
+differences, and the tab says so.
+
+Comparing the same two blocks again shows their tab. A comparison holds a copy of both
+blocks, so closing their pane does not change it. Close it as any tab, with its `×`, a
+middle click or the close tab shortcut; it is not reopened with the window.
+
 ## Folding
 
 A folded block hides its output behind a single "n lines hidden" line.
@@ -821,6 +896,10 @@ The buttons under the list act on the selected block:
   bracketed paste; without it, its line breaks would run it, so it is refused. Commands with
   hidden or control characters are refused too. The window says why.
 - **Copy** puts the command, its output, or both, in the clipboard, as plain text.
+- **Compare** marks the block (**Mark for comparison**), or
+  [compares](#comparing-blocks) it with the marked one, of a pane or of the history
+  (**Compare with marked block**); that closes the window. The footer tells when the
+  selected block is the marked one. An interrupted command cannot be compared.
 - **Export…** opens the [export window](#exporting-blocks) on the block, drawn in the colors
   of the theme and at the width of the active pane, to copy or save it as Markdown, HTML,
   ANSI text or PNG.

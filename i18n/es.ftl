@@ -924,6 +924,10 @@ action-description = { $action ->
     [copy-command] Copia el comando del bloque seleccionado, o del último.
     [copy-output] Copia la salida del bloque seleccionado, o del último.
     [export-block] Abre una ventana para copiar los bloques seleccionados, o el último, como Markdown, HTML, texto ANSI o imagen.
+    [compare-blocks] Muestra las diferencias entre las salidas de los dos bloques seleccionados, en una pestaña propia.
+    [compare-previous] Muestra qué ha cambiado desde la ejecución anterior del mismo comando en el bloque seleccionado (o el último), según el historial de bloques cuando el panel no tiene ninguna.
+    [mark-for-compare] Marca el bloque seleccionado (o el último) para comparar otro con él.
+    [compare-with-marked] Muestra las diferencias entre el bloque marcado y el seleccionado (o el último).
     [previous-block] Selecciona el bloque de comando de arriba.
     [next-block] Selecciona el bloque de comando de abajo.
     [select-all-blocks] Selecciona todos los bloques terminados y el comando en ejecución.
@@ -1224,6 +1228,36 @@ duration-hours = { $min ->
    *[other] { $h } h { $min } min
 }
 
+## Comparison tab
+
+compare-blocks = Comparar las salidas
+compare-previous-run = Comparar con la ejecución anterior
+mark-for-compare = Marcar para comparar
+compare-with-marked = Comparar con el bloque marcado
+compare-no-previous-run = No hay ninguna ejecución anterior de este comando en este panel.
+compare-no-recorded-run = No hay ninguna ejecución anterior de este comando en este panel ni en el historial de bloques.
+compare-secrets-hidden = Un lado viene del historial de bloques, que oculta los secretos: están ocultos en ambos lados.
+compare-marked = Bloque marcado para comparar.
+compare-tab = Diff: { $command }
+compare-tab-unnamed = Diff
+compare-older = Anterior
+compare-newer = Reciente
+compare-no-command = Sin comando
+compare-succeeded = Correcto
+compare-computing = Comparando…
+compare-identical = Las dos salidas son idénticas.
+compare-identical-noise = Las dos salidas son idénticas, salvo fechas, duraciones e identificadores.
+compare-folded = { $count } líneas idénticas
+compare-unified = Unificada
+compare-side-by-side = En paralelo
+compare-swap = Intercambiar lados
+compare-copy = Copiar el diff
+compare-ignore-noise = Ignorar fechas, duraciones, identificadores
+compare-previous = Anterior
+compare-previous-tip = Diferencia anterior (p)
+compare-next = Siguiente
+compare-next-tip = Diferencia siguiente (n)
+
 ## Export window
 
 export-block = Exportar bloque…
@@ -1293,6 +1327,7 @@ history-window-copy-command = Comando
 history-window-copy-output = Salida
 history-window-copy-both = Comando y salida
 history-window-export = Exportar…
+history-window-compare = Comparar
 history-window-erase = Borrar
 history-window-erase-block = Este bloque…
 history-window-erase-period = Bloques de este periodo…

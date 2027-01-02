@@ -136,6 +136,37 @@ messages! {
         RerunDirectoryFailed { path: String } => "rerun-directory-failed",
         /// Count of the selection bar.
         BlocksSelected { count: usize } => "blocks-selected",
+        /// Title of a comparison tab, and that of one whose blocks have no command.
+        CompareTab { command: String } => "compare-tab",
+        CompareTabUnnamed => "compare-tab-unnamed",
+        /// The sides of a comparison.
+        CompareOlder => "compare-older",
+        CompareNewer => "compare-newer",
+        CompareNoCommand => "compare-no-command",
+        /// Toasts about a comparison with the previous run and about the mark.
+        CompareNoPreviousRun => "compare-no-previous-run",
+        CompareNoRecordedRun => "compare-no-recorded-run",
+        CompareSecretsHidden => "compare-secrets-hidden",
+        CompareMarked => "compare-marked",
+        CompareSucceeded => "compare-succeeded",
+        CompareComputing => "compare-computing",
+        CompareIdentical => "compare-identical",
+        CompareIdenticalNoise => "compare-identical-noise",
+        /// A folded stretch of a comparison.
+        CompareFolded { count: usize } => "compare-folded",
+        /// The two layouts of a comparison.
+        CompareUnified => "compare-unified",
+        CompareSideBySide => "compare-side-by-side",
+        /// Button swapping the sides of a comparison.
+        CompareSwap => "compare-swap",
+        CompareCopy => "compare-copy",
+        /// Checkbox leaving dates, durations and identifiers out of the comparisons.
+        CompareIgnoreNoise => "compare-ignore-noise",
+        /// Buttons moving between the differences, and their tooltips.
+        ComparePrevious => "compare-previous",
+        ComparePreviousTip => "compare-previous-tip",
+        CompareNext => "compare-next",
+        CompareNextTip => "compare-next-tip",
         /// Button of the selection bar opening the export window.
         SelectionExport => "selection-export",
         /// Tooltip of the status bar of a block. `modifier`: `Ctrl`, or `Cmd` on macOS.
@@ -309,6 +340,7 @@ messages! {
         HistoryWindowCopyOutput => "history-window-copy-output",
         HistoryWindowCopyBoth => "history-window-copy-both",
         HistoryWindowExport => "history-window-export",
+        HistoryWindowCompare => "history-window-compare",
         HistoryWindowEraseBlock => "history-window-erase-block",
         HistoryWindowErasePeriod => "history-window-erase-period",
         HistoryWindowEraseBlockAsk => "history-window-erase-block-ask",

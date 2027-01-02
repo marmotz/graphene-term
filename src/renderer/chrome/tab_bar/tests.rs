@@ -588,3 +588,33 @@ fn a_tab_too_narrow_for_its_icon_draws_none() {
     bar.set_icons(&[Some(TabIcon::Git); 4]);
     assert!(bar.tabs.iter().all(|tab| tab.icon.unwrap().1.width == 0.0));
 }
+
+#[test]
+fn the_slots_after_the_tabs_are_comparisons() {
+    let mut bar = bar_at(TabBarPosition::Top, 3);
+    bar.set_comparisons(1);
+    let slot = bar.comparison(0).expect("a comparison slot").clone();
+
+    assert_eq!(slot.index, 2);
+    assert_eq!(
+        bar.hit(slot.rect.x + 1.0, slot.rect.y + 1.0),
+        Some(TabBarHit::Comparison(0))
+    );
+    assert_eq!(
+        bar.hit(slot.close.x + 1.0, slot.close.y + 1.0),
+        Some(TabBarHit::CloseComparison(0))
+    );
+}
+
+#[test]
+fn a_dragged_tab_and_a_tab_of_another_window_stop_before_the_comparisons() {
+    let mut bar = bar_at(TabBarPosition::Top, 3);
+    bar.set_comparisons(1);
+    let comparison = bar.comparison(0).expect("a comparison slot").rect;
+    assert_eq!(bar.insertion_index(bar.rect.width), 2);
+
+    let drop = bar.dragged(0, bar.rect.width);
+
+    assert_eq!(drop, TabDrop::Place { to: 1, group: None });
+    assert_eq!(bar.comparison(0).expect("still there").rect, comparison);
+}

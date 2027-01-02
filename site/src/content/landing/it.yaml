@@ -41,7 +41,7 @@ features:
     page: themes.md
   - id: command-blocks
     title: Blocchi di comandi
-    text: Ogni comando e il suo output formano un blocco con il codice di uscita, l'ora di avvio e la durata. Selezionali, rieseguili (una volta o a ogni modifica dei file) e copiali (anche con i pulsanti del blocco sotto il puntatore), comprimili, contrassegnali, esportali, filtrali (testo o jq) e cerca al loro interno. Gli errori più comuni sono spiegati sotto il blocco. Una cronologia cifrata facoltativa permette di ritrovarli settimane dopo.
+    text: Ogni comando e il suo output formano un blocco con il codice di uscita, l'ora di avvio e la durata. Selezionali, rieseguili (una volta o a ogni modifica dei file) e copiali (anche con i pulsanti del blocco sotto il puntatore), comprimili, contrassegnali, esportali, confrontali, filtrali (testo o jq) e cerca al loro interno. Gli errori più comuni sono spiegati sotto il blocco. Una cronologia cifrata facoltativa permette di ritrovarli settimane dopo.
     screenshot:
       scene: command-blocks
       alt: 'Blocchi di comandi, uno con segnalibro, e i risultati di una ricerca nella cronologia.'

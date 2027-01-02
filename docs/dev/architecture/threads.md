@@ -60,6 +60,10 @@ Renderer::render(pane frames, interface rects)
   answer, `UserEvent::Filtered(PaneId, BlockId, Answer)`, is ignored when they changed
   since, or when the filter was closed. The text steps of a finished block without a jq
   step apply on the UI thread. The thread ends with the window.
+- Each computation of a comparison (`app::compare`), at its opening, when its sides are
+  swapped and when the noise choice changes, has a `compare` thread, which diffs the two outputs and ends. The result comes
+  back as `UserEvent::Compared(id, generation, Comparison)`, dropped when the tab was closed
+  since or asked to compute anew.
 - A pane watching files (`terminal::watch::files`) has a `watch-files` thread, started with
   the watch and stopped when its `FileWatcher` is dropped. It watches with `notify` one
   directory at a time on Linux, so that ignored trees take no inotify watch, and the whole
@@ -307,6 +311,9 @@ Renderer::render(pane frames, interface rects)
   `UserEvent::HistoryRead`, and ends when the window closes. It never creates the database.
   The window does not ask it while the history is paused, which would prompt the user to
   unlock the keychain; its **Unlock** button does.
+- **Compare with previous run** starts a `history-reader` thread too when the pane has no
+  previous run, only while the history is active: it answers one search
+  (`Request::Previous`), sends `UserEvent::History(Event::Found)` and ends.
 - An `assistant-models` thread (`settings::assistant::load_models`) asks an API for its list
   of models, on a click, and replies by the same event as the test below.
 - An `assistant-test` thread (`settings::assistant::test`) runs the test request of the

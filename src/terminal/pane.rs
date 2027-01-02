@@ -54,6 +54,7 @@ use crate::timeline::ShellEnv;
 use crate::timeline::block_actions::{self, Direction, Part};
 use crate::timeline::block_selection::BlockSelection;
 use crate::timeline::bookmarks::BookmarkedBlock;
+use crate::timeline::compare::{comparable, markable, previous_run};
 use crate::timeline::explanation::ButtonKind;
 use crate::timeline::export;
 use crate::timeline::filter::command::Shell;
@@ -2719,6 +2720,10 @@ fn block_menu_state(
         output_copyable: copyable(Part::Output),
         folded: ids.iter().all(|id| timeline.is_folded(*id)),
         exportable: export::exportable_count(timeline, &ids),
+        comparable: target == BlockTarget::Selection && comparable(timeline, &ids),
+        markable: markable(timeline, id),
+        previous_run: previous_run(timeline, id).is_some(),
+        compare_marked: false,
         finished,
         clicked: id,
         extendable: selection.has_anchor(timeline),

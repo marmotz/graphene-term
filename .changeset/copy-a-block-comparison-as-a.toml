@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#comparing-blocks"
+
+en = """
+Copy a block comparison as a unified diff with Copy the diff in the comparison tab.
+"""

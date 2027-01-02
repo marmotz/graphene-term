@@ -21,6 +21,7 @@ pub(super) struct Boxes {
 impl Session {
     /// Brings the state up to date, then lays out the boxes over the window.
     pub(super) fn collect_boxes(&mut self) -> Boxes {
+        self.follow_comparison();
         self.release_egui_views();
         self.sync_hints();
         self.sync_copy_mode();
@@ -35,7 +36,7 @@ impl Session {
         };
         let key_hints = self.key_hints_layout();
         // The bubble steps aside for a box over the window and the hints of the keys.
-        let tip = if self.overlay.is_none() && key_hints.is_none() {
+        let tip = if self.overlay.is_none() && key_hints.is_none() && !self.comparing() {
             self.tip_layout()
         } else {
             None

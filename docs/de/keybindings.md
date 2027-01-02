@@ -441,6 +441,9 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 | `watch_block`, `stop_watch`              | Einen Block bei jeder Dateiänderung erneut ausführen / beenden (kein Standardkürzel) |
 | `copy_command`, `copy_output`            | Befehl / Ausgabe eines Blocks kopieren            |
 | `export_block`                           | Das Exportfenster öffnen                          |
+| `compare_blocks`                         | Die Ausgaben der beiden ausgewählten Blöcke vergleichen (kein Standardkürzel) |
+| `compare_previous`                       | Einen Block mit der vorherigen Ausführung seines Befehls vergleichen (kein Standardkürzel) |
+| `mark_for_compare`, `compare_with_marked` | Einen Block markieren / einen anderen damit vergleichen (kein Standardkürzel) |
 | `toggle_fold`, `toggle_fold_all`         | Einen Block / alle Blöcke einklappen              |
 | `toggle_structured_view` | Die Ausgabe eines Blocks strukturiert oder als Text anzeigen |
 | `toggle_filter` | Die Ausgabe eines Blocks filtern oder als Text anzeigen |

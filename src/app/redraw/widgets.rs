@@ -36,11 +36,13 @@ use egui::epaint::ClippedShape;
 use std::path::PathBuf;
 use winit::event_loop::ActiveEventLoop;
 
+use super::super::compare::{self, CompareTab};
 use super::super::egui::egui_area;
 use super::super::{Overlay, Session};
 use super::collect::Boxes;
 use super::interface::Bars;
 use super::overlay_view::{self, NameAsked, OverlayAsked, PaletteAsked, SnippetAsked, WatchAsked};
+use crate::state::compare::CompareState;
 
 /// What the assistant panel shows, read from the session before the panes borrow it.
 pub(super) struct AssistantData {
@@ -62,6 +64,8 @@ pub(super) struct Areas {
     help: Option<Rect>,
     assistant: Option<Rect>,
     tabs: Option<Rect>,
+    /// The comparison covering the panes.
+    pub(super) comparison: Option<Rect>,
     front: Side,
     /// The area of the egui texture: that of all of the above.
     area: Rect,
@@ -69,6 +73,8 @@ pub(super) struct Areas {
 
 /// The state the egui panels change.
 pub(super) struct Widgets<'a> {
+    /// The comparison covering the panes.
+    pub(super) comparison: Option<(&'a mut CompareTab, CompareState)>,
     pub(super) help: &'a mut HelpPanel,
     pub(super) assistant: &'a mut AssistantPanel,
     pub(super) overlay: &'a mut Option<Overlay>,
@@ -83,6 +89,8 @@ pub(super) struct Asked {
     links: Vec<String>,
     settings: Requests,
     overlay: Option<OverlayAsked>,
+    /// A button of the comparison.
+    comparison: Option<compare::Ask>,
     /// Where the input method places its candidate window in the field of a box (see
     /// [`overlay_view::OverlayFrame::ime_area`]) or of a search bar.
     ime_area: Option<egui::Rect>,
@@ -147,11 +155,14 @@ impl Session {
             let size = self.window.inner_size();
             Rect::from_size(size.width, size.height)
         });
-        let area = overlay.unwrap_or_else(|| egui_area(&[sides.help, sides.assistant, sides.tabs]));
+        let comparison = self.comparing().then(|| self.geometry().area);
+        let area = overlay
+            .unwrap_or_else(|| egui_area(&[sides.help, sides.assistant, sides.tabs, comparison]));
         Areas {
             help: sides.help,
             assistant: sides.assistant,
             tabs: sides.tabs,
+            comparison,
             front: self.assistant.front,
             area,
         }
@@ -216,6 +227,9 @@ impl Session {
             None => {}
         }
         // After the box it may come from.
+        if let Some(ask) = asked.comparison {
+            self.compare_asked(ask);
+        }
         self.apply_settings_requests(asked.settings);
         // The egui frame gave the pointer shape it wants.
         if self.help.is_open() || self.assistant.panel.is_open() || self.egui_overlay_open() {
@@ -284,6 +298,8 @@ pub(super) struct ChromeView<'a> {
     pub(super) title_line_height: f32,
     /// Whether another egui view is shown.
     pub(super) views: bool,
+    /// Whether a comparison covers the panes.
+    pub(super) covering: bool,
     pub(super) boxes: &'a Boxes,
     /// Metrics of the interface font.
     pub(super) metrics: UiMetrics,
@@ -292,20 +308,26 @@ pub(super) struct ChromeView<'a> {
 }
 
 /// The bubbles of `boxes` under the views, then those over them, both bottom to top. In
-/// the hint mode the tip goes over the views with the help of the mode.
-fn bubble_order(boxes: &Boxes, hint_mode: bool) -> (Vec<Bubble<'_>>, Vec<Bubble<'_>>) {
+/// the hint mode the tip goes over the views with the help of the mode. The toasts go
+/// over a comparison `covering` the panes, which would hide them.
+fn bubble_order(
+    boxes: &Boxes,
+    hint_mode: bool,
+    covering: bool,
+) -> (Vec<Bubble<'_>>, Vec<Bubble<'_>>) {
     let tip = boxes.tip.as_ref().map(Bubble::Tip);
     let (low_tip, high_tip) = if hint_mode { (None, tip) } else { (tip, None) };
     let under = [boxes.key_hints.as_ref().map(Bubble::KeyHints), low_tip];
     let over = [high_tip, boxes.tooltip.as_ref().map(Bubble::Tooltip)];
-    (
-        under
-            .into_iter()
-            .flatten()
-            .chain(boxes.toasts.iter().map(Bubble::Toast))
-            .collect(),
-        over.into_iter().flatten().collect(),
-    )
+    let mut under: Vec<_> = under.into_iter().flatten().collect();
+    let mut over: Vec<_> = over.into_iter().flatten().collect();
+    let toasts = boxes.toasts.iter().map(Bubble::Toast);
+    if covering {
+        over.splice(0..0, toasts);
+    } else {
+        under.extend(toasts);
+    }
+    (under, over)
 }
 
 /// The shapes of the bubbles and banners of `chrome`, then those going over the views:
@@ -321,7 +343,9 @@ fn bubble_shapes(
         title: chrome.title_line_height,
     };
     let hint_help = chrome.bars.hint_help.as_ref();
-    let (under, over) = bubble_order(chrome.boxes, hint_help.is_some());
+    // A modal box is over everything: the toasts stay under it.
+    let covering = chrome.covering && !chrome.modal;
+    let (under, over) = bubble_order(chrome.boxes, hint_help.is_some(), covering);
     let mut shapes = bubbles::bubbles(ctx, &under, colors, lines, scale);
     shapes.extend(banner::banners(
         ctx,
@@ -414,6 +438,7 @@ pub(super) fn show_widgets(
     scale: f32,
 ) -> Asked {
     let Widgets {
+        mut comparison,
         help,
         assistant,
         overlay,
@@ -454,6 +479,12 @@ pub(super) fn show_widgets(
         }
     };
     asked.links = layer.prepare(gpu, areas.area, chrome.views, base, |ui| {
+        if let Some((rect, (tab, state))) = areas.comparison.zip(comparison.as_mut()) {
+            let rect = rect_in_points(rect, scale);
+            asked.comparison = asked
+                .comparison
+                .or(compare::show(ui, rect, tab, *state, lang, palette));
+        }
         if let Some(rect) = areas.tabs {
             let rect = rect_in_points(rect, scale);
             asked.picked = asked

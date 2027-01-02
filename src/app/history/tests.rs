@@ -25,7 +25,7 @@ impl Reader {
             .rev()
             .find_map(|request| match request {
                 Request::List { seq, filter, limit } => Some((seq, filter, limit)),
-                Request::Preview { .. } => None,
+                Request::Preview { .. } | Request::Previous { .. } => None,
             })
             .expect("no listing asked")
     }

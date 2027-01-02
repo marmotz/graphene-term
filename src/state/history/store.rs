@@ -377,6 +377,36 @@ impl Store {
             .optional()?)
     }
 
+    /// The most recent block of `command`, run in `directory` on `host` (`None` for a
+    /// local shell) and started before `before`. One interrupted never finished, so it
+    /// is not a previous run.
+    pub fn previous(
+        &self,
+        command: &str,
+        directory: Option<&Path>,
+        host: Option<&str>,
+        before: SystemTime,
+    ) -> Result<Option<Record>, StoreError> {
+        Ok(self
+            .connection
+            .query_row(
+                // `IS` also matches an unknown directory and a local host, both NULL.
+                &format!(
+                    "{SELECT_RECORD} WHERE deleted = 0 AND interrupted = 0 AND command = ?1
+                     AND directory IS ?2 AND host IS ?3 AND date < ?4
+                     ORDER BY date DESC, id DESC LIMIT 1"
+                ),
+                params![
+                    command,
+                    directory.map(|directory| directory.as_os_str().as_bytes()),
+                    host,
+                    millis(before),
+                ],
+                record,
+            )
+            .optional()?)
+    }
+
     /// The blocks of `fingerprints`, in their order, those never recorded or erased left
     /// out.
     pub fn fetch(&self, fingerprints: &[Fingerprint]) -> Result<Vec<Record>, StoreError> {

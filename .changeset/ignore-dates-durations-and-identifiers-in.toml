@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#comparing-blocks"
+
+en = """
+Ignore dates, durations and identifiers in a block comparison: check **Ignore dates, durations, identifiers** in the comparison tab to show only what really changed between two runs.
+"""

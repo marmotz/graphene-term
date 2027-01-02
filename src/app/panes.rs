@@ -33,6 +33,7 @@ use super::{Drag, Overlay, Session};
 impl Session {
     /// Gives the keyboard focus to the pane `id`.
     pub(super) fn focus_pane(&mut self, id: PaneId) {
+        self.leave_comparison();
         let old = self.workspace.active_pane_id();
         if self.workspace.focus(id) {
             self.focus_changed(old);

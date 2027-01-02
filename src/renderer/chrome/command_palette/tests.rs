@@ -553,6 +553,9 @@ fn entries_list_actions_then_tabs_and_their_panes() {
 /// font size.
 fn context() -> Context {
     Context {
+        compare_with_marked: false,
+        comparisons: 0,
+        comparing: false,
         pane: Some(PaneContext::default()),
         paste: false,
         font_size: 12.0,
@@ -816,6 +819,9 @@ fn the_export_entry_counts_the_selected_blocks() {
 fn pane_and_clipboard_actions_follow_the_context() {
     let ws = single_pane();
     let everything = PaneContext {
+        compare: true,
+        compare_previous: true,
+        mark_for_compare: true,
         stop_watch: true,
         watch_block: true,
         reconnect: true,
@@ -849,6 +855,7 @@ fn pane_and_clipboard_actions_follow_the_context() {
     let full = Context {
         pane: Some(everything),
         paste: true,
+        compare_with_marked: true,
         assistant: true,
         reopen: true,
         move_to_new_window: true,
@@ -1784,6 +1791,99 @@ fn the_palette_offers_to_rerun_only_what_the_shell_can_run_now() {
     assert!(!read(&session));
     session.feed(&format!("\x1b[?2004h\x1b]6973;{TOKEN};prompt;run\x07$ "));
     assert!(read(&session));
+}
+
+#[test]
+fn comparing_is_offered_for_two_selected_blocks_only() {
+    let with = |compare| Context {
+        pane: Some(PaneContext {
+            compare,
+            ..PaneContext::default()
+        }),
+        ..context()
+    };
+    let ws = single_pane();
+
+    assert!(actions(&ws, &with(true)).contains(&Action::CompareBlocks));
+    assert!(!actions(&ws, &with(false)).contains(&Action::CompareBlocks));
+}
+
+#[test]
+fn a_comparison_leaves_the_actions_on_the_tabs_and_the_window() {
+    let comparing = Context {
+        comparing: true,
+        comparisons: 1,
+        pane: Some(PaneContext {
+            compare: true,
+            copy: true,
+            ..PaneContext::default()
+        }),
+        ..context()
+    };
+    let ws = single_pane();
+
+    let shown = actions(&ws, &comparing);
+
+    for action in [Action::CloseTab, Action::NextTab, Action::PreviousTab] {
+        assert!(shown.contains(&action), "{action:?}");
+    }
+    for action in [Action::SplitRight, Action::Copy, Action::CompareBlocks] {
+        assert!(!shown.contains(&action), "{action:?}");
+    }
+}
+
+#[test]
+fn the_previous_run_and_the_mark_are_offered_when_they_apply() {
+    let ws = single_pane();
+    let all = [
+        Action::ComparePrevious,
+        Action::MarkForCompare,
+        Action::CompareWithMarked,
+    ];
+    let with = Context {
+        pane: Some(PaneContext {
+            compare_previous: true,
+            mark_for_compare: true,
+            ..PaneContext::default()
+        }),
+        compare_with_marked: true,
+        ..context()
+    };
+    let without = Context {
+        pane: Some(PaneContext::default()),
+        ..context()
+    };
+    let covered = Context {
+        comparing: true,
+        ..with
+    };
+
+    for action in all {
+        assert!(actions(&ws, &with).contains(&action), "{action:?}");
+        assert!(!actions(&ws, &without).contains(&action), "{action:?}");
+        assert!(!actions(&ws, &covered).contains(&action), "{action:?}");
+    }
+}
+
+#[test]
+fn a_pane_offers_the_previous_run_of_its_last_block() {
+    let read = |session: &Session| {
+        PaneContext::read(
+            &session.timeline,
+            &session.term,
+            &BlockSelection::default(),
+            false,
+        )
+    };
+    let mut session = Session::new(100);
+    assert!(!read(&session).mark_for_compare);
+
+    session.command("make", &[], 0);
+    assert!(read(&session).mark_for_compare);
+    assert!(!read(&session).compare_previous);
+
+    session.command("make", &[], 0);
+    assert!(read(&session).compare_previous);
 }
 
 fn host_palette(splits: HostSplits, recent: Vec<String>) -> CommandPalette {

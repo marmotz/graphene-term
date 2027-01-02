@@ -43,6 +43,11 @@ El borde de la barra de pestañas lo fija `position` en la sección `[tabs]` de 
 [configuración](configuration.md#tabs): `"top"` (por defecto), `"bottom"`, `"left"` o
 `"right"`. A la izquierda o a la derecha, las pestañas se apilan.
 
+Las [pestañas de comparación](command-blocks.md#comparar-bloques) van después de las demás.
+Se pulsan, se cierran y se alcanzan con los atajos de pestañas como las otras, pero no se
+pueden mover, renombrar ni agrupar, y no tienen menú de pestaña. Mientras se muestra una, los
+paneles están ocultos y los atajos que actúan sobre ellos no hacen nada.
+
 Una pestaña muestra el título de su panel con el foco. Renombrarla abre un cuadro con
 ese título, todo seleccionado: escriba el nuevo y pulse `Enter`, o `Escape` para dejarlo
 igual. El nombre se queda con la pestaña cuando se mueve, y el título de la ventana lo
