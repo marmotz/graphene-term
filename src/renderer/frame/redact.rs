@@ -3,7 +3,9 @@
 //! alone, so a copy still gives the real text. Pure. Detection cannot find everything.
 
 use std::borrow::Cow;
+use std::cell::RefCell;
 use std::collections::HashMap;
+use std::fmt;
 use std::ops::Range;
 
 use alacritty_terminal::grid::{Dimensions, Grid};
@@ -37,6 +39,7 @@ struct TextCell {
 }
 
 /// What is read of the grid of one source: its logical lines, the wrapped ones joined.
+#[derive(Clone)]
 struct SourceText {
     source: RowSource,
     text: String,
@@ -47,19 +50,22 @@ struct SourceText {
 /// borrows nothing: the hint mode reads it along with its frozen frame, whose terminal
 /// moves on.
 ///
-/// Not `Debug`: the text must not reach the logs.
+/// Its `Debug` shows nothing: the text must not reach the logs.
+#[derive(Clone)]
 pub struct FrameText {
     view: Vec<ViewRow>,
     sources: Vec<SourceText>,
 }
 
+impl fmt::Debug for FrameText {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("FrameText").finish_non_exhaustive()
+    }
+}
+
 impl FrameText {
     /// Reads what the rows `view` show, as [`Frame::capture`] does with the same
     /// arguments, and the lines around them a secret may start or end on.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "waiting for the masking on screen (#743)")
-    )]
     pub fn read<L>(view: &[ViewRow], timeline: &Timeline, live: &Term<L>) -> Self {
         // First and last shown line of each source, in the order they are met.
         let mut shown: Vec<(RowSource, Line, Line)> = Vec::new();
@@ -166,10 +172,6 @@ pub struct Redactor {
 impl Redactor {
     /// Number of secrets recognised so far. It only grows: a frame masked with fewer
     /// may show one recognised since.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "waiting for the masking on screen (#743)")
-    )]
     pub fn known(&self) -> usize {
         self.masker.known()
     }
@@ -200,10 +202,6 @@ impl Redactor {
     /// Masks the secrets of `frame`, whose grids `read` was read from: its cells, its
     /// bookmark names and its explanations. To be called on the frame as captured:
     /// [`Frame::with_preedit`] moves cells.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "waiting for the masking on screen (#743)")
-    )]
     pub fn frame(&mut self, frame: &mut Frame, read: &FrameText) {
         for (source, cells) in read.sources.iter().zip(self.spans(&read.sources)) {
             if cells.is_empty() {
@@ -272,6 +270,55 @@ impl Redactor {
             })
             .collect()
     }
+}
+
+/// The masking of what a window shows outside its grids, off without a [`Redactor`].
+#[derive(Clone, Copy, Default)]
+pub struct ScreenMask<'a>(Option<&'a RefCell<Redactor>>);
+
+impl<'a> ScreenMask<'a> {
+    pub fn new(redactor: Option<&'a RefCell<Redactor>>) -> Self {
+        Self(redactor)
+    }
+
+    /// Number of secrets recognised so far (see [`Redactor::known`]), `None` while off.
+    pub fn known(self) -> Option<usize> {
+        self.0.map(|redactor| redactor.borrow().known())
+    }
+
+    /// `text` as it may be shown (see [`Redactor::text`]).
+    pub fn text<'t>(self, text: &'t str) -> Cow<'t, str> {
+        match self.0 {
+            Some(redactor) => redactor.borrow_mut().text(text),
+            None => Cow::Borrowed(text),
+        }
+    }
+}
+
+/// Where the bytes `range` of `original` are in `masked`, what [`Redactor::text`] made
+/// of it: each secret character there took a bullet per column.
+pub fn masked_range(original: &str, masked: &str, range: &Range<usize>) -> Range<usize> {
+    let mut shown = masked.chars();
+    let (mut at, mut start, mut end) = (0, None, None);
+    for (index, c) in original.char_indices() {
+        if index >= range.start {
+            start.get_or_insert(at);
+        }
+        if index >= range.end {
+            end.get_or_insert(at);
+        }
+        let taken = if shown.clone().next() == Some(c) {
+            1
+        } else {
+            c.width().unwrap_or(0)
+        };
+        at += shown
+            .by_ref()
+            .take(taken)
+            .map(char::len_utf8)
+            .sum::<usize>();
+    }
+    start.unwrap_or(at)..end.unwrap_or(at)
 }
 
 /// Draws a bullet in the cell `column` of `row`, two for a wide character.

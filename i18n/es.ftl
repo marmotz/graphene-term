@@ -507,6 +507,7 @@ settings-field = { $field ->
     [presentation-text-size] Tamaño del texto (%)
     [presentation-show-keys] Mostrar las teclas pulsadas
     [presentation-mute-notifications] Silenciar las notificaciones
+    [presentation-mask-secrets] Ocultar secretos
     [snippets-project] Cargar los snippets de los proyectos
     [ssh-integration] Integración
     [default-profile] Perfil predeterminado
@@ -625,6 +626,7 @@ settings-field-hint = { $field ->
     [presentation-text-size] Texto de los paneles en modo presentación; 100 mantiene su tamaño. Por defecto: { $default }.
     [presentation-show-keys] Atajos y teclas especiales en modo presentación, nunca el texto escrito. Por defecto: activado.
     [presentation-mute-notifications] Sin notificaciones de escritorio ni insignia en modo presentación. Por defecto: activado.
+    [presentation-mask-secrets] Los secretos reconocidos se dibujan como viñetas en modo presentación. La detección no encuentra todos los secretos. Por defecto: activado.
     [snippets-project] Lee .graphene/snippets aquí y más arriba. Por defecto: activado.
     [ssh-integration] Bloques de comandos en los hosts alcanzados por ssh. Predeterminado: en caché.
     [default-profile] Perfil de los paneles abiertos sin ninguno, de la carpeta profiles. Predeterminado: ninguno.
@@ -1061,6 +1063,7 @@ tip-via-palette = Paleta
 
 ## Aviso en la esquina inferior derecha de los paneles
 presentation-started = El modo presentación está activado.
+presentation-started-masked = El modo presentación está activado. Los secretos se ocultan, pero la detección no los encuentra todos.
 paste-cleaned = Se han eliminado caracteres de control del texto pegado.
 program-copied = Un programa ha copiado texto en el portapapeles.
 tab-not-moved = No se ha podido mover la pestaña.

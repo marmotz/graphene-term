@@ -806,13 +806,14 @@ pub enum SettingsField {
     PresentationTextSize,
     PresentationShowKeys,
     PresentationMuteNotifications,
+    PresentationMaskSecrets,
     AiEnabled,
     AiProvider,
 }
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 84] = [
+    pub const ALL: [SettingsField; 85] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -895,6 +896,7 @@ impl SettingsField {
         SettingsField::PresentationTextSize,
         SettingsField::PresentationShowKeys,
         SettingsField::PresentationMuteNotifications,
+        SettingsField::PresentationMaskSecrets,
         SettingsField::AiEnabled,
         SettingsField::AiProvider,
     ];
@@ -1745,6 +1747,7 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::PresentationTextSize => "presentation-text-size",
         SettingsField::PresentationShowKeys => "presentation-show-keys",
         SettingsField::PresentationMuteNotifications => "presentation-mute-notifications",
+        SettingsField::PresentationMaskSecrets => "presentation-mask-secrets",
         SettingsField::AiEnabled => "ai-enabled",
         SettingsField::AiProvider => "ai-provider",
     }

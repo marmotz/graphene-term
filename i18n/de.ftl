@@ -507,6 +507,7 @@ settings-field = { $field ->
     [presentation-text-size] Textgröße (%)
     [presentation-show-keys] Gedrückte Tasten anzeigen
     [presentation-mute-notifications] Benachrichtigungen stummschalten
+    [presentation-mask-secrets] Geheimnisse verbergen
     [snippets-project] Snippets der Projekte laden
     [ssh-integration] Integration
     [default-profile] Standardprofil
@@ -625,6 +626,7 @@ settings-field-hint = { $field ->
     [presentation-text-size] Text der Bereiche im Präsentationsmodus; 100 behält die Größe. Standard: { $default }.
     [presentation-show-keys] Kürzel und Sondertasten im Präsentationsmodus, nie der getippte Text. Standard: an.
     [presentation-mute-notifications] Keine Desktop-Benachrichtigung und kein Abzeichen im Präsentationsmodus. Standard: an.
+    [presentation-mask-secrets] Erkannte Geheimnisse werden im Präsentationsmodus als Punkte dargestellt. Die Erkennung findet nicht jedes Geheimnis. Standard: an.
     [snippets-project] Liest .graphene/snippets hier und darüber. Standard: an.
     [ssh-integration] Befehlsblöcke auf den per ssh erreichten Hosts. Standard: im Cache.
     [default-profile] Profil der Bereiche, die ohne Profil geöffnet werden, aus dem Ordner profiles. Standard: keines.
@@ -1061,6 +1063,7 @@ tip-via-palette = Palette
 
 ## Hinweis unten rechts in den Bereichen
 presentation-started = Der Präsentationsmodus ist eingeschaltet.
+presentation-started-masked = Der Präsentationsmodus ist eingeschaltet. Geheimnisse werden verborgen, aber die Erkennung findet nicht jedes.
 paste-cleaned = Steuerzeichen wurden aus dem eingefügten Text entfernt.
 program-copied = Ein Programm hat Text in die Zwischenablage kopiert.
 tab-not-moved = Der Tab konnte nicht verschoben werden.

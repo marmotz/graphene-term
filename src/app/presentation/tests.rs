@@ -1,4 +1,7 @@
-use super::{Presentation, mutes_notifications, shown_keys, text_enlargement, toggle};
+use super::{
+    Presentation, mutes_notifications, screen_mask, shown_keys, sync_masking, text_enlargement,
+    toggle,
+};
 use crate::config::PresentationConfig;
 
 #[test]
@@ -63,4 +66,52 @@ fn keys_are_kept_while_on_unless_switched_off() {
     assert!(shown_keys(Some(&mut on), config).is_some());
     assert!(shown_keys(Some(&mut on), hidden).is_none());
     assert!(shown_keys(None, config).is_none());
+}
+
+const TOKEN: &str = "ghp_0123456789abcdefghijklmnopqrstuvwxyz";
+
+#[test]
+fn secrets_are_masked_while_on_unless_switched_off() {
+    let config = PresentationConfig::default();
+    let mut presentation = None;
+    assert!(!sync_masking(&mut presentation, config, false));
+    assert_eq!(screen_mask(presentation.as_ref()).text(TOKEN), TOKEN);
+
+    toggle(&mut presentation);
+    assert!(sync_masking(&mut presentation, config, false));
+    let mask = screen_mask(presentation.as_ref());
+    assert_eq!(mask.text(TOKEN), "•".repeat(TOKEN.len()));
+    assert_eq!(mask.known(), Some(1));
+    assert!(!sync_masking(&mut presentation, config, false));
+
+    let shown = PresentationConfig {
+        mask_secrets: false,
+        ..config
+    };
+    assert!(sync_masking(&mut presentation, shown, false));
+    assert_eq!(screen_mask(presentation.as_ref()).text(TOKEN), TOKEN);
+    assert_eq!(screen_mask(presentation.as_ref()).known(), None);
+    assert!(!sync_masking(&mut presentation, shown, true));
+}
+
+#[test]
+fn changed_secret_rules_start_the_masking_again() {
+    let config = PresentationConfig::default();
+    let mut presentation = None;
+    toggle(&mut presentation);
+    sync_masking(&mut presentation, config, false);
+    screen_mask(presentation.as_ref()).text(TOKEN);
+
+    assert!(sync_masking(&mut presentation, config, true));
+    assert_eq!(screen_mask(presentation.as_ref()).known(), Some(0));
+}
+
+#[test]
+fn the_secrets_stay_out_of_the_debug_output() {
+    let mut presentation = None;
+    toggle(&mut presentation);
+    sync_masking(&mut presentation, PresentationConfig::default(), false);
+    screen_mask(presentation.as_ref()).text(TOKEN);
+
+    assert!(!format!("{presentation:?}").contains("ghp_"));
 }

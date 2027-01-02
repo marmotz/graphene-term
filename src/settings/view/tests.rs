@@ -6357,6 +6357,7 @@ fn the_presentation_section_shows_its_controls_and_default() {
     for toggle in [
         Field::PresentationShowKeys,
         Field::PresentationMuteNotifications,
+        Field::PresentationMaskSecrets,
     ] {
         let label = i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::Field(toggle)));
         assert_eq!(count(&texts, &label), 1);

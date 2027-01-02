@@ -82,6 +82,7 @@ const PREVIOUS: &[(&str, &str)] = &[
     ("presentation.text_size", "200"),
     ("presentation.show_keys", "false"),
     ("presentation.mute_notifications", "false"),
+    ("presentation.mask_secrets", "false"),
     ("blocks.show_duration", "false"),
     ("blocks.show_exit_code", "false"),
     ("blocks.show_start_time", "false"),
@@ -756,6 +757,12 @@ const REFUSED: &[(&str, &str, Held, &str)] = &[
         "1",
         Previous,
         "invalid value for `presentation.mute_notifications`: invalid type: integer `1`, expected a boolean",
+    ),
+    (
+        "presentation.mask_secrets",
+        r#""yes""#,
+        Previous,
+        "invalid value for `presentation.mask_secrets`: invalid type: string \"yes\", expected a boolean",
     ),
     (
         "quick_terminal.size",

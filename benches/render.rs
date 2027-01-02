@@ -5,6 +5,10 @@
 //! - `triggers`: the output of a running command read by `OutputReader`, without and
 //!   with the built-in triggers;
 //! - `frame`: view rows + `Frame::capture` + `scene::build`;
+//! - `redact`: the capture of a frame alone (`plain`) and with its secrets masked
+//!   (`masked`), as each redraw of a pane in presentation mode does: on the recordings,
+//!   then on a large screen of text over its history, without and with many values
+//!   already recognised;
 //! - `glyphs_cold` / `glyphs_warm`: glyph cache lookups for every visible cell, with a
 //!   cache emptied before each pass (rasterization and atlas placement included) or
 //!   already filled;
@@ -43,9 +47,10 @@ use alacritty_terminal::term::{Config, Term};
 use alacritty_terminal::vte::ansi::Processor;
 use criterion::{BatchSize, Criterion, Throughput, criterion_group, criterion_main};
 use graphene::bench::{
-    BlockSelection, CellSize, FontOptions, Frame, FrameCache, GlyphKey, Glyphs, GridLayout,
-    GridSize, Headless, ImageStore, Keyboard, OutputReader, Palette, Query, Rect, Scanner,
-    Searcher, Timeline, all_presets, pack_argb32, process, scene, scroll_block, view_rows,
+    BlockSelection, CellSize, FontOptions, Frame, FrameCache, FrameText, GlyphKey, Glyphs,
+    GridLayout, GridSize, Headless, ImageStore, Keyboard, OutputReader, Palette, Query, Rect,
+    Redactor, Scanner, Searcher, Timeline, all_presets, pack_argb32, process, scene, scroll_block,
+    view_rows,
 };
 
 /// Terminal size of the recordings.
@@ -272,6 +277,86 @@ fn frame(c: &mut Criterion) {
                 scene::build(&frame, &layout, size.into(), true, true, paint)
             })
         });
+    }
+    group.finish();
+}
+
+/// Size of the large screen of the `redact` benchmark.
+const LARGE: (usize, usize) = (240, 67);
+
+/// A large terminal full of text over its history, a secret every 20 lines.
+fn large_session() -> Session {
+    let (columns, lines) = LARGE;
+    let mut session = Session {
+        term: Term::new(
+            Config::default(),
+            &TermSize::new(columns, lines),
+            VoidListener,
+        ),
+        timeline: Timeline::new(Config::default().scrolling_history),
+    };
+    let mut bytes = String::new();
+    for line in 0..1000 {
+        if line % 20 == 0 {
+            bytes.push_str(&format!("export API_KEY=sk_live_{line:024}\r\n"));
+        } else {
+            let text = format!("{line} compiling crate-{line} src/lib.rs:{line}:5 ");
+            bytes.push_str(&text.repeat(4));
+            bytes.push_str("\r\n");
+        }
+    }
+    feed(&mut session, bytes.as_bytes());
+    session
+}
+
+/// The capture of the `lines` shown of `session`, its secrets masked by `redactor`.
+fn capture_masked(
+    session: &Session,
+    lines: usize,
+    palette: &Palette,
+    redactor: Option<&mut Redactor>,
+) -> Frame {
+    let rows = view_rows(&session.timeline, &session.term, lines);
+    let mut frame = Frame::capture(
+        &session.term,
+        &session.timeline,
+        &rows,
+        palette,
+        true,
+        true,
+        &BlockSelection::default(),
+    );
+    if let Some(redactor) = redactor {
+        let read = FrameText::read(&rows, &session.timeline, &session.term);
+        redactor.frame(&mut frame, &read);
+    }
+    frame
+}
+
+fn redact(c: &mut Criterion) {
+    let palette = Palette::default();
+    let mut group = c.benchmark_group("redact");
+    let sessions = FIXTURES
+        .iter()
+        .map(|fixture| (fixture.name, session_for(fixture), LINES))
+        .chain([("large", large_session(), LARGE.1)]);
+    for (name, session, lines) in sessions {
+        group.bench_function(format!("{name}/plain"), |b| {
+            b.iter(|| capture_masked(black_box(&session), lines, &palette, None))
+        });
+        let mut redactor = Redactor::default();
+        group.bench_function(format!("{name}/masked"), |b| {
+            b.iter(|| capture_masked(black_box(&session), lines, &palette, Some(&mut redactor)))
+        });
+        if name == "large" {
+            // As after a long presentation: each value known is looked for in the text.
+            for value in 0..500 {
+                redactor.text(&format!("sk_live_{value:030}"));
+            }
+            group.bench_function(format!("{name}/masked_500_known"), |b| {
+                b.iter(|| capture_masked(black_box(&session), lines, &palette, Some(&mut redactor)))
+            });
+        }
     }
     group.finish();
 }
@@ -573,6 +658,7 @@ criterion_group!(
     triggers,
     frame,
     frame_panes,
+    redact,
     glyphs,
     gpu_prepare,
     present,

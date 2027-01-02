@@ -1,6 +1,8 @@
 use super::*;
 use crate::i18n::LANGS;
+use crate::renderer::frame::redact::{Redactor, ScreenMask};
 use crate::terminal::tmux::session::Summary;
+use std::cell::RefCell;
 
 fn metrics(scale: f32) -> UiMetrics {
     UiMetrics {
@@ -145,4 +147,16 @@ fn the_pane_takes_the_mouse_and_the_buttons_their_clicks() {
     };
     assert_eq!(hit(0), Some(TmuxCardHit::Button(TmuxButton::ForceExit)));
     assert_eq!(hit(1), Some(TmuxCardHit::Backdrop));
+}
+
+#[test]
+fn a_secret_in_the_name_of_the_session_is_masked() {
+    let token = "ghp_0123456789abcdefghijklmnopqrstuvwxyz";
+    let mut content = TmuxCardContent::new(&session(false), Lang::EnUs);
+    content.title = format!("Session {token}");
+    let redactor = RefCell::new(Redactor::default());
+
+    let masked = content.masked(ScreenMask::new(Some(&redactor)));
+
+    assert_eq!(masked.title, format!("Session {}", "•".repeat(token.len())));
 }

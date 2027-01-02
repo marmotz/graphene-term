@@ -402,11 +402,22 @@ fn a_file_not_written_is_named_with_the_error() {
 
 #[test]
 fn entering_the_presentation_mode_is_a_brief_information() {
-    let notice = ToastNotice::PresentationStarted;
+    let notice = ToastNotice::PresentationStarted { masked: false };
 
     assert_eq!(notice.level(), ToastLevel::Info);
     assert_eq!(
         notice.message(Lang::EnUs),
         Msg::Terminal(TerminalMsg::PresentationStarted)
+    );
+}
+
+#[test]
+fn entering_the_mode_with_masking_says_detection_has_limits() {
+    let notice = ToastNotice::PresentationStarted { masked: true };
+
+    assert_eq!(notice.level(), ToastLevel::Info);
+    assert_eq!(
+        notice.message(Lang::EnUs),
+        Msg::Terminal(TerminalMsg::PresentationStartedMasked)
     );
 }

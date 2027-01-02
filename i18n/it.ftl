@@ -507,6 +507,7 @@ settings-field = { $field ->
     [presentation-text-size] Dimensione del testo (%)
     [presentation-show-keys] Mostra i tasti premuti
     [presentation-mute-notifications] Silenzia le notifiche
+    [presentation-mask-secrets] Nascondi i segreti
     [snippets-project] Carica gli snippet dei progetti
     [ssh-integration] Integrazione
     [default-profile] Profilo predefinito
@@ -625,6 +626,7 @@ settings-field-hint = { $field ->
     [presentation-text-size] Testo dei riquadri in modalità presentazione; 100 ne mantiene la dimensione. Predefinito: { $default }.
     [presentation-show-keys] Scorciatoie e tasti speciali in modalità presentazione, mai il testo digitato. Predefinito: attivato.
     [presentation-mute-notifications] Nessuna notifica desktop né badge in modalità presentazione. Predefinito: attivo.
+    [presentation-mask-secrets] I segreti riconosciuti sono disegnati come pallini in modalità presentazione. Il rilevamento non trova tutti i segreti. Predefinito: attivo.
     [snippets-project] Legge .graphene/snippets qui e più in alto. Predefinito: attivo.
     [ssh-integration] Blocchi dei comandi sugli host raggiunti con ssh. Predefinito: in cache.
     [default-profile] Profilo dei riquadri aperti senza profilo, preso dalla cartella profiles. Predefinito: nessuno.
@@ -1061,6 +1063,7 @@ tip-via-palette = Tavolozza
 
 ## Avviso in basso a destra dei riquadri
 presentation-started = La modalità presentazione è attiva.
+presentation-started-masked = La modalità presentazione è attiva. I segreti sono nascosti, ma il rilevamento non li trova tutti.
 paste-cleaned = Dal testo incollato sono stati rimossi dei caratteri di controllo.
 program-copied = Un programma ha copiato del testo negli appunti.
 tab-not-moved = Impossibile spostare la scheda.

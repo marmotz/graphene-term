@@ -10,8 +10,8 @@ use crate::platform::notifications::{self, Notice};
 use crate::terminal::PaneId;
 use crate::terminal::pane::Pane;
 
-use super::Session;
 use super::application::earliest;
+use super::{Session, presentation};
 
 impl Session {
     /// Raises `notice` from the pane `id` when the configuration wants it and the user
@@ -37,7 +37,13 @@ impl Session {
         let (title, body) = notifications::content(&notice, title.as_deref(), self.lang);
         let now = Instant::now();
         if !muted {
-            pane.outbox.push(title.into(), body.into());
+            // A desktop notification shows on the screen too.
+            let mask = presentation::screen_mask(self.presentation.as_ref());
+            let (title, body): (String, String) = (title.into(), body.into());
+            pane.outbox.push(
+                mask.text(&title).into_owned(),
+                mask.text(&body).into_owned(),
+            );
             let limit = self.notifications.rate_limit;
             send_due(&mut pane.outbox, id, &self.notifier, limit, now);
         }
@@ -96,10 +102,11 @@ impl Session {
     }
 
     /// Starts or stops muting, after the presentation mode or its configuration changed:
-    /// the waiting notifications are dropped, and the badge catches up with the counts
+    /// the waiting notifications are dropped, also when secrets start to be masked as
+    /// they were written in clear, and the badge catches up with the counts
     /// once notifications are no longer muted.
     pub(super) fn apply_notification_mute(&mut self) {
-        if self.notifications_muted() {
+        if self.notifications_muted() || self.screen_mask().known().is_some() {
             self.drop_waiting_notifications();
         }
         self.sync_badge(Instant::now());

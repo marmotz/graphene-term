@@ -1,3 +1,4 @@
+use std::cell::RefCell;
 use std::time::{Duration, UNIX_EPOCH};
 
 use egui::{Event, PointerButton, Pos2, Rect, vec2};
@@ -6,6 +7,7 @@ use super::side as side_of;
 use super::*;
 use crate::i18n::Lang;
 use crate::platform::clock;
+use crate::renderer::frame::redact::{Redactor, ScreenMask};
 use crate::state::compare::{CompareState, ViewMode};
 use crate::theme::palette::Palette;
 use crate::timeline::compare::compare;
@@ -209,7 +211,7 @@ const SCREEN: egui::Vec2 = vec2(900.0, 500.0);
 
 /// The texts drawn by frames of `tab`, with their rectangles; `events` go to the last.
 fn draw(ctx: &egui::Context, tab: &mut CompareTab, events: Vec<Event>) -> Vec<(String, Rect)> {
-    draw_as(ctx, tab, ViewMode::Unified, events).0
+    draw_as(ctx, tab, ViewMode::Unified, events, None).0
 }
 
 /// The texts of [`draw`] laid out as `mode`, and what the buttons asked.
@@ -218,6 +220,7 @@ fn draw_as(
     tab: &mut CompareTab,
     mode: ViewMode,
     events: Vec<Event>,
+    redactor: Option<&RefCell<Redactor>>,
 ) -> (Vec<(String, Rect)>, Option<Ask>) {
     let screen = Rect::from_min_size(Pos2::ZERO, SCREEN);
     let mut events = Some(events);
@@ -245,6 +248,7 @@ fn draw_as(
                 shown,
                 Lang::EnUs,
                 &Palette::default(),
+                ScreenMask::new(redactor),
             ));
         });
         output.textures_delta.clear();
@@ -447,6 +451,7 @@ fn side_by_side_puts_each_side_of_a_line_in_its_half() {
         &mut tab,
         ViewMode::SideBySide,
         Vec::new(),
+        None,
     );
 
     let old = place(&texts, "old line");
@@ -465,13 +470,13 @@ fn a_sideways_scroll_moves_both_halves_which_stay_in_place() {
     let ctx = egui::Context::default();
     let mode = ViewMode::SideBySide;
     let signs = |texts: &[(String, Rect)]| [place(texts, "-"), place(texts, "+")];
-    let (before, _) = draw_as(&ctx, &mut tab, mode, Vec::new());
+    let (before, _) = draw_as(&ctx, &mut tab, mode, Vec::new(), None);
 
     tab.scroll = Some(Scroll::Sideways(8));
-    draw_as(&ctx, &mut tab, mode, Vec::new());
+    draw_as(&ctx, &mut tab, mode, Vec::new(), None);
     let mut after = Vec::new();
     for _ in 0..30 {
-        after = draw_as(&ctx, &mut tab, mode, Vec::new()).0;
+        after = draw_as(&ctx, &mut tab, mode, Vec::new(), None).0;
     }
 
     assert_eq!(signs(&before), signs(&after));
@@ -506,13 +511,37 @@ fn the_buttons_ask_for_the_other_view_and_the_swap() {
     assert!(place(&texts, NOISE_LABEL).top() > place(&texts, "Copy the diff").bottom());
 
     let mode = ViewMode::Unified;
-    let (_, asked) = draw_as(&ctx, &mut tab, mode, click(place(&texts, "Side by side")));
+    let (_, asked) = draw_as(
+        &ctx,
+        &mut tab,
+        mode,
+        click(place(&texts, "Side by side")),
+        None,
+    );
     assert_eq!(asked, Some(Ask::View(ViewMode::SideBySide)));
-    let (_, asked) = draw_as(&ctx, &mut tab, mode, click(place(&texts, "Swap sides")));
+    let (_, asked) = draw_as(
+        &ctx,
+        &mut tab,
+        mode,
+        click(place(&texts, "Swap sides")),
+        None,
+    );
     assert_eq!(asked, Some(Ask::Swap));
-    let (_, asked) = draw_as(&ctx, &mut tab, mode, click(place(&texts, NOISE_LABEL)));
+    let (_, asked) = draw_as(
+        &ctx,
+        &mut tab,
+        mode,
+        click(place(&texts, NOISE_LABEL)),
+        None,
+    );
     assert_eq!(asked, Some(Ask::IgnoreNoise(true)));
-    let (_, asked) = draw_as(&ctx, &mut tab, mode, click(place(&texts, "Copy the diff")));
+    let (_, asked) = draw_as(
+        &ctx,
+        &mut tab,
+        mode,
+        click(place(&texts, "Copy the diff")),
+        None,
+    );
     assert_eq!(asked, Some(Ask::Copy));
 }
 
@@ -523,7 +552,13 @@ fn identical_outputs_leave_nothing_to_copy() {
     let texts = draw(&ctx, &mut tab, Vec::new());
 
     let mode = ViewMode::Unified;
-    let (_, asked) = draw_as(&ctx, &mut tab, mode, click(place(&texts, "Copy the diff")));
+    let (_, asked) = draw_as(
+        &ctx,
+        &mut tab,
+        mode,
+        click(place(&texts, "Copy the diff")),
+        None,
+    );
 
     assert_eq!(asked, None);
     assert_eq!(tab.diff(Lang::EnUs), None);
@@ -575,21 +610,21 @@ fn the_next_and_previous_differences_are_brought_into_view() {
         // Unfolded, the differences are far apart.
         tab.unfolded.extend(0..3);
         let ctx = egui::Context::default();
-        let texts = draw_as(&ctx, &mut tab, mode, Vec::new()).0;
+        let texts = draw_as(&ctx, &mut tab, mode, Vec::new(), None).0;
         assert!(!texts.iter().any(|(text, _)| text == "first change"));
 
         tab.jump = Some(Jump::Next);
-        let texts = draw_as(&ctx, &mut tab, mode, Vec::new()).0;
+        let texts = draw_as(&ctx, &mut tab, mode, Vec::new(), None).0;
         assert_eq!(tab.current, Some(0));
         place(&texts, "first change");
         place(&texts, "1/2");
 
-        let texts = draw_as(&ctx, &mut tab, mode, click(place(&texts, "Next"))).0;
+        let texts = draw_as(&ctx, &mut tab, mode, click(place(&texts, "Next")), None).0;
         place(&texts, "second change");
         place(&texts, "2/2");
 
         tab.jump = Some(Jump::Previous);
-        let texts = draw_as(&ctx, &mut tab, mode, Vec::new()).0;
+        let texts = draw_as(&ctx, &mut tab, mode, Vec::new(), None).0;
         place(&texts, "first change");
         assert_eq!(tab.current, Some(0));
     }
@@ -659,4 +694,33 @@ fn a_comparison_with_the_history_says_secrets_are_masked_on_both_sides() {
     let texts = draw(&egui::Context::default(), &mut tab, Vec::new());
 
     assert!(place(&texts, note).top() < place(&texts, "+1").top());
+}
+
+const TOKEN: &str = "ghp_0123456789abcdefghijklmnopqrstuvwxyz";
+
+#[test]
+fn the_comparison_shows_no_secret_while_they_are_masked() {
+    let secret = format!("token {TOKEN}");
+    let other = format!("token {TOKEN} kept");
+    let mut tab = tab(&["same", &secret], &["same", &other]);
+    tab.old.command = Some(format!("curl -H {TOKEN}"));
+    let redactor = RefCell::new(Redactor::default());
+    let ctx = egui::Context::default();
+
+    for mode in [ViewMode::Unified, ViewMode::SideBySide] {
+        let (texts, _) = draw_as(&ctx, &mut tab, mode, Vec::new(), Some(&redactor));
+
+        assert!(
+            texts.iter().all(|(text, _)| !text.contains("ghp_")),
+            "{texts:?}"
+        );
+        assert!(
+            texts.iter().any(|(text, _)| text.ends_with("• kept")),
+            "{texts:?}"
+        );
+    }
+
+    // Switched off, the lines are shown as they are.
+    let (texts, _) = draw_as(&ctx, &mut tab, ViewMode::Unified, Vec::new(), None);
+    assert!(texts.iter().any(|(text, _)| *text == other), "{texts:?}");
 }

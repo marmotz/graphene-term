@@ -1,10 +1,11 @@
 //! The toasts of a session: short notices (about a paste, a program's copy or a failure)
 //! stacked, how long each shows, where they are and what closes them.
 
+use std::borrow::Cow;
 use std::time::{Duration, Instant};
 
 use crate::assistant::answer::Refusal as CommandRefusal;
-use crate::i18n::{self, AssistantMsg, Lang, Msg, SettingsMsg, TerminalMsg};
+use crate::i18n::{self, AssistantMsg, Lang, Msg, SettingsMsg, TerminalMsg, UiText};
 use crate::renderer::UiFont;
 use crate::renderer::chrome::key_hints::KeyHintsLayout;
 use crate::renderer::chrome::shown_keys::ShownKeysLayout;
@@ -29,8 +30,8 @@ const CAPACITY: usize = 3;
 /// What a toast says.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum ToastNotice {
-    /// The presentation mode of the window was turned on.
-    PresentationStarted,
+    /// The presentation mode of the window was turned on, with the secrets `masked`.
+    PresentationStarted { masked: bool },
     /// Control characters were removed from the pasted text.
     PasteCleaned,
     /// A program wrote the clipboard.
@@ -96,7 +97,7 @@ pub(super) enum ToastNotice {
 impl ToastNotice {
     fn level(&self) -> ToastLevel {
         match self {
-            Self::PresentationStarted
+            Self::PresentationStarted { .. }
             | Self::PasteCleaned
             | Self::ProgramCopied
             | Self::Copied
@@ -136,7 +137,11 @@ impl ToastNotice {
             i18n::text(lang, &Msg::Assistant(AssistantMsg::Refusal(*refusal))).to_string()
         };
         match self {
-            Self::PresentationStarted => Msg::Terminal(TerminalMsg::PresentationStarted),
+            Self::PresentationStarted { masked } => Msg::Terminal(if *masked {
+                TerminalMsg::PresentationStartedMasked
+            } else {
+                TerminalMsg::PresentationStarted
+            }),
             Self::PasteCleaned => Msg::Terminal(TerminalMsg::PasteCleaned),
             Self::ProgramCopied => Msg::Terminal(TerminalMsg::ProgramCopied),
             Self::ProgramCopyRefused => Msg::Terminal(TerminalMsg::ProgramCopyRefused),
@@ -424,7 +429,14 @@ impl Session {
             .toasts
             .shown
             .iter()
-            .map(|toast| i18n::text(self.lang, &toast.notice.message(self.lang)))
+            .map(|toast| {
+                let message = i18n::text(self.lang, &toast.notice.message(self.lang));
+                // A file name, an address or an error may hold a secret.
+                match self.masked(&message) {
+                    Cow::Owned(masked) => UiText::user(masked),
+                    Cow::Borrowed(_) => message,
+                }
+            })
             .collect();
         let entries: Vec<ToastEntry<'_>> = self
             .toasts

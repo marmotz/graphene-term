@@ -216,3 +216,35 @@ fn a_bookmark_name_is_masked() {
         })
     );
 }
+
+#[test]
+fn a_range_of_a_masked_text_covers_the_bullets_of_its_characters() {
+    let original = "token='日本語abc' ok";
+    let masked = Redactor::default().text(original).into_owned();
+    let range_of = |text: &str, part: &str| {
+        let start = text.find(part).expect("part of the text");
+        start..start + part.len()
+    };
+
+    for (part, shown) in [
+        ("token", "token".to_owned()),
+        ("本語a", bullets(5)),
+        ("' ok", "' ok".to_owned()),
+    ] {
+        let range = masked_range(original, &masked, &range_of(original, part));
+        assert_eq!(&masked[range], shown);
+    }
+    let whole = masked_range(original, &masked, &(0..original.len()));
+    assert_eq!(whole, 0..masked.len());
+}
+
+#[test]
+fn the_screen_mask_leaves_texts_alone_without_a_redactor() {
+    assert_eq!(ScreenMask::default().text(TOKEN), TOKEN);
+    assert_eq!(ScreenMask::default().known(), None);
+
+    let redactor = RefCell::new(Redactor::default());
+    let mask = ScreenMask::new(Some(&redactor));
+    assert_eq!(mask.text(TOKEN), bullets(40));
+    assert_eq!(mask.known(), Some(1));
+}

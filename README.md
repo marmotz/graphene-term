@@ -130,7 +130,8 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   [windows](docs/en/tabs-and-panes.md#windows).
 - **Presentation mode** from the command palette or the right-click menu, enlarging the text
   of the panes of a window to show it, showing the shortcuts and special keys pressed (never
-  the typed text) and muting its notifications:
+  the typed text), muting its notifications and masking the secrets it recognizes on screen
+  (not every secret):
   [presentation mode](docs/en/tabs-and-panes.md#presentation-mode).
 - **Reopen closed tabs and panes** with `Ctrl+Alt+U` (`Cmd+Shift+T` on macOS), layout,
   directories and name included, with new shells, and their previous output when the block

@@ -2,7 +2,9 @@
 //! it (`renderer::egui_layer::context_menu`), in points.
 
 use crate::i18n::ActionMsg;
+use crate::renderer::frame::redact::ScreenMask;
 use alacritty_terminal::vte::ansi::Rgb;
+use std::borrow::Cow;
 use uuid::Uuid;
 use winit::keyboard::{Key, NamedKey};
 
@@ -270,6 +272,24 @@ pub enum Item {
         reason: UiText,
     },
     Separator,
+}
+
+/// Masks the secrets the labels of `items` may hold: the names of tab groups, of other
+/// windows and of profiles are the user's or a program's.
+pub fn mask_labels(items: &mut [Item], mask: ScreenMask<'_>) {
+    for item in items {
+        let label = match item {
+            Item::Entry { label, .. } | Item::Unavailable { label, .. } => label,
+            Item::Submenu { label, entries } => {
+                mask_labels(entries, mask);
+                label
+            }
+            Item::Separator => continue,
+        };
+        if let Cow::Owned(masked) = mask.text(label) {
+            *label = UiText::user(masked);
+        }
+    }
 }
 
 /// State for the blocks targeted by a pane-menu click on a finished block.

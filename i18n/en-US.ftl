@@ -533,6 +533,7 @@ settings-field = { $field ->
     [presentation-text-size] Text size (%)
     [presentation-show-keys] Show the keys pressed
     [presentation-mute-notifications] Mute notifications
+    [presentation-mask-secrets] Mask secrets
     [snippets-project] Load the snippets of projects
     [ssh-integration] Integration
     [default-profile] Default profile
@@ -651,6 +652,7 @@ settings-field-hint = { $field ->
     [presentation-text-size] Text of the panes in presentation mode; 100 keeps its size. Default: { $default }.
     [presentation-show-keys] Shortcuts and special keys in presentation mode, never the typed text. Default: on.
     [presentation-mute-notifications] No desktop notification or badge in presentation mode. Default: on.
+    [presentation-mask-secrets] Recognized secrets drawn as bullets in presentation mode. Detection does not find every secret. Default: on.
     [snippets-project] Reads .graphene/snippets here and above. Default: on.
     [ssh-integration] Command blocks on the hosts reached with ssh. Default: cached.
     [default-profile] Profile of the panes opened without one, from the profiles folder. Default: none.
@@ -1096,6 +1098,7 @@ tip-via-palette = Palette
 
 ## Toast in the bottom right corner of the panes
 presentation-started = Presentation mode is on.
+presentation-started-masked = Presentation mode is on. Secrets are masked, but detection does not find every one.
 paste-cleaned = Control characters were removed from the pasted text.
 program-copied = A program copied text to the clipboard.
 tab-not-moved = The tab could not be moved.

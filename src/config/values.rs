@@ -489,6 +489,8 @@ pub struct PresentationConfig {
     pub show_keys: bool,
     /// No desktop notification nor badge while the mode is on.
     pub mute_notifications: bool,
+    /// The secrets recognized are drawn as bullets; detection does not find every one.
+    pub mask_secrets: bool,
 }
 
 impl Default for PresentationConfig {
@@ -497,6 +499,7 @@ impl Default for PresentationConfig {
             text_size: DEFAULT_PRESENTATION_TEXT_SIZE,
             show_keys: true,
             mute_notifications: true,
+            mask_secrets: true,
         }
     }
 }

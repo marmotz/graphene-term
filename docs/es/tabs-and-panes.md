@@ -216,9 +216,34 @@ insignia. Las demás ventanas siguen notificando. Ponga
 [`presentation.mute_notifications`](configuration.md#presentation) en `false` para conservar
 las notificaciones.
 
-El modo solo afecta a la ventana donde lo activa, y un breve aviso lo indica. No cambia
-ningún ajuste ni ningún zoom: al salir se restaura todo, y no se recuerda en el siguiente
-inicio.
+Los secretos que Graphene reconoce, como claves, tokens y contraseñas, se dibujan como
+viñetas (`•`) del mismo ancho: en los paneles (historial, salida en curso y la línea que
+escribe), en los títulos de las pestañas, los paneles y la ventana, en la paleta de
+comandos, los menús, las descripciones emergentes de los enlaces, los mensajes y las
+comparaciones. Un valor reconocido una vez queda oculto dondequiera que vuelva a aparecer
+en la ventana hasta que salga del modo. Las [reglas](configuration.md#secrets) son las
+mismas que en el resto, incluidas las suyas. Solo cambia lo que se muestra: **copiar un
+pasaje oculto da el texto real**. Ponga
+[`presentation.mask_secrets`](configuration.md#presentation) en `false` para no ocultar nada.
+
+**La detección no encuentra todos los secretos.** En particular:
+
+- Un secreto solo se oculta una vez reconocido: los primeros caracteres de un token como
+  `ghp_…` se ven mientras lo escribe. A partir de seis caracteres, ese comienzo se recuerda
+  y queda oculto en todas partes hasta que salga del modo.
+- Solo se lee lo que está en pantalla y las 100 líneas de encima (hasta 100 más para
+  completar una línea ajustada): lo que empieza más arriba, o está en una salida plegada u
+  oculta, no se lee.
+- Un token cortado por una columna de una vista estructurada puede no reconocerse, y la
+  explicación de un comando fallido se lee línea por línea.
+- No se ocultan: las imágenes, su nombre de usuario, el de la máquina y su carpeta
+  personal, los diálogos (como la vista previa de un pegado o de una copia pedida por un
+  programa) ni los campos de texto (búsqueda, consulta de la paleta, cambio de nombre), el
+  [asistente](assistant.md) y la ventana de exportación, que tienen su propio ocultado.
+
+El modo solo afecta a la ventana donde lo activa, y un breve aviso lo indica,
+recordando los límites de la detección cuando se ocultan los secretos. No cambia ningún
+ajuste ni ningún zoom: al salir se restaura todo, y no se recuerda en el siguiente inicio.
 
 ## Paneles
 

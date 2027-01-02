@@ -4,6 +4,8 @@
 //! foot. The window handles the keys and the input method, and edits the model: this
 //! view only reports the clicks and the wheel.
 
+use std::borrow::Cow;
+
 use alacritty_terminal::vte::ansi::Rgb;
 use egui::text::{LayoutJob, TextFormat, TextWrapping};
 use egui::{
@@ -18,6 +20,7 @@ use crate::renderer::UiFont;
 use crate::renderer::chrome::command_palette::{
     CommandPalette, HostSplits, MARGIN, PADDING, PaletteGroup, TOP, VISIBLE_ROWS,
 };
+use crate::renderer::frame::redact::ScreenMask;
 use crate::theme::palette::UiColors;
 
 use super::fonts;
@@ -94,13 +97,14 @@ impl Colors {
 }
 
 /// Draws `palette` over the whole width of `ui`, with the text being composed by the
-/// input method.
+/// input method. The labels and descriptions of the entries are shown through `mask`.
 pub fn command_palette(
     ui: &mut Ui,
     palette: &CommandPalette,
     preedit: Option<&str>,
     lang: Lang,
     colors: &UiColors,
+    mask: ScreenMask<'_>,
 ) -> PaletteFrame {
     let colors = Colors::new(colors);
     ui.spacing_mut().item_spacing = egui::Vec2::ZERO;
@@ -134,7 +138,7 @@ pub fn command_palette(
                     }
                     title(ui, lang, section, &colors);
                 }
-                if row(ui, palette, index, &colors) {
+                if row(ui, palette, index, &colors, mask) {
                     clicked = Some(PaletteClick::Row(index));
                 }
             }
@@ -325,7 +329,13 @@ fn title(ui: &mut Ui, lang: Lang, group: PaletteGroup, colors: &Colors) {
 /// The row of match `index`: the icon of its group, its label, its shortcut at the right edge, and when it is
 /// selected the description of its entry on a line under them. Returns whether it was
 /// clicked.
-fn row(ui: &mut Ui, palette: &CommandPalette, index: usize, colors: &Colors) -> bool {
+fn row(
+    ui: &mut Ui,
+    palette: &CommandPalette,
+    index: usize,
+    colors: &Colors,
+    mask: ScreenMask<'_>,
+) -> bool {
     let found = &palette.matches()[index];
     let entry = palette.entry(found);
     let selected = index == palette.selected();
@@ -374,16 +384,17 @@ fn row(ui: &mut Ui, palette: &CommandPalette, index: usize, colors: &Colors) -> 
         }
         None => right,
     };
-    let job = label_job(
-        &entry.label,
-        &found.indices,
-        &font,
-        colors,
-        label_right - left,
-    );
+    let label = mask.text(&entry.label);
+    // A wide character takes two bullets: the indices of the matches would not fit.
+    let matched: &[usize] = match label {
+        Cow::Borrowed(_) => &found.indices,
+        Cow::Owned(_) => &[],
+    };
+    let job = label_job(&label, matched, &font, colors, label_right - left);
     painter.galley(pos2(left, top), painter.layout_job(job), colors.text);
     if let Some(description) = description {
-        let job = one_line(description.as_str(), small, colors.dim, right - left);
+        let description = mask.text(description.as_str());
+        let job = one_line(&description, small, colors.dim, right - left);
         painter.galley(pos2(left, top + line), painter.layout_job(job), colors.dim);
     }
     response.clicked()

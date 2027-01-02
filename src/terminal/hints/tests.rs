@@ -1,4 +1,5 @@
 use super::*;
+use crate::renderer::frame::redact::FrameText;
 use crate::theme::palette::Palette;
 use crate::timeline::block_selection::BlockSelection;
 use crate::timeline::testing::{Session, start};
@@ -214,7 +215,8 @@ fn mode_of(output: &str) -> HintMode {
         &BlockSelection::default(),
     );
     let targets = targets(&session.timeline, &session.term, &rows, &[]);
-    HintMode::new(frame, rows, targets)
+    let text = FrameText::read(&rows, &session.timeline, &session.term);
+    HintMode::new(frame, text, rows, targets)
 }
 
 fn mode() -> HintMode {
@@ -369,8 +371,10 @@ fn keys_pressed_while_waiting_are_replayed() {
     let ready = mode();
     let targets = ready.targets().to_vec();
     let deadline = Instant::now();
-    let waiting =
-        || HintMode::waiting(ready.base.clone(), ready.rows.clone(), Vec::new(), deadline);
+    let waiting = || {
+        let (base, text) = (ready.base.clone(), ready.text.clone());
+        HintMode::waiting(base, text, ready.rows.clone(), Vec::new(), deadline)
+    };
 
     let mut mode = waiting();
     assert_eq!(mode.phase(), Phase::Waiting { deadline });

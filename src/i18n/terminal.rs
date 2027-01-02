@@ -221,6 +221,8 @@ messages! {
         TipViaPalette => "tip-via-palette",
         /// Toast saying that control characters were removed from a paste.
         PresentationStarted => "presentation-started",
+        /// The same with the secrets masked, whose detection has limits.
+        PresentationStartedMasked => "presentation-started-masked",
         PasteCleaned => "paste-cleaned",
         /// Toast saying that a program wrote the clipboard.
         ProgramCopied => "program-copied",

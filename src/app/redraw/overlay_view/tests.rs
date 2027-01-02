@@ -8,6 +8,7 @@ use crate::renderer::chrome::context_menu::{Command as MenuCommand, ContextMenu,
 use crate::renderer::chrome::dialog::RerunDirectory;
 use crate::renderer::chrome::dialog::{Answer, ConfirmClose, GuardRequest, SshModeRequest, Target};
 use crate::renderer::egui_layer::fonts::{self, Faces};
+use crate::renderer::frame::redact::ScreenMask;
 use crate::terminal::PaneId;
 use crate::theme::palette::Palette;
 use crate::timeline::BlockId;
@@ -25,7 +26,14 @@ fn shapes(ctx: &egui::Context, overlay: &mut Overlay) -> (OverlayFrame, Vec<Shap
     };
     let mut shown = OverlayFrame::default();
     let mut output = ctx.run_ui(input, |ui| {
-        shown = show(ui, overlay, Lang::EnUs, None, &Palette::blank());
+        shown = show(
+            ui,
+            overlay,
+            Lang::EnUs,
+            None,
+            &Palette::blank(),
+            ScreenMask::default(),
+        );
     });
     output.textures_delta.clear();
     let shapes = output.shapes.into_iter().map(|c| c.shape).collect();
@@ -46,7 +54,14 @@ fn frame(
     };
     let mut shown = OverlayFrame::default();
     let mut output = ctx.run_ui(input, |ui| {
-        shown = show(ui, overlay, Lang::EnUs, preedit, &Palette::blank());
+        shown = show(
+            ui,
+            overlay,
+            Lang::EnUs,
+            preedit,
+            &Palette::blank(),
+            ScreenMask::default(),
+        );
     });
     output.textures_delta.clear();
     let texts = output

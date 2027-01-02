@@ -26,6 +26,7 @@ use self::widgets::Widgets;
 use super::Session;
 use super::effects::EffectCursor;
 use super::keyboard::ImeTarget;
+use super::presentation;
 use crate::renderer::chrome::ChromeButton;
 use crate::renderer::chrome::tmux_card::TmuxButton;
 
@@ -79,7 +80,9 @@ impl Session {
             }
         }
         self.redraw_at = None;
+        let known = self.screen_mask().known();
         self.draw(event_loop);
+        self.follow_masking(known);
         self.place_ime_area();
         self.redraw_stats.redraw_done(start);
     }
@@ -216,6 +219,7 @@ impl Session {
                     keys: &self.keybindings,
                     preedit: self.ime.preedit(),
                     palette: &self.palette,
+                    mask: presentation::screen_mask(self.presentation.as_ref()),
                 };
                 let chrome = widgets::ChromeView {
                     tab_bar: &tab_bar,

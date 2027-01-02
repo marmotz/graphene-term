@@ -403,6 +403,7 @@ ganz ausgewählt wird.
 | `text_size`          | `150`    | Prozentwert von 100 bis 300: Textgröße der Bereiche im [Präsentationsmodus](tabs-and-panes.md#präsentationsmodus). `100` behält die Größe.                |
 | `show_keys`          | `true`   | `true` oder `false`. Zeigt die gedrückten Kürzel und Sondertasten, nie den getippten Text, im [Präsentationsmodus](tabs-and-panes.md#präsentationsmodus). |
 | `mute_notifications` | `true`   | `true` oder `false`. Keine Desktop-Benachrichtigung und kein Abzeichen im [Präsentationsmodus](tabs-and-panes.md#präsentationsmodus).                     |
+| `mask_secrets`       | `true`   | `true` oder `false`. Stellt erkannte Geheimnisse im [Präsentationsmodus](tabs-and-panes.md#präsentationsmodus) als Punkte dar; die Erkennung findet nicht jedes. |
 
 ### `[theme]`
 

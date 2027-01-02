@@ -379,6 +379,7 @@ word_separators = ",│`|\"' ()[]{}<>\t"
 | `text_size`          | `150`   | Percentage from 100 to 300: size of the text of the panes in [presentation mode](tabs-and-panes.md#presentation-mode). `100` keeps the size.        |
 | `show_keys`          | `true`  | `true` or `false`. Shows the shortcuts and special keys pressed, never the typed text, in [presentation mode](tabs-and-panes.md#presentation-mode). |
 | `mute_notifications` | `true`  | `true` or `false`. No desktop notification nor badge in [presentation mode](tabs-and-panes.md#presentation-mode).                                   |
+| `mask_secrets`       | `true`  | `true` or `false`. Draws the recognized secrets as bullets in [presentation mode](tabs-and-panes.md#presentation-mode); detection does not find every one. |
 
 ### `[theme]`
 

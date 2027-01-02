@@ -10,11 +10,13 @@ pub(super) use view::show;
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::platform::clock;
+use crate::renderer::frame::redact::ScreenMask;
 use crate::state::compare::{CompareState, ViewMode};
 use crate::state::history::Fingerprint;
 use crate::terminal::PaneId;
@@ -210,9 +212,46 @@ pub(super) struct CompareTab {
     pub current: Option<usize>,
     /// The move to another difference asked for, applied by the next frame.
     pub jump: Option<Jump>,
+    /// The lines of its sides as shown while secrets are masked.
+    masked: Option<Rc<MaskedSides>>,
+}
+
+/// The lines of both sides of a comparison with their secrets masked.
+#[derive(Debug)]
+pub(super) struct MaskedSides {
+    /// The computation, the order of the sides and the number of secrets recognised
+    /// they were masked with.
+    made_of: (u64, bool, usize),
+    pub old: Vec<String>,
+    pub new: Vec<String>,
 }
 
 impl CompareTab {
+    /// The lines of its sides as `mask` shows them, `None` while it is off. They are
+    /// kept until the sides or the secrets recognised change.
+    pub fn masked_sides(&mut self, mask: ScreenMask<'_>) -> Option<Rc<MaskedSides>> {
+        let made_of = (self.generation, self.swapped, mask.known()?);
+        if self
+            .masked
+            .as_ref()
+            .is_none_or(|masked| masked.made_of != made_of)
+        {
+            // Each side as one text: a private key spans lines.
+            let lines = |side: &Side| -> Vec<String> {
+                mask.text(&side.lines.join("\n"))
+                    .split('\n')
+                    .map(str::to_owned)
+                    .collect()
+            };
+            self.masked = Some(Rc::new(MaskedSides {
+                made_of,
+                old: lines(&self.old),
+                new: lines(&self.new),
+            }));
+        }
+        self.masked.clone()
+    }
+
     /// Whether one of its sides comes from the history.
     fn has_recorded_side(&self) -> bool {
         [&self.old, &self.new]
@@ -231,15 +270,10 @@ impl CompareTab {
         if self.swapped { &self.old } else { &self.new }
     }
 
-    /// The text of an identical line, that of the newer side: the two may differ by what
-    /// the comparison leaves out.
-    fn equal_text(&self, old: usize, new: usize) -> Option<&str> {
-        let (lines, index) = if self.swapped {
-            (&self.old.lines, old)
-        } else {
-            (&self.new.lines, new)
-        };
-        lines.get(index).map(String::as_str)
+    /// Where an identical line is read, in the newer side: the two may differ by what
+    /// the comparison leaves out. Whether it is the old side, and the line there.
+    fn equal_line(&self, old: usize, new: usize) -> (bool, usize) {
+        (self.swapped, if self.swapped { old } else { new })
     }
 
     /// Its difference as a unified diff, from the left side to the right one. `None`
@@ -301,6 +335,13 @@ pub(super) struct Compares {
 }
 
 impl Compares {
+    /// Drops what was masked: the masking changed.
+    pub fn forget_masked(&mut self) {
+        for tab in &mut self.tabs {
+            tab.masked = None;
+        }
+    }
+
     /// Marks `source` in place of the former mark of the window.
     pub fn mark(&mut self, source: Source) {
         self.marked = Some(source);
@@ -438,6 +479,7 @@ impl Compares {
             scroll: None,
             current: None,
             jump: None,
+            masked: None,
         };
         let job = tab.job();
         self.tabs.push(tab);

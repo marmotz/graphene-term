@@ -396,6 +396,7 @@ doble clic.
 | `text_size`          | `150`       | Porcentaje de 100 a 300: tamaño del texto de los paneles en [modo presentación](tabs-and-panes.md#modo-presentación). `100` mantiene el tamaño.         |
 | `show_keys`          | `true`      | `true` o `false`. Muestra los atajos y teclas especiales pulsados, nunca el texto escrito, en [modo presentación](tabs-and-panes.md#modo-presentación). |
 | `mute_notifications` | `true`      | `true` o `false`. Sin notificaciones de escritorio ni insignia en [modo presentación](tabs-and-panes.md#modo-presentación).                             |
+| `mask_secrets`       | `true`      | `true` o `false`. Dibuja como viñetas los secretos reconocidos en [modo presentación](tabs-and-panes.md#modo-presentación); la detección no los encuentra todos. |
 
 ### `[theme]`
 

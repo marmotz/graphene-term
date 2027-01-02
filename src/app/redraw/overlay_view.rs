@@ -23,6 +23,7 @@ use crate::renderer::egui_layer::text::{Shown, Style, Texts};
 use crate::renderer::egui_layer::text_field::{
     ROW_PADDING, TEXT_PADDING, field_with_caret, text_area, text_field,
 };
+use crate::renderer::frame::redact::ScreenMask;
 use crate::snippets::fill::SnippetFill;
 use crate::theme::palette::{Palette, UiColors};
 
@@ -97,6 +98,7 @@ pub(super) fn show(
     lang: Lang,
     preedit: Option<&str>,
     colors: &Palette,
+    mask: ScreenMask<'_>,
 ) -> OverlayFrame {
     match overlay {
         Overlay::Export(window) => OverlayFrame {
@@ -116,7 +118,9 @@ pub(super) fn show(
         }
         Overlay::Name(rename) => name_box(ui, rename, lang, preedit),
         Overlay::Watch(watch) => watch_box(ui, watch, lang, preedit),
-        Overlay::Palette { palette, .. } => palette_box(ui, palette, lang, preedit, &colors.ui),
+        Overlay::Palette { palette, .. } => {
+            palette_box(ui, palette, lang, preedit, &colors.ui, mask)
+        }
         Overlay::SnippetPopup(fill) => snippet_popup(ui, fill, lang, preedit, colors),
         Overlay::Confirm(confirm) => {
             dialog(ui, &DialogContent::confirm(confirm, lang), lang, &colors.ui)
@@ -315,6 +319,7 @@ fn palette_box(
     lang: Lang,
     preedit: Option<&str>,
     colors: &UiColors,
+    mask: ScreenMask<'_>,
 ) -> OverlayFrame {
     let modal = ModalBox {
         id: "palette",
@@ -324,7 +329,7 @@ fn palette_box(
         placement: Placement::Top,
     };
     let shown = modal.show(ui.ctx(), |ui| {
-        command_palette(ui, palette, preedit, lang, colors)
+        command_palette(ui, palette, preedit, lang, colors, mask)
     });
     let frame = shown.inner;
     let asked = if shown.closed {

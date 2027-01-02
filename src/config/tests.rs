@@ -573,6 +573,7 @@ type = "claude-code"
 text_size = 220
 show_keys = false
 mute_notifications = false
+mask_secrets = false
 
 [blocks]
 show_duration = false
@@ -696,6 +697,7 @@ when = 'user == "root"'
                 text_size: 220,
                 show_keys: false,
                 mute_notifications: false,
+                mask_secrets: false,
             },
             blocks: BlocksConfig {
                 show_duration: false,

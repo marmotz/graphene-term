@@ -461,8 +461,9 @@ impl Session {
     pub(super) fn new_menu(
         &self,
         (x, y): (f32, f32),
-        items: Vec<context_menu::Item>,
+        mut items: Vec<context_menu::Item>,
     ) -> ContextMenu {
+        context_menu::mask_labels(&mut items, self.screen_mask());
         let scale = self.window.scale_factor() as f32;
         ContextMenu::new((x / scale, y / scale), items)
             .with_line_height(self.menu_metrics().line_height)

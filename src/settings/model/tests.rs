@@ -256,7 +256,8 @@ fn the_ime_remote_control_tips_and_file_paths_switches_show_and_write_their_key(
         &[
             Field::PresentationTextSize,
             Field::PresentationShowKeys,
-            Field::PresentationMuteNotifications
+            Field::PresentationMuteNotifications,
+            Field::PresentationMaskSecrets
         ]
     );
     assert_eq!(
@@ -274,6 +275,11 @@ fn the_ime_remote_control_tips_and_file_paths_switches_show_and_write_their_key(
             Field::PresentationMuteNotifications,
             "presentation",
             "mute_notifications",
+        ),
+        (
+            Field::PresentationMaskSecrets,
+            "presentation",
+            "mask_secrets",
         ),
         (Field::FilePaths, "links", "file_paths"),
         (Field::TabIcons, "tabs", "icons"),

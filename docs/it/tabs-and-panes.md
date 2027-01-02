@@ -220,9 +220,37 @@ badge. Le altre finestre continuano a notificare. Imposta
 [`presentation.mute_notifications`](configuration.md#presentation) su `false` per mantenere
 le notifiche.
 
-La modalità riguarda solo la finestra in cui la attivi, e un breve avviso la segnala. Non
-cambia alcuna impostazione né alcuno zoom: uscendo si ripristina tutto, e non viene
-ricordata al prossimo avvio.
+I segreti che Graphene riconosce, come chiavi, token e password, sono disegnati come
+pallini (`•`) della stessa larghezza: nei riquadri (cronologia, output in corso e la riga
+che digiti), nei titoli delle schede, dei riquadri e della finestra, nella tavolozza dei
+comandi, nei menu, nei suggerimenti dei link, nei messaggi e nei confronti. Un valore
+riconosciuto una volta resta nascosto ovunque ricompaia nella finestra finché non esci
+dalla modalità. Le [regole](configuration.md#secrets) sono le stesse che altrove, comprese
+le tue. Cambia solo ciò che è mostrato: **copiando un passaggio nascosto si ottiene il
+testo reale**. Imposta
+[`presentation.mask_secrets`](configuration.md#presentation) su `false` per non nascondere
+nulla.
+
+**Il rilevamento non trova tutti i segreti.** In particolare:
+
+- Un segreto è nascosto solo una volta riconosciuto: i primi caratteri di un token come
+  `ghp_…` si vedono mentre lo digiti. Da sei caratteri in poi, un tale inizio viene
+  ricordato e resta nascosto ovunque finché non esci dalla modalità.
+- Vengono letti solo ciò che è sullo schermo e le 100 righe sopra (fino ad altre 100 per
+  completare una riga andata a capo): ciò che inizia più in alto, o si trova in un output
+  ripiegato o nascosto, no.
+- Un token tagliato da una colonna di una vista strutturata può non essere riconosciuto, e
+  la spiegazione di un comando fallito è letta riga per riga.
+- Non vengono nascosti: le immagini, il tuo nome utente, il nome della macchina e la tua
+  cartella personale, le finestre di dialogo (come l'anteprima di un incollaggio o di una
+  copia chiesta da un programma) e i campi di testo (ricerca, richiesta della tavolozza,
+  rinomina), l'[assistente](assistant.md) e la finestra di esportazione, che hanno un
+  proprio mascheramento.
+
+La modalità riguarda solo la finestra in cui la attivi, e un breve avviso la segnala,
+ricordando i limiti del rilevamento quando i segreti sono nascosti. Non cambia alcuna
+impostazione né alcuno zoom: uscendo si ripristina tutto, e non viene ricordata al
+prossimo avvio.
 
 ## Riquadri
 

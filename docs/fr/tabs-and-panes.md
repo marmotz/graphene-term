@@ -225,9 +225,35 @@ autres fenêtres continuent de notifier. Réglez
 [`presentation.mute_notifications`](configuration.md#presentation) à `false` pour garder les
 notifications.
 
-Le mode ne concerne que la fenêtre où vous l'activez, et un bref toast le signale. Il ne
-change aucun réglage ni aucun zoom : le quitter restaure tout, et il n'est pas repris au
-lancement suivant.
+Les secrets que Graphene reconnaît, comme les clés, les jetons et les mots de passe, sont
+remplacés par des puces (`•`) de même largeur : dans les panneaux (historique, sortie en
+cours et ligne que vous tapez), dans les titres des onglets, des panneaux et de la fenêtre,
+dans la palette de commandes, les menus, les infobulles des liens, les messages et les
+comparaisons. Une valeur reconnue une fois reste masquée partout où elle réapparaît dans la
+fenêtre jusqu'à ce que vous quittiez le mode. Les [règles](configuration.md#secrets) sont
+les mêmes qu'ailleurs, les vôtres comprises. Seul l'affichage change : **copier un passage
+masqué donne le texte réel**. Réglez
+[`presentation.mask_secrets`](configuration.md#presentation) à `false` pour ne rien masquer.
+
+**La détection ne trouve pas tous les secrets.** En particulier :
+
+- Un secret n'est masqué qu'une fois reconnu : les premiers caractères d'un jeton comme
+  `ghp_…` sont visibles pendant que vous le tapez. À partir de six caractères, un tel début
+  est retenu et reste masqué partout jusqu'à ce que vous quittiez le mode.
+- Seuls ce qui est à l'écran et les 100 lignes au-dessus sont lus (jusqu'à 100 de plus pour
+  compléter une ligne repliée) : ce qui commence plus haut, ou se trouve dans une sortie
+  repliée ou cachée, ne l'est pas.
+- Un jeton coupé par une colonne d'une vue structurée peut ne pas être reconnu, et
+  l'explication d'une commande en échec est lue ligne par ligne.
+- Ne sont pas masqués : les images, votre nom d'utilisateur, celui de la machine et votre
+  dossier personnel, les dialogues (comme l'aperçu d'un collage ou d'une copie demandée par
+  un programme) et les champs de saisie (recherche, requête de la palette, renommage),
+  l'[assistant](assistant.md) et la fenêtre d'export, qui ont leur propre masquage.
+
+Le mode ne concerne que la fenêtre où vous l'activez, et un bref toast le signale, en
+rappelant les limites de la détection quand les secrets sont masqués. Il ne change aucun
+réglage ni aucun zoom : le quitter restaure tout, et il n'est pas repris au lancement
+suivant.
 
 ## Panneaux
 

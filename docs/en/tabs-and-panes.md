@@ -205,7 +205,31 @@ windows keep notifying. Set
 [`presentation.mute_notifications`](configuration.md#presentation) to `false` to keep the
 notifications.
 
-The mode only concerns the window where you turn it on, and a short toast says it is on.
+The secrets Graphene recognizes, such as keys, tokens and passwords, are drawn as bullets
+(`•`) of the same width: in the panes (scrollback, running output and the line you type),
+in the titles of the tabs, panes and window, in the command palette, the menus, the link
+tooltips, the messages and the comparisons. A value recognized once is hidden wherever it
+shows again in the window until you leave the mode. The [rules](configuration.md#secrets)
+are the same as elsewhere, yours included. Only the display changes: **copying a masked
+passage gives the real text**. Set
+[`presentation.mask_secrets`](configuration.md#presentation) to `false` to mask nothing.
+
+**Detection does not find every secret.** In particular:
+
+- A secret is hidden only once it is recognized: the first characters of a token such as
+  `ghp_…` show while you type it. From six characters on, such a beginning is remembered
+  and stays hidden everywhere until you leave the mode.
+- Only what is on screen and the 100 lines above it are read (up to 100 more to complete a
+  wrapped line): what starts higher, or sits in a folded or hidden output, is not.
+- A token cut short by a column of a structured view may not be recognized, and the
+  explanation of a failed command is read line by line.
+- Not masked: images, your user name, machine name and home folder, the dialogs (such as
+  the preview of a paste or of a copy asked by a program) and the text fields (search,
+  palette query, renaming), the [assistant](assistant.md) and the export window, which
+  have their own masking.
+
+The mode only concerns the window where you turn it on, and a short toast says it is on,
+reminding you that detection has limits when secrets are masked.
 It changes no setting and no zoom, so leaving it restores everything, and it is not
 remembered at the next launch.
 

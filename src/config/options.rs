@@ -208,6 +208,7 @@ pub(crate) fn spec(field: Field) -> Option<&'static OptionSpec> {
         Field::PresentationTextSize => &PRESENTATION_TEXT_SIZE,
         Field::PresentationShowKeys => &PRESENTATION_SHOW_KEYS,
         Field::PresentationMuteNotifications => &PRESENTATION_MUTE_NOTIFICATIONS,
+        Field::PresentationMaskSecrets => &PRESENTATION_MASK_SECRETS,
         Field::BlocksShowDuration => &BLOCKS_SHOW_DURATION,
         Field::BlocksShowExitCode => &BLOCKS_SHOW_EXIT_CODE,
         Field::BlocksShowStartTime => &BLOCKS_SHOW_START_TIME,
@@ -1534,6 +1535,22 @@ const PRESENTATION_MUTE_NOTIFICATIONS: OptionSpec = OptionSpec {
             path,
             &mut config.presentation.mute_notifications,
             &previous.presentation.mute_notifications,
+            Checked::Valid,
+        );
+    },
+};
+
+const PRESENTATION_MASK_SECRETS: OptionSpec = OptionSpec {
+    path: &["presentation", "mask_secrets"],
+    control: Control::Toggle,
+    get: |config| Scalar::Bool(config.presentation.mask_secrets),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.presentation.mask_secrets,
+            &previous.presentation.mask_secrets,
             Checked::Valid,
         );
     },

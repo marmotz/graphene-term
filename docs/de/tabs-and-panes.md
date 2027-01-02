@@ -222,9 +222,37 @@ wird nur das Abzeichen aktualisiert. Die anderen Fenster benachrichtigen weiterh
 Sie [`presentation.mute_notifications`](configuration.md#presentation) auf `false`, um die
 Benachrichtigungen zu behalten.
 
+Geheimnisse, die Graphene erkennt, etwa Schlüssel, Tokens und Passwörter, werden als
+gleich breite Punkte (`•`) dargestellt: in den Bereichen (Verlauf, laufende Ausgabe und
+die Zeile, die Sie tippen), in den Titeln der Tabs, der Bereiche und des Fensters, in der
+Befehlspalette, den Menüs, den Tooltips der Links, den Meldungen und den Vergleichen. Ein
+einmal erkannter Wert bleibt überall verborgen, wo er im Fenster wieder erscheint, bis Sie
+den Modus verlassen. Die [Regeln](configuration.md#secrets) sind dieselben wie sonst, Ihre
+eigenen eingeschlossen. Nur die Anzeige ändert sich: **Wer eine verborgene Stelle kopiert,
+erhält den echten Text**. Setzen Sie
+[`presentation.mask_secrets`](configuration.md#presentation) auf `false`, um nichts zu
+verbergen.
+
+**Die Erkennung findet nicht jedes Geheimnis.** Insbesondere:
+
+- Ein Geheimnis wird erst verborgen, wenn es erkannt ist: Die ersten Zeichen eines Tokens
+  wie `ghp_…` sind beim Tippen sichtbar. Ab sechs Zeichen wird ein solcher Anfang gemerkt
+  und bleibt überall verborgen, bis Sie den Modus verlassen.
+- Gelesen werden nur der Bildschirminhalt und die 100 Zeilen darüber (bis zu 100 weitere,
+  um eine umbrochene Zeile zu vervollständigen): Was weiter oben beginnt oder in einer
+  eingeklappten oder ausgeblendeten Ausgabe steht, nicht.
+- Ein durch eine Spalte einer strukturierten Ansicht abgeschnittenes Token wird
+  möglicherweise nicht erkannt, und die Erklärung eines fehlgeschlagenen Befehls wird
+  zeilenweise gelesen.
+- Nicht verborgen werden: Bilder, Ihr Benutzername, der Rechnername und Ihr persönlicher
+  Ordner, die Dialoge (etwa die Vorschau eines Einfügens oder einer von einem Programm
+  verlangten Kopie) und die Textfelder (Suche, Eingabe der Palette, Umbenennen), der
+  [Assistent](assistant.md) und das Exportfenster, die eigene Maskierungen haben.
+
 Der Modus betrifft nur das Fenster, in dem Sie ihn einschalten, und eine kurze Meldung zeigt
-ihn an. Er ändert weder Einstellungen noch Zoom: Beim Verlassen ist alles wie zuvor, und
-beim nächsten Start ist er nicht mehr aktiv.
+ihn an und erinnert an die Grenzen der Erkennung, wenn Geheimnisse verborgen werden. Er
+ändert weder Einstellungen noch Zoom: Beim Verlassen ist alles wie zuvor, und beim
+nächsten Start ist er nicht mehr aktiv.
 
 ## Bereiche
 

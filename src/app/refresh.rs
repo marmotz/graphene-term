@@ -311,6 +311,7 @@ impl Session {
         self.sync_bars();
         self.notifications = new.notifications.clone();
         self.presentation_config = new.presentation;
+        self.apply_masking(old.secrets != new.secrets);
         self.apply_notification_mute();
         self.tab_position = new.tab_position.into();
         self.tab_icons = new.tab_icons;
@@ -580,7 +581,7 @@ impl Session {
             .workspace
             .tab_title(self.workspace.active_index())
             .unwrap_or_else(|| DEFAULT_TITLE.to_owned());
-        let title = special_days::titled(self.today.as_ref(), &title);
+        let title = special_days::titled(self.today.as_ref(), &self.masked(&title));
         if title != self.window_title {
             self.window.set_title(&title);
             self.window_title = title;

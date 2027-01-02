@@ -39,7 +39,7 @@ impl Session {
                     .map(|progress| (self.progress_view(progress, now), self.progress_colors()));
                 Some(BarGroup {
                     id: group.id,
-                    name: group.name.clone(),
+                    name: self.masked(&group.name).into_owned(),
                     color: group.color.resolve(&self.palette),
                     collapsed: group.collapsed,
                     tabs: first..end,

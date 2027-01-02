@@ -3,8 +3,11 @@
 //! number of windows, and the buttons that leave it. Laid out in pixels here, for the
 //! drawing and the mouse alike.
 
+use std::borrow::Cow;
+
 use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::renderer::UiFont;
+use crate::renderer::frame::redact::ScreenMask;
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
 use crate::terminal::tmux::session::ControlSession;
@@ -90,6 +93,17 @@ impl TmuxCardContent {
             detaching: session.detaching,
             force_exit: text(&Msg::Terminal(TerminalMsg::TmuxForceExit)),
         }
+    }
+
+    /// The card with the secrets of its session and host names masked.
+    pub fn masked(mut self, mask: ScreenMask<'_>) -> Self {
+        let texts = self.rows.iter_mut().map(|(_, value)| value);
+        for text in texts.chain([&mut self.title]) {
+            if let Cow::Owned(masked) = mask.text(text) {
+                *text = masked;
+            }
+        }
+        self
     }
 }
 
