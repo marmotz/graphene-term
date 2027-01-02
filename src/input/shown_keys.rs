@@ -24,7 +24,6 @@ pub enum Symbol {
     Tab,
     Backspace,
     Delete,
-    Escape,
     PageUp,
     PageDown,
     Home,

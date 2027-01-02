@@ -22,6 +22,14 @@ fn arc(centre: (f32, f32), radius: f32, from: f32, to: f32) -> Stroke {
         .collect()
 }
 
+/// How much larger than the others the square of `symbol` is: a detailed one needs room.
+pub(super) fn size(symbol: Symbol) -> f32 {
+    match symbol {
+        Symbol::PageUp | Symbol::PageDown => 1.35,
+        _ => 1.0,
+    }
+}
+
 /// The strokes of `symbol`.
 pub(super) fn strokes(symbol: Symbol) -> Vec<Stroke> {
     match symbol {
@@ -71,27 +79,18 @@ pub(super) fn strokes(symbol: Symbol) -> Vec<Stroke> {
             }
             strokes
         }
-        Symbol::Escape => vec![
-            arc(
-                (0.55, 0.55),
-                0.38,
-                -0.75 * PI + 0.35,
-                -0.75 * PI + TAU - 0.35,
-            ),
-            vec![(0.55, 0.55), (0.08, 0.08)],
-            vec![(0.08, 0.4), (0.08, 0.08), (0.4, 0.08)],
-        ],
+        // The bars stay clear of the head and of each other on a small key.
         Symbol::PageUp => vec![
-            vec![(0.5, 0.95), (0.5, 0.08)],
-            vec![(0.2, 0.38), (0.5, 0.08), (0.8, 0.38)],
-            vec![(0.26, 0.54), (0.74, 0.54)],
-            vec![(0.26, 0.72), (0.74, 0.72)],
+            vec![(0.5, 1.0), (0.5, 0.0)],
+            vec![(0.26, 0.22), (0.5, 0.0), (0.74, 0.22)],
+            vec![(0.24, 0.52), (0.76, 0.52)],
+            vec![(0.24, 0.8), (0.76, 0.8)],
         ],
         Symbol::PageDown => vec![
-            vec![(0.5, 0.05), (0.5, 0.92)],
-            vec![(0.2, 0.62), (0.5, 0.92), (0.8, 0.62)],
-            vec![(0.26, 0.28), (0.74, 0.28)],
-            vec![(0.26, 0.46), (0.74, 0.46)],
+            vec![(0.5, 0.0), (0.5, 1.0)],
+            vec![(0.26, 0.78), (0.5, 1.0), (0.74, 0.78)],
+            vec![(0.24, 0.2), (0.76, 0.2)],
+            vec![(0.24, 0.48), (0.76, 0.48)],
         ],
         Symbol::Home => vec![
             vec![(0.9, 0.9), (0.14, 0.14)],

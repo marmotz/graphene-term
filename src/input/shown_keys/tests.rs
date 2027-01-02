@@ -92,7 +92,7 @@ fn dead_keys_and_modifiers_alone_are_never_shown() {
 fn special_keys_are_shown() {
     for (key, wanted) in [
         (NamedKey::Enter, "<Enter>"),
-        (NamedKey::Escape, "<Escape>"),
+        (NamedKey::Escape, "Esc"),
         (NamedKey::Tab, "<Tab>"),
         (NamedKey::Backspace, "<Backspace>"),
         (NamedKey::ArrowUp, "<Up>"),

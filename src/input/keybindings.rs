@@ -517,7 +517,6 @@ impl Shortcut {
                 NamedKey::Tab => Some(Symbol::Tab),
                 NamedKey::Backspace => Some(Symbol::Backspace),
                 NamedKey::Delete => Some(Symbol::Delete),
-                NamedKey::Escape => Some(Symbol::Escape),
                 NamedKey::PageUp => Some(Symbol::PageUp),
                 NamedKey::PageDown => Some(Symbol::PageDown),
                 NamedKey::Home => Some(Symbol::Home),
@@ -529,6 +528,10 @@ impl Shortcut {
         };
         legends.push(drawn.map_or_else(
             || {
+                // Shorter than the name of the file, and what keyboards print.
+                if self.key == KeyId::Named(NamedKey::Escape) {
+                    return text("Esc");
+                }
                 let mut name = String::new();
                 self.push_key_name(&mut name);
                 Legend::Text(name)

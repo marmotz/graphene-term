@@ -335,7 +335,8 @@ fn shown_keys(
                 );
             }
             CapLegend::Symbol(symbol) => {
-                let side = (cap.rect.height * KEY_SYMBOL).round();
+                let base = cap.rect.height * KEY_SYMBOL;
+                let side = (base * key_symbols::size(*symbol)).round();
                 let x = top.x + (top.width - side) / 2.0;
                 let y = top.y + (top.height - side) / 2.0;
                 for stroke in key_symbols::strokes(*symbol) {
@@ -343,7 +344,7 @@ fn shown_keys(
                         .iter()
                         .map(|&(px, py)| (x + px * side, y + py * side))
                         .collect();
-                    canvas.polyline(&points, side * KEY_STROKE, KEY_INK);
+                    canvas.polyline(&points, base * KEY_STROKE, KEY_INK);
                 }
             }
         }
