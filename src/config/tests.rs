@@ -569,6 +569,12 @@ provider = "claude"
 [ai.providers.claude]
 type = "claude-code"
 
+[presentation]
+text_size = 220
+show_keys = false
+mute_notifications = false
+mask_secrets = false
+
 [blocks]
 show_duration = false
 show_exit_code = false
@@ -687,6 +693,12 @@ when = 'user == "root"'
                 )]),
             },
             help: HelpConfig { tips: false },
+            presentation: PresentationConfig {
+                text_size: 220,
+                show_keys: false,
+                mute_notifications: false,
+                mask_secrets: false,
+            },
             blocks: BlocksConfig {
                 show_duration: false,
                 show_exit_code: false,

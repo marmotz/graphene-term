@@ -132,6 +132,11 @@ panneaux.
   [fenêtres](docs/fr/tabs-and-panes.md#fenêtres).
 - **Plein écran** par `F11` (`Ctrl+Cmd+F` sur macOS) ou la palette de commandes :
   [fenêtres](docs/fr/tabs-and-panes.md#fenêtres).
+- **Mode présentation** depuis la palette de commandes ou le menu du clic droit, qui agrandit
+  le texte des panneaux d'une fenêtre pour la montrer, affiche les raccourcis et touches
+  spéciales pressés (jamais le texte tapé), coupe ses notifications et masque à l'écran les
+  secrets qu'il reconnaît (pas tous les secrets) :
+  [mode présentation](docs/fr/tabs-and-panes.md#mode-présentation).
 - **Rouvrir les onglets et panneaux fermés** par `Ctrl+Alt+U` (`Cmd+Shift+T` sur macOS),
   disposition, dossiers et nom compris, avec des shells neufs, et leur sortie précédente
   quand l'historique des blocs est activé :

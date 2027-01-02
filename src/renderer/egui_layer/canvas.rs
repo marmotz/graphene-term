@@ -177,6 +177,17 @@ impl<'a> Canvas<'a> {
         self.push(Shape::galley(at, galley, color));
     }
 
+    /// A line `width` pixels wide with round ends through `points`, in pixels.
+    pub(super) fn polyline(&mut self, points: &[(f32, f32)], width: f32, ink: Color32) {
+        let path: Vec<Pos2> = points.iter().map(|&(x, y)| self.pos(x, y)).collect();
+        let radius = width / 2.0 / self.scale;
+        if let (Some(&first), Some(&last)) = (path.first(), path.last()) {
+            self.push(Shape::circle_filled(first, radius, ink));
+            self.push(Shape::circle_filled(last, radius, ink));
+        }
+        self.push(Shape::line(path, Stroke::new(width / self.scale, ink)));
+    }
+
     /// A counter badge: its rounded pill in `fill`, then its label in `label`.
     pub(super) fn badge(&mut self, pill: &Pill, size: f32, fill: Color32, label: Color32) {
         self.round(pill.rect, pill.rect.height / 2.0, fill);

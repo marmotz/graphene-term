@@ -612,6 +612,8 @@ impl Session {
                 None => self.tmux_tab_tooltip()?,
             },
         };
+        // A link, a watched path or a tmux session may hold a secret.
+        let uri = self.masked(&uri).into_owned();
         let size = self.window.inner_size();
         let metrics = self.ui_metrics(UiFont::Chrome);
         let mouse = self.mouse_pixel();

@@ -55,6 +55,7 @@ messages! {
         NewTab => "new-tab",
         NewWindow => "new-window",
         ToggleFullscreen => "toggle-fullscreen",
+        TogglePresentationMode => "toggle-presentation-mode",
         ReopenClosed => "reopen-closed",
         MoveTabToNewWindow => "move-tab-to-new-window",
         MoveTabToWindow => "move-tab-to-window",

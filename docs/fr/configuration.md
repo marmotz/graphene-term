@@ -133,7 +133,7 @@ La barre latérale présente les sections par groupes :
 
 | Groupe | Sections |
 |---|---|
-| Apparence | **Thème**, **Police**, **Curseur**, **Effets**, **Fenêtre**, **Onglets** |
+| Apparence | **Thème**, **Police**, **Curseur**, **Effets**, **Fenêtre**, **Onglets**, **Présentation** |
 | Terminal | **Historique**, **Blocs**, **Historique des blocs**, **Sélection**, **Liens**, **Hints**, **Secrets**, **Notifications** |
 | Clavier et automatisation | **Clavier**, **Snippets**, **Triggers**, **Quick terminal** |
 | Sessions | **Profils**, **Layouts**, **SSH** |
@@ -394,6 +394,15 @@ par un double clic.
 |------------|---------|----------------------------------------------------------------------------|
 | `position` | `"top"` | Bord de la barre d'onglets : `"top"` (haut), `"bottom"` (bas), `"left"` (gauche) ou `"right"` (droite). Voir [Onglets et panneaux](tabs-and-panes.md#onglets). |
 | `icons`    | `true`  | Affiche sur chaque onglet l'icône du programme de son panneau actif. Voir [Icônes des onglets](tabs-and-panes.md#icônes-des-onglets). |
+
+### `[presentation]`
+
+| Réglage              | Défaut | Valeurs                                                                                                                                                    |
+|----------------------|--------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `text_size`          | `150`  | Pourcentage de 100 à 300 : taille du texte des panneaux en [mode présentation](tabs-and-panes.md#mode-présentation). `100` garde la taille.                |
+| `show_keys`          | `true` | `true` ou `false`. Affiche les raccourcis et touches spéciales pressés, jamais le texte tapé, en [mode présentation](tabs-and-panes.md#mode-présentation). |
+| `mute_notifications` | `true` | `true` ou `false`. Ni notification de bureau ni badge en [mode présentation](tabs-and-panes.md#mode-présentation).                                         |
+| `mask_secrets`       | `true` | `true` ou `false`. Remplace par des puces les secrets reconnus en [mode présentation](tabs-and-panes.md#mode-présentation) ; la détection ne les trouve pas tous. |
 
 ### `[theme]`
 

@@ -157,6 +157,12 @@ impl Badge {
         Some(Command::Badge(total))
     }
 
+    /// `total` held down to the count shown, while notifications are muted: the badge
+    /// may then go down, never up.
+    pub fn capped(&self, total: u32) -> u32 {
+        total.min(self.shown)
+    }
+
     /// When the badge can catch up with `total`, `None` when it is not behind.
     pub fn deadline(&self, total: u32, limit: RateLimit, now: Instant) -> Option<Instant> {
         if total > self.shown {

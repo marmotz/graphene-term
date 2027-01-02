@@ -7,7 +7,10 @@ use crate::i18n::{self, UiText};
 use crate::input::{Action, ActionGroup};
 use crate::renderer::chrome::command_palette::{Command, Entry, MAX_WIDTH, host_entries};
 use crate::renderer::egui_layer::fonts::{self, Faces};
+use crate::renderer::frame::redact::Redactor;
+use crate::renderer::frame::redact::ScreenMask;
 use crate::theme::palette::Palette;
+use std::cell::RefCell;
 
 const WIDTH: f32 = 400.0;
 
@@ -122,7 +125,14 @@ fn frame_in(
     let mut shown = None;
     let colors = colors();
     let mut output = ctx.run_ui(input, |ui| {
-        shown = Some(command_palette(ui, palette, preedit, lang, &colors));
+        shown = Some(command_palette(
+            ui,
+            palette,
+            preedit,
+            lang,
+            &colors,
+            ScreenMask::default(),
+        ));
     });
     output.textures_delta.clear();
     let (mut fills, mut texts) = (Vec::new(), Vec::new());
@@ -444,7 +454,14 @@ fn short(ctx: &egui::Context, palette: &CommandPalette, height: f32) -> Rect {
     };
     let mut drawn = Rect::NOTHING;
     let mut output = ctx.run_ui(input, |ui| {
-        command_palette(ui, palette, None, Lang::EnUs, &colors());
+        command_palette(
+            ui,
+            palette,
+            None,
+            Lang::EnUs,
+            &colors(),
+            ScreenMask::default(),
+        );
         drawn = ui.min_rect();
     });
     output.textures_delta.clear();
@@ -529,4 +546,49 @@ fn the_widest_box_has_room_for_every_key_in_every_language() {
             drawn.text(&i18n::text(lang, &Msg::Action(place)));
         }
     }
+}
+
+#[test]
+fn a_secret_in_a_label_or_its_description_is_drawn_as_bullets() {
+    let token = "ghp_0123456789abcdefghijklmnopqrstuvwxyz";
+    let described = Entry {
+        description: Some(UiText::user(format!("push {token}"))),
+        ..entry(&format!("export T={token}"), Action::SplitRight)
+    };
+    let mut palette = palette(vec![described]);
+    // Matched characters, which would show which bullets they hide.
+    palette.insert("ghp");
+    let redactor = RefCell::new(Redactor::default());
+    let colors = colors();
+    let ctx = context();
+
+    let mut output = ctx.run_ui(RawInput::default(), |ui| {
+        command_palette(
+            ui,
+            &palette,
+            None,
+            Lang::EnUs,
+            &colors,
+            ScreenMask::new(Some(&redactor)),
+        );
+    });
+    output.textures_delta.clear();
+
+    let texts: Vec<&str> = output
+        .shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            Shape::Text(shape) => Some(shape.galley.job.text.as_str()),
+            _ => None,
+        })
+        .collect();
+    let bullets = "•".repeat(token.len());
+    let label = format!("export T={bullets}");
+    assert!(texts.contains(&label.as_str()), "{texts:?}");
+    assert!(
+        texts.contains(&format!("push {bullets}").as_str()),
+        "{texts:?}"
+    );
+    // The query field alone shows what was typed.
+    assert!(texts.iter().all(|text| !text.contains(token)), "{texts:?}");
 }

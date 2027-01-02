@@ -8,10 +8,12 @@ use egui::{Context, FontFamily, FontId};
 
 use super::canvas::{Canvas, color, faded};
 use super::fonts;
+use super::key_symbols;
 use super::tmux_card::CardLines;
 use crate::renderer::UiFont;
 use crate::renderer::chrome::key_hints::KeyHintsLayout;
 use crate::renderer::chrome::scene::{BUTTON_HOVER, DIALOG_BORDER, blend};
+use crate::renderer::chrome::shown_keys::{CapLegend, RADIUS as KEYS_RADIUS, ShownKeysLayout};
 use crate::renderer::chrome::tip::{CAP_RADIUS, RADIUS, TextLine, TipHit, TipLayout};
 use crate::renderer::chrome::toast::{RADIUS as TOAST_RADIUS, ToastLayout, ToastLevel};
 use crate::renderer::chrome::tooltip::TooltipLayout;
@@ -37,6 +39,7 @@ const MEASURE_SLACK: f32 = 4.0;
 #[derive(Debug, Clone, Copy)]
 pub enum Bubble<'a> {
     KeyHints(&'a KeyHintsLayout),
+    ShownKeys(&'a ShownKeysLayout),
     Tip(&'a TipLayout),
     Toast(&'a ToastLayout),
     Tooltip(&'a TooltipLayout),
@@ -54,6 +57,7 @@ pub fn bubbles(
     for bubble in bubbles {
         match bubble {
             Bubble::KeyHints(hints) => key_hints(&mut canvas, hints, colors, lines),
+            Bubble::ShownKeys(card) => shown_keys(&mut canvas, card, colors, lines),
             Bubble::Tip(card) => tip(&mut canvas, card, colors, lines),
             Bubble::Toast(card) => toast(&mut canvas, card, colors, lines),
             Bubble::Tooltip(card) => tooltip(&mut canvas, card, colors, lines),
@@ -212,7 +216,6 @@ fn tip(canvas: &mut Canvas<'_>, tip: &TipLayout, colors: &UiColors, lines: CardL
     if let Some(separator) = tip.separator {
         canvas.fill(separator, border);
     }
-    let cap_radius = px(CAP_RADIUS);
     for row in &tip.rows {
         for label in &row.label {
             text(canvas, label, chrome, UiFont::Chrome, body_text);
@@ -221,19 +224,7 @@ fn tip(canvas: &mut Canvas<'_>, tip: &TipLayout, colors: &UiColors, lines: CardL
             text(canvas, note, chrome, UiFont::Chrome, dim);
         }
         for cap in &row.caps {
-            // A key cap: its border, a little thicker at the bottom, then its face.
-            canvas.round(cap.rect, cap_radius, border);
-            let face = Rect {
-                x: cap.rect.x + edge,
-                y: cap.rect.y + edge,
-                width: cap.rect.width - 2.0 * edge,
-                height: cap.rect.height - 3.0 * edge,
-            };
-            canvas.round(
-                face,
-                (cap_radius - edge).max(0.0),
-                color(colors.tab_bar_background),
-            );
+            key_cap(canvas, cap.rect, scale, colors);
             canvas.centered(
                 &cap.text.text,
                 cap.rect,
@@ -253,6 +244,119 @@ fn tip(canvas: &mut Canvas<'_>, tip: &TipLayout, colors: &UiColors, lines: CardL
             height: edge,
         };
         canvas.fill(underline, accent);
+    }
+}
+
+/// The face of a key cap: its border, a little thicker at the bottom, then its face.
+fn key_cap(canvas: &mut Canvas<'_>, cap: Rect, scale: f32, colors: &UiColors) {
+    let px = |logical: f32| (logical * scale).round();
+    let (edge, radius) = (px(1.0).max(1.0), px(CAP_RADIUS));
+    canvas.round(cap, radius, color(colors.pane_border));
+    let face = Rect {
+        x: cap.x + edge,
+        y: cap.y + edge,
+        width: cap.width - 2.0 * edge,
+        height: cap.height - 3.0 * edge,
+    };
+    canvas.round(
+        face,
+        (radius - edge).max(0.0),
+        color(colors.tab_bar_background),
+    );
+}
+
+/// Colors of the keys of the presentation mode: light keyboard keys, whatever the theme.
+const KEY_SIDE: egui::Color32 = egui::Color32::from_rgb(168, 168, 170);
+const KEY_RIM: egui::Color32 = egui::Color32::from_rgb(214, 214, 216);
+const KEY_TOP: egui::Color32 = egui::Color32::from_rgb(246, 246, 247);
+const KEY_INK: egui::Color32 = egui::Color32::from_rgb(52, 52, 56);
+/// Corner radius of a key, then of its top, in logical pixels.
+const KEY_RADIUS: f32 = 7.0;
+const KEY_TOP_RADIUS: f32 = 5.0;
+/// Side of the square a key symbol is drawn in, as a share of the key's height.
+const KEY_SYMBOL: f32 = 0.44;
+/// Width of the strokes of a key symbol, as a share of that square.
+const KEY_STROKE: f32 = 0.13;
+
+/// The top face of the keyboard key `cap`: higher than its middle, the side showing
+/// below it more than above.
+fn keyboard_key_top(cap: Rect, scale: f32) -> Rect {
+    let px = |logical: f32| (logical * scale).round();
+    Rect {
+        x: cap.x + px(4.0),
+        y: cap.y + px(2.0),
+        width: cap.width - px(8.0),
+        height: cap.height - px(8.0),
+    }
+}
+
+/// A keyboard key: its sides, then the rim and the face of its top.
+fn keyboard_key(canvas: &mut Canvas<'_>, cap: Rect, scale: f32) {
+    let px = |logical: f32| (logical * scale).round();
+    canvas.round(cap, px(KEY_RADIUS), KEY_SIDE);
+    let top = keyboard_key_top(cap, scale);
+    canvas.round(top, px(KEY_TOP_RADIUS), KEY_RIM);
+    canvas.round(
+        inset(top, px(1.0).max(1.0)),
+        px(KEY_TOP_RADIUS - 1.0),
+        KEY_TOP,
+    );
+}
+
+/// The keys of the presentation mode: a floating card holding the keyboard keys pressed.
+fn shown_keys(
+    canvas: &mut Canvas<'_>,
+    card: &ShownKeysLayout,
+    colors: &UiColors,
+    lines: CardLines,
+) {
+    floating_card(
+        canvas,
+        card.rect,
+        (KEYS_RADIUS * card.scale).round(),
+        card.scale,
+        color(colors.pane_border),
+        color(colors.palette_background),
+    );
+    for cap in &card.caps {
+        keyboard_key(canvas, cap.rect, card.scale);
+        let top = keyboard_key_top(cap.rect, card.scale);
+        match &cap.legend {
+            CapLegend::Text(line) => {
+                // Centered on the top of the key, not on the whole key.
+                let y = top.y + (top.height - lines.title) / 2.0;
+                canvas.centered(
+                    &line.text,
+                    top,
+                    y,
+                    lines.title,
+                    UiFont::Palette.size(),
+                    KEY_INK,
+                );
+            }
+            CapLegend::Symbol(symbol) => {
+                let base = cap.rect.height * KEY_SYMBOL;
+                let side = (base * key_symbols::size(*symbol)).round();
+                let x = top.x + (top.width - side) / 2.0;
+                let y = top.y + (top.height - side) / 2.0;
+                for stroke in key_symbols::strokes(*symbol) {
+                    let points: Vec<_> = stroke
+                        .iter()
+                        .map(|&(px, py)| (x + px * side, y + py * side))
+                        .collect();
+                    canvas.polyline(&points, base * KEY_STROKE, KEY_INK);
+                }
+            }
+        }
+    }
+    for count in &card.counts {
+        text(
+            canvas,
+            count,
+            lines.title,
+            UiFont::Palette,
+            color(colors.palette_text),
+        );
     }
 }
 

@@ -200,6 +200,16 @@
 ## Start the hidden quick terminal when your graphical session opens, so the global shortcut works at once.
 # autostart = false
 
+# [presentation]
+## Text size of the panes in presentation mode, in percent of their size, from 100 (unchanged) to 300.
+# text_size = 150
+## Show the shortcuts and special keys pressed in presentation mode, never the typed text (true or false).
+# show_keys = true
+## Send no desktop notification nor badge in presentation mode (true or false).
+# mute_notifications = true
+## Draw the secrets recognized as bullets in presentation mode; detection does not find every one (true or false).
+# mask_secrets = true
+
 # [help]
 ## Show each tip once, when its feature becomes useful, and the explanations of failed commands under their block (true or false).
 # tips = true

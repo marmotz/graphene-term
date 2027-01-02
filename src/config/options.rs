@@ -9,11 +9,11 @@ use super::reader::{Checked, Clamp, Reader, effect, non_empty, number, positive_
 use super::{
     Config, CursorShape, EffectSource, FaceStyle, FontFace, FontFeatureList, Language,
     MAX_FONT_SIZE, MAX_KEY_HINTS_DELAY_MS, MAX_LETTER_SPACING, MAX_LINE_HEIGHT,
-    MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE, MAX_SCROLLBACK_LINES,
-    MAX_SEQUENCE_TIMEOUT_MS, MIN_FONT_SIZE, MIN_LETTER_SPACING, MIN_LINE_HEIGHT,
-    MIN_QUICK_TERMINAL_SIZE, MinimumContrast, OnClose, ProgramWrite, QuickTerminalEdge,
-    QuickTerminalScreen, SshMode, StartupMode, TabPosition, UpdateInterval, WindowScope,
-    WindowStartup,
+    MAX_PRESENTATION_TEXT_SIZE, MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE,
+    MAX_SCROLLBACK_LINES, MAX_SEQUENCE_TIMEOUT_MS, MIN_FONT_SIZE, MIN_LETTER_SPACING,
+    MIN_LINE_HEIGHT, MIN_PRESENTATION_TEXT_SIZE, MIN_QUICK_TERMINAL_SIZE, MinimumContrast, OnClose,
+    ProgramWrite, QuickTerminalEdge, QuickTerminalScreen, SshMode, StartupMode, TabPosition,
+    UpdateInterval, WindowScope, WindowStartup,
 };
 use crate::i18n::{ChoiceMsg, SettingsField as Field, ValueError};
 use crate::input::keybindings;
@@ -205,6 +205,10 @@ pub(crate) fn spec(field: Field) -> Option<&'static OptionSpec> {
         Field::HistoryMaxAgeDays => &HISTORY_MAX_AGE_DAYS,
         Field::SnippetsProject => &SNIPPETS_PROJECT,
         Field::HelpTips => &HELP_TIPS,
+        Field::PresentationTextSize => &PRESENTATION_TEXT_SIZE,
+        Field::PresentationShowKeys => &PRESENTATION_SHOW_KEYS,
+        Field::PresentationMuteNotifications => &PRESENTATION_MUTE_NOTIFICATIONS,
+        Field::PresentationMaskSecrets => &PRESENTATION_MASK_SECRETS,
         Field::BlocksShowDuration => &BLOCKS_SHOW_DURATION,
         Field::BlocksShowExitCode => &BLOCKS_SHOW_EXIT_CODE,
         Field::BlocksShowStartTime => &BLOCKS_SHOW_START_TIME,
@@ -1469,6 +1473,84 @@ const SNIPPETS_PROJECT: OptionSpec = OptionSpec {
             path,
             &mut config.snippets.project,
             &previous.snippets.project,
+            Checked::Valid,
+        );
+    },
+};
+
+const PRESENTATION_TEXT_SIZE: OptionSpec = OptionSpec {
+    path: &["presentation", "text_size"],
+    control: whole(MIN_PRESENTATION_TEXT_SIZE, MAX_PRESENTATION_TEXT_SIZE),
+    get: |config| Scalar::Integer(i64::from(config.presentation.text_size)),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.presentation.text_size,
+            &previous.presentation.text_size,
+            |size: u32| {
+                if (MIN_PRESENTATION_TEXT_SIZE..=MAX_PRESENTATION_TEXT_SIZE).contains(&size) {
+                    Checked::Valid(size)
+                } else {
+                    let clamped =
+                        size.clamp(MIN_PRESENTATION_TEXT_SIZE, MAX_PRESENTATION_TEXT_SIZE);
+                    let clamp = Clamp::out_of_range(
+                        f64::from(size),
+                        f64::from(MIN_PRESENTATION_TEXT_SIZE),
+                        f64::from(MAX_PRESENTATION_TEXT_SIZE),
+                        f64::from(clamped),
+                    );
+                    Checked::Clamped(clamped, clamp)
+                }
+            },
+        );
+    },
+};
+
+const PRESENTATION_SHOW_KEYS: OptionSpec = OptionSpec {
+    path: &["presentation", "show_keys"],
+    control: Control::Toggle,
+    get: |config| Scalar::Bool(config.presentation.show_keys),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.presentation.show_keys,
+            &previous.presentation.show_keys,
+            Checked::Valid,
+        );
+    },
+};
+
+const PRESENTATION_MUTE_NOTIFICATIONS: OptionSpec = OptionSpec {
+    path: &["presentation", "mute_notifications"],
+    control: Control::Toggle,
+    get: |config| Scalar::Bool(config.presentation.mute_notifications),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.presentation.mute_notifications,
+            &previous.presentation.mute_notifications,
+            Checked::Valid,
+        );
+    },
+};
+
+const PRESENTATION_MASK_SECRETS: OptionSpec = OptionSpec {
+    path: &["presentation", "mask_secrets"],
+    control: Control::Toggle,
+    get: |config| Scalar::Bool(config.presentation.mask_secrets),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.presentation.mask_secrets,
+            &previous.presentation.mask_secrets,
             Checked::Valid,
         );
     },

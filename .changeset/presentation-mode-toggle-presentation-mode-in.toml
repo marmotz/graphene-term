@@ -1,0 +1,6 @@
+type = "feature"
+guide = "tabs-and-panes.md#presentation-mode"
+
+en = """
+Presentation mode: **Toggle presentation mode**, in the command palette or the right-click menu, enlarges the text of the panes of the window (150 % by default, `presentation.text_size`) to show it in a video or a shared screen, and puts it back.
+"""

@@ -400,6 +400,7 @@ pub enum SettingsSection {
     Effects,
     Window,
     Tabs,
+    Presentation,
     Scrollback,
     Blocks,
     History,
@@ -435,13 +436,14 @@ impl SettingsSection {
     }
 
     /// Every section, in sidebar order.
-    pub const ALL: [SettingsSection; 25] = [
+    pub const ALL: [SettingsSection; 26] = [
         SettingsSection::Theme,
         SettingsSection::Font,
         SettingsSection::Cursor,
         SettingsSection::Effects,
         SettingsSection::Window,
         SettingsSection::Tabs,
+        SettingsSection::Presentation,
         SettingsSection::Scrollback,
         SettingsSection::Blocks,
         SettingsSection::History,
@@ -494,6 +496,7 @@ impl SidebarGroup {
                 SettingsSection::Effects,
                 SettingsSection::Window,
                 SettingsSection::Tabs,
+                SettingsSection::Presentation,
             ],
             SidebarGroup::Terminal => &[
                 SettingsSection::Scrollback,
@@ -800,13 +803,17 @@ pub enum SettingsField {
     SshIntegration,
     DefaultProfile,
     HelpTips,
+    PresentationTextSize,
+    PresentationShowKeys,
+    PresentationMuteNotifications,
+    PresentationMaskSecrets,
     AiEnabled,
     AiProvider,
 }
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 81] = [
+    pub const ALL: [SettingsField; 85] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -886,6 +893,10 @@ impl SettingsField {
         SettingsField::SshIntegration,
         SettingsField::DefaultProfile,
         SettingsField::HelpTips,
+        SettingsField::PresentationTextSize,
+        SettingsField::PresentationShowKeys,
+        SettingsField::PresentationMuteNotifications,
+        SettingsField::PresentationMaskSecrets,
         SettingsField::AiEnabled,
         SettingsField::AiProvider,
     ];
@@ -1620,6 +1631,7 @@ fn section_key(section: SettingsSection) -> &'static str {
         SettingsSection::Hints => "hints",
         SettingsSection::Secrets => "secrets",
         SettingsSection::Tabs => "tabs",
+        SettingsSection::Presentation => "presentation",
         SettingsSection::Theme => "theme",
         SettingsSection::Profiles => "profiles",
         SettingsSection::Layouts => "layouts",
@@ -1732,6 +1744,10 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::SshIntegration => "ssh-integration",
         SettingsField::DefaultProfile => "default-profile",
         SettingsField::HelpTips => "help-tips",
+        SettingsField::PresentationTextSize => "presentation-text-size",
+        SettingsField::PresentationShowKeys => "presentation-show-keys",
+        SettingsField::PresentationMuteNotifications => "presentation-mute-notifications",
+        SettingsField::PresentationMaskSecrets => "presentation-mask-secrets",
         SettingsField::AiEnabled => "ai-enabled",
         SettingsField::AiProvider => "ai-provider",
     }

@@ -206,6 +206,7 @@ pub(in crate::i18n) fn all_messages() -> Vec<ActionMsg> {
         ActionMsg::Launch(Launch::SaveLayout),
         ActionMsg::NewWindow,
         ActionMsg::ToggleFullscreen,
+        ActionMsg::TogglePresentationMode,
         ActionMsg::ReopenClosed,
         ActionMsg::MoveTabToNewWindow,
         ActionMsg::MoveTabToWindow,

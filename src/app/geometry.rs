@@ -60,9 +60,10 @@ impl Session {
         let count = self.workspace.tabs().len();
         let titles: Vec<String> = (0..count)
             .map(|index| {
-                self.workspace
-                    .tab_title(index)
-                    .unwrap_or_else(|| special_days::titled(self.today.as_ref(), DEFAULT_TITLE))
+                self.workspace.tab_title(index).map_or_else(
+                    || special_days::titled(self.today.as_ref(), DEFAULT_TITLE),
+                    |title| self.masked(&title).into_owned(),
+                )
             })
             .chain(self.compares.tabs().iter().map(|tab| {
                 // The command of the newer side, on one line.
@@ -74,7 +75,8 @@ impl Session {
                         command: command.replace('\n', " "),
                     }
                 });
-                i18n::text(self.lang, &Msg::Terminal(msg)).into_string()
+                let title = i18n::text(self.lang, &Msg::Terminal(msg)).into_string();
+                self.masked(&title).into_owned()
             }))
             .collect();
         let badges: Vec<u32> = self
@@ -200,10 +202,10 @@ impl Session {
             .panes
             .iter()
             .map(|&(id, rect)| {
-                let title = self
-                    .workspace
-                    .pane_title(id)
-                    .unwrap_or_else(|| DEFAULT_TITLE.to_owned());
+                let title = self.workspace.pane_title(id).map_or_else(
+                    || DEFAULT_TITLE.to_owned(),
+                    |title| self.masked(&title).into_owned(),
+                );
                 let unseen = self.workspace.pane(id).map_or(0, Pane::unseen);
                 let progress = self
                     .workspace

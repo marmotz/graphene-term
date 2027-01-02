@@ -173,6 +173,67 @@ its destination once it has left, it is kept in a
 [background window](#closing-and-confirmation).
 Releasing such a tab outside its window moves nothing.
 
+## Presentation mode
+
+**Toggle presentation mode**, in the [command palette](#command-palette) or the right-click
+menu of a pane or a tab, makes the window easier to follow in a video or a shared screen,
+and the same entry puts it back. It has no default shortcut: you can give
+`toggle_presentation_mode` [your own](keybindings.md).
+
+While it is on, the text of the panes is drawn at 150 % of its size, up to 72 points. Set
+the percentage with [`presentation.text_size`](configuration.md#presentation), from 100,
+which keeps the size, to 300. The zoom of a pane and the fonts of the
+[profiles](profiles-and-layouts.md) stay in proportion, while the tab bar, the panels and
+the menus keep their size. As when you zoom, the programs get fewer columns and lines.
+
+The shortcuts and special keys you press are shown in a card at the bottom centre of the
+panes, over anything else of the window: `Ctrl`, `Alt` (not on macOS) and `Super` (`Cmd`)
+combinations, keys such as `Enter`, `Escape`, `Tab`, `Backspace`, the arrows or `F1`, and
+the keys a shortcut, a key sequence or a [mode](keybindings.md#modes) takes. The card holds
+the last four, draws each one as a keyboard key, with its symbol rather than its name where
+keyboards print one (arrows, `Enter`, `Tab`, `Page Up`, the macOS modifiers), counts a repeated key (`×3`) and removes each one two seconds after its
+last press. **What you type is never shown**, so a password cannot appear: neither letters,
+digits, punctuation or `Space`, nor the characters composed with `AltGr`, `Ctrl+Alt`,
+`Option` on macOS or a dead key. Set
+[`presentation.show_keys`](configuration.md#presentation) to `false` to show no key.
+
+The window also sends no [desktop notification](configuration.md#notifications), and the
+badge of its icon does not go up. The tabs and panes still count what you have not seen,
+the notifications held back by the
+[rate limit](configuration.md#notificationsrate_limit) are dropped when the mode starts,
+and none is sent afterwards: leaving the mode only brings the badge up to date. The other
+windows keep notifying. Set
+[`presentation.mute_notifications`](configuration.md#presentation) to `false` to keep the
+notifications.
+
+The secrets Graphene recognizes, such as keys, tokens and passwords, are drawn as bullets
+(`•`) of the same width: in the panes (scrollback, running output and the line you type),
+in the titles of the tabs, panes and window, in the command palette, the menus, the link
+tooltips, the messages and the comparisons. A value recognized once is hidden wherever it
+shows again in the window until you leave the mode. The [rules](configuration.md#secrets)
+are the same as elsewhere, yours included. Only the display changes: **copying a masked
+passage gives the real text**. Set
+[`presentation.mask_secrets`](configuration.md#presentation) to `false` to mask nothing.
+
+**Detection does not find every secret.** In particular:
+
+- A secret is hidden only once it is recognized: the first characters of a token such as
+  `ghp_…` show while you type it. From six characters on, such a beginning is remembered
+  and stays hidden everywhere until you leave the mode.
+- Only what is on screen and the 100 lines above it are read (up to 100 more to complete a
+  wrapped line): what starts higher, or sits in a folded or hidden output, is not.
+- A token cut short by a column of a structured view may not be recognized, and the
+  explanation of a failed command is read line by line.
+- Not masked: images, your user name, machine name and home folder, the dialogs (such as
+  the preview of a paste or of a copy asked by a program) and the text fields (search,
+  palette query, renaming), the [assistant](assistant.md) and the export window, which
+  have their own masking.
+
+The mode only concerns the window where you turn it on, and a short toast says it is on,
+reminding you that detection has limits when secrets are masked.
+It changes no setting and no zoom, so leaving it restores everything, and it is not
+remembered at the next launch.
+
 ## Panes
 
 | Do this                                | With                                             |

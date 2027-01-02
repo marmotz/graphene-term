@@ -199,6 +199,7 @@ search-status-failure = Fehlschläge
 
 new-window = Neues Fenster
 toggle-fullscreen = Vollbild umschalten
+toggle-presentation-mode = Präsentationsmodus ein- oder ausschalten
 reopen-closed = Geschlossenen Tab oder Bereich wieder öffnen
 new-tab = Neuer Tab
 close-tab = Tab schließen
@@ -404,6 +405,7 @@ settings-section = { $section ->
     [effects] Effekte
     [selection] Auswahl
     [tabs] Tabs
+    [presentation] Präsentation
     [theme] Design
     [keyboard] Tastatur
     [triggers] Trigger
@@ -502,6 +504,10 @@ settings-field = { $field ->
     [quick-terminal-animation] Dauer des Einblendens (ms)
     [quick-terminal-hide-on-focus-loss] Bei Fokusverlust ausblenden
     [help-tips] Tipps und Erklärungen
+    [presentation-text-size] Textgröße (%)
+    [presentation-show-keys] Gedrückte Tasten anzeigen
+    [presentation-mute-notifications] Benachrichtigungen stummschalten
+    [presentation-mask-secrets] Geheimnisse verbergen
     [snippets-project] Snippets der Projekte laden
     [ssh-integration] Integration
     [default-profile] Standardprofil
@@ -617,6 +623,10 @@ settings-field-hint = { $field ->
     [quick-terminal-animation] Dauer des Gleitens; 0 für keines. Standard: { $default }.
     [quick-terminal-hide-on-focus-loss] Verbirgt es, wenn ein anderes Fenster den Fokus nimmt. Standard: an.
     [help-tips] Gelegentliche Tipps und Erklärungen zu fehlgeschlagenen Befehlen. Standard: ein.
+    [presentation-text-size] Text der Bereiche im Präsentationsmodus; 100 behält die Größe. Standard: { $default }.
+    [presentation-show-keys] Kürzel und Sondertasten im Präsentationsmodus, nie der getippte Text. Standard: an.
+    [presentation-mute-notifications] Keine Desktop-Benachrichtigung und kein Abzeichen im Präsentationsmodus. Standard: an.
+    [presentation-mask-secrets] Erkannte Geheimnisse werden im Präsentationsmodus als Punkte dargestellt. Die Erkennung findet nicht jedes Geheimnis. Standard: an.
     [snippets-project] Liest .graphene/snippets hier und darüber. Standard: an.
     [ssh-integration] Befehlsblöcke auf den per ssh erreichten Hosts. Standard: im Cache.
     [default-profile] Profil der Bereiche, die ohne Profil geöffnet werden, aus dem Ordner profiles. Standard: keines.
@@ -858,6 +868,7 @@ pane-entry = Tab { $tab } > Bereich { $pane }: { $title }
 action-description = { $action ->
     [new-window] Öffnet ein weiteres Fenster im Ordner des aktiven Bereichs.
     [toggle-fullscreen] Lässt das Fenster den Bildschirm füllen oder gibt ihm seine Größe zurück.
+    [toggle-presentation-mode] Vergrößert den Text der Bereiche, um das Fenster zu zeigen, oder stellt ihn wieder her.
     [reopen-closed] Öffnet den zuletzt geschlossenen Tab oder Bereich wieder, mit neuen Shells.
     [new-tab] Öffnet einen Tab nach dem letzten, mit einer neuen Shell.
     [close-tab] Schließt den Tab und seine Bereiche, mit Rückfrage, wenn ein Programm läuft.
@@ -1051,6 +1062,8 @@ tip-text = { $tip ->
 tip-via-palette = Palette
 
 ## Hinweis unten rechts in den Bereichen
+presentation-started = Der Präsentationsmodus ist eingeschaltet.
+presentation-started-masked = Der Präsentationsmodus ist eingeschaltet. Geheimnisse werden verborgen, aber die Erkennung findet nicht jedes.
 paste-cleaned = Steuerzeichen wurden aus dem eingefügten Text entfernt.
 program-copied = Ein Programm hat Text in die Zwischenablage kopiert.
 tab-not-moved = Der Tab konnte nicht verschoben werden.

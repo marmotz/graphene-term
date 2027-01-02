@@ -1,5 +1,6 @@
 use super::*;
 use crate::i18n::{Lang, TerminalMsg};
+use crate::input::shown_keys::{KeyGroup, Legend};
 
 fn notices(toasts: &ToastStack) -> Vec<ToastNotice> {
     toasts
@@ -211,6 +212,32 @@ fn the_toast_goes_above_the_other_card_of_the_corner() {
 }
 
 #[test]
+fn the_toasts_stay_above_the_card_of_the_keys_reaching_their_corner() {
+    let metrics = UiMetrics {
+        line_height: 20.0,
+        scale: 1.0,
+    };
+    let card = |width: u32| {
+        let area = Rect::from_size(width, 600);
+        let card = ShownKeysLayout::new(
+            &[KeyGroup {
+                legends: vec![Legend::Text("Enter".to_owned())],
+                count: 1,
+            }],
+            area,
+            metrics,
+            |_| 50.0,
+        )
+        .unwrap();
+        (card.rect.y, clear_of_keys(&card, area, metrics))
+    };
+
+    let (top, floor) = card(600);
+    assert_eq!(floor, Some(top));
+    assert_eq!(card(1200).1, None);
+}
+
+#[test]
 fn each_notice_has_its_own_message() {
     let messages = [
         ToastNotice::PasteCleaned,
@@ -380,5 +407,27 @@ fn a_file_not_written_is_named_with_the_error() {
     assert_eq!(
         text(&notice, Lang::EnUs),
         "Could not write /state/palette.json: denied"
+    );
+}
+
+#[test]
+fn entering_the_presentation_mode_is_a_brief_information() {
+    let notice = ToastNotice::PresentationStarted { masked: false };
+
+    assert_eq!(notice.level(), ToastLevel::Info);
+    assert_eq!(
+        notice.message(Lang::EnUs),
+        Msg::Terminal(TerminalMsg::PresentationStarted)
+    );
+}
+
+#[test]
+fn entering_the_mode_with_masking_says_detection_has_limits() {
+    let notice = ToastNotice::PresentationStarted { masked: true };
+
+    assert_eq!(notice.level(), ToastLevel::Info);
+    assert_eq!(
+        notice.message(Lang::EnUs),
+        Msg::Terminal(TerminalMsg::PresentationStartedMasked)
     );
 }

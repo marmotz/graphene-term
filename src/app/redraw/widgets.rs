@@ -24,6 +24,7 @@ use crate::renderer::egui_layer::{
     EguiLayer, Painted, banner, bubbles, modal, pane_bar, rect_in_points, search_bar,
     selection_bar, tab_bar, tmux_card,
 };
+use crate::renderer::frame::redact::ScreenMask;
 use crate::settings::Requests;
 use crate::snippets::fill::FillOutcome;
 use crate::terminal::PaneId;
@@ -81,6 +82,8 @@ pub(super) struct Widgets<'a> {
     pub(super) keys: &'a Keybindings,
     pub(super) preedit: Option<&'a Preedit>,
     pub(super) palette: &'a Palette,
+    /// The masking of the secrets of the screen.
+    pub(super) mask: ScreenMask<'a>,
 }
 
 /// What the user asked in the egui panels during the frame.
@@ -321,6 +324,8 @@ fn bubble_order(
     let over = [high_tip, boxes.tooltip.as_ref().map(Bubble::Tooltip)];
     let mut under: Vec<_> = under.into_iter().flatten().collect();
     let mut over: Vec<_> = over.into_iter().flatten().collect();
+    // The keys are over everything, modal boxes included.
+    over.extend(boxes.shown_keys.as_ref().map(Bubble::ShownKeys));
     let toasts = boxes.toasts.iter().map(Bubble::Toast);
     if covering {
         over.splice(0..0, toasts);
@@ -445,6 +450,7 @@ pub(super) fn show_widgets(
         keys,
         preedit,
         palette,
+        mask,
     } = widgets;
     // The window edits the text of these boxes itself, and of the terminal while no view
     // has a text field.
@@ -483,7 +489,7 @@ pub(super) fn show_widgets(
             let rect = rect_in_points(rect, scale);
             asked.comparison = asked
                 .comparison
-                .or(compare::show(ui, rect, tab, *state, lang, palette));
+                .or(compare::show(ui, rect, tab, *state, lang, palette, mask));
         }
         if let Some(rect) = areas.tabs {
             let rect = rect_in_points(rect, scale);
@@ -511,7 +517,7 @@ pub(super) fn show_widgets(
         }
         if let Some(overlay) = overlay.as_mut() {
             let preedit = preedit.map(|preedit| preedit.text.as_str());
-            let frame = overlay_view::show(ui, overlay, lang, preedit, palette);
+            let frame = overlay_view::show(ui, overlay, lang, preedit, palette, mask);
             asked.overlay = asked.overlay.take().or(frame.asked);
             asked.ime_area = frame.ime_area;
         }

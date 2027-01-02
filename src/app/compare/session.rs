@@ -349,14 +349,15 @@ impl Session {
 
     /// A key while a comparison covers the panes: sequences, modes and shortcuts run as
     /// usual, the arrows and the paging keys scroll it, `n` and `p` move to the next and
-    /// previous differences. Nothing reaches a program.
+    /// previous differences. Nothing reaches a program. Returns whether the key did
+    /// something.
     pub(in crate::app) fn comparison_key(
         &mut self,
         event: &KeyEvent,
         event_loop: &ActiveEventLoop,
-    ) {
-        if self.route_key(event, event_loop) {
-            return;
+    ) -> bool {
+        if let Some(used) = self.route_key(event, event_loop) {
+            return used;
         }
         let modifiers = self.modifiers;
         let key = event_shortcut_key(event, modifiers);
@@ -366,14 +367,21 @@ impl Session {
             .cloned()
         {
             self.run_binding(binding, event_loop);
-        } else if let Some(tab) = self.compares.shown_mut() {
-            if let Some(scroll) = scroll_of(&event.logical_key) {
-                tab.scroll = Some(scroll);
-            } else if let Some(jump) = jump_of(&key, modifiers) {
-                tab.jump = Some(jump);
-            }
-            self.window.request_redraw();
+            return true;
         }
+        let Some(tab) = self.compares.shown_mut() else {
+            return false;
+        };
+        let mut used = true;
+        if let Some(scroll) = scroll_of(&event.logical_key) {
+            tab.scroll = Some(scroll);
+        } else if let Some(jump) = jump_of(&key, modifiers) {
+            tab.jump = Some(jump);
+        } else {
+            used = false;
+        }
+        self.window.request_redraw();
+        used
     }
 }
 

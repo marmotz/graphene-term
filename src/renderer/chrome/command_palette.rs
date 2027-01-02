@@ -435,6 +435,7 @@ pub fn available<P>(
         | Action::Snippets
         | Action::NewWindow
         | Action::ToggleFullscreen
+        | Action::TogglePresentationMode
         | Action::Quit
         | Action::Restart
         // The window itself says why there is nothing to show.

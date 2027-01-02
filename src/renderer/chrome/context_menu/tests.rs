@@ -2,6 +2,8 @@ use super::*;
 use crate::i18n::ActionMsg;
 use crate::input::platform::Platform;
 use crate::renderer::chrome::tab_icon::TabIcon;
+use crate::renderer::frame::redact::{Redactor, ScreenMask};
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 fn context() -> MenuContext<'static> {
@@ -1497,6 +1499,7 @@ fn the_tab_menu_of_a_tab_off_a_group_is_grouped_into_sections() {
             "Color",
             "Icon",
             "---",
+            "Toggle presentation mode",
             "Settings",
             "Themes",
             "Quit Graphene"
@@ -1533,6 +1536,7 @@ fn the_tab_menu_of_a_tab_in_a_group_leaves_it_or_moves_to_another() {
             "Color",
             "Icon",
             "---",
+            "Toggle presentation mode",
             "Settings",
             "Themes",
             "Quit Graphene"
@@ -1947,7 +1951,13 @@ const PANE_ROWS: [&str; 7] = [
     "Close pane",
 ];
 
-const APPLICATION_ROWS: [&str; 4] = ["---", "Settings", "Themes", "Quit Graphene"];
+const APPLICATION_ROWS: [&str; 5] = [
+    "---",
+    "Toggle presentation mode",
+    "Settings",
+    "Themes",
+    "Quit Graphene",
+];
 
 /// The pane menu of `context`, which holds `before`, the clipboard and pane actions,
 /// `middle`, then the application entries.
@@ -2199,4 +2209,35 @@ fn the_block_submenu_greys_out_the_comparisons_which_do_not_apply() {
             assert!(shown.contains(&(command.clone(), applies)), "{command:?}");
         }
     }
+}
+
+#[test]
+fn the_secrets_of_the_labels_are_masked_in_the_menus_and_their_submenus() {
+    let token = "ghp_0123456789abcdefghijklmnopqrstuvwxyz";
+    let named = |label: &str| Item::Entry {
+        label: UiText::user(label.to_owned()),
+        shortcut: None,
+        accelerator: None,
+        enabled: true,
+        command: Command::CloseTab(0),
+    };
+    let mut items = vec![
+        named(token),
+        Item::Separator,
+        Item::Submenu {
+            label: UiText::user("Groups".to_owned()),
+            entries: vec![named(token)],
+        },
+    ];
+    let redactor = RefCell::new(Redactor::default());
+
+    mask_labels(&mut items, ScreenMask::new(Some(&redactor)));
+
+    let bullets = "•".repeat(token.len());
+    let Item::Submenu { label, entries } = &items[2] else {
+        panic!("a submenu");
+    };
+    assert_eq!(label.as_str(), "Groups");
+    assert_eq!(labels(&items[..1]), std::slice::from_ref(&bullets));
+    assert_eq!(labels(entries), [bullets]);
 }

@@ -16,6 +16,7 @@ use crate::renderer::UiFont;
 use crate::renderer::chrome::context_menu::{Command, HintAction, Item};
 use crate::renderer::chrome::tip;
 use crate::renderer::frame::Frame;
+use crate::renderer::frame::redact::FrameText;
 use crate::renderer::graphics;
 use crate::terminal::PaneId;
 use crate::terminal::hints::{self, HintKey, HintMode, HintOutcome, Kind, Phase};
@@ -183,16 +184,18 @@ impl Session {
                     redraw::search_highlights(search, &rows, &timeline, &*term);
                 frame.highlight_matches(&rows, &matches, current, &palette.ui);
             }
+            // Read now: the terminal moves on under the frozen frame.
+            let text = FrameText::read(&rows, &timeline, &*term);
             // Before the hint mode dims the text out of its targets.
             if let Some(ratio) = self.theme.minimum_contrast.ratio() {
                 frame.ensure_contrast(ratio);
             }
             if paths {
                 let deadline = Instant::now() + PATH_WAIT;
-                let mode = HintMode::waiting(frame, rows, targets, deadline);
+                let mode = HintMode::waiting(frame, text, rows, targets, deadline);
                 (mode, Some(detection))
             } else {
-                (HintMode::new(frame, rows, targets), None)
+                (HintMode::new(frame, text, rows, targets), None)
             }
         };
         if let Some(detection) = &lookup {

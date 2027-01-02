@@ -186,6 +186,76 @@ aufgeführt. Kann ein Tab sein Ziel nach dem Verlassen nicht erreichen, bleibt e
 [Hintergrundfenster](#schließen-und-bestätigung) erhalten.
 Wird ein solcher Tab außerhalb seines Fensters losgelassen, wird nichts verschoben.
 
+## Präsentationsmodus
+
+**Präsentationsmodus ein- oder ausschalten** in der [Befehlspalette](#befehlspalette) oder im
+Rechtsklickmenü eines Bereichs oder Tabs macht das Fenster in einem Video oder beim Teilen
+des Bildschirms besser lesbar; derselbe Eintrag stellt es wieder her. Es gibt kein
+Standardkürzel: Sie können `toggle_presentation_mode` [ein eigenes](keybindings.md) geben.
+
+Solange er eingeschaltet ist, wird der Text der Bereiche mit 150 % seiner Größe gezeichnet,
+höchstens mit 72 Punkt. Den Prozentwert legen Sie mit
+[`presentation.text_size`](configuration.md#presentation) fest, von 100, das die Größe
+behält, bis 300. Der Zoom eines Bereichs und die Schriften der
+[Profile](profiles-and-layouts.md) bleiben im Verhältnis, während die Tableiste, die
+Seitenleisten und die Menüs ihre Größe behalten. Wie beim Zoomen erhalten die Programme
+weniger Spalten und Zeilen.
+
+Die Tastenkürzel und Sondertasten, die Sie drücken, erscheinen in einer Karte unten in der
+Mitte der Bereiche, über allem anderen im Fenster: Kombinationen mit `Strg`, `Alt` (nicht
+unter macOS) und `Super` (`Cmd`), Tasten wie `Eingabe`, `Esc`, `Tab`, `Rücktaste`, die
+Pfeile oder `F1`, sowie die Tasten, die ein Kürzel, eine Tastenfolge oder ein
+[Modus](keybindings.md#modi) übernimmt. Die Karte behält die letzten vier, zeichnet jede als Tastaturtaste, mit ihrem Symbol statt
+ihres Namens, wo Tastaturen eines tragen (Pfeile, `Eingabe`, `Tab`, `Bild auf`, die
+Zusatztasten von macOS), zählt eine
+wiederholte Taste (`×3`) und entfernt jede zwei Sekunden nach ihrem letzten Druck.
+**Getippter Text wird nie angezeigt**, ein Passwort kann also nicht erscheinen: weder
+Buchstaben, Ziffern, Satzzeichen oder `Leertaste` noch die mit `AltGr`, `Strg+Alt`,
+`Option` unter macOS oder einer Tottaste erzeugten Zeichen. Setzen Sie
+[`presentation.show_keys`](configuration.md#presentation) auf `false`, um keine Taste
+anzuzeigen.
+
+Das Fenster sendet außerdem keine
+[Desktop-Benachrichtigung](configuration.md#notifications), und das Abzeichen seines Symbols
+steigt nicht. Die Tabs und Bereiche zählen weiterhin, was Sie nicht gesehen haben, die vom
+[Ratenlimit](configuration.md#notificationsrate_limit) zurückgehaltenen Benachrichtigungen
+werden beim Start des Modus verworfen, und keine wird nachträglich gesendet: Beim Verlassen
+wird nur das Abzeichen aktualisiert. Die anderen Fenster benachrichtigen weiterhin. Setzen
+Sie [`presentation.mute_notifications`](configuration.md#presentation) auf `false`, um die
+Benachrichtigungen zu behalten.
+
+Geheimnisse, die Graphene erkennt, etwa Schlüssel, Tokens und Passwörter, werden als
+gleich breite Punkte (`•`) dargestellt: in den Bereichen (Verlauf, laufende Ausgabe und
+die Zeile, die Sie tippen), in den Titeln der Tabs, der Bereiche und des Fensters, in der
+Befehlspalette, den Menüs, den Tooltips der Links, den Meldungen und den Vergleichen. Ein
+einmal erkannter Wert bleibt überall verborgen, wo er im Fenster wieder erscheint, bis Sie
+den Modus verlassen. Die [Regeln](configuration.md#secrets) sind dieselben wie sonst, Ihre
+eigenen eingeschlossen. Nur die Anzeige ändert sich: **Wer eine verborgene Stelle kopiert,
+erhält den echten Text**. Setzen Sie
+[`presentation.mask_secrets`](configuration.md#presentation) auf `false`, um nichts zu
+verbergen.
+
+**Die Erkennung findet nicht jedes Geheimnis.** Insbesondere:
+
+- Ein Geheimnis wird erst verborgen, wenn es erkannt ist: Die ersten Zeichen eines Tokens
+  wie `ghp_…` sind beim Tippen sichtbar. Ab sechs Zeichen wird ein solcher Anfang gemerkt
+  und bleibt überall verborgen, bis Sie den Modus verlassen.
+- Gelesen werden nur der Bildschirminhalt und die 100 Zeilen darüber (bis zu 100 weitere,
+  um eine umbrochene Zeile zu vervollständigen): Was weiter oben beginnt oder in einer
+  eingeklappten oder ausgeblendeten Ausgabe steht, nicht.
+- Ein durch eine Spalte einer strukturierten Ansicht abgeschnittenes Token wird
+  möglicherweise nicht erkannt, und die Erklärung eines fehlgeschlagenen Befehls wird
+  zeilenweise gelesen.
+- Nicht verborgen werden: Bilder, Ihr Benutzername, der Rechnername und Ihr persönlicher
+  Ordner, die Dialoge (etwa die Vorschau eines Einfügens oder einer von einem Programm
+  verlangten Kopie) und die Textfelder (Suche, Eingabe der Palette, Umbenennen), der
+  [Assistent](assistant.md) und das Exportfenster, die eigene Maskierungen haben.
+
+Der Modus betrifft nur das Fenster, in dem Sie ihn einschalten, und eine kurze Meldung zeigt
+ihn an und erinnert an die Grenzen der Erkennung, wenn Geheimnisse verborgen werden. Er
+ändert weder Einstellungen noch Zoom: Beim Verlassen ist alles wie zuvor, und beim
+nächsten Start ist er nicht mehr aktiv.
+
 ## Bereiche
 
 | Aktion                                 | Mit                                              |

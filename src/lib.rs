@@ -252,6 +252,7 @@ pub fn start_perf_clock() {
 #[doc(hidden)]
 pub mod bench {
     pub use crate::renderer::frame::Frame;
+    pub use crate::renderer::frame::redact::{FrameText, Redactor};
     pub use crate::renderer::frame_cache::FrameCache;
     pub use crate::renderer::graphics::ImageStore;
     pub use crate::renderer::scene;

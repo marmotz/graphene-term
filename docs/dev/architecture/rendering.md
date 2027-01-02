@@ -32,6 +32,14 @@ Part of the [architecture](../architecture.md).
 3. A pane in hint mode is not captured: its frame is the one taken on entry
    (`HintMode::base`) with `Frame::with_hints` over it, keyed by the mode's revision (the rest dimmed, the labels as `Frame::badges` drawn by the scene over the cells; the help strip is painted by `egui_layer::banner::hint_help`), so
    the screen stays still while the PTY goes on being read.
+   While the presentation mode masks secrets, `renderer::frame::redact` replaces them by
+   bullets in the captured frame: `FrameText::read` reads the logical lines of the source
+   grids (with the lines around the view), `Redactor::frame` masks the cells, before
+   `Frame::with_preedit` moves them. The hint mode reads the text with its frozen frame
+   and masks a copy of it before its labels. Texts outside the grids (titles, palette,
+   menus, tooltips, messages, notifications, comparison) go through the same `Redactor`
+   (`ScreenMask`). The number of values it knows is part of `FrameKey`, and a redraw
+   follows when it grows. The terminals are never changed.
 4. `Session::redraw` captures one frame per pane shown by the active tab, through its
    `FrameCache`: a pane's frame is captured again only when its `FrameKey` changed (the
    pane's `Workspace::revision`, raised by every `pane_mut`/`panes_mut`, by `touch` for

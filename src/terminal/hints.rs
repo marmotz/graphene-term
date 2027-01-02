@@ -20,6 +20,7 @@ use alacritty_terminal::term::search::RegexSearch;
 
 use crate::config::HintPattern;
 use crate::renderer::frame::Frame;
+use crate::renderer::frame::redact::FrameText;
 use crate::search::{find_in, is_whole_word};
 use crate::terminal::links;
 use crate::terminal::path_lookup::{FoundPath, PathWord};
@@ -620,6 +621,8 @@ pub struct HintView {
 pub struct HintMode {
     /// The frame captured on entry, drawn under the labels.
     pub base: Frame,
+    /// The text of the grids of `base`, read with it, for the masking of its secrets.
+    pub text: FrameText,
     /// The view rows of `base`.
     pub rows: Vec<ViewRow>,
     targets: Vec<Target>,
@@ -637,9 +640,10 @@ pub struct HintMode {
 
 impl HintMode {
     /// A mode showing its labels at once. `targets` come from [`targets`].
-    pub fn new(base: Frame, rows: Vec<ViewRow>, targets: Vec<Target>) -> Self {
+    pub fn new(base: Frame, text: FrameText, rows: Vec<ViewRow>, targets: Vec<Target>) -> Self {
         let mut mode = Self {
             base,
+            text,
             rows,
             targets: Vec::new(),
             labels: Vec::new(),
@@ -657,11 +661,12 @@ impl HintMode {
     /// A mode showing no label until [`Self::resolve`], due at `deadline`.
     pub fn waiting(
         base: Frame,
+        text: FrameText,
         rows: Vec<ViewRow>,
         targets: Vec<Target>,
         deadline: Instant,
     ) -> Self {
-        let mut mode = Self::new(base, rows, targets);
+        let mut mode = Self::new(base, text, rows, targets);
         mode.phase = Phase::Waiting { deadline };
         mode
     }

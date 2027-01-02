@@ -3,6 +3,7 @@
 
 use crate::renderer::banner::PaintedBanner;
 use crate::renderer::chrome::key_hints::KeyHintsLayout;
+use crate::renderer::chrome::shown_keys::ShownKeysLayout;
 use crate::renderer::chrome::tip::TipLayout;
 use crate::renderer::chrome::toast::ToastLayout;
 use crate::renderer::chrome::tooltip::TooltipLayout;
@@ -16,6 +17,8 @@ pub(super) struct Boxes {
     pub(super) key_hints: Option<KeyHintsLayout>,
     pub(super) tip: Option<TipLayout>,
     pub(super) toasts: Vec<ToastLayout>,
+    /// The keys of the presentation mode, over everything.
+    pub(super) shown_keys: Option<ShownKeysLayout>,
 }
 
 impl Session {
@@ -41,7 +44,8 @@ impl Session {
         } else {
             None
         };
-        let toasts = self.toast_layouts(tip.as_ref(), key_hints.as_ref());
+        let shown_keys = self.shown_keys_layout();
+        let toasts = self.toast_layouts(tip.as_ref(), key_hints.as_ref(), shown_keys.as_ref());
         let banners = self.painted_banners();
         Boxes {
             banners,
@@ -49,6 +53,7 @@ impl Session {
             key_hints,
             tip,
             toasts,
+            shown_keys,
         }
     }
 

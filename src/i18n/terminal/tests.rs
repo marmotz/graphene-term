@@ -332,6 +332,8 @@ pub(in crate::i18n) fn all_messages() -> Vec<TerminalMsg> {
     messages.extend(Tip::ALL.map(TerminalMsg::TipTitle));
     messages.extend(Tip::ALL.map(TerminalMsg::TipText));
     messages.push(TerminalMsg::TipViaPalette);
+    messages.push(TerminalMsg::PresentationStarted);
+    messages.push(TerminalMsg::PresentationStartedMasked);
     messages.push(TerminalMsg::PasteCleaned);
     messages.extend([
         TerminalMsg::CopyFailed {

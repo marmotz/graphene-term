@@ -165,3 +165,13 @@ fn clearing_drops_the_waiting_notification_but_not_the_count() {
     let due = now + seconds(1.0);
     assert_eq!(outbox.poll(LIMIT, due).unwrap().1, "7");
 }
+
+#[test]
+fn a_notification_waits_until_taken_or_dropped() {
+    let mut outbox = Outbox::default();
+    assert!(!outbox.is_waiting());
+    outbox.push("title".to_owned(), "body".to_owned());
+    assert!(outbox.is_waiting());
+    outbox.clear();
+    assert!(!outbox.is_waiting());
+}

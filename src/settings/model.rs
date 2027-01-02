@@ -384,7 +384,7 @@ impl InputError {
 }
 
 /// Section of the file holding the keys of each settings section.
-const SECTION_KEYS: [(&str, Section); 26] = [
+const SECTION_KEYS: [(&str, Section); 27] = [
     ("language", Section::Language),
     ("font", Section::Font),
     ("window", Section::Window),
@@ -399,6 +399,7 @@ const SECTION_KEYS: [(&str, Section); 26] = [
     ("hints", Section::Hints),
     ("secrets", Section::Secrets),
     ("tabs", Section::Tabs),
+    ("presentation", Section::Presentation),
     ("theme", Section::Theme),
     ("keyboard", Section::Keyboard),
     ("keybindings", Section::Keyboard),
@@ -534,6 +535,7 @@ pub fn section_groups(section: Section) -> &'static [FieldGroup] {
         Section::Hints => const { &[(None, section_fields(Section::Hints))] },
         Section::Secrets => const { &[(None, section_fields(Section::Secrets))] },
         Section::Tabs => const { &[(None, section_fields(Section::Tabs))] },
+        Section::Presentation => const { &[(None, section_fields(Section::Presentation))] },
         Section::Theme => const { &[(None, section_fields(Section::Theme))] },
         Section::Keyboard => const { &[(None, section_fields(Section::Keyboard))] },
         Section::Snippets => const { &[(None, section_fields(Section::Snippets))] },
@@ -683,6 +685,12 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
         Section::Hints => &[],
         Section::Secrets => &[],
         Section::Tabs => &[Field::TabPosition, Field::TabIcons],
+        Section::Presentation => &[
+            Field::PresentationTextSize,
+            Field::PresentationShowKeys,
+            Field::PresentationMuteNotifications,
+            Field::PresentationMaskSecrets,
+        ],
         Section::Language => &[Field::Language],
         Section::Theme => &[
             Field::ThemeFollow,

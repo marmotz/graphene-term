@@ -24,6 +24,7 @@ use crate::workspace::tmux::WindowLayout;
 use crate::workspace::tree::{Geometry, Layout};
 
 use super::application::earliest;
+use super::presentation;
 use super::toast::ToastNotice;
 use super::{Drag, Overlay, Session};
 
@@ -421,6 +422,7 @@ impl Session {
         let chrome = self.ui_metrics(UiFont::Chrome);
         let title = self.ui_metrics(UiFont::Palette);
         let lang = self.lang;
+        let mask = presentation::screen_mask(self.presentation.as_ref());
         let renderer = &mut self.renderer;
         layout
             .panes
@@ -431,7 +433,7 @@ impl Session {
                 Some(TmuxCardLayout::new(
                     id,
                     content,
-                    &TmuxCardContent::new(session, lang),
+                    &TmuxCardContent::new(session, lang).masked(mask),
                     chrome,
                     title,
                     |font, text| renderer.ui_text_width(font, text),

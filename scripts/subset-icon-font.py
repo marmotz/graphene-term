@@ -65,6 +65,7 @@ CODE_POINTS = [
     0xF000,  # robot, drawn below
     0xF001,  # command block, drawn below
     0xF002,  # reset arrow, drawn below
+    0xF003,  # projection screen, drawn below
 ]
 
 
@@ -132,6 +133,14 @@ DRAWN = {
     ],
     # Reset: a counter-clockwise arrow.
     0xF002: turning_arrow(528, 448, 368, 88, 140, -170, 224),
+    0xF003: [  # projection screen: its case, the screen, and the two legs of its stand
+        box(480, 832, 544, 928, cut=24),
+        box(64, 752, 960, 832, cut=24),
+        box(128, 272, 896, 752),
+        box(192, 336, 832, 688, hole=True),
+        [(272, 64), (432, 272), (512, 272), (352, 64)],
+        [(672, 64), (512, 272), (592, 272), (752, 64)],
+    ],
 }
 
 

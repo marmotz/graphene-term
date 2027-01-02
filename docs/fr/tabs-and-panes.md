@@ -189,6 +189,74 @@ n'est pas listée. Si un onglet ne peut pas atteindre sa destination après son 
 gardé dans une [fenêtre en arrière-plan](#fermeture-et-confirmation).
 Relâcher un tel onglet hors de sa fenêtre ne déplace rien.
 
+## Mode présentation
+
+**Activer ou désactiver le mode présentation**, dans la [palette de commandes](#palette-de-commandes)
+ou le menu du clic droit d'un panneau ou d'un onglet, rend la fenêtre plus facile à suivre
+dans une vidéo ou un partage d'écran ; la même entrée la remet comme avant. Aucun raccourci
+par défaut : vous pouvez donner [le vôtre](keybindings.md) à `toggle_presentation_mode`.
+
+Tant qu'il est actif, le texte des panneaux est dessiné à 150 % de sa taille, dans la limite
+de 72 points. Réglez le pourcentage avec
+[`presentation.text_size`](configuration.md#presentation), de 100, qui garde la taille, à 300.
+Le zoom d'un panneau et les polices des [profils](profiles-and-layouts.md) restent
+proportionnels, tandis que la barre d'onglets, les panneaux latéraux et les menus gardent
+leur taille. Comme lors d'un zoom, les programmes disposent de moins de colonnes et de lignes.
+
+Les raccourcis et les touches spéciales que vous pressez s'affichent dans une carte en bas au
+centre des panneaux, par-dessus tout le reste de la fenêtre : les combinaisons avec `Ctrl`,
+`Alt` (sauf sous macOS) et `Super` (`Cmd`), les touches comme `Entrée`, `Échap`, `Tab`,
+`Retour arrière`, les flèches ou `F1`, et les touches prises par un raccourci, une séquence
+ou un [mode](keybindings.md#modes). La carte garde les quatre dernières, dessine chacune comme une touche de clavier, avec son
+symbole plutôt que son nom quand les claviers en impriment un (flèches, `Entrée`, `Tab`,
+`Page précédente`, les modificateurs de macOS), compte une touche
+répétée (`×3`) et retire chacune deux secondes après son dernier appui. **Le texte tapé
+n'est jamais affiché**, un mot de passe ne peut donc pas apparaître : ni lettres, chiffres,
+ponctuation ou `Espace`, ni les caractères composés avec `AltGr`, `Ctrl+Alt`, `Option` sous
+macOS ou une touche morte. Réglez
+[`presentation.show_keys`](configuration.md#presentation) à `false` pour n'afficher aucune
+touche.
+
+La fenêtre n'envoie pas non plus de
+[notification de bureau](configuration.md#notifications), et le badge de son icône n'augmente
+pas. Les onglets et les panneaux comptent toujours ce que vous n'avez pas vu, les
+notifications retenues par la
+[limite de débit](configuration.md#notificationsrate_limit) sont abandonnées au démarrage du
+mode, et aucune n'est envoyée ensuite : quitter le mode met seulement le badge à jour. Les
+autres fenêtres continuent de notifier. Réglez
+[`presentation.mute_notifications`](configuration.md#presentation) à `false` pour garder les
+notifications.
+
+Les secrets que Graphene reconnaît, comme les clés, les jetons et les mots de passe, sont
+remplacés par des puces (`•`) de même largeur : dans les panneaux (historique, sortie en
+cours et ligne que vous tapez), dans les titres des onglets, des panneaux et de la fenêtre,
+dans la palette de commandes, les menus, les infobulles des liens, les messages et les
+comparaisons. Une valeur reconnue une fois reste masquée partout où elle réapparaît dans la
+fenêtre jusqu'à ce que vous quittiez le mode. Les [règles](configuration.md#secrets) sont
+les mêmes qu'ailleurs, les vôtres comprises. Seul l'affichage change : **copier un passage
+masqué donne le texte réel**. Réglez
+[`presentation.mask_secrets`](configuration.md#presentation) à `false` pour ne rien masquer.
+
+**La détection ne trouve pas tous les secrets.** En particulier :
+
+- Un secret n'est masqué qu'une fois reconnu : les premiers caractères d'un jeton comme
+  `ghp_…` sont visibles pendant que vous le tapez. À partir de six caractères, un tel début
+  est retenu et reste masqué partout jusqu'à ce que vous quittiez le mode.
+- Seuls ce qui est à l'écran et les 100 lignes au-dessus sont lus (jusqu'à 100 de plus pour
+  compléter une ligne repliée) : ce qui commence plus haut, ou se trouve dans une sortie
+  repliée ou cachée, ne l'est pas.
+- Un jeton coupé par une colonne d'une vue structurée peut ne pas être reconnu, et
+  l'explication d'une commande en échec est lue ligne par ligne.
+- Ne sont pas masqués : les images, votre nom d'utilisateur, celui de la machine et votre
+  dossier personnel, les dialogues (comme l'aperçu d'un collage ou d'une copie demandée par
+  un programme) et les champs de saisie (recherche, requête de la palette, renommage),
+  l'[assistant](assistant.md) et la fenêtre d'export, qui ont leur propre masquage.
+
+Le mode ne concerne que la fenêtre où vous l'activez, et un bref toast le signale, en
+rappelant les limites de la détection quand les secrets sont masqués. Il ne change aucun
+réglage ni aucun zoom : le quitter restaure tout, et il n'est pas repris au lancement
+suivant.
+
 ## Panneaux
 
 | Pour                                   | Utilisez                                         |

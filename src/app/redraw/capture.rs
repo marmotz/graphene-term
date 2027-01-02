@@ -13,6 +13,7 @@ use crate::config::{BlocksConfig, MinimumContrast};
 use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::input::ime::Preedit;
 use crate::platform::clock::{self, LocalDate};
+use crate::renderer::frame::redact::FrameText;
 use crate::renderer::frame::{self, Frame, INACTIVE_PANE_DIM};
 use crate::renderer::{UiFont, graphics};
 use crate::search::pane_search::SearchState;
@@ -34,6 +35,7 @@ use crate::timeline::view::{RowSource, ViewRow};
 use crate::timeline::{BlockId, Timeline};
 use crate::workspace::tree::Layout;
 
+use super::super::presentation::Presentation;
 use super::super::{Session, keyboard};
 
 /// What the frame of a pane is captured from, besides its terminal: the frame drawn
@@ -86,6 +88,9 @@ pub(in crate::app) struct FrameKey {
     /// How long the running command has been running, in whole seconds, while its
     /// header bar shows it.
     elapsed: Option<Duration>,
+    /// Secrets recognised so far while they are masked: a frame captured with fewer
+    /// may show one recognised since.
+    masked: Option<usize>,
     /// The day the start times of the header bars are seen: one of yesterday gains its
     /// date. `None` while they are not shown.
     today: Option<LocalDate>,
@@ -267,12 +272,16 @@ impl Session {
             triggers: 0,
             bar: BlocksConfig::default(),
             elapsed: None,
+            masked: self.screen_mask().known(),
             today: None,
         };
         // The frozen screen keeps the duration it had.
         pane.stopwatch.set(None);
+        let presentation = self.presentation.as_ref();
         self.frames.update(id, Some(key), || {
             let mut frame = mode.base.clone();
+            // Before the labels, drawn over the masked text.
+            Self::mask_frame(presentation, &mut frame, &mode.text);
             frame.with_hints(&mode.rows, &mode.view(), &palette.ui);
             frame.lang = lang;
             frame
@@ -316,7 +325,9 @@ impl Session {
             .stopwatch(&rows, now, SystemTime::now())
             .filter(|_| !matches!(pane.hold, Hold::Waiting));
         pane.stopwatch.set(stopwatch);
+        let masked = self.screen_mask().known();
         let key = FrameKey {
+            masked,
             revision: self.workspace.revision(id),
             rows,
             palette: Arc::clone(&pane_palette),
@@ -377,8 +388,9 @@ impl Session {
         // A running fold animation changes the frame at each redraw.
         let animated = pane.fold_animations.borrow().deadline(now).is_some();
         let kept = (!animated).then(|| key.clone());
+        let presentation = self.presentation.as_ref();
         self.frames.update(id, kept, || {
-            live_frame(&key, &term, &mut timeline, pane, now)
+            live_frame(&key, &term, &mut timeline, pane, presentation, now)
         });
     }
 }
@@ -434,6 +446,7 @@ fn live_frame(
     term: &Term<EventProxy>,
     timeline: &mut Timeline,
     pane: &Pane,
+    presentation: Option<&Presentation>,
     now: Instant,
 ) -> Frame {
     let palette = &*key.palette;
@@ -447,6 +460,11 @@ fn live_frame(
         key.cursor_visible,
         &pane.block_selection,
     );
+    // Before the composition of the input method, which moves cells.
+    if key.masked.is_some() {
+        let read = FrameText::read(rows, timeline, term);
+        Session::mask_frame(presentation, &mut frame, &read);
+    }
     frame.attach_images(&graphics::lock(&pane.terminal.images));
     let found = highlights::highlights(timeline, rows, term);
     frame.highlight_triggers(rows, &found, palette);

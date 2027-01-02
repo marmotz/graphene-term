@@ -5,6 +5,8 @@
 use std::ops::Range;
 use std::path::Path;
 
+use std::borrow::Cow;
+
 use egui::text::{ByteIndex, LayoutJob, LayoutSection, TextFormat};
 use egui::{
     Align2, Button, Color32, CornerRadius, CursorIcon, FontId, Frame, Label, Rect, ScrollArea,
@@ -18,12 +20,13 @@ use crate::platform::notifications::format_duration;
 use crate::renderer::chrome::command_palette::abbreviate;
 use crate::renderer::egui_layer::text::{Shown, Style, Texts};
 use crate::renderer::egui_layer::visuals;
+use crate::renderer::frame::redact::{ScreenMask, masked_range};
 use crate::state::compare::{CompareState, ViewMode};
 use crate::theme::palette::Palette;
 use crate::timeline::Status;
 use crate::timeline::compare::{Comparison, Half, Line, Pair, Row};
 
-use super::{Ask, CompareTab, Jump, Scroll, Side};
+use super::{Ask, CompareTab, Jump, MaskedSides, Scroll, Side};
 
 /// Room around the content of the tab, in points.
 const MARGIN: i8 = 12;
@@ -70,6 +73,7 @@ pub(in crate::app) fn show(
     shown: CompareState,
     lang: Lang,
     palette: &Palette,
+    mask: ScreenMask<'_>,
 ) -> Option<Ask> {
     let colors = Colors::of(palette);
     ui.painter()
@@ -82,7 +86,7 @@ pub(in crate::app) fn show(
         ui.set_clip_rect(rect);
         Frame::new().inner_margin(MARGIN).show(ui, |ui| {
             ui.set_min_size(ui.available_size());
-            header(ui, tab, lang, colors);
+            header(ui, tab, lang, colors, mask);
             if tab.has_recorded_side() {
                 let note = text(lang, TerminalMsg::CompareSecretsHidden);
                 ui.show_label(note.weak().small());
@@ -90,14 +94,14 @@ pub(in crate::app) fn show(
             ui.separator();
             asked = bar(ui, tab, shown, lang, colors);
             ui.add_space(4.0);
-            body(ui, tab, shown.view, lang, colors);
+            body(ui, tab, shown.view, lang, colors, mask);
         });
     });
     asked
 }
 
 /// The two sides, side by side: the older one on the left.
-fn header(ui: &mut Ui, tab: &CompareTab, lang: Lang, colors: Colors) {
+fn header(ui: &mut Ui, tab: &CompareTab, lang: Lang, colors: Colors, mask: ScreenMask<'_>) {
     let today = clock::local_date();
     let width = ((ui.available_width() - GAP) / 2.0).max(0.0);
     ui.horizontal_top(|ui| {
@@ -114,7 +118,7 @@ fn header(ui: &mut Ui, tab: &CompareTab, lang: Lang, colors: Colors) {
         for (side, sign, name, color) in sides {
             ui.vertical(|ui| {
                 ui.set_width(width);
-                side_header(ui, side, (sign, text(lang, name), color), today, lang);
+                side_header(ui, side, (sign, text(lang, name), color), today, lang, mask);
             });
         }
     });
@@ -126,17 +130,18 @@ fn side_header(
     (sign, name, color): (char, UiText, Color32),
     today: Option<LocalDate>,
     lang: Lang,
+    mask: ScreenMask<'_>,
 ) {
     let title = UiText::user(format!("{sign} {name}"));
     ui.show_label(title.small().color(color));
     let command = side.command.as_ref().map_or_else(
         || text(lang, TerminalMsg::CompareNoCommand).weak(),
-        |command| UiText::user(command.replace('\n', " ")).strong(),
+        |command| UiText::user(mask.text(command).replace('\n', " ")).strong(),
     );
     truncated(ui, command, TextStyle::Monospace);
     truncated(
         ui,
-        UiText::user(details(side, today, lang)).weak(),
+        UiText::user(mask.text(&details(side, today, lang)).into_owned()).weak(),
         TextStyle::Small,
     );
 }
@@ -268,7 +273,15 @@ fn bar(
 }
 
 /// The difference; a message while there is none to show.
-fn body(ui: &mut Ui, tab: &mut CompareTab, mode: ViewMode, lang: Lang, colors: Colors) {
+fn body(
+    ui: &mut Ui,
+    tab: &mut CompareTab,
+    mode: ViewMode,
+    lang: Lang,
+    colors: Colors,
+    mask: ScreenMask<'_>,
+) {
+    let masked = tab.masked_sides(mask);
     let Some(comparison) = &tab.comparison else {
         ui.centered_and_justified(|ui| {
             ui.show_label(text(lang, TerminalMsg::CompareComputing).weak());
@@ -298,11 +311,38 @@ fn body(ui: &mut Ui, tab: &mut CompareTab, mode: ViewMode, lang: Lang, colors: C
         // The bar, drawn above, shows the former place.
         ui.ctx().request_repaint();
     }
-    let unfold = rows(ui, tab, comparison, &lines, target, lang, colors);
+    let compared = Compared {
+        tab,
+        comparison,
+        masked: masked.as_deref(),
+    };
+    let unfold = rows(ui, compared, &lines, target, lang, colors);
     tab.scroll = None;
     if let Some(fold) = unfold {
         tab.unfolded.insert(fold);
         ui.ctx().request_repaint();
+    }
+}
+
+/// The comparison the rows show.
+#[derive(Clone, Copy)]
+struct Compared<'a> {
+    tab: &'a CompareTab,
+    comparison: &'a Comparison,
+    /// The lines as shown while secrets are masked.
+    masked: Option<&'a MaskedSides>,
+}
+
+impl<'a> Compared<'a> {
+    /// The line `index` of the old side, else of the new one: as it is, and as shown.
+    fn line(self, old: bool, index: usize) -> Option<(&'a str, &'a str)> {
+        let side = if old { &self.tab.old } else { &self.tab.new };
+        let original = side.lines.get(index)?.as_str();
+        let shown = self.masked.and_then(|masked| {
+            let lines = if old { &masked.old } else { &masked.new };
+            lines.get(index)
+        });
+        Some((original, shown.map_or(original, String::as_str)))
     }
 }
 
@@ -380,13 +420,15 @@ impl Columns {
 /// Returns the fold clicked.
 fn rows(
     ui: &mut Ui,
-    tab: &CompareTab,
-    comparison: &Comparison,
+    compared: Compared<'_>,
     lines: &Lines,
     target: Option<usize>,
     lang: Lang,
     colors: Colors,
 ) -> Option<usize> {
+    let Compared {
+        tab, comparison, ..
+    } = compared;
     let font = TextStyle::Monospace.resolve(ui.style());
     let (character, height) =
         ui.fonts_mut(|fonts| (fonts.glyph_width(&font, '0'), fonts.row_height(&font)));
@@ -444,11 +486,10 @@ fn rows(
                 }
                 continue;
             }
-            let shown = (tab, comparison);
             match lines {
                 Lines::Unified(lines) => {
                     if let Some(&line) = lines.get(index) {
-                        line_row(ui, area, (shown, line), &columns, colors);
+                        line_row(ui, area, compared, line, &columns, colors);
                     }
                 }
                 Lines::SideBySide(pairs) => {
@@ -456,7 +497,7 @@ fn rows(
                         let across =
                             Rect::from_min_size(pos2(left, area.top()), vec2(view, height));
                         let offset = (left - area.left()).max(0.0);
-                        pair_row(ui, across, offset, (shown, pair), &columns, colors);
+                        pair_row(ui, across, offset, compared, pair, &columns, colors);
                     }
                 }
             }
@@ -529,7 +570,8 @@ fn changes(comparison: &Comparison, row: usize, removed: bool) -> &[Range<usize>
 fn line_row(
     ui: &Ui,
     area: Rect,
-    ((tab, comparison), line): ((&CompareTab, &Comparison), Line),
+    compared: Compared<'_>,
+    line: Line,
     columns: &Columns,
     colors: Colors,
 ) {
@@ -538,7 +580,10 @@ fn line_row(
             Some(old),
             Some(new),
             ' ',
-            tab.equal_text(old, new),
+            {
+                let (side, index) = compared.tab.equal_line(old, new);
+                compared.line(side, index)
+            },
             &[][..],
             None,
         ),
@@ -546,16 +591,16 @@ fn line_row(
             Some(old),
             None,
             '-',
-            tab.old.lines.get(old).map(String::as_str),
-            changes(comparison, row, true),
+            compared.line(true, old),
+            changes(compared.comparison, row, true),
             Some(colors.removed),
         ),
         Line::Added { new, row } => (
             None,
             Some(new),
             '+',
-            tab.new.lines.get(new).map(String::as_str),
-            changes(comparison, row, false),
+            compared.line(false, new),
+            changes(compared.comparison, row, false),
             Some(colors.added),
         ),
         Line::Fold(_) => return,
@@ -592,7 +637,8 @@ fn pair_row(
     ui: &Ui,
     area: Rect,
     offset: f32,
-    ((tab, comparison), pair): ((&CompareTab, &Comparison), Pair),
+    compared: Compared<'_>,
+    pair: Pair,
     columns: &Columns,
     colors: Colors,
 ) {
@@ -604,7 +650,7 @@ fn pair_row(
                 colors.added
             };
             let sign = if removed { '-' } else { '+' };
-            let changed = changes(comparison, half.row, removed);
+            let changed = changes(compared.comparison, half.row, removed);
             (half.line, sign, changed, Some(color))
         })
     };
@@ -617,11 +663,7 @@ fn pair_row(
         Pair::Fold(_) => return,
     };
     let (left, right) = area.split_left_right_at_x(area.center().x);
-    for ((half, source), rect) in halves
-        .into_iter()
-        .zip([&tab.old.lines, &tab.new.lines])
-        .zip([left, right])
-    {
+    for ((half, old), rect) in halves.into_iter().zip([true, false]).zip([left, right]) {
         let Some((line, sign, changed, color)) = half else {
             // Nothing faces the line of the other side.
             let fill = ui.visuals().faint_bg_color;
@@ -635,7 +677,7 @@ fn pair_row(
         line_number(ui, rect, columns.digits, line, columns);
         let text = Text {
             sign,
-            source: source.get(line).map(String::as_str),
+            source: compared.line(old, line),
             changed,
             color,
         };
@@ -660,7 +702,8 @@ fn line_number(ui: &Ui, area: Rect, end: usize, index: usize, columns: &Columns)
 /// The sign and the text of one side of a line.
 struct Text<'a> {
     sign: char,
-    source: Option<&'a str>,
+    /// The line, and the same as shown: masked or not.
+    source: Option<(&'a str, &'a str)>,
     changed: &'a [Range<usize>],
     /// `None` for an identical line.
     color: Option<Color32>,
@@ -686,12 +729,22 @@ impl Text<'_> {
             columns.font.clone(),
             self.color.unwrap_or_else(|| ui.visuals().weak_text_color()),
         );
-        let source = self.source.map_or("", str::trim_end);
+        let (original, shown) = self.source.unwrap_or_default();
+        let source = shown.trim_end();
+        let changed: Cow<'_, [Range<usize>]> = if original == shown {
+            Cow::Borrowed(self.changed)
+        } else {
+            // A bullet takes more bytes than the character it hides.
+            self.changed
+                .iter()
+                .map(|range| masked_range(original, shown, range))
+                .collect()
+        };
         let highlight = self.color.map_or(Color32::TRANSPARENT, |color| {
             color.gamma_multiply(CHANGE_TINT)
         });
         let format = TextFormat::simple(columns.font.clone(), colors.text);
-        let job = highlighted(source, self.changed, format, highlight);
+        let job = highlighted(source, &changed, format, highlight);
         let galley = painter.layout_job(job);
         let mut visible = area;
         visible.min.x += text;

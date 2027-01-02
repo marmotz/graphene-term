@@ -719,6 +719,8 @@ impl App {
             tip_drawn: None,
             tip_hovered: None,
             toasts: Default::default(),
+            presentation: None,
+            presentation_config: self.config.presentation,
             toasts_drawn: Vec::new(),
             toast_hovered: None,
             sized_by_grid: self.grid.is_set(),
@@ -1288,6 +1290,7 @@ impl ApplicationHandler<UserEvent> for App {
             let deadline = earliest(deadline, session.sync_layout(now));
             let deadline = earliest(deadline, session.tips_tick(now));
             let deadline = earliest(deadline, session.toast_tick(now));
+            let deadline = earliest(deadline, session.shown_keys_tick(now));
             let deadline = earliest(deadline, session.select_all_tick(now));
             let deadline = earliest(deadline, session.rules_tick(now));
             let deadline = earliest(deadline, session.hint_tick(now));
@@ -1513,6 +1516,16 @@ impl App {
             return;
         };
         if !session.egui_window_event(&event, event_loop) {
+            // A shortcut or special key taken by an egui view is shown too.
+            if let WindowEvent::KeyboardInput {
+                event,
+                is_synthetic,
+                ..
+            } = &event
+                && key_route(event.state, *is_synthetic) == KeyRoute::Press
+            {
+                session.record_key(event, false);
+            }
             session.flush_panes();
             return;
         }

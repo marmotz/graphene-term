@@ -1,0 +1,6 @@
+type = "feature"
+guide = "tabs-and-panes.md#presentation-mode"
+
+en = """
+Presentation mode mutes the notifications of its window: no desktop notification, and the badge does not go up, while the tabs and panes still count them. None is sent afterwards. Turn `presentation.mute_notifications` off to keep them.
+"""

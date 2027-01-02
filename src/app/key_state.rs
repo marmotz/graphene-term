@@ -75,6 +75,15 @@ impl KeyState {
         self.hints && !self.is_normal()
     }
 
+    /// Whether a sequence got a key since `before`: its first one or one more.
+    pub(super) fn went_on_from(&self, before: &KeyState) -> bool {
+        let typed = |state: &KeyState| match &state.phase {
+            Phase::Pending { keys, .. } => keys.len(),
+            _ => 0,
+        };
+        typed(self) > typed(before)
+    }
+
     /// Enters the mode `id`, in place of the sequence or the mode.
     pub(super) fn enter(&mut self, id: ModeId, now: Instant) {
         self.hints = false;

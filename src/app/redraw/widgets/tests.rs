@@ -1,4 +1,6 @@
 use super::*;
+use crate::input::shown_keys::{KeyGroup, Legend};
+use crate::renderer::chrome::shown_keys::ShownKeysLayout;
 use crate::renderer::chrome::tip::{TipContent, TipLayout};
 use crate::renderer::chrome::toast::{self, ToastEntry, ToastLevel};
 use crate::renderer::chrome::tooltip::TooltipLayout;
@@ -22,6 +24,7 @@ fn boxes() -> Boxes {
         banners: Vec::new(),
         tooltip: TooltipLayout::new("uri", (10.0, 10.0), area, METRICS, measure),
         key_hints: None,
+        shown_keys: None,
         tip: TipLayout::new(&content, area, METRICS, METRICS, |_, t| measure(t)),
         toasts: toast::stack(
             &[0, 1].map(|id| ToastEntry {
@@ -41,6 +44,7 @@ fn names(bubbles: &[Bubble<'_>]) -> Vec<&'static str> {
         .iter()
         .map(|bubble| match bubble {
             Bubble::KeyHints(_) => "keys",
+            Bubble::ShownKeys(_) => "shown keys",
             Bubble::Tip(_) => "tip",
             Bubble::Toast(_) => "toast",
             Bubble::Tooltip(_) => "tooltip",
@@ -65,4 +69,22 @@ fn the_toasts_go_over_a_comparison_covering_the_panes() {
     let (under, over) = bubble_order(&boxes, false, true);
     assert_eq!(names(&under), ["tip"]);
     assert_eq!(names(&over), ["toast", "toast", "tooltip"]);
+}
+
+#[test]
+fn the_shown_keys_are_over_everything() {
+    let mut boxes = boxes();
+    boxes.shown_keys = ShownKeysLayout::new(
+        &[KeyGroup {
+            legends: vec![Legend::Text("Enter".to_owned())],
+            count: 1,
+        }],
+        Rect::from_size(1000, 600),
+        METRICS,
+        |text| text.len() as f32 * 8.0,
+    );
+    for covering in [false, true] {
+        let (_, over) = bubble_order(&boxes, false, covering);
+        assert_eq!(names(&over).last(), Some(&"shown keys"));
+    }
 }

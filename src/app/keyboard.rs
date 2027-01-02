@@ -56,6 +56,7 @@ impl Session {
             Action::MarkForCompare => self.mark_targeted_for_compare(),
             Action::CompareWithMarked => self.compare_targeted_with_marked(),
             Action::ToggleFullscreen => self.toggle_fullscreen(),
+            Action::TogglePresentationMode => self.toggle_presentation_mode(),
             Action::ReopenClosed => self.reopen_closed(),
             Action::NewTab => self.new_tab(),
             Action::CloseTab => {
@@ -251,16 +252,23 @@ impl Session {
         }
     }
 
-    #[expect(
-        clippy::too_many_lines,
-        reason = "key handlers tried in priority order"
-    )]
     pub(super) fn key_press(&mut self, event: &KeyEvent, event_loop: &ActiveEventLoop) {
         // winit sends no key during a composition; one that comes anyway belongs to the
         // input method, not to the terminal.
         if self.ime.is_composing() {
             return;
         }
+        let consumed = self.dispatch_key(event, event_loop);
+        self.record_key(event, consumed);
+    }
+
+    /// Gives a key press to what has the keyboard. Returns whether a shortcut, a
+    /// sequence or a mode took it.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "key handlers tried in priority order"
+    )]
+    fn dispatch_key(&mut self, event: &KeyEvent, event_loop: &ActiveEventLoop) -> bool {
         self.reset_blink();
         // The one line fields of the overlays copy, cut and paste.
         if matches!(
@@ -286,7 +294,7 @@ impl Session {
             );
             if op != FieldKey::Edit {
                 self.overlay_field_key(op);
-                return;
+                return false;
             }
         }
         // While an overlay is open, keys go to it only.
@@ -297,13 +305,13 @@ impl Session {
                     // "Don't ask again" may have been toggled.
                     None => self.window.request_redraw(),
                 }
-                return;
+                return false;
             }
             Some(Overlay::SshMode(_)) => {
                 if let Some(answer) = SshModeRequest::key(&event.logical_key) {
                     self.answer_dialog(answer, event_loop);
                 }
-                return;
+                return false;
             }
             Some(Overlay::Guard(request)) => {
                 match request.key(&event.logical_key) {
@@ -311,33 +319,33 @@ impl Session {
                     // The focus or the box may have changed.
                     None => self.window.request_redraw(),
                 }
-                return;
+                return false;
             }
             Some(Overlay::Palette { palette, .. }) => {
                 match palette.key(&event.logical_key, event.text.as_deref(), self.modifiers) {
                     Some(outcome) => self.palette_outcome(outcome, event_loop),
                     None => self.window.request_redraw(),
                 }
-                return;
+                return false;
             }
             Some(Overlay::RerunDirectory(request)) => {
                 if let Some(answer) = request.key(&event.logical_key) {
                     self.answer_dialog(answer, event_loop);
                 }
-                return;
+                return false;
             }
             Some(Overlay::ReplaceLayout(_)) => {
                 if let Some(answer) = ReplaceLayout::key(&event.logical_key) {
                     self.answer_dialog(answer, event_loop);
                 }
-                return;
+                return false;
             }
             Some(Overlay::Name(rename)) => {
                 match rename.key(&event.logical_key, event.text.as_deref(), self.modifiers) {
                     Some(outcome) => self.name_box_outcome(outcome),
                     None => self.window.request_redraw(),
                 }
-                return;
+                return false;
             }
             Some(Overlay::Watch(watch)) => {
                 let outcome = watch.key(
@@ -350,7 +358,7 @@ impl Session {
                     Some(outcome) => self.watch_box_outcome(outcome),
                     None => self.window.request_redraw(),
                 }
-                return;
+                return false;
             }
             Some(Overlay::SnippetPopup(fill)) => {
                 match fill.key(
@@ -362,21 +370,21 @@ impl Session {
                     Some(outcome) => self.snippet_popup_outcome(outcome),
                     None => self.window.request_redraw(),
                 }
-                return;
+                return false;
             }
             Some(Overlay::Menu(_)) => {
                 if self.hints.menu.is_some() && self.hint_menu_key(event) {
-                    return;
+                    return false;
                 }
                 let Some(Overlay::Menu(menu)) = &mut self.overlay else {
-                    return;
+                    return false;
                 };
                 if let Some(outcome) = menu.key(&event.logical_key, event.text.as_deref()) {
                     self.menu_outcome(outcome, event_loop);
                 } else {
                     self.window.request_redraw();
                 }
-                return;
+                return false;
             }
             Some(Overlay::Art) => {
                 if matches!(
@@ -385,7 +393,7 @@ impl Session {
                 ) {
                     self.close_art();
                 }
-                return;
+                return false;
             }
             Some(Overlay::History(window)) => {
                 let asked = window.key(
@@ -398,10 +406,10 @@ impl Session {
                     Some(ask) => self.history_ask(ask),
                     None => self.window.request_redraw(),
                 }
-                return;
+                return false;
             }
             // Their keys go to the egui layer: see `egui_window_event`.
-            Some(Overlay::Export(_) | Overlay::Onboarding(_)) => return,
+            Some(Overlay::Export(_) | Overlay::Onboarding(_)) => return false,
             None => {}
         }
         // While a pane is dragged, `Escape` cancels the drag and no other key acts, so
@@ -410,12 +418,11 @@ impl Session {
             if event.logical_key == Key::Named(NamedKey::Escape) {
                 self.cancel_pane_drag();
             }
-            return;
+            return false;
         }
         // Nothing of the panes is reached under a comparison.
         if self.comparing() {
-            self.comparison_key(event, event_loop);
-            return;
+            return self.comparison_key(event, event_loop);
         }
         // `-E`: once the program ended, any key but a modifier alone closes the pane,
         // shortcuts included.
@@ -427,23 +434,25 @@ impl Session {
             && closes_hold(&event.logical_key)
         {
             self.close_pane(id, event_loop);
-            return;
+            return false;
         }
         // The hint mode takes every key: none reaches the program or a shortcut.
         if self.hint_press(event) {
-            return;
+            return true;
         }
         // Sequences and modes: what they take never reaches the search bar, the editor
         // or the program, so it is not broadcast and owes no release.
         // In copy mode, the search bar it opened has the keys first.
-        if !self.copy_search_focused() && self.route_key(event, event_loop) {
-            return;
+        if !self.copy_search_focused()
+            && let Some(used) = self.route_key(event, event_loop)
+        {
+            return used;
         }
         if self.search_key(event, event_loop) {
-            return;
+            return false;
         }
         if self.filter_key(event, event_loop) {
-            return;
+            return false;
         }
         let modifiers = self.modifiers;
         self.watch_konami(&event.logical_key, modifiers);
@@ -465,7 +474,7 @@ impl Session {
         {
             self.tips.shortcut_used(action);
             self.run_action(action, event_loop);
-            return;
+            return true;
         }
         // The active pane decides whether the key is a shortcut (run once, never
         // broadcast); otherwise every target types it in its own state.
@@ -478,13 +487,20 @@ impl Session {
                 && let Some(binding) = &binding
             {
                 self.run_binding(binding.clone(), event_loop);
-                return;
+                return true;
             }
         }
+        false
     }
 
-    /// Gives the key to the sequences and the modes. Returns whether they took it.
-    pub(super) fn route_key(&mut self, event: &KeyEvent, event_loop: &ActiveEventLoop) -> bool {
+    /// Gives the key to the sequences and the modes. `None` when they did not take it,
+    /// otherwise whether it did something there: ran a command or went on with a
+    /// sequence. A key they swallow without effect may be typed text.
+    pub(super) fn route_key(
+        &mut self,
+        event: &KeyEvent,
+        event_loop: &ActiveEventLoop,
+    ) -> Option<bool> {
         let before = self.keys.clone();
         let key = event_shortcut_key(event, self.modifiers);
         let routed = self.keys.route(
@@ -499,15 +515,16 @@ impl Session {
             self.window.request_redraw();
         }
         match routed {
-            Routed::Pass => false,
+            Routed::Pass => None,
             Routed::Swallow => {
+                let advanced = self.keys.went_on_from(&before);
                 // `Escape` leaves the copy mode.
                 self.sync_copy_mode();
-                true
+                Some(advanced)
             }
             Routed::Run(command) => {
                 self.run_command(command, event_loop);
-                true
+                Some(true)
             }
         }
     }
@@ -1308,6 +1325,7 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::NewTab
         | Action::NewWindow
         | Action::ToggleFullscreen
+        | Action::TogglePresentationMode
         | Action::ReopenClosed
         | Action::CloseTab
         | Action::NextTab

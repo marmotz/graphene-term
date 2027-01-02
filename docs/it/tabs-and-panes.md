@@ -183,6 +183,77 @@ compare nell'elenco. Se una scheda non può raggiungere la destinazione dopo ess
 conservata in una [finestra in background](#chiusura-e-conferma).
 Rilasciare una di queste schede fuori dalla sua finestra non sposta nulla.
 
+## Modalità presentazione
+
+**Attiva o disattiva la modalità presentazione**, nella
+[tavolozza dei comandi](#tavolozza-dei-comandi) o nel menu del clic destro di un riquadro o di
+una scheda, rende la finestra più facile da seguire in un video o in una condivisione dello
+schermo; la stessa voce la riporta com'era. Non ha una scorciatoia predefinita: puoi
+assegnarne [una tua](keybindings.md) a `toggle_presentation_mode`.
+
+Finché è attiva, il testo dei riquadri è disegnato al 150 % della sua dimensione, fino a 72
+punti. Imposta la percentuale con
+[`presentation.text_size`](configuration.md#presentation), da 100, che mantiene la
+dimensione, a 300. Lo zoom di un riquadro e i caratteri dei
+[profili](profiles-and-layouts.md) restano proporzionali, mentre la barra delle schede, i
+pannelli e i menu mantengono la loro dimensione. Come con lo zoom, i programmi hanno meno
+colonne e righe.
+
+Le scorciatoie e i tasti speciali che premi compaiono in una scheda in basso al centro dei
+riquadri, sopra a tutto il resto della finestra: le combinazioni con `Ctrl`, `Alt` (non su
+macOS) e `Super` (`Cmd`), tasti come `Invio`, `Esc`, `Tab`, `Backspace`, le frecce o `F1`, e
+i tasti presi da una scorciatoia, una sequenza o una
+[modalità](keybindings.md#modalità). La scheda conserva gli ultimi quattro, disegna ciascuno come un tasto della tastiera, con il
+simbolo al posto del nome quando le tastiere ne riportano uno (frecce, `Invio`, `Tab`,
+`Pag su`, i modificatori di macOS), conta un tasto
+ripetuto (`×3`) e toglie ciascuno due secondi dopo l'ultima pressione. **Il testo che
+digiti non viene mai mostrato**, quindi una password non può comparire: né lettere, cifre,
+punteggiatura o `Spazio`, né i caratteri composti con `AltGr`, `Ctrl+Alt`, `Option` su macOS
+o un tasto morto. Imposta
+[`presentation.show_keys`](configuration.md#presentation) su `false` per non mostrare
+alcun tasto.
+
+La finestra inoltre non invia
+[notifiche desktop](configuration.md#notifications), e il badge della sua icona non aumenta.
+Le schede e i riquadri contano comunque ciò che non hai visto, le notifiche trattenute dal
+[limite di frequenza](configuration.md#notificationsrate_limit) vengono scartate all'avvio
+della modalità e nessuna viene inviata in seguito: uscire dalla modalità aggiorna solo il
+badge. Le altre finestre continuano a notificare. Imposta
+[`presentation.mute_notifications`](configuration.md#presentation) su `false` per mantenere
+le notifiche.
+
+I segreti che Graphene riconosce, come chiavi, token e password, sono disegnati come
+pallini (`•`) della stessa larghezza: nei riquadri (cronologia, output in corso e la riga
+che digiti), nei titoli delle schede, dei riquadri e della finestra, nella tavolozza dei
+comandi, nei menu, nei suggerimenti dei link, nei messaggi e nei confronti. Un valore
+riconosciuto una volta resta nascosto ovunque ricompaia nella finestra finché non esci
+dalla modalità. Le [regole](configuration.md#secrets) sono le stesse che altrove, comprese
+le tue. Cambia solo ciò che è mostrato: **copiando un passaggio nascosto si ottiene il
+testo reale**. Imposta
+[`presentation.mask_secrets`](configuration.md#presentation) su `false` per non nascondere
+nulla.
+
+**Il rilevamento non trova tutti i segreti.** In particolare:
+
+- Un segreto è nascosto solo una volta riconosciuto: i primi caratteri di un token come
+  `ghp_…` si vedono mentre lo digiti. Da sei caratteri in poi, un tale inizio viene
+  ricordato e resta nascosto ovunque finché non esci dalla modalità.
+- Vengono letti solo ciò che è sullo schermo e le 100 righe sopra (fino ad altre 100 per
+  completare una riga andata a capo): ciò che inizia più in alto, o si trova in un output
+  ripiegato o nascosto, no.
+- Un token tagliato da una colonna di una vista strutturata può non essere riconosciuto, e
+  la spiegazione di un comando fallito è letta riga per riga.
+- Non vengono nascosti: le immagini, il tuo nome utente, il nome della macchina e la tua
+  cartella personale, le finestre di dialogo (come l'anteprima di un incollaggio o di una
+  copia chiesta da un programma) e i campi di testo (ricerca, richiesta della tavolozza,
+  rinomina), l'[assistente](assistant.md) e la finestra di esportazione, che hanno un
+  proprio mascheramento.
+
+La modalità riguarda solo la finestra in cui la attivi, e un breve avviso la segnala,
+ricordando i limiti del rilevamento quando i segreti sono nascosti. Non cambia alcuna
+impostazione né alcuno zoom: uscendo si ripristina tutto, e non viene ricordata al
+prossimo avvio.
+
 ## Riquadri
 
 | Per fare questo                        | Con                                              |

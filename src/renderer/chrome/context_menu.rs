@@ -2,7 +2,9 @@
 //! it (`renderer::egui_layer::context_menu`), in points.
 
 use crate::i18n::ActionMsg;
+use crate::renderer::frame::redact::ScreenMask;
 use alacritty_terminal::vte::ansi::Rgb;
+use std::borrow::Cow;
 use uuid::Uuid;
 use winit::keyboard::{Key, NamedKey};
 
@@ -272,6 +274,24 @@ pub enum Item {
     Separator,
 }
 
+/// Masks the secrets the labels of `items` may hold: the names of tab groups, of other
+/// windows and of profiles are the user's or a program's.
+pub fn mask_labels(items: &mut [Item], mask: ScreenMask<'_>) {
+    for item in items {
+        let label = match item {
+            Item::Entry { label, .. } | Item::Unavailable { label, .. } => label,
+            Item::Submenu { label, entries } => {
+                mask_labels(entries, mask);
+                label
+            }
+            Item::Separator => continue,
+        };
+        if let Cow::Owned(masked) = mask.text(label) {
+            *label = UiText::user(masked);
+        }
+    }
+}
+
 /// State for the blocks targeted by a pane-menu click on a finished block.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BlockState {
@@ -447,8 +467,15 @@ fn sections(sections: Vec<Vec<Item>>) -> Vec<Item> {
 }
 
 /// The entries about the application, closing the pane and tab menus.
-fn common_tail(context: &MenuContext<'_>, lang: Lang) -> Vec<Item> {
+fn common_tail(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lang) -> Vec<Item> {
     let mut items = vec![
+        action(
+            Action::TogglePresentationMode,
+            Msg::Action(ActionMsg::TogglePresentationMode),
+            true,
+            keybindings,
+            lang,
+        ),
         entry(
             Msg::Action(ActionMsg::OpenSettings),
             None,
@@ -1021,7 +1048,7 @@ pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
         pane,
         copies,
         menus,
-        common_tail(context, lang),
+        common_tail(context, keybindings, lang),
     ])
 }
 
@@ -1074,7 +1101,7 @@ pub fn tab_menu(
         move_menu(index, moves, lang).into_iter().collect(),
         group_entries(index, groups, context.theme_rows, lang),
         look,
-        common_tail(context, lang),
+        common_tail(context, keybindings, lang),
     ])
 }
 

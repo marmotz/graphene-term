@@ -145,6 +145,7 @@ fn labels_are_the_first_default_shortcut() {
                         | Action::Changelog
                         | Action::QuitQuickTerminal
                         | Action::Restart
+                        | Action::TogglePresentationMode
                         | Action::ScrollLineUp
                         | Action::ScrollLineDown
                         | Action::MoveTabLeft

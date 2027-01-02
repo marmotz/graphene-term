@@ -270,3 +270,23 @@ fn a_watched_run_with_the_same_result_is_not_notified() {
     });
     assert!(!wanted(&notice, &config()));
 }
+
+#[test]
+fn a_muted_badge_goes_down_but_never_up() {
+    let now = Instant::now();
+    let mut badge = Badge::default();
+    assert_eq!(badge.sync(badge.capped(3), LIMIT, now), None);
+    assert_eq!(badge.deadline(badge.capped(3), LIMIT, now), None);
+
+    assert_eq!(badge.sync(2, LIMIT, now), Some(Command::Badge(2)));
+    assert_eq!(badge.capped(5), 2);
+    assert_eq!(badge.sync(badge.capped(5), LIMIT, now), None);
+    assert_eq!(badge.deadline(badge.capped(5), LIMIT, now), None);
+    assert_eq!(
+        badge.sync(badge.capped(1), LIMIT, now),
+        Some(Command::Badge(1))
+    );
+
+    // Once no longer muted, it catches up with the exact total.
+    assert_eq!(badge.sync(5, LIMIT, now), Some(Command::Badge(5)));
+}

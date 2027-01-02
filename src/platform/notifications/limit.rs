@@ -84,6 +84,11 @@ impl Outbox {
         }
     }
 
+    /// Whether a notification is waiting to be sent.
+    pub fn is_waiting(&self) -> bool {
+        self.pending.is_some()
+    }
+
     /// When the waiting notification is due, `None` when nothing waits.
     pub fn deadline(&self, limit: RateLimit, now: Instant) -> Option<Instant> {
         self.pending.as_ref()?;

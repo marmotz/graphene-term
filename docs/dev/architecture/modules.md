@@ -129,6 +129,9 @@ src/
     rules.rs         automatic profile switching: reads the pane contexts, applies the rules
     pane_drag.rs     dragging a pane to another place of the workspace
     private.rs       private panes and tabs: toggles, inherited by a split
+    presentation.rs  presentation mode of the window: its state, a layer over the session which
+                     changes none of its values, the enlargement of the pane text, the keys
+                     recorded and their card, the redactor masking the secrets shown
     panes.rs         panes and tabs: focus, split, creation, closing
     pointer.rs       mouse buttons, moves and wheel
     quick.rs         window of the quick terminal: placement, shown and hidden on the commands of
@@ -240,6 +243,8 @@ src/
                      Graphene (pure)
     physical_keys.rs letter named by a physical key, whatever the layout types with it (pure)
     platform.rs      `Platform` (Linux, macOS): whose keyboard conventions apply, passed as a value
+    shown_keys.rs    keys shown in presentation mode: which ones (never typed text), repeats
+                     counted, the last 4, each gone 2 s after its last press (pure)
   mux/
     mod.rs           multiplexing: programs kept alive by a per-user server
     client.rs        window connection to the server: connect or start it (double fork + setsid),
@@ -370,6 +375,8 @@ src/
     frame.rs         snapshot of the visible grid with resolved colors and block marks
     frame/export.rs  frame of exported blocks: their rows captured, then drawn as they are
                      or masked (pure)
+    frame/redact.rs  secrets of a frame and of the texts around it drawn as bullets of the same
+                     width, read from the logical lines of the grids (pure)
     frame_cache.rs   frame of each shown pane, drawn again while its key is unchanged
     glyphs.rs        font system, cell metrics, glyph cache (char, bold, italic, ui) -> atlas slot,
                      interface font shaping
@@ -412,6 +419,7 @@ src/
                        hit-testing, pure)
       banner.rs        egui painting of the banners and of the help of the hint mode
       bubbles.rs       egui painting of the tip, the toasts, the key hints and the tooltip
+      key_symbols.rs   the symbols of the keys of the presentation mode, as strokes
       system_fonts.rs  fonts of the system for the characters egui's fonts lack, picked by
                        cosmic-text (an egui `FontProvider`)
       tab_bar.rs       egui painting of the tab bar from its layout
@@ -443,6 +451,8 @@ src/
                        dropping the selectors then the toggles, hit-testing (pure)
       selection_bar.rs  bar of the selected blocks: layout at the bottom of the pane content,
                        narrow layouts shortening the count, hit-testing (pure)
+      shown_keys.rs    card of the keys of the presentation mode, bottom centre of the panes, one
+                       key cap per key (pure)
       tab_bar.rs       tab bar layout, hit-testing (pure)
       tab_bar/
         groups.rs      group labels of the bar, where a dragged tab or group lands (pure)
