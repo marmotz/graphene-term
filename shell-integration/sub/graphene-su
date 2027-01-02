@@ -1,0 +1,71 @@
+# Graphene Term: the `su` typed in an integrated shell.
+#
+# Run by the functions of the integration scripts, like sub/graphene-shell:
+#   graphene-su check su args...  succeeds when su is asked for an interactive shell
+#                                 to integrate;
+#   graphene-su run su args...    announces it to Graphene and opens it with the
+#                                 scripts.
+# Anything else is run by the function itself, untouched.
+#
+# The forms taken are `su`, `su -` (or `-l`, `--login`) and a user name. The loader is
+# given to the shell of that user after `--`: the `-c` of su itself would start a new
+# session, without job control.
+
+graphene_root=${0%/sub/*}
+. "$graphene_root/sub/common.sh"
+
+action=$1
+shift 2
+
+# Reads the command line of su: sets su_user, login and target, the shell of that user.
+# Fails on anything else than a shell.
+graphene_parse() {
+  su_user=
+  login=0
+  for arg in "$@"; do
+    case $arg in
+      -l | --login) login=1 ;;
+      # After the user, `-` is an argument of the shell.
+      -)
+        [ -z "$su_user" ] || return 1
+        login=1
+        ;;
+      '' | -* | *[!A-Za-z0-9_.-]*) return 1 ;;
+      *)
+        [ -z "$su_user" ] || return 1
+        su_user=$arg
+        ;;
+    esac
+  done
+  su_user=${su_user:-root}
+  graphene_passwd "$su_user" || return 1
+  target=$found_shell
+  case ${target##*/} in
+    zsh | bash | fish) ;;
+    *) return 1 ;;
+  esac
+  graphene_quotable "$target"
+}
+
+if [ "$action" = check ]; then
+  graphene_wanted && [ -f "$graphene_root/sub/inject.sh" ] && graphene_parse "$@" &&
+    graphene_util_linux_su
+  exit
+fi
+
+graphene_session
+graphene_parse "$@" && graphene_draw && graphene_stage || exec su "$@"
+
+if [ "$login" = 1 ]; then
+  set -- - "$su_user"
+else
+  set -- "$su_user"
+fi
+
+graphene_announce local su
+# Ctrl+C at the password prompt still sends `leave`.
+trap : INT QUIT
+su "$@" -- -c "$(graphene_loader "$target" "$login")"
+status=$?
+graphene_leave "$status"
+exit "$status"

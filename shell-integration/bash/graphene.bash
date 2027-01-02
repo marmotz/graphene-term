@@ -7,6 +7,8 @@
 # rebuilt, and the user's dotfiles are never modified.
 
 set +o posix
+# Started with --posix, bash took the history file of sh.
+[[ ${HISTFILE-} != "$HOME/.sh_history" ]] || HISTFILE=$HOME/.bash_history
 if [[ -n ${GRAPHENE_BASH_ENV+set} ]]; then
   export ENV=$GRAPHENE_BASH_ENV
   unset GRAPHENE_BASH_ENV
@@ -183,6 +185,36 @@ if [[ -n $_graphene_token ]]; then
       GRAPHENE_BLOCK_TOKEN=$_graphene_token GRAPHENE_INTEGRATION_DIR=$_graphene_dir \
         command sh "$_graphene_dir/ssh/graphene-ssh" "$@"
     }
+  fi
+
+  # A `bash`, `zsh` or `fish` typed here keeps the integration, and so does a shell
+  # opened by `sudo`, `su`, `docker` or `podman`; `command bash` bypasses it. A function of
+  # the user wins. The script says whether the arguments are those of an interactive
+  # shell, anything else runs untouched.
+  _graphene_wrap() {
+    local script=$1 interpreter=sh
+    shift
+    if command sh "$_graphene_dir/sub/$script" check "$@"; then
+      # sh may drop the exported functions of bash from the environment.
+      [[ $1 != bash ]] || interpreter=bash
+      GRAPHENE_BLOCK_TOKEN=$_graphene_token GRAPHENE_INTEGRATION_DIR=$_graphene_dir \
+        command "$interpreter" "$_graphene_dir/sub/$script" run "$@"
+    else
+      command "$@"
+    fi
+  }
+  if [[ -n $_graphene_dir ]]; then
+    for _graphene_name in bash zsh fish sudo su docker podman; do
+      case $_graphene_name in
+        su | sudo) _graphene_script=graphene-$_graphene_name ;;
+        docker | podman) _graphene_script=graphene-docker ;;
+        *) _graphene_script=graphene-shell ;;
+      esac
+      if ! declare -F "$_graphene_name" >/dev/null && type -P "$_graphene_name" >/dev/null; then
+        eval "function $_graphene_name { _graphene_wrap $_graphene_script $_graphene_name \"\$@\"; }"
+      fi
+    done
+    unset _graphene_name _graphene_script
   fi
 
   _graphene_user_prompt_command=${PROMPT_COMMAND-}

@@ -53,16 +53,18 @@ struct Replayed {
     modify_other_keys: ModifyOtherKeys,
 }
 
-/// Replays `recording` in a terminal of `config`, then does `action` on it.
+/// Replays `recording` in a terminal of `config`, cutting blocks at the standard marks
+/// when `standard_marks` (`scrollback.standard_marks`), then does `action` on it.
 pub fn run(
     recording: &Recording,
     config: Config,
+    standard_marks: bool,
     action: &Action,
 ) -> Result<Outcome, ControlError> {
     let Replayed {
         output,
         modify_other_keys,
-    } = replay(recording, config);
+    } = replay(recording, config, standard_marks);
     // Lock order: the terminal, then the timeline.
     let term = output.term.lock();
     match action {
@@ -75,7 +77,7 @@ pub fn run(
     }
 }
 
-fn replay(recording: &Recording, config: Config) -> Replayed {
+fn replay(recording: &Recording, config: Config, standard_marks: bool) -> Replayed {
     let size = window_size(recording.size);
     let dims = TermSize::new(size.num_cols.into(), size.num_lines.into());
     let scrollback = config.scrolling_history;
@@ -85,9 +87,11 @@ fn replay(recording: &Recording, config: Config) -> Replayed {
         .with_modify_other_keys(modify_other_keys.clone());
     // The window that takes the pane back shows its images.
     reader.keep_image_sources();
+    let mut timeline = Timeline::new(scrollback);
+    timeline.set_standard_marks(standard_marks);
     let mut output = PaneOutput {
         term: Arc::new(FairMutex::new(Term::new(config, &dims, VoidListener))),
-        timeline: Arc::new(Mutex::new(Timeline::new(scrollback))),
+        timeline: Arc::new(Mutex::new(timeline)),
         reader,
         listener: VoidListener,
         gate: ReplayGate::default(),

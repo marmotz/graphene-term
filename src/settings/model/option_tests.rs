@@ -51,6 +51,8 @@ const PREVIOUS: &[(&str, &str)] = &[
     ("links.file_paths", "false"),
     ("tabs.position", r#""left""#),
     ("tabs.icons", "false"),
+    ("scrollback.standard_marks", "false"),
+    ("scrollback.subshell_integration", "false"),
     ("theme.name", r#""gruvbox-dark""#),
     ("theme.light", r#""graphene-day""#),
     ("theme.dark", r#""dracula""#),
@@ -295,6 +297,18 @@ const REFUSED: &[(&str, &str, Held, &str)] = &[
         "3",
         Previous,
         "invalid value for `clipboard.program_write`: invalid type: integer `3`, expected a string",
+    ),
+    (
+        "scrollback.standard_marks",
+        r#""yes""#,
+        Previous,
+        "invalid value for `scrollback.standard_marks`: invalid type: string \"yes\", expected a boolean",
+    ),
+    (
+        "scrollback.subshell_integration",
+        r#""yes""#,
+        Previous,
+        "invalid value for `scrollback.subshell_integration`: invalid type: string \"yes\", expected a boolean",
     ),
     (
         "tabs.icons",

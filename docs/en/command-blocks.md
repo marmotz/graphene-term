@@ -9,6 +9,8 @@ copy and fold.
 The application shortcuts on this page are those of Linux. On macOS they use `Cmd`: see [macOS shortcuts](keybindings.md#macos-shortcuts).
 
 - [Shell integration](#shell-integration)
+- [Shells typed in an integrated shell](#shells-typed-in-an-integrated-shell)
+- [Shells without the integration](#shells-without-the-integration)
 - [SSH sessions](#ssh-sessions)
 - [Blocks](#blocks)
 - [Header line](#header-line)
@@ -29,19 +31,217 @@ integration script it loads into your shell when it starts it.
   not modified, and they are loaded as usual. Prompt themes such as powerlevel10k keep
   working.
 - **The shell Graphene starts** is integrated, and so are the hosts you reach with
-  `ssh` from it (see [SSH sessions](#ssh-sessions)). A shell you start by hand inside
-  Graphene (typing `bash`) runs as in any terminal: its commands are not split into
-  blocks.
+  `ssh` from it (see [SSH sessions](#ssh-sessions)), the
+  [shells you type there](#shells-typed-in-an-integrated-shell) and those you
+  [open with `sudo`](#shells-opened-with-sudo),
+  [`su`](#shells-opened-with-su) or [in a container](#shells-opened-in-a-container).
+  Another shell started inside it (such as `kubectl exec`) gets blocks when it sends the
+  standard marks (see
+  [Shells inside an integrated shell](#shells-inside-an-integrated-shell)).
 - **macOS**: the shell starts as a login shell, like in Terminal.app. The system Bash
   (3.2) gets blocks but not the [input editor](input-editor.md); zsh, the macOS
   default, has full support.
-- Other shells (nushell, xonsh...) run normally, without blocks.
+- Other shells (nushell, xonsh...) run normally. They get blocks when they send the
+  standard marks (see [Shells without the integration](#shells-without-the-integration)).
 
 To start the shell without the integration, set `GRAPHENE_SHELL_INTEGRATION=0` in
 Graphene's environment:
 
 ```bash
 GRAPHENE_SHELL_INTEGRATION=0 graphene
+```
+
+## Shells typed in an integrated shell
+
+Type `bash`, `zsh` or `fish` in an integrated shell: the new shell is integrated too, with
+nothing to set up. Its commands form full blocks, with their command line, status,
+directory, copy, rerun, history search and the [input editor](input-editor.md). The same
+goes on in the shells you start from there, and on a host reached with `ssh`.
+
+- **What is integrated**: a shell you use yourself, alone or with `-i`, `-l` or `--login`
+  (`-P` and `--private` too for fish). With anything else (a script, `-c`, another
+  option), in a pipe or in a script, the command runs as you typed it.
+- **The first block** is the one of the command you typed (`bash`): it ends when the new
+  shell starts. The next blocks are those of that shell, until it exits.
+- **Your setup wins**: a function of your own named `bash`, `zsh` or `fish` is left
+  alone, and `command bash` starts a plain shell. A shell started another way (by its
+  path, such as `/bin/bash`, or with `exec`) is a plain one.
+- **Notification**: none tells the end of the shell you typed.
+- **Turning it off**: uncheck **Integrate sub-shells** in the **Scrollback** section of the
+  [settings window](configuration.md#settings-window), or set
+  [`scrollback.subshell_integration`](configuration.md#scrollback) to `false`. It applies
+  to the next command, in the shells already open too.
+
+A startup file of the new shell which replaces it (`exec fish` at the end of `~/.bashrc`)
+leaves it without blocks: type `command bash` there, or turn the setting off.
+
+### Shells opened with sudo
+
+A shell opened with `sudo` in an integrated shell is integrated too, with nothing to set
+up: `sudo -i`, then each command you type forms a full block, as does a `bash` typed
+there.
+
+- **What is integrated**: `sudo -i`, `sudo -s`, `sudo bash` (or `zsh`, `fish`), `sudo su`
+  and `sudo su -`, also for another user (`sudo -u user -i`, `sudo su - user`), when the
+  shell to open is bash, zsh or fish. Any other use of `sudo` (a command, `-l`, `-v`,
+  `-k`, `-e`, `-b`, another option, a pipe, a script) runs as you typed it. `sudo su`
+  needs the `su` of util-linux, like `su` below, and `sudo -u user su` is not integrated.
+- **Password**: `sudo` asks for it as usual, once.
+- **Your rules of sudoers apply**: `sudo` is asked to run the same shell or `su` as
+  typed, with arguments which start the integration. A rule which also fixes those
+  arguments (such as `/bin/bash ""`) refuses them: type `command sudo` there. The logs of
+  `sudo` show that longer command line.
+- **Nothing left behind**: the scripts are copied to folders of `/tmp`, removed when the
+  shell ends. Nothing is written in your home folder or in that of the other user.
+- **As a login shell**: `sudo -i` starts in the home folder of the user and reads their
+  login files. In bash, leave it with `exit` or `Ctrl+D`: `logout` and `~/.bash_logout`
+  do not work there, and the PAM service of `sudo` applies instead of `sudo-i`.
+- **Your setup wins**: a function or an alias of your own named `sudo` is used as you
+  wrote it (`alias sudo='sudo '` keeps the integration), and `command sudo` opens a
+  plain shell. The same setting turns it off.
+
+### Shells opened with su
+
+A shell opened with `su` in an integrated shell is integrated too, with nothing to set
+up: `su -`, then each command you type forms a full block.
+
+- **What is integrated**: `su`, `su -` (or `su -l`, `su --login`), `su user` and
+  `su - user`, when the shell of that user is bash, zsh or fish. Anything else (`-c`,
+  `-s`, `-p`, another option, a pipe, a script) runs as you typed it.
+- **Linux only**: the `su` of util-linux, which most distributions ship. With another one
+  (macOS, BSD, BusyBox, shadow), `su` runs as you typed it; see
+  [shells inside an integrated shell](#shells-inside-an-integrated-shell).
+- **Password**: `su` asks for it as usual, once.
+- **Nothing left behind**: as with `sudo`, the scripts are copied to folders of `/tmp`,
+  removed when the shell ends.
+- **Login files**: with `su -`, the login files of the user (such as `/etc/profile` or
+  `~/.bash_profile`) may be read twice.
+- **Your setup wins**: a function or an alias of your own named `su` is used as you wrote
+  it, and `command su` opens a plain shell. The same setting turns it off.
+
+### Shells opened in a container
+
+A shell opened in a container with `docker` or `podman` from an integrated shell is
+integrated too, with nothing to set up: `docker exec -it my-container bash`, then each
+command you type forms a full block.
+
+- **What is integrated**: `exec -it`, `run -it` and `compose exec` (also written
+  `container exec` and `container run`), with `docker` or `podman`, when you name `bash`,
+  `zsh` or `fish`, alone or by its path, with `-i`, `-l` or `--login` at most. The usual
+  options (`-u`, `-w`, `-e`, `--name`, `-v`, `--rm`, `--context`, `-f`...) are kept.
+- **What runs as you typed it**: another command or shell (`sh`), a script or `-c`, no
+  terminal (`-t` missing, `compose exec -T`), a detached container (`-d`), a pipe, a
+  script, an option Graphene does not know, and `compose run`.
+- **Images with an entrypoint**: `run` is integrated only for an image which is already on
+  your machine and has no `ENTRYPOINT`, and without `--entrypoint` or `--pull=always`: an
+  entrypoint would receive the arguments added for the integration. `exec` on the running
+  container is integrated.
+- **In the container**: its blocks are those of another machine: they show the name of the
+  container or of the service, and their paths are not clickable.
+- **What the container needs**: `sh`, `base64` and a writable `/tmp`, where the scripts
+  are kept while the shell runs. Without them you get the plain shell.
+- **Command line of the container**: the engine runs the shell you named, with arguments
+  which start the integration. `docker ps` and `docker inspect` show them for a container
+  of `run`.
+- **Your setup wins**: a function or an alias of your own named `docker` or `podman` is
+  used as you wrote it, and so is `sudo docker`. `command docker` opens a plain shell. The
+  same setting turns it off.
+
+## Shells without the integration
+
+Many shells can mark where a command starts and ends with the standard OSC 133 sequences.
+In a shell started by Graphene without its integration, Graphene cuts blocks at these
+marks.
+
+- **nushell**: nothing to configure, it sends the marks by default.
+- **bash or zsh without the integration**: send the marks yourself, as below.
+- **What such a block has**: the cut between commands, its status and duration, folding,
+  copy, [bookmarks](#bookmarks), export, [structured view](#structured-view),
+  [filtering](#filtering-an-output) and triggers.
+- **What it does not have**: the [input editor](input-editor.md), the
+  [block history](#block-history) and [rerunning](#rerunning-a-command). Copying the
+  command takes the last line of the header of the block.
+- Only the start (`133;C`) and the end (`133;D`) of a command are read, never the marks
+  of the prompt, which prompt themes rewrite.
+- In a shell with the integration, which cuts its blocks itself, the marks it sends are
+  ignored. They are read in the [shells started inside it](#shells-inside-an-integrated-shell).
+- The marks are not authenticated: a file holding them, shown on screen, cuts blocks too.
+
+For bash 4.4 or later, in `~/.bashrc`:
+
+```bash
+PS0='\e]133;C\a'
+PROMPT_COMMAND='printf "\033]133;D;%s\007" "$?"'
+```
+
+For zsh, in `~/.zshrc`:
+
+```zsh
+preexec() { print -n '\e]133;C\a' }
+precmd() { print -n "\e]133;D;$?\a" }
+```
+
+To turn this off, uncheck **Blocks from standard marks** in the **Scrollback** section of
+the [settings window](configuration.md#settings-window), or set
+[`scrollback.standard_marks`](configuration.md#scrollback) to `false`. A block already
+open still ends at its mark.
+
+### Shells inside an integrated shell
+
+A shell started by a command of an integrated shell, such as `kubectl exec`,
+is split into blocks too when it sends the marks. This also works inside an
+[SSH session](#ssh-sessions). The [shells you type](#shells-typed-in-an-integrated-shell)
+and those opened with [`sudo`](#shells-opened-with-sudo),
+[`su`](#shells-opened-with-su) or [in a container](#shells-opened-in-a-container) need
+none of this.
+
+- **From its first command**: the block of the outer command (`su`) ends there, and
+  the next blocks are those of the inner shell, until the outer command ends.
+- **What the inner blocks have**: the same as in a
+  [shell without the integration](#shells-without-the-integration).
+- **Notification**: the one of the outer command tells when it ends, with its status and
+  total duration.
+- **Before the first cut**: with a prompt on several lines, its upper lines stay at the
+  end of the block of the outer command, for the first inner command only.
+- A command which printed nothing before the first mark is not split.
+
+nushell and fish 4 send the marks by default. A bash or zsh there needs the lines given
+above in its own startup file, as Graphene does not change it:
+
+- after `su`, in the `~/.bashrc` or `~/.zshrc` of the user you switch to;
+- in a container reached another way, in the `~/.bashrc` of the user of the image, added
+  in its `Dockerfile` or typed at the prompt for one session:
+
+  ```bash
+  kubectl exec -it my-pod -- bash
+  PS0='\e]133;C\a'
+  PROMPT_COMMAND='printf "\033]133;D;%s\007" "$?"'
+  ```
+
+### Current directory
+
+Graphene reads the current directory from the shell it started. A shell run inside it may
+be elsewhere: it tells its directory with the standard OSC 7 sequence,
+`file://host/path`, which nushell sends by default (except on Windows). That directory
+then serves the pane and tab titles, new tabs and panes, and the paths of the blocks.
+
+- **Where it is read**: in a shell without the integration, and in a
+  [shell inside an integrated one](#shells-inside-an-integrated-shell), from its first
+  cut until it ends.
+- **This machine only**: the host must be empty, `localhost` or the name of this machine,
+  so the directory of a container or of a remote host is ignored.
+- **Directory you cannot enter** (`/root` after `sudo -i`): it does not serve the titles
+  nor new tabs, which keep the directory of the shell Graphene started.
+- Turned off with the blocks from standard marks.
+
+For a bash or zsh to tell its directory, replace the line which sends the end mark:
+
+```bash
+PROMPT_COMMAND='printf "\033]133;D;%s\007\033]7;file://%s%s\007" "$?" "$HOSTNAME" "$PWD"'
+```
+
+```zsh
+precmd() { print -n "\e]133;D;$?\a\e]7;file://$HOST$PWD\a" }
 ```
 
 ## SSH sessions

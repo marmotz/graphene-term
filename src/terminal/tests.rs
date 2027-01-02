@@ -292,3 +292,18 @@ fn a_pending_wakeup_holds_back_the_next_ones_until_handled() {
     assert!(sender.open());
     assert!(!sender.open());
 }
+
+#[test]
+fn the_marked_directory_wins_only_when_it_can_be_entered() {
+    let read = || Some(PathBuf::from("/proc-cwd"));
+    let mut session = crate::timeline::testing::Session::new(10);
+    let marked = session.timeline.marked_dir();
+    assert_eq!(marked_or(&marked, read), read());
+
+    let temp = std::env::temp_dir();
+    session.feed(&format!("\x1b]7;file://{}\x07", temp.display()));
+    assert_eq!(marked_or(&marked, read), Some(temp));
+
+    session.feed("\x1b]7;file:///no/such/directory\x07");
+    assert_eq!(marked_or(&marked, read), read());
+}

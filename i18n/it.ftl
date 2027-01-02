@@ -452,6 +452,8 @@ settings-field = { $field ->
     [on-close] Alla chiusura di una finestra
     [remote-control] Consenti il controllo remoto
     [scrollback-lines] Righe conservate
+    [standard-marks] Blocchi dai marcatori standard
+    [subshell-integration] Integra le sotto-shell
     [history-enabled] Registra la cronologia
     [history-max-size-mb] Dimensione massima (MiB)
     [history-max-age-days] Età massima (giorni)
@@ -565,6 +567,8 @@ settings-field-hint = { $field ->
     [on-close] Cosa fa la chiusura di una finestra ai programmi ancora in esecuzione. Predefinito: chiedi.
     [remote-control] Il comando graphene ctl può elencare finestre, schede e riquadri. Predefinito: attivo.
     [scrollback-lines] Righe di cronologia tenute da ogni riquadro. Predefinito: { $default }.
+    [standard-marks] Le shell senza l'integrazione, anche dentro una integrata (kubectl exec), dividono i blocchi con i loro marcatori OSC 133 e comunicano la loro directory con OSC 7. Predefinito: attivo.
+    [subshell-integration] Un bash, zsh o fish digitato in una shell di Graphene, o aperto con sudo, su, docker o podman, mantiene blocchi di comandi completi, cronologia e directory. Predefinito: attivo.
     [history-enabled] Comandi e output, cifrati su questo computer, segreti riconosciuti nascosti. Predefinito: no.
     [history-max-size-mb] Oltre questa vengono rimossi i blocchi più vecchi. Predefinito: { $default }.
     [history-max-age-days] I blocchi più vecchi vengono rimossi. Predefinito: { $default }.

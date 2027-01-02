@@ -113,6 +113,63 @@ Au `End` privé avec `nested` ouvert :
 - Transmise à `Timeline` comme `set_scrollback`, y compris au rechargement. Coupée, elle
   ignore les marques suivantes et ferme une imbrication ouverte.
 
+## Intégration automatique des sous-shells
+
+Même principe que `ssh` : une fonction des scripts d'intégration enveloppe la commande
+tapée. Les scripts redéfinissant les fonctions dans le sous-shell, les imbrications
+suivent.
+
+- Signal d'annonce distinct de `ssh-mode`, envoyé avec le jeton du shell appelant et sans
+  dialogue : `shell-mode;<id>;<local|container>;<nom en base64>;<jeton du sous-shell>`.
+  Puis `enter` avec le nouveau jeton, et `leave` avec celui de l'appelant.
+- Deux natures de niveau en plus du distant (`LevelKind`) : **local** (sudo, su, shell
+  tapé : garde l'hôte englobant, chemins cliquables sur cette machine) et **conteneur**
+  (comme un hôte distant). Un niveau local n'est pas rendu par `Timeline::remote`.
+- Code commun : `sub/common.sh` (jetons, `graphene_announce`, `graphene_leave`, paquet,
+  `graphene_script <shell> <login>` pour un `sh -c` chez un autre utilisateur ou dans un
+  conteneur, en mode éphémère et sans message d'échec) et `sub/inject.sh` (démarrage de
+  zsh, bash ou fish), repris par `ssh/bootstrap.sh`.
+- Le shell tapé (`sub/graphene-shell`) est lancé directement avec les scripts installés,
+  sans `bootstrap.sh`.
+- La fonction n'agit que pour un shell interactif sur un terminal : le script répond
+  (`check`), sinon la commande tourne telle quelle dans le shell appelant. Une fonction de
+  l'utilisateur garde la priorité, `command bash` contourne.
+- Le `leave` d'un sous-shell dont la dernière commande est déjà terminée (`exit` de fish,
+  qui envoie son `end`) ne crée pas de bloc vide.
+
+| Commande | Formes prises | Transport |
+|---|---|---|
+| `bash`, `zsh`, `fish` | sans script ni `-c` | lancement direct avec les scripts |
+| `sudo` | `-i`, `-s`, `su`, un shell nommé ; `-u` | le shell demandé (ou `su`) avec `-c` et un chargeur court (`graphene_loader`) ; les scripts sont lus dans un dossier de `/tmp` (pas `-i` : il réécrit les arguments) |
+| `su` | `su`, `su -`, `su utilisateur` | arguments passés au shell après `--` (`-c` de `su` crée une session et casse le contrôle des tâches) ; `su` de util-linux seulement (reconnu par `--version`), l'utilisateur toujours nommé |
+| `docker`, `podman` | `exec -it`, `run -it`, `compose exec` avec bash, zsh ou fish nommé ; option inconnue : commande inchangée ; `run` seulement pour une image présente sans `ENTRYPOINT` | le shell nommé reste la commande et passe la main à `sh -c` (shell simple sans `sh`) |
+
+Réglage : `scrollback.subshell_integration` (défaut `true`), avec son contrôle. Coupé,
+Graphene écrit le fichier `subshells-off` à côté des scripts, que chaque wrapper cherche à
+chaque commande : l'effet vaut aussi pour les shells déjà ouverts. `graphene-ssh` le
+transmet à l'hôte.
+
+`sudo` demande la même commande que celle tapée (shell ou `su`), pour que `sudoers`
+l'autorise pareil, et sa ligne de commande reste courte : elle est journalisée.
+
+Les scripts sont installés sans leurs lignes de commentaire : le paquet voyage dans un seul
+argument, limité à 128 Kio par Linux (75 Ko mesurés pour un conteneur).
+
+Limites : `sudo docker` reste sans intégration ; une règle `sudoers` qui fixe aussi les arguments refuse le chargeur ; un conteneur
+sans `base64` ou un `sh` demandé reste sans intégration (repli sur les marques) ; le jeton
+du sous-shell est visible dans `ps` pour les transports `sh -c`, comme pour `ssh` (le
+shell tapé le reçoit par l'environnement). Un fichier de démarrage qui remplace le shell
+(`exec fish`) laisse le niveau sans blocs. Dans zsh et bash, `command -v bash` rend le nom
+de la fonction et non le chemin. Avec `su -`, le shell de connexion qui lance le chargeur
+lit les fichiers de connexion, puis le shell intégré les relit.
+
+Tâches :
+
+1. [#824](https://github.com/marmotz/graphene-term/issues/824) Socle (signal, niveaux) et shell tapé à la main.
+2. [#825](https://github.com/marmotz/graphene-term/issues/825) `sudo` (dépend de 1).
+3. [#826](https://github.com/marmotz/graphene-term/issues/826) `su` (dépend de 1).
+4. [#827](https://github.com/marmotz/graphene-term/issues/827) `docker` / `podman` (dépend de 1).
+
 ## Limites acceptées
 
 - Un fichier affiché contenant `133;C` peut couper en deux le bloc qui l'affiche. La fin

@@ -75,7 +75,18 @@ panneaux.
   demandes de mot de passe ; les vôtres s'écrivent dans les paramètres avec un aperçu en direct, ou se créent depuis le texte sélectionné :
   [triggers](docs/fr/triggers.md).
 - **Intégration shell automatique** pour zsh, bash et fish, sans modifier vos fichiers
-  de configuration : [intégration shell](docs/fr/command-blocks.md#intégration-shell).
+  de configuration : [intégration shell](docs/fr/command-blocks.md#intégration-shell). Un `bash`,
+  `zsh` ou `fish` que vous y tapez la garde :
+  [shells tapés dans un shell intégré](docs/fr/command-blocks.md#shells-tapés-dans-un-shell-intégré),
+  et `sudo -i`, `su -` et `docker exec -it` aussi :
+  [shells ouverts avec sudo](docs/fr/command-blocks.md#shells-ouverts-avec-sudo),
+  [avec su](docs/fr/command-blocks.md#shells-ouverts-avec-su),
+  [dans un conteneur](docs/fr/command-blocks.md#shells-ouverts-dans-un-conteneur).
+- **Blocs dans les autres shells** : nushell et tout shell qui envoie les marques standard
+  OSC 133 ont aussi des blocs, avec leur statut et leur durée, aussi dans `kubectl exec` :
+  [shells sans l'intégration](docs/fr/command-blocks.md#shells-sans-lintégration).
+  Le [répertoire courant](docs/fr/command-blocks.md#répertoire-courant) qu'ils envoient avec
+  OSC 7 sert aux titres, aux nouveaux onglets et aux chemins.
 - **Sessions SSH** : joignez un hôte avec `ssh` et gardez-y les blocs de commande et
   l'éditeur d'invite, sans rien y installer :
   [sessions SSH](docs/fr/command-blocks.md#sessions-ssh).

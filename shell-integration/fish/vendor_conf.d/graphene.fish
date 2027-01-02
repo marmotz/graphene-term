@@ -91,6 +91,45 @@ if status is-interactive; and test -n "$__graphene_token"
         end
     end
 
+    # A `bash`, `zsh` or `fish` typed here keeps the integration, and so does a shell
+    # opened by `sudo`, `su`, `docker` or `podman`; `command bash` bypasses it. The script
+    # says whether the arguments are those of an interactive shell, anything else runs
+    # untouched.
+    function __graphene_wrap
+        set -l script $argv[1]
+        set -e argv[1]
+        if command sh $__graphene_dir/sub/$script check $argv
+            # sh may drop the exported functions of bash from the environment.
+            set -l interpreter sh
+            test "$argv[1]" = bash; and set interpreter bash
+            GRAPHENE_BLOCK_TOKEN=$__graphene_token GRAPHENE_INTEGRATION_DIR=$__graphene_dir \
+                command $interpreter $__graphene_dir/sub/$script run $argv
+        else
+            command $argv
+        end
+    end
+
+    # Defined at the first prompt, after the user's configuration: a function of the
+    # user wins.
+    function __graphene_wrappers --on-event fish_prompt
+        functions -e __graphene_wrappers
+        test -n "$__graphene_dir"; or return
+        for name in bash zsh fish sudo su docker podman
+            set -l script graphene-shell
+            switch $name
+                case su sudo
+                    set script graphene-$name
+                case docker podman
+                    set script graphene-docker
+            end
+            if not functions -q $name; and command -q $name
+                function $name --inherit-variable name --inherit-variable script
+                    __graphene_wrap $script $name $argv
+                end
+            end
+        end
+    end
+
     # Rich input editor: Graphene sends private sequences (CSI <code> u, code points
     # from the Unicode private use area) for the editor moves, mirrored from
     # src/input_editor.rs. Every move is passive: clamped at the buffer ends and never

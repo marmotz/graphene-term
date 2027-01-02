@@ -454,6 +454,8 @@ struct Session {
     /// Which notices raise a desktop notification.
     notifications: NotificationsConfig,
     /// What the header bars of the blocks show, given to the timeline of each pane.
+    /// `scrollback.standard_marks`, given to the timeline of each pane.
+    standard_marks: bool,
     blocks: BlocksConfig,
     /// Hands the notifications and the badge to the desktop.
     notifier: Notifier,

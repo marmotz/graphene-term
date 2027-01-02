@@ -488,6 +488,27 @@ signals are two private OSC sequences carrying a session token (`start` with the
 command line, `end` with the status), so the 133 marks of fish, powerlevel10k, a remote
 shell or a printed file never matter. The prompt is never wrapped or parsed.
 
+A shell without the integration (nushell, `GRAPHENE_SHELL_INTEGRATION=0`) had no blocks at
+all, so its `133;C` and `133;D` marks are read, and only there: a pane which received a
+signal of the integration ignores those of its own shell, so the marks of themes still
+never matter there. The prompt marks (`A`, `B`) are not read, the themes
+rewriting them being what broke the first implementation. The marks carry no token: a
+block cut at them has no command, no editor and no history entry. A setting
+(`scrollback.standard_marks`) turns them off.
+
+A shell run by a command of an integrated shell (`kubectl exec`) is cut at its
+marks too, up to the `end` of that command. The marks of the integrated shell (fish 4,
+powerlevel10k with its shell integration) are told apart by their place: its `133;C`
+comes before any output, the one of an inner shell after its prompt and typed line, and
+only a `133;C` opens a nesting. Reading the foreground process was rejected (no use for a
+replay or a remote host), as was turning the marks of the themes off from the integration
+scripts, which is the fragility of the first implementation again. The prompt of the inner
+shell is not delimited, so the first cut keeps only its last line as header.
+
+`/proc` gives the directory of the shell Graphene started, which is wrong in a shell run
+inside it, so OSC 7 is read there. As any program can print it, only a directory of this
+machine is taken, and only where the marks cut: an integrated shell already sends `cwd`.
+
 ### Durations measured by the shell
 
 A window taken back replays the whole journal of a pane at once, so a command timed by
@@ -1034,6 +1055,34 @@ the session token it already holds: the server keeps it in memory, sends it over
 socket and hands it over in a `memfd`, never in a file. Restoring them is what lets a
 replay cut after the start of a connection keep its integration. Their number is bounded,
 for a host announces as many as it wants.
+
+### Sub-shells: functions around the command typed, not the marks
+
+A shell typed inside an integrated one gets the whole integration, as a host reached by
+`ssh` does: a function wraps the command, announces the new shell with a token of its own
+and starts it with the scripts. Reading only the OSC 133 marks was not enough, most shells
+not sending them, and asking the user to edit their startup files was rejected. The marks
+stay the fallback for the other shells.
+
+The functions only act for an interactive shell on a terminal; a POSIX sh script decides
+it once for the three shells, and anything else runs in the calling shell as typed. The
+setting is a file the script looks for, not a variable given to the shells, so that it
+applies to the ones already open. A level of a sub-shell of this machine is told apart
+from a remote one, whose paths must never be opened.
+
+For `sudo`, the command given to it is the shell (or `su`) the user asked for, with `-c`:
+a restrictive sudoers allows it like the command typed, where `sh` would be refused. The
+scripts are not carried by the command line as for `ssh`: `sudo` logs it, and some 70 KB
+of base64 would flood the authentication log. The target user reads them from a folder of
+`/tmp` which only the invoking user can write. Running them from there gives nothing to
+someone who can change them, since that takes the account of the user, who can as well
+redefine `sudo` in a startup file.
+
+For `su`, the loader goes to the shell of the target as arguments after `--`, not through
+the `-c` of `su`, which calls `setsid` and leaves the shell without job control. Only
+the `su` of util-linux is taken, recognized by its `--version`: how the other ones (BSD,
+macOS, BusyBox, shadow) treat these arguments was not checked, and guessing wrong would
+break `su` itself.
 
 ### Dropped files under Wayland: our own data device
 

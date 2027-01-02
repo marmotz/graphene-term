@@ -183,7 +183,10 @@ fn install_writes_every_script_in_a_private_folder() {
     install(&root).unwrap();
 
     for (relative, content) in SCRIPTS {
-        assert_eq!(fs::read_to_string(root.join(relative)).unwrap(), content);
+        assert_eq!(
+            fs::read_to_string(root.join(relative)).unwrap(),
+            without_comments(content)
+        );
     }
     let mode = fs::metadata(&root).unwrap().permissions().mode();
     assert_eq!(mode & 0o777, 0o700);
@@ -195,6 +198,15 @@ fn install_writes_every_script_in_a_private_folder() {
     assert_eq!(
         fs::read_to_string(root.join(VERSION_FILE)).unwrap(),
         fingerprint(&SCRIPTS)
+    );
+}
+
+#[test]
+fn installed_scripts_lose_their_comment_lines_only() {
+    let script = "# Header\nif true; then # why\n  # more\n  echo '#1' ${x#y}\nfi\n";
+    assert_eq!(
+        without_comments(script),
+        "if true; then # why\n  echo '#1' ${x#y}\nfi\n"
     );
 }
 
@@ -213,7 +225,7 @@ fn scripts_bind_every_editor_sequence() {
     // Only the hooks bind them.
     let hooks = SCRIPTS
         .into_iter()
-        .filter(|(path, _)| !path.starts_with("ssh/"));
+        .filter(|(path, _)| !path.starts_with("ssh/") && !path.starts_with("sub/"));
     for (relative, content) in hooks {
         for (sequence, bytes) in crate::input::input_editor::SEQUENCES {
             let code = std::str::from_utf8(&bytes[2..]).unwrap();
@@ -1103,6 +1115,23 @@ mod shells {
 
     /// A command line left out of the history (leading space with `ignorespace`,
     /// history off) starts with an empty command line, not an older entry.
+    /// Started with `--posix`, bash would read and write `~/.sh_history`.
+    #[test]
+    fn bash_keeps_its_history_file() {
+        if find("bash").is_none() {
+            eprintln!("bash not installed, skipped");
+            return;
+        }
+        let home = TempDir::new("bash-history");
+        fs::write(home.0.join(".bashrc"), BASH_READY).unwrap();
+        fs::write(home.0.join(".bash_history"), "echo from-the-history\n").unwrap();
+        let mut session = Session::spawn("bash", &home.0);
+        session.run("history; echo \"file:${HISTFILE##*/}\"");
+        let output = String::from_utf8_lossy(&session.output);
+        assert!(output.contains("echo from-the-history\r\n"), "{output:?}");
+        assert!(output.contains("file:.bash_history"), "{output:?}");
+    }
+
     #[test]
     fn bash_command_line_outside_the_history() {
         if find("bash").is_none() {

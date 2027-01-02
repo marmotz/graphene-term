@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#current-directory"
+
+en = """
+The current directory a shell sends with OSC 7, such as nushell or a shell run inside an integrated one, serves the pane and tab titles, new tabs and panes, and the paths of the blocks.
+"""

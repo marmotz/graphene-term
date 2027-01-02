@@ -6,7 +6,8 @@
 //! detached into the current block's header; on `end`, the live grid (the command's
 //! output) is detached into its output and the block joins the finished ones. Each
 //! detach hands the session a fresh grid, so a command can only ever redraw its own
-//! block. Without signals nothing is detached: the current block keeps growing.
+//! block. Without signals nothing is detached: the current block keeps growing, unless
+//! the shell sends the standard marks ([`marks`]).
 
 pub mod block_actions;
 pub mod block_selection;
@@ -19,6 +20,7 @@ pub mod filter;
 pub mod fold_animation;
 mod frozen_view;
 pub mod live_scan;
+pub mod marks;
 pub mod pane_text;
 pub mod private;
 pub mod rerun;
@@ -396,6 +398,17 @@ pub struct ShellEnv {
     pub editor: Option<String>,
 }
 
+impl ShellEnv {
+    fn set(&mut self, name: EnvName, value: String) {
+        let slot = match name {
+            EnvName::Path => &mut self.path,
+            EnvName::Visual => &mut self.visual,
+            EnvName::Editor => &mut self.editor,
+        };
+        *slot = Some(value);
+    }
+}
+
 /// The parts of a block its structured view acts on.
 struct ViewSlot<'a> {
     structured: &'a mut Structured,
@@ -491,6 +504,8 @@ pub struct Timeline {
     ended: bool,
     /// The private mode of the pane, see [`Timeline::set_private`].
     privacy: Privacy,
+    /// What the standard marks do here, see [`marks`].
+    marks: marks::Marks,
 }
 
 impl Timeline {
@@ -537,6 +552,7 @@ impl Timeline {
             restored: Vec::new(),
             ended: false,
             privacy: Privacy::default(),
+            marks: marks::Marks::default(),
         }
     }
 
@@ -733,6 +749,7 @@ impl Timeline {
             self.current = Current::new(self.current.id, offset);
             self.levels.clear();
             self.pending.clear();
+            self.marks.forget_nesting();
         }
         self.tail = self.tail.max(offset);
         if let Some(bookmark) = self.restoring.get(&offset) {
@@ -749,6 +766,7 @@ impl Timeline {
             return;
         }
         self.progress = None;
+        self.marks.forget_nesting();
         match self.current.phase {
             Phase::Prompt => self.finish_prompt(term, Status::Cancelled, end),
             Phase::Running => {
@@ -1389,6 +1407,11 @@ impl Timeline {
             Chunk::Signal(origin, signal) => {
                 self.signal(term, origin, signal, self.offset, self.replaying, now);
             }
+            // A full-screen program cuts no block, now or once it is gone.
+            Chunk::Mark(_) if alt => {}
+            Chunk::Mark(mark) => {
+                self.mark(term, mark, self.offset, self.replaying, now);
+            }
             Chunk::Clear if alt => {}
             Chunk::Clear => {
                 self.end_watch(watch::End::Cleared);
@@ -1412,10 +1435,6 @@ impl Timeline {
 
     /// Applies `signal`, sent with the token of `origin`, whose sequence ends at the
     /// absolute offset `offset`. Ignored when that token may not send it.
-    #[expect(
-        clippy::too_many_lines,
-        reason = "one arm per shell integration signal"
-    )]
     fn signal<L: EventListener>(
         &mut self,
         term: &mut Term<L>,
@@ -1429,84 +1448,23 @@ impl Timeline {
         if !self.permits(&origin, &signal) {
             return;
         }
+        if self.integration_signal(term, &signal, offset, replayed, now) {
+            return;
+        }
         match (signal, self.current.phase) {
             (Signal::Time { time }, Phase::Prompt) => {
                 self.current.started_at = Some(time);
                 self.current.shell_time = Some(time);
             }
             (Signal::Start { command }, Phase::Prompt) => {
-                self.line_run.new_line(false);
-                self.current.header = Some(detach_header(term, self.scrollback));
-                self.current.command = command;
-                self.current.phase = Phase::Running;
-                self.current.editing = false;
-                self.current.started = Some(now);
-                self.current.ran_from = offset;
-                self.current.replayed = replayed;
-                let replaced = self
-                    .watch
-                    .as_mut()
-                    .and_then(|watch| watch.started(self.current.id));
-                // Without a `time` signal, Graphene's clock, which says nothing about a
-                // replayed command.
-                self.current.started_at = self
-                    .current
-                    .started_at
-                    .or_else(|| (!replayed).then(SystemTime::now));
-                if let Some(id) = replaced
-                    && !replayed
-                {
-                    self.replace_run(id);
-                }
+                let header = detach_header(term, self.scrollback);
+                self.start_block(header, command, offset, replayed, now);
             }
             (Signal::Duration { duration }, Phase::Running) => {
                 self.current.duration = Some(duration);
             }
             (Signal::End { status }, Phase::Running) => {
-                let status = Status::from_signal(status);
-                let shell_duration = self.current.duration;
-                let shell_time = self.current.shell_time;
-                // The notice of a replayed command is dropped: zero is never shown.
-                let duration = self.current.duration.or_else(|| self.current.measured(now));
-                self.current.duration = duration;
-                self.progress = None;
-                // The lines that reached the history between two reads.
-                if !replayed {
-                    self.scan_output_triggers(term);
-                }
-                let changed = self.watch.as_mut().and_then(|watch| watch.ended(status));
-                self.notices.push(PaneNotice::CommandFinished {
-                    command: self.current.command.clone(),
-                    status,
-                    duration: duration.unwrap_or_default(),
-                    triggered: self.current.triggered,
-                    unchanged: changed == Some(false),
-                });
-                let ran_from = self.current.ran_from;
-                // The `ssh` of the block never opened a level: `enter` would have ended
-                // it.
-                let reconnect = self.current.connection.and_then(|id| {
-                    let Status::Failure(code) = status else {
-                        return None;
-                    };
-                    self.reconnect_offer(id, Some(code))
-                });
-                let output = detach(term, self.scrollback);
-                let block = self.finish(term, output, status, offset);
-                block.reconnect = reconnect;
-                // A `clear` command: its block is empty, the next prompt goes on top.
-                if block.pin_top && block.output_is_empty() {
-                    block.pin_top = false;
-                    self.current.pin_top = true;
-                }
-                // Before the block may be evicted.
-                self.record(
-                    ran_from,
-                    shell_time,
-                    shell_duration,
-                    Ending::signalled(replayed),
-                );
-                self.evict();
+                self.end_block(term, status, offset, replayed, now);
             }
             (Signal::Cancel, Phase::Prompt) if self.current.editing => {
                 self.finish_prompt(term, Status::Cancelled, offset);
@@ -1539,47 +1497,16 @@ impl Timeline {
                 self.current.prompt_indented = indented;
             }
             (Signal::Enter { id, host, home }, _) => {
-                self.end_watch(watch::End::HostChanged);
-                // The announced host, not what the host says of itself.
-                let level = Level {
-                    host: self.link_host(id).unwrap_or_else(|| host.into()),
-                    alias: self.link_alias(id),
-                    id,
-                    home,
-                    cwd: String::new(),
-                };
-                let shell_time = self.current.shell_time;
-                let ran_from = self.current.ran_from;
-                if self.enter(term, level, offset) {
-                    // The `ssh` command typed here, before the blocks of its host.
-                    self.record(ran_from, shell_time, None, Ending::signalled(replayed));
-                    self.evict();
-                }
+                self.enter_level(term, id, host, home, offset, replayed);
             }
             (Signal::Leave { id, status }, _) => {
                 self.end_watch(watch::End::HostChanged);
                 self.leave(term, id, status, offset, now);
             }
-            (Signal::Cwd { path }, phase) => {
-                // While a command runs, the directory stays the one it started in: a
-                // `cwd` then says where the command left the shell.
-                let directory = Some(PathBuf::from(&path));
-                match phase {
-                    Phase::Prompt => self.current.directory = directory,
-                    Phase::Running => self.current.end_directory = directory,
-                }
-                if let Some(level) = self.levels.last_mut() {
-                    level.cwd = path;
-                }
-            }
+            (Signal::Cwd { path }, phase) => self.change_directory(path, phase),
             // The variables of a remote shell say nothing about local files.
             (Signal::Env { name, value }, _) if self.levels.is_empty() => {
-                let slot = match name {
-                    EnvName::Path => &mut self.env.path,
-                    EnvName::Visual => &mut self.env.visual,
-                    EnvName::Editor => &mut self.env.editor,
-                };
-                *slot = Some(value);
+                self.env.set(name, value);
             }
             (
                 Signal::SshMode {
@@ -1592,6 +1519,15 @@ impl Timeline {
             ) => {
                 self.request_mode(&origin, id, host, token, alias);
             }
+            (
+                Signal::ShellMode {
+                    id,
+                    kind,
+                    name,
+                    token,
+                },
+                _,
+            ) => self.announce_shell(&origin, id, kind, name, token),
             (Signal::Unsupported { host, reason }, _) => {
                 let host = match &origin {
                     Origin::Local => host,
@@ -1605,6 +1541,142 @@ impl Timeline {
             // prompt while running: ignored.
             _ => {}
         }
+    }
+
+    /// An `enter` signal: opens the level of the connection `id`.
+    fn enter_level<L: EventListener>(
+        &mut self,
+        term: &mut Term<L>,
+        id: u64,
+        host: String,
+        home: String,
+        offset: u64,
+        replayed: bool,
+    ) {
+        self.end_watch(watch::End::HostChanged);
+        // The announced host, not what the host says of itself.
+        let level = Level {
+            host: self.link_host(id).unwrap_or_else(|| host.into()),
+            alias: self.link_alias(id),
+            kind: self.link_kind(id),
+            id,
+            home,
+            cwd: String::new(),
+        };
+        let shell_time = self.current.shell_time;
+        let ran_from = self.current.ran_from;
+        if self.enter(term, level, offset) {
+            // The `ssh` command typed here, before the blocks of its host.
+            self.record(ran_from, shell_time, None, Ending::signalled(replayed));
+            self.evict();
+        }
+    }
+
+    /// A `cwd` signal received in `phase`.
+    fn change_directory(&mut self, path: String, phase: Phase) {
+        // While a command runs, the directory stays the one it started in: a `cwd`
+        // then says where the command left the shell.
+        let directory = Some(PathBuf::from(&path));
+        match phase {
+            Phase::Prompt => self.current.directory = directory,
+            Phase::Running => self.current.end_directory = directory,
+        }
+        self.level_directory(&path);
+        // `/proc` only tells the directory of the shell Graphene started: that of a
+        // local sub-shell is the one it tells.
+        if !self.levels.is_empty() && self.remote().is_none() {
+            self.marks.tell_directory(PathBuf::from(path));
+        }
+    }
+
+    /// `command` starts: `header`, the prompt drawn for the current block with the typed
+    /// line, heads it. Its signal or mark ends at the offset `offset`.
+    fn start_block(
+        &mut self,
+        header: Term<VoidListener>,
+        command: String,
+        offset: u64,
+        replayed: bool,
+        now: Instant,
+    ) {
+        self.line_run.new_line(false);
+        self.current.header = Some(header);
+        self.current.command = command;
+        self.current.phase = Phase::Running;
+        self.current.editing = false;
+        self.current.started = Some(now);
+        self.current.ran_from = offset;
+        self.current.replayed = replayed;
+        let replaced = self
+            .watch
+            .as_mut()
+            .and_then(|watch| watch.started(self.current.id));
+        // Without a `time` signal, Graphene's clock, which says nothing about a
+        // replayed command.
+        self.current.started_at = self
+            .current
+            .started_at
+            .or_else(|| (!replayed).then(SystemTime::now));
+        if let Some(id) = replaced
+            && !replayed
+        {
+            self.replace_run(id);
+        }
+    }
+
+    /// The running command ended with `status`: the live grid becomes its output and
+    /// the block joins the finished ones.
+    fn end_block<L: EventListener>(
+        &mut self,
+        term: &mut Term<L>,
+        status: Option<i32>,
+        offset: u64,
+        replayed: bool,
+        now: Instant,
+    ) {
+        let status = Status::from_signal(status);
+        let shell_duration = self.current.duration;
+        let shell_time = self.current.shell_time;
+        // The notice of a replayed command is dropped: zero is never shown.
+        let duration = self.current.duration.or_else(|| self.current.measured(now));
+        self.current.duration = duration;
+        self.progress = None;
+        // The lines that reached the history between two reads.
+        if !replayed {
+            self.scan_output_triggers(term);
+        }
+        let changed = self.watch.as_mut().and_then(|watch| watch.ended(status));
+        self.notices.push(PaneNotice::CommandFinished {
+            command: self.current.command.clone(),
+            status,
+            duration: duration.unwrap_or_default(),
+            triggered: self.current.triggered,
+            unchanged: changed == Some(false),
+        });
+        let ran_from = self.current.ran_from;
+        // The `ssh` of the block never opened a level: `enter` would have ended it.
+        let reconnect = self.current.connection.and_then(|id| {
+            let Status::Failure(code) = status else {
+                return None;
+            };
+            self.reconnect_offer(id, Some(code))
+        });
+        let output = detach(term, self.scrollback);
+        let block = self.finish(term, output, status, offset);
+        block.reconnect = reconnect;
+        // A `clear` command: its block is empty, the next prompt goes on top.
+        if block.pin_top && block.output_is_empty() {
+            block.pin_top = false;
+            self.current.pin_top = true;
+        }
+        // Before the block may be evicted.
+        self.record(
+            ran_from,
+            shell_time,
+            shell_duration,
+            Ending::signalled(replayed),
+        );
+        self.evict();
     }
 
     /// Turns the prompt drawn for the current block, and the line typed so far, into a
@@ -1629,7 +1701,7 @@ impl Timeline {
         let id = BlockId(self.next_id);
         self.next_id += 1;
         let mut next = Current::new(id, offset);
-        next.host = self.levels.last().map(|level| level.host.clone());
+        next.host = self.block_host();
         next.bookmark = self.restoring.get(&offset).cloned();
         let current = mem::replace(&mut self.current, next);
         let header = current.header.unwrap_or_else(|| empty_term(term.columns()));
@@ -1866,14 +1938,21 @@ fn detach_header<L: EventListener>(term: &mut Term<L>, scrollback: usize) -> Ter
     if lead == 0 {
         return header;
     }
-    let mut trimmed = empty_term_sized(grid.columns(), lines - lead);
-    let target = trimmed.grid_mut();
-    for line in 0..lines - lead {
-        target[Line(line as i32)] = grid[Line((line + lead) as i32)].clone();
+    copy_rows(grid, lead..lines)
+}
+
+/// A frozen terminal holding `rows` of the frozen `grid`, which are not empty.
+fn copy_rows(grid: &Grid<Cell>, rows: Range<usize>) -> Term<VoidListener> {
+    let lines = rows.len();
+    let mut term = empty_term_sized(grid.columns(), lines);
+    let target = term.grid_mut();
+    for line in 0..lines {
+        target[Line(line as i32)] = grid[Line((rows.start + line) as i32)].clone();
     }
     target.cursor = grid.cursor.clone();
-    target.cursor.point.line = Line((grid.cursor.point.line.0 - lead as i32).max(0));
-    trimmed
+    let cursor = grid.cursor.point.line.0 - rows.start as i32;
+    target.cursor.point.line = Line(cursor.clamp(0, lines as i32 - 1));
+    term
 }
 
 fn empty_term(columns: usize) -> Term<VoidListener> {

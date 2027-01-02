@@ -210,6 +210,8 @@ pub struct Pane {
     pub records_history: Cell<bool>,
     /// Whether the pane is private, see [`Pane::set_private`].
     private: bool,
+    /// Whether the timeline was last told to cut blocks at standard marks.
+    pub standard_marks: Cell<bool>,
     /// What the timeline was last told to show in the header bars.
     pub bar: Cell<BlocksConfig>,
     /// Language of the failure explanations given to the timeline, `None` for none.
@@ -334,6 +336,7 @@ impl Pane {
             trigger_generation: Cell::new(0),
             records_history: Cell::new(false),
             private: false,
+            standard_marks: Cell::new(true),
             bar: Cell::default(),
             explanations: Cell::default(),
             stopwatch: Cell::default(),

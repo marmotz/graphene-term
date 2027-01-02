@@ -56,13 +56,17 @@ _terminé — voir [technical.md](features/ssh-hosts/technical.md)_ — 5/5 task
 
 ## Blocs avec les marques standard OSC 133 et OSC 7 ·  [overview](features/standard-shell-marks/overview.md)
 
-_tâches créées — voir [technical.md](features/standard-shell-marks/technical.md)_ — 0/3 tasks done
+_tâches créées — voir [technical.md](features/standard-shell-marks/technical.md)_ — 6/7 tasks done
 
 | Done | Issue                                                       | Title                                                             | Blocked by |
 |------|-------------------------------------------------------------|-------------------------------------------------------------------|------------|
 | [ ]  | [#673](https://github.com/marmotz/graphene-term/issues/673) | feat: command blocks from OSC 133 marks without shell integration | —          |
-| [ ]  | [#674](https://github.com/marmotz/graphene-term/issues/674) | feat: split blocks in shells run inside an integrated shell       | #673       |
-| [ ]  | [#676](https://github.com/marmotz/graphene-term/issues/676) | feat: take the current directory from OSC 7                       | #674       |
+| [x]  | [#674](https://github.com/marmotz/graphene-term/issues/674) | feat: split blocks in shells run inside an integrated shell       | #673       |
+| [x]  | [#676](https://github.com/marmotz/graphene-term/issues/676) | feat: take the current directory from OSC 7                       | #674       |
+| [x]  | [#824](https://github.com/marmotz/graphene-term/issues/824) | feat: full integration in a shell typed by hand | — |
+| [x]  | [#825](https://github.com/marmotz/graphene-term/issues/825) | feat: full integration in shells opened by sudo | #824 |
+| [x]  | [#826](https://github.com/marmotz/graphene-term/issues/826) | feat: full integration in shells opened by su | #824 |
+| [x]  | [#827](https://github.com/marmotz/graphene-term/issues/827) | feat: full integration in container shells (docker, podman) | #824 |
 
 ## Historique plus long et compressé ·  [overview](features/compressed-scrollback/overview.md)
 

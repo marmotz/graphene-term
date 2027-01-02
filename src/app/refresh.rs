@@ -15,6 +15,7 @@ use crate::terminal::layout::GridLayout;
 use crate::terminal::pane;
 use crate::terminal::progress::{self, Progress, ProgressState, ProgressView};
 use crate::theme::palette::Palette;
+use crate::timeline::shell_integration;
 use crate::workspace::ProgressSource;
 
 #[cfg(target_os = "macos")]
@@ -214,7 +215,8 @@ impl Session {
         }
     }
 
-    /// Gives what the header bars show, and the failure explanations, to the panes which
+    /// Gives what the header bars show, the failure explanations and whether standard
+    /// marks cut blocks to the panes which
     /// do not have them, the new ones included. Returns whether one changed.
     pub(super) fn sync_bars(&self) -> bool {
         let mut changed = false;
@@ -223,6 +225,9 @@ impl Session {
             if pane.explanations.replace(explanations) != explanations {
                 pane::lock(&pane.terminal.timeline).set_explanations(explanations);
                 changed = true;
+            }
+            if pane.standard_marks.replace(self.standard_marks) != self.standard_marks {
+                pane::lock(&pane.terminal.timeline).set_standard_marks(self.standard_marks);
             }
             if pane.bar.replace(self.blocks) != self.blocks {
                 pane::lock(&pane.terminal.timeline).set_bar(self.blocks);
@@ -294,6 +299,8 @@ impl Session {
         self.triggers = self.triggers.updated(&new.triggers, self.lang);
         self.sync_triggers();
         self.blocks = new.blocks;
+        self.standard_marks = new.standard_marks;
+        shell_integration::set_subshells(new.subshell_integration);
         self.sync_bars();
         self.notifications = new.notifications.clone();
         self.tab_position = new.tab_position.into();

@@ -273,8 +273,13 @@ impl Server {
         let action = job.action.clone();
         let started = self.wake.notifier().and_then(|notifier| {
             start(notifier, move || {
-                let config = crate::config::load().0.term_config();
-                headless::run(&recording, config, &action)
+                let config = crate::config::load().0;
+                headless::run(
+                    &recording,
+                    config.term_config(),
+                    config.standard_marks,
+                    &action,
+                )
             })
         });
         match started {

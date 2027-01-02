@@ -41,7 +41,7 @@ features:
     page: themes.md
   - id: command-blocks
     title: Befehlsblöcke
-    text: Jeder Befehl und seine Ausgabe bilden einen Block mit Exit-Status, Startzeit und Laufzeit. Auswählen, erneut ausführen (einmal oder bei jeder Dateiänderung) und kopieren (auch über die Schaltflächen des Blocks unter dem Zeiger), einklappen, markieren, exportieren, vergleichen, filtern (Text oder jq) und durchsuchen. Die häufigsten Fehler werden unter dem Block erklärt. Ein optionaler verschlüsselter Verlauf hält sie noch Wochen später durchsuchbar.
+    text: Jeder Befehl und seine Ausgabe bilden einen Block mit Exit-Status, Startzeit und Laufzeit. Auswählen, erneut ausführen (einmal oder bei jeder Dateiänderung) und kopieren (auch über die Schaltflächen des Blocks unter dem Zeiger), einklappen, markieren, exportieren, vergleichen, filtern (Text oder jq) und durchsuchen. Die häufigsten Fehler werden unter dem Block erklärt. Ein optionaler verschlüsselter Verlauf hält sie noch Wochen später durchsuchbar. Eine aus Ihrer Shell gestartete oder mit sudo, su, docker oder podman geöffnete bash, zsh oder fish bekommt vollständige Blöcke, ohne dass etwas einzurichten ist. Auch Nushell und andere Shells, die OSC-133-Marken senden, bekommen Blöcke, auch in kubectl exec.
     screenshot:
       scene: command-blocks
       alt: 'Befehlsblöcke, einer davon mit Lesezeichen, und die Treffer einer Suche im Verlauf.'

@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#shells-opened-with-sudo"
+
+en = """
+A shell opened with sudo (`sudo -i`, `sudo -s`, `sudo su`, `sudo bash`, `sudo -u user -i`) is integrated automatically, with full command blocks, status, directory and input editor, and nothing to set up.
+"""

@@ -9,6 +9,8 @@ seleccionar, copiar y plegar.
 Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).
 
 - [Integración con el shell](#integración-con-el-shell)
+- [Shells escritos en un shell integrado](#shells-escritos-en-un-shell-integrado)
+- [Shells sin la integración](#shells-sin-la-integración)
 - [Sesiones SSH](#sesiones-ssh)
 - [Bloques](#bloques)
 - [Línea de cabecera](#línea-de-cabecera)
@@ -29,19 +31,228 @@ un pequeño script de integración que carga en su shell al iniciarlo.
   modifican, y se cargan como de costumbre. Los temas de prompt como powerlevel10k
   siguen funcionando.
 - **El shell que inicia Graphene** está integrado, y también los hosts a los que
-  accede con `ssh` desde él (consulte [Sesiones SSH](#sesiones-ssh)). Un shell que
-  inicie a mano dentro de Graphene (escribiendo `bash`) funciona como en cualquier
-  terminal: sus comandos no se dividen en bloques.
+  accede con `ssh` desde él (consulte [Sesiones SSH](#sesiones-ssh)), los
+  [shells que escribe en él](#shells-escritos-en-un-shell-integrado) y los que
+  [abre con `sudo`](#shells-abiertos-con-sudo),
+  [`su`](#shells-abiertos-con-su) o [en un contenedor](#shells-abiertos-en-un-contenedor).
+  Otro shell iniciado dentro de él (como `kubectl exec`) tiene bloques cuando envía las
+  marcas estándar (consulte
+  [Shells dentro de un shell integrado](#shells-dentro-de-un-shell-integrado)).
 - **macOS**: el shell se inicia como shell de inicio de sesión, como en Terminal.app.
   El Bash del sistema (3.2) tiene bloques pero no el [editor de entrada](input-editor.md);
   zsh, el shell por defecto de macOS, tiene soporte completo.
-- Los demás shells (nushell, xonsh...) funcionan con normalidad, sin bloques.
+- Los demás shells (nushell, xonsh...) funcionan con normalidad. Tienen bloques cuando
+  envían las marcas estándar (consulte [Shells sin la integración](#shells-sin-la-integración)).
 
 Para iniciar el shell sin la integración, defina `GRAPHENE_SHELL_INTEGRATION=0` en el
 entorno de Graphene:
 
 ```bash
 GRAPHENE_SHELL_INTEGRATION=0 graphene
+```
+
+## Shells escritos en un shell integrado
+
+Escriba `bash`, `zsh` o `fish` en un shell integrado: el nuevo shell también está
+integrado, sin nada que configurar. Sus comandos forman bloques completos, con su línea de
+comando, estado, directorio, copia, reejecución, búsqueda en el historial y el
+[editor de entrada](input-editor.md). Lo mismo ocurre en los shells que inicie desde ahí y
+en un host al que acceda con `ssh`.
+
+- **Qué se integra**: un shell que usted mismo usa, solo o con `-i`, `-l` o `--login`
+  (también `-P` y `--private` para fish). Con cualquier otra cosa (un script, `-c`, otra
+  opción), en una tubería o en un script, el comando se ejecuta tal como lo escribió.
+- **El primer bloque** es el del comando que escribió (`bash`): termina cuando arranca el
+  nuevo shell. Los bloques siguientes son los de ese shell, hasta que sale.
+- **Su configuración tiene prioridad**: una función suya llamada `bash`, `zsh` o `fish` no
+  se toca, y `command bash` inicia un shell normal. Un shell iniciado de otro modo (por su
+  ruta, como `/bin/bash`, o con `exec`) es un shell normal.
+- **Notificación**: ninguna avisa del final del shell que escribió.
+- **Para desactivarlo**: desmarque **Integrar subshells** en la sección **Historial**
+  de la [ventana de ajustes](configuration.md#ventana-de-ajustes), o ponga
+  [`scrollback.subshell_integration`](configuration.md#scrollback) en `false`. Se aplica
+  desde el comando siguiente, también en los shells ya abiertos.
+
+Un archivo de inicio del nuevo shell que lo sustituya (`exec fish` al final de
+`~/.bashrc`) lo deja sin bloques: escriba ahí `command bash`, o desactive el ajuste.
+
+### Shells abiertos con sudo
+
+Un shell abierto con `sudo` en un shell integrado también está integrado, sin nada que
+configurar: `sudo -i` y, después, cada comando que escriba forma un bloque completo, igual
+que un `bash` escrito ahí.
+
+- **Qué se integra**: `sudo -i`, `sudo -s`, `sudo bash` (o `zsh`, `fish`), `sudo su` y
+  `sudo su -`, también para otro usuario (`sudo -u usuario -i`, `sudo su - usuario`),
+  cuando el shell que se abre es bash, zsh o fish. Cualquier otro uso de `sudo` (un
+  comando, `-l`, `-v`, `-k`, `-e`, `-b`, otra opción, una tubería, un script) se ejecuta
+  tal como lo escribió. `sudo su` necesita el `su` de
+  util-linux, como `su` más abajo, y `sudo -u usuario su` no se integra.
+- **Contraseña**: `sudo` la pide como siempre, una sola vez.
+- **Se aplican sus reglas de sudoers**: a `sudo` se le pide ejecutar el mismo shell o `su`
+  que escribió, con argumentos que inician la integración. Una regla que también fije esos
+  argumentos (como `/bin/bash ""`) los rechaza: escriba ahí `command sudo`. Los registros
+  de `sudo` muestran esa línea de comando más larga.
+- **No queda nada**: los scripts se copian en carpetas de `/tmp`, que se eliminan cuando
+  termina el shell. No se escribe nada en su carpeta personal ni en la del otro usuario.
+- **Como shell de inicio de sesión**: `sudo -i` empieza en la carpeta personal del usuario
+  y lee sus archivos de inicio de sesión. En bash, salga con `exit` o `Ctrl+D`: `logout` y
+  `~/.bash_logout` no funcionan ahí, y se aplica el servicio PAM de `sudo` en lugar de
+  `sudo-i`.
+- **Su configuración tiene prioridad**: una función o un alias suyo llamado `sudo` se usa
+  tal como lo escribió (`alias sudo='sudo '` conserva la integración), y `command sudo`
+  abre un shell normal. El mismo ajuste lo desactiva.
+
+### Shells abiertos con su
+
+Un shell abierto con `su` en un shell integrado también está integrado, sin nada que
+configurar: `su -` y, después, cada comando que escriba forma un bloque completo.
+
+- **Qué se integra**: `su`, `su -` (o `su -l`, `su --login`), `su usuario` y
+  `su - usuario`, cuando el shell de ese usuario es bash, zsh o fish. Todo lo demás
+  (`-c`, `-s`, `-p`, otra opción, una tubería, un script) se ejecuta tal como lo escribió.
+- **Solo Linux**: el `su` de util-linux, que incluyen la mayoría de las distribuciones.
+  Con otro (macOS, BSD, BusyBox, shadow), `su` se ejecuta tal como lo escribió; consulte
+  [shells dentro de un shell integrado](#shells-dentro-de-un-shell-integrado).
+- **Contraseña**: `su` la pide como siempre, una sola vez.
+- **No queda nada**: como con `sudo`, los scripts se copian en carpetas de `/tmp`, que se
+  eliminan cuando termina el shell.
+- **Archivos de inicio de sesión**: con `su -`, los archivos de inicio de sesión del
+  usuario (como `/etc/profile` o `~/.bash_profile`) pueden leerse dos veces.
+- **Su configuración tiene prioridad**: una función o un alias suyo llamado `su` se usa
+  tal como lo escribió, y `command su` abre un shell normal. El mismo ajuste lo desactiva.
+
+### Shells abiertos en un contenedor
+
+Un shell abierto en un contenedor con `docker` o `podman` desde un shell integrado también
+está integrado, sin nada que configurar: `docker exec -it mi-contenedor bash`, y cada
+comando que escriba forma un bloque completo.
+
+- **Qué se integra**: `exec -it`, `run -it` y `compose exec` (también escritos
+  `container exec` y `container run`), con `docker` o `podman`, cuando nombra `bash`, `zsh`
+  o `fish`, solo o por su ruta, con `-i`, `-l` o `--login` como mucho. Las opciones
+  habituales (`-u`, `-w`, `-e`, `--name`, `-v`, `--rm`, `--context`, `-f`...) se conservan.
+- **Qué se ejecuta tal como lo escribió**: otro comando u otro shell (`sh`), un script o
+  `-c`, sin terminal (falta `-t`, `compose exec -T`), un contenedor separado (`-d`), una
+  tubería, un script, una opción que Graphene no conoce, y `compose run`.
+- **Imágenes con punto de entrada**: `run` solo se integra para una imagen que ya está en
+  su equipo y no tiene `ENTRYPOINT`, y sin `--entrypoint` ni `--pull=always`: un punto de
+  entrada recibiría los argumentos añadidos para la integración. `exec` en el contenedor en
+  marcha está integrado.
+- **En el contenedor**: sus bloques son los de otro equipo: muestran el nombre del
+  contenedor o del servicio, y sus rutas no son pulsables.
+- **Qué necesita el contenedor**: `sh`, `base64` y un `/tmp` en el que se pueda escribir,
+  donde se guardan los scripts mientras el shell está en marcha. Si no, obtiene el shell
+  simple.
+- **Línea de comando del contenedor**: el motor ejecuta el shell que usted nombró, con
+  argumentos que inician la integración. `docker ps` y `docker inspect` los muestran en un
+  contenedor de `run`.
+- **Su configuración tiene prioridad**: una función o un alias suyo llamado `docker` o
+  `podman` se usa tal como lo escribió, igual que `sudo docker`. `command docker` abre un
+  shell simple. El mismo ajuste desactiva la integración.
+
+## Shells sin la integración
+
+Muchos shells saben marcar dónde empieza y termina un comando con las secuencias estándar
+OSC 133. En un shell que Graphene inicia sin su integración, Graphene separa los bloques
+en esas marcas.
+
+- **nushell**: nada que configurar, envía las marcas de forma predeterminada.
+- **bash o zsh sin la integración**: envíe las marcas usted mismo, como se indica abajo.
+- **Lo que tiene un bloque así**: la separación entre comandos, el estado y la duración,
+  plegado, copia, [marcadores](#marcadores), exportación,
+  [vista estructurada](#vista-estructurada), [filtrado](#filtrar-una-salida) y disparadores.
+- **Lo que no tiene**: el [editor de entrada](input-editor.md), el
+  [historial de bloques](#historial-de-bloques) ni la [repetición](#volver-a-ejecutar-un-comando).
+  Copiar el comando toma la última línea de la cabecera del bloque.
+- Solo se leen el inicio (`133;C`) y el final (`133;D`) de un comando, nunca las marcas del
+  prompt, que los temas de prompt reescriben.
+- En un shell con la integración, que separa sus propios bloques, las marcas que envía se
+  ignoran. Se leen en los
+  [shells iniciados dentro de él](#shells-dentro-de-un-shell-integrado).
+- Las marcas no están autenticadas: un archivo que las contenga, mostrado en pantalla,
+  también separa bloques.
+
+Para bash 4.4 o posterior, en `~/.bashrc`:
+
+```bash
+PS0='\e]133;C\a'
+PROMPT_COMMAND='printf "\033]133;D;%s\007" "$?"'
+```
+
+Para zsh, en `~/.zshrc`:
+
+```zsh
+preexec() { print -n '\e]133;C\a' }
+precmd() { print -n "\e]133;D;$?\a" }
+```
+
+Para desactivarlo, desmarque **Bloques por las marcas estándar** en la sección **Historial** de la
+[ventana de ajustes](configuration.md#ventana-de-ajustes), o ponga
+[`scrollback.standard_marks`](configuration.md#scrollback) en `false`. Un bloque ya abierto
+sigue terminando en su marca.
+
+### Shells dentro de un shell integrado
+
+Un shell iniciado por un comando de un shell integrado, como `kubectl exec`,
+también se divide en bloques cuando envía las marcas. Esto funciona también dentro de una
+[sesión SSH](#sesiones-ssh). Los
+[shells que usted escribe](#shells-escritos-en-un-shell-integrado) y los
+abiertos con [`sudo`](#shells-abiertos-con-sudo),
+[`su`](#shells-abiertos-con-su) o [en un contenedor](#shells-abiertos-en-un-contenedor)
+no necesitan nada de esto.
+
+- **Desde su primer comando**: el bloque del comando externo (`su`) termina ahí, y
+  los bloques siguientes son los del shell interno, hasta que termina el comando externo.
+- **Lo que tienen los bloques internos**: lo mismo que en un
+  [shell sin la integración](#shells-sin-la-integración).
+- **Notificación**: la del comando externo avisa de su fin, con su estado y su duración
+  total.
+- **Antes de la primera separación**: con un prompt de varias líneas, sus primeras líneas
+  quedan al final del bloque del comando externo, solo para el primer comando interno.
+- Un comando que no mostró nada antes de la primera marca no se divide.
+
+nushell y fish 4 envían las marcas de forma predeterminada. Un bash o un zsh necesita allí
+las líneas indicadas arriba en su propio archivo de inicio, porque Graphene no lo modifica:
+
+- después de `su`, en el `~/.bashrc` o el `~/.zshrc` del usuario al que cambie;
+- en un contenedor al que se accede de otro modo, en el `~/.bashrc` del usuario de la imagen, añadidas en su
+  `Dockerfile` o escritas en el prompt para una sola sesión:
+
+  ```bash
+  kubectl exec -it my-pod -- bash
+  PS0='\e]133;C\a'
+  PROMPT_COMMAND='printf "\033]133;D;%s\007" "$?"'
+  ```
+
+
+### Directorio actual
+
+Graphene lee el directorio actual del shell que ha iniciado. Un shell ejecutado dentro
+puede estar en otro lugar: indica su directorio con la secuencia estándar OSC 7,
+`file://host/ruta`, que nushell envía de forma predeterminada (salvo en Windows). Ese
+directorio se usa entonces en los títulos de los paneles y las pestañas, en las pestañas y
+los paneles nuevos y en las rutas de los bloques.
+
+- **Dónde se lee**: en un shell sin la integración, y en un
+  [shell dentro de un shell integrado](#shells-dentro-de-un-shell-integrado), desde su
+  primer corte hasta que termina.
+- **Solo esta máquina**: el host debe estar vacío, ser `localhost` o el nombre de esta
+  máquina, así que se ignora el directorio de un contenedor o de un host remoto.
+- **Directorio en el que no puede entrar** (`/root` después de `sudo -i`): no se usa en los
+  títulos ni en las pestañas nuevas, que conservan el directorio del shell que Graphene
+  inició.
+- Se desactiva junto con los bloques por las marcas estándar.
+
+Para que un bash o un zsh indique su directorio, sustituya la línea que envía la marca de
+fin:
+
+```bash
+PROMPT_COMMAND='printf "\033]133;D;%s\007\033]7;file://%s%s\007" "$?" "$HOSTNAME" "$PWD"'
+```
+
+```zsh
+precmd() { print -n "\e]133;D;$?\a\e]7;file://$HOST$PWD\a" }
 ```
 
 ## Sesiones SSH

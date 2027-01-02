@@ -38,7 +38,7 @@ fn config() -> Config {
 }
 
 fn get(recording: &Recording, range: TextRange, ansi: bool) -> Result<Reply, ControlError> {
-    match run(recording, config(), &Action::GetText { range, ansi })? {
+    match run(recording, config(), true, &Action::GetText { range, ansi })? {
         Outcome::Answer(reply) => Ok(reply),
         other => panic!("expected an answer, got {other:?}"),
     }
@@ -56,6 +56,7 @@ fn press(bytes: &str, keys: &[&str]) -> Result<Outcome, ControlError> {
     run(
         &recording(&journal(bytes)),
         config(),
+        true,
         &Action::SendKey { keys },
     )
 }
@@ -206,4 +207,21 @@ fn an_image_is_left_for_the_window() {
     assert_eq!(text(&recording(&journal(&stream)), TextRange::Screen), "ab");
     assert!(path.exists());
     std::fs::remove_file(&path).unwrap();
+}
+
+#[test]
+fn the_standard_marks_follow_the_setting() {
+    let recording = recording(&journal("> ls\r\n\x1b]133;C\x07a\r\n\x1b]133;D;0\x07"));
+    let block = Action::GetText {
+        range: TextRange::Block { number: 1 },
+        ansi: false,
+    };
+    assert!(matches!(
+        run(&recording, config(), true, &block),
+        Ok(Outcome::Answer(Reply::Block(_)))
+    ));
+    assert_eq!(
+        run(&recording, config(), false, &block),
+        Err(ControlError::NoBlock { count: 0 })
+    );
 }

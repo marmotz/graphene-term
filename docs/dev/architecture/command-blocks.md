@@ -39,7 +39,7 @@ Part of the [architecture](../architecture.md).
   and the blocks that ran nothing have none. `CommandFinished` uses the same value.
 - Signals received on the alternate screen wait until it is left. A screen clear on
   the main screen pins the current block at the top of the view (`pin_top`). Without
-  signals (no hook, `ssh`), nothing is detached: the session is one block, drawn as one
+  signals (no hook, `ssh`) or standard marks, nothing is detached: the session is one block, drawn as one
   neutral card. Frozen blocks are reflowed for new columns only when the view shows
   them (`Timeline::reflow`, from `view::prepare`).
 - A block can carry a bookmark (`Block::bookmark`, `Current::bookmark`, passed on by
@@ -52,6 +52,41 @@ Part of the [architecture](../architecture.md).
   blocks, after which the output is continuous. Blocks can thus go from the middle of
   the timeline, even below the view: `view::follow` then takes the block at the top of
   the view as its reference, instead of the block that was current.
+- Shells without the integration (`timeline/marks.rs`): the scanner reports the standard
+  `133;C` and `133;D[;status]` marks, whatever the token, as `Chunk::Mark`, apart from the
+  signals since they have no `Origin`; `133;A` and `133;B` are not read. While no signal
+  was received in the pane, they open and close blocks like `start` and `end`, with an
+  empty command (so never recorded in the history) and no prompt (no input editor, no
+  rerun). After the first signal, they only cut in a nesting, as fish and some prompt
+  themes send their own marks in an integrated shell. Marks on the alternate screen are
+  dropped, not held. `scrollback.standard_marks` (`Timeline::set_standard_marks`, given to
+  each pane, and to the replay of a detached pane by the server) stops new blocks; the one
+  open still ends at its mark.
+- Nesting (`Marks::nested`), a shell run by a command of an integrated shell (`sudo -i`,
+  `docker exec`): a `133;C` received while that command runs and output is on the grid
+  opens it (the marks of the integrated shell itself come before any output). The live
+  grid is cut in two: what is above the last logical line ends the block of the outer
+  command as a success, recorded in the history as for `ssh`, and that line heads the
+  first inner block. Until the end of the nesting, the marks cut as without the
+  integration, and the inner blocks take the directory and `remote_output` of the outer
+  one. The signals of the outer shell are about the outer command: its `end` closes the
+  inner block left (running with that status, a prompt as empty) and queues the only
+  `CommandFinished` of the outer command, with its whole duration (`duration` is kept
+  for it, `cwd` sets the `end_directory` of its block). `prompt`, `cancel`, `time` and
+  `start` close a nesting whose `end` was missed; `enter`, the `leave` of its host, a
+  replay with a gap and `close_unfinished` drop it. Turning the setting off makes what
+  follows one running block up to the `end`.
+- Directory of OSC 7: the scanner reports `7;file://<host>/<path>`, decoded, absolute and
+  without control characters, as `Mark::Directory`. It is taken where the marks cut,
+  outside a connected host, when `links::is_local_host` accepts its host. It sets
+  `directory` or `end_directory` of the current block like `cwd`, and `MarkedDir`
+  (`Timeline::marked_dir`), which also wins over the directory inherited from the outer
+  command of a nesting. `MarkedDir` is shared with the `Terminal`, which reads it without
+  locking the timeline (path lookups hold that lock) and prefers it to `/proc` in
+  `title_dir` and `current_dir` when the directory can be entered, except for a tmux
+  pane. It is cleared with the nesting, when the setting is turned off and at the first
+  signal of the integration (fish sends OSC 7 before its first prompt). The control
+  command of the server keeps `/proc`.
 - Remote sessions (`timeline/ssh.rs`): five more signals carry a session over `ssh`.
   `enter;<id>;<user@host>;<home>` ends the running block as a success,
   without a `CommandFinished` notice, pushes a level (`Timeline::levels`, read by
@@ -113,7 +148,8 @@ Part of the [architecture](../architecture.md).
   | `enter <id>` | always (shells opened before connection tokens) | `id` is `c`, not entered yet |
   | `leave <id>` | always | `id` was opened from `c` |
   | `unsupported` | always | always, with the host of `c` |
-  | `env` | outside remote levels | never |
+  | `env` | outside levels | never |
+  | `shell-mode` | always | current level is `c` or opened from it, recorded as a child of `c` |
 
   `ssh-mode` is ignored when its id or token is already recorded, `leave` ends the
   connection and those opened from it, and a level takes the host of its connection,
@@ -141,6 +177,57 @@ Part of the [architecture](../architecture.md).
   `[ssh.hosts]` and sent; `Escape` sends `off` and writes nothing. A request leaves the
   line only when answered, so a dialog another overlay replaced comes back; the
   requests of closed panes are dropped, and those a choice settles are answered at once.
+- Sub-shells (`shell-integration/sub/`): each hook script defines `bash`, `zsh` and `fish`
+  functions (zsh and fish at the first prompt, once the user's files have run), unless the
+  user has one or the shell is not installed. They call `_graphene_wrap`, which runs
+  `sh sub/graphene-shell check <shell> args` and, when it refuses, `command <shell> args`,
+  untouched. It accepts a terminal on stdin and stdout, only the flags of an interactive
+  shell, and no `subshells-off` file in the folder of the scripts: `set_subshells` writes
+  it while `scrollback.subshell_integration` is off, at startup and on reload, and each
+  command reads it. `graphene-shell run` then draws a token, sends
+  `shell-mode;<id>;local;<shell>;<token>` with the token of the calling shell, starts the
+  shell with the scripts (`sub/inject.sh`, as `shell_integration::injection` does), sends
+  `enter` with the new token, and `leave` with its status once it exits. It is run by
+  `bash` for a `bash`, as `sh` may drop exported functions from the environment.
+- The hook scripts define `sudo` the same way, with `sub/graphene-sudo`. It takes `-i`,
+  `-s`, a shell by name and `su` (with `-u`, `-g` and the options which change nothing to
+  the shell) and leaves anything else to `sudo` untouched. It reads the home and shell of
+  the target user from `getent passwd` (`dscl` on macOS), announces a `local` level and
+  runs `sudo <options> <that shell> -c <loader>` (`sudo <options> su [-] <user> -- -c
+  <loader>` for `su`), so that sudoers is asked for the same command as typed. `-i` is
+  not passed on, as `sudo` would escape the arguments: the loader sets `HOME`, `SHELL`
+  and the directory itself. `graphene_stage` copies the scripts to a folder of `/tmp`
+  that the target user can only read, removed when `sudo` returns, and `graphene_loader`
+  sources `ssh/bootstrap.sh` from there with `graphene_source`, which copies them in place
+  of unpacking a package.
+- The hook scripts define `su` with `sub/graphene-su`, for `su`, `su -` (`-l`) and a user
+  name, with the `su` of util-linux only (`su --version`, which `graphene-sudo` checks too
+  for `sudo su`), on Linux therefore. It reads
+  the shell of the target user like `graphene-sudo`, stages the scripts the same way and
+  runs `su [-] <user> -- -c <loader>`: the user is always named, so that the arguments
+  after `--` reach the shell, and the `-c` of `su` itself is not used, as it starts a new
+  session without job control.
+- The hook scripts define `docker` and `podman` with `sub/graphene-docker`, for
+  `[container] exec`, `[container] run` and `compose exec` with a terminal, stdin and a
+  shell by name. It knows the options of each form; anything else reaches the engine
+  untouched. For `run`, `image inspect` must tell that the image is there and has no
+  `ENTRYPOINT`. The command of the container stays the shell typed, so that a container
+  without it fails as before: `<shell> -c <dispatcher> graphene <script>` (no `graphene`
+  for fish, whose `$argv[1]` is the script), and the dispatcher runs `sh -c <script>`, or
+  the plain shell without `sh`. The script is one argument of at most 128 KiB, which is
+  why `install` writes the scripts without their comment lines.
+- `sub/common.sh` holds what the wrappers share. One which starts a shell in a container
+  announces it (`graphene_announce local|container <name>`), runs
+  `sh -c "$(graphene_script <shell> <login>)"` there, and calls `graphene_leave`: the script
+  carries `ssh/bootstrap.sh` and the package like the remote command of `ssh`, writes the
+  scripts to a temporary folder removed with the shell, and falls back on the plain shell
+  without a notice. The positional parameters of that `sh` are given to the shell.
+- Levels of sub-shells: `LevelKind::Local` runs on the machine of the shell which started
+  it. `Timeline::remote` and the host of its blocks skip it (`block_host`), its `cwd` also
+  moves the enclosing level and, on this machine, `MarkedDir`, since `/proc` only tells
+  the directory of the shell Graphene started. `LevelKind::Container` is a remote level.
+  The marks a sub-shell sends (fish 4) cut nothing: the pane is integrated and no nesting
+  opens while its own commands have printed nothing.
 - Each hook script defines an `ssh` function, unless the user has one, which runs
   `shell-integration/ssh/graphene-ssh` (POSIX sh) with the token of the shell and the folder
   of the scripts (`GRAPHENE_INTEGRATION_DIR`, kept like the token); `command ssh`
@@ -165,6 +252,8 @@ Part of the [architecture](../architecture.md).
   sh, bash, zsh, fish and tcsh login shells read it alike. It carries the parameters,
   `ssh/bootstrap.sh` in base64 and the package: one `<path> <base64>` entry per embedded
   script, plus `version`, the FNV-1a fingerprint of the scripts written by `install`.
+  The list is in `sub/common.sh`. It also says when the sub-shell setting is off, so that
+  the host writes its own `subshells-off`.
   Without `base64` on the host it signals `unsupported` and starts the plain shell.
 - `bootstrap.sh` signals `unsupported` and starts the plain login shell when that shell
   is not zsh, bash or fish, or when the files cannot be written. It writes the package
@@ -180,8 +269,8 @@ Part of the [architecture](../architecture.md).
   `.zshenv` restores `ZDOTDIR` and sources the user's), `--posix` + `ENV` for bash
   (`--rcfile` on macOS; the script turns POSIX mode off and sources the usual startup
   files), `XDG_DATA_DIRS` for fish (a `vendor_conf.d` script; fish's own OSC 133 marks
-  are ignored). On macOS the shell starts as a login shell. Shells started by hand
-  inside Graphene are left as they are (`shell_integration::prepare`).
+  are ignored). On macOS the shell starts as a login shell
+  (`shell_integration::prepare`).
 - The session token (32 random hex characters, made by `Terminal::spawn`) is the one
   the scanner expects in the signals. `shell_integration::prepare` passes it to the
   shell in `GRAPHENE_BLOCK_TOKEN`; each script moves it into a non-exported shell

@@ -58,6 +58,10 @@
 # [scrollback]
 ## Number of history lines to keep, up to 100000.
 # lines = 10000
+## Command blocks from the OSC 133 marks of a shell without the integration, such as nushell or a shell reached with kubectl, and the current directory they send with OSC 7 (true or false).
+# standard_marks = true
+## A bash, zsh or fish typed in a shell of Graphene, or opened with sudo, su, docker or podman, keeps the integration: command blocks with their command line, history and directory (true or false).
+# subshell_integration = true
 
 # [blocks]
 ## How long a command ran, or has been running, from 1 s, in the header line of its block (true or false).

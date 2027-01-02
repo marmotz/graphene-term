@@ -46,6 +46,7 @@ use crate::state::session::{WindowKind, nearest_existing_dir};
 use crate::terminal::pty::{Msg, OutputReader, PtyLoop};
 use crate::terminal::tmux::{Gateway, GatewayHandle, TmuxEvent};
 use crate::timeline::Timeline;
+use crate::timeline::marks::MarkedDir;
 use crate::timeline::shell_integration;
 
 /// Identifies a pane, and so the terminal running in it, for the whole session.
@@ -609,6 +610,8 @@ pub struct Terminal {
     modify_other_keys: ModifyOtherKeys,
     /// The tmux control mode of the pane, while `tmux -CC` runs in it.
     pub tmux: GatewayHandle,
+    /// The directory the shell told with OSC 7 (see [`crate::timeline::marks`]).
+    marked_dir: MarkedDir,
     backend: Backend,
     wakeup: WakeupGate,
     /// Whether the shell integration runs in it, its prompts then being signaled.
@@ -731,7 +734,9 @@ impl Terminal {
             }
         };
 
+        let marked_dir = pane::lock(&timeline).marked_dir();
         Ok(Self {
+            marked_dir,
             term,
             timeline,
             images,
@@ -781,7 +786,9 @@ impl Terminal {
                 links: saved.links.clone(),
             },
         );
+        let marked_dir = pane::lock(&timeline).marked_dir();
         Self {
+            marked_dir,
             term,
             timeline,
             images,
@@ -841,6 +848,7 @@ impl Terminal {
             images,
             modify_other_keys,
             tmux: GatewayHandle::default(),
+            marked_dir: MarkedDir::default(),
             backend: Backend::Tmux {
                 gateway: gateway.clone(),
                 pane,
@@ -991,13 +999,16 @@ impl Terminal {
         self.wakeup.handled();
     }
 
-    /// The shell's current directory, read now; `None` when it cannot be read.
+    /// The shell's current directory, read now; `None` when it cannot be read. The one
+    /// told with OSC 7 wins.
     pub fn current_dir(&self) -> Option<PathBuf> {
         match &self.backend {
-            Backend::Local { shell_pid, .. } => process::current_dir(*shell_pid),
+            Backend::Local { shell_pid, .. } => {
+                marked_or(&self.marked_dir, || process::current_dir(*shell_pid))
+            }
             Backend::Remote {
                 connection, pane, ..
-            } => connection.current_dir(*pane),
+            } => marked_or(&self.marked_dir, || connection.current_dir(*pane)),
             Backend::Tmux { .. } => self.local_dir(),
         }
     }
@@ -1015,14 +1026,18 @@ impl Terminal {
     /// [`Connection::cached_dir`]).
     pub fn title_dir(&self) -> Option<PathBuf> {
         match &self.backend {
-            Backend::Local { shell_pid, .. } => process::current_dir(*shell_pid),
+            Backend::Local { shell_pid, .. } => {
+                marked_or(&self.marked_dir, || process::current_dir(*shell_pid))
+            }
             Backend::Remote {
                 connection,
                 pane,
                 dir,
                 proxy,
                 ..
-            } => connection.cached_dir(*pane, dir, proxy),
+            } => marked_or(&self.marked_dir, || {
+                connection.cached_dir(*pane, dir, proxy)
+            }),
             Backend::Tmux { dir, .. } => dir.clone(),
         }
     }
@@ -1328,6 +1343,15 @@ fn session_timeline(scrollback: usize, token: &str) -> Arc<Mutex<Timeline>> {
     let mut timeline = Timeline::new(scrollback);
     timeline.set_token(token);
     Arc::new(Mutex::new(timeline))
+}
+
+/// The directory of `marked` when it can be entered (not `/root` after `sudo -i`), else
+/// the one `read` from the process.
+fn marked_or(marked: &MarkedDir, read: impl FnOnce() -> Option<PathBuf>) -> Option<PathBuf> {
+    marked
+        .get()
+        .filter(|directory| process::can_enter(directory))
+        .or_else(read)
 }
 
 /// A new session token: 32 random hex characters, so a signal printed by a program (a

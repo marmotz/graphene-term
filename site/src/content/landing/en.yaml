@@ -43,7 +43,7 @@ features:
     page: themes.md
   - id: command-blocks
     title: Command blocks
-    text: Each command and its output form a block with its exit status, start time and run time. Select, rerun (once or on each file change) and copy (also with the buttons of the hovered block), fold, bookmark, export, compare, filter (text or jq) and search them. The most common failures are explained under the block. An optional encrypted history keeps them searchable weeks later.
+    text: Each command and its output form a block with its exit status, start time and run time. Select, rerun (once or on each file change) and copy (also with the buttons of the hovered block), fold, bookmark, export, compare, filter (text or jq) and search them. The most common failures are explained under the block. An optional encrypted history keeps them searchable weeks later. A bash, zsh or fish you start from your shell or open with sudo, su, docker or podman gets full blocks with nothing to set up. Nushell and other shells sending OSC 133 marks get blocks too, also inside kubectl exec.
     screenshot:
       scene: command-blocks
       alt: 'Command blocks with a bookmarked one and the matches of a history search.'

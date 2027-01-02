@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#shells-inside-an-integrated-shell"
+
+en = """
+Command blocks in a shell run inside an integrated one (`su`, `docker exec`), when it sends the standard OSC 133 marks.
+"""

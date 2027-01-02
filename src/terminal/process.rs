@@ -2,9 +2,11 @@
 //! `proc_pidinfo` on macOS), the program in the foreground of its terminal (Linux
 //! only), and the name of a process (`/proc` on Linux, `proc_name` on macOS).
 
+use std::ffi::CString;
 #[cfg(target_os = "linux")]
 use std::fs;
-use std::path::PathBuf;
+use std::os::unix::ffi::OsStrExt;
+use std::path::{Path, PathBuf};
 
 /// The terminal's foreground process group (`tpgid`) from the content of
 /// `/proc/<pid>/stat`. Fields are counted after the last `)`, because the command name
@@ -157,13 +159,21 @@ pub fn current_dir(shell_pid: u32) -> Option<PathBuf> {
     }
 }
 
+/// Whether `path` is a directory this process may enter.
+pub fn can_enter(path: &Path) -> bool {
+    let Ok(name) = CString::new(path.as_os_str().as_bytes()) else {
+        return false;
+    };
+    // SAFETY: `name` is a NUL-terminated string which outlives the call.
+    path.is_dir() && unsafe { libc::access(name.as_ptr(), libc::X_OK) } == 0
+}
+
 /// The current directory of `pid` from `proc_pidinfo(PROC_PIDVNODEPATHINFO)`, `None`
 /// when the call fails or the path is empty.
 #[cfg(target_os = "macos")]
 fn macos_current_dir(pid: u32) -> Option<PathBuf> {
     use std::ffi::CStr;
     use std::mem::{MaybeUninit, size_of};
-    use std::os::unix::ffi::OsStrExt;
 
     let pid = libc::c_int::try_from(pid).ok()?;
     let size = size_of::<libc::proc_vnodepathinfo>();

@@ -1,0 +1,5 @@
+type = "fix"
+
+en = """
+Bash started by Graphene Term reads and writes ~/.bash_history again, instead of ~/.sh_history, when the history file is not set in the user's files.
+"""
