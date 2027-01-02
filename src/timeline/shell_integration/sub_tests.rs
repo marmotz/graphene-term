@@ -63,6 +63,17 @@ struct Terminal {
     output: Vec<u8>,
 }
 
+impl Drop for Terminal {
+    fn drop(&mut self) {
+        // The PTY hangs up and waits for the shell, and bash can lose a `SIGHUP` which
+        // comes between its prompt and the read of the line: the test would hang.
+        // SAFETY: the shell is our child, not waited for before the PTY is dropped.
+        unsafe {
+            libc::kill(self.pty.child().id() as i32, libc::SIGKILL);
+        }
+    }
+}
+
 impl Terminal {
     fn spawn(shell: &str, home: &Home) -> Self {
         Self::spawn_with(shell, home, &[])
