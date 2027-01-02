@@ -1,5 +1,6 @@
 use super::*;
 use crate::i18n::{Lang, TerminalMsg};
+use crate::input::shown_keys::{KeyGroup, Legend};
 
 fn notices(toasts: &ToastStack) -> Vec<ToastNotice> {
     toasts
@@ -218,7 +219,16 @@ fn the_toasts_stay_above_the_card_of_the_keys_reaching_their_corner() {
     };
     let card = |width: u32| {
         let area = Rect::from_size(width, 600);
-        let card = ShownKeysLayout::new(&["Enter".to_owned()], area, metrics, |_| 50.0).unwrap();
+        let card = ShownKeysLayout::new(
+            &[KeyGroup {
+                legends: vec![Legend::Text("Enter".to_owned())],
+                count: 1,
+            }],
+            area,
+            metrics,
+            |_| 50.0,
+        )
+        .unwrap();
         (card.rect.y, clear_of_keys(&card, area, metrics))
     };
 

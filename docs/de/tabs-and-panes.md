@@ -205,8 +205,10 @@ Die Tastenkürzel und Sondertasten, die Sie drücken, erscheinen in einer Karte 
 Mitte der Bereiche, über allem anderen im Fenster: Kombinationen mit `Strg`, `Alt` (nicht
 unter macOS) und `Super` (`Cmd`), Tasten wie `Eingabe`, `Esc`, `Tab`, `Rücktaste`, die
 Pfeile oder `F1`, sowie die Tasten, die ein Kürzel, eine Tastenfolge oder ein
-[Modus](keybindings.md#modi) übernimmt. Die Karte behält die letzten vier, zählt eine
-wiederholte Taste (`Tab ×3`) und entfernt jede zwei Sekunden nach ihrem letzten Druck.
+[Modus](keybindings.md#modi) übernimmt. Die Karte behält die letzten vier, zeichnet jede als Tastaturtaste, mit ihrem Symbol statt
+ihres Namens, wo Tastaturen eines tragen (Pfeile, `Eingabe`, `Tab`, `Bild auf`, die
+Zusatztasten von macOS), zählt eine
+wiederholte Taste (`×3`) und entfernt jede zwei Sekunden nach ihrem letzten Druck.
 **Getippter Text wird nie angezeigt**, ein Passwort kann also nicht erscheinen: weder
 Buchstaben, Ziffern, Satzzeichen oder `Leertaste` noch die mit `AltGr`, `Strg+Alt`,
 `Option` unter macOS oder einer Tottaste erzeugten Zeichen. Setzen Sie

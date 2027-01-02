@@ -203,8 +203,10 @@ Le scorciatoie e i tasti speciali che premi compaiono in una scheda in basso al 
 riquadri, sopra a tutto il resto della finestra: le combinazioni con `Ctrl`, `Alt` (non su
 macOS) e `Super` (`Cmd`), tasti come `Invio`, `Esc`, `Tab`, `Backspace`, le frecce o `F1`, e
 i tasti presi da una scorciatoia, una sequenza o una
-[modalità](keybindings.md#modalità). La scheda conserva gli ultimi quattro, conta un tasto
-ripetuto (`Tab ×3`) e toglie ciascuno due secondi dopo l'ultima pressione. **Il testo che
+[modalità](keybindings.md#modalità). La scheda conserva gli ultimi quattro, disegna ciascuno come un tasto della tastiera, con il
+simbolo al posto del nome quando le tastiere ne riportano uno (frecce, `Invio`, `Tab`,
+`Pag su`, i modificatori di macOS), conta un tasto
+ripetuto (`×3`) e toglie ciascuno due secondi dopo l'ultima pressione. **Il testo che
 digiti non viene mai mostrato**, quindi una password non può comparire: né lettere, cifre,
 punteggiatura o `Spazio`, né i caratteri composti con `AltGr`, `Ctrl+Alt`, `Option` su macOS
 o un tasto morto. Imposta

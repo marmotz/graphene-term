@@ -190,7 +190,8 @@ The shortcuts and special keys you press are shown in a card at the bottom centr
 panes, over anything else of the window: `Ctrl`, `Alt` (not on macOS) and `Super` (`Cmd`)
 combinations, keys such as `Enter`, `Escape`, `Tab`, `Backspace`, the arrows or `F1`, and
 the keys a shortcut, a key sequence or a [mode](keybindings.md#modes) takes. The card holds
-the last four, counts a repeated key (`Tab ×3`) and removes each one two seconds after its
+the last four, draws each one as a keyboard key, with its symbol rather than its name where
+keyboards print one (arrows, `Enter`, `Tab`, `Page Up`, the macOS modifiers), counts a repeated key (`×3`) and removes each one two seconds after its
 last press. **What you type is never shown**, so a password cannot appear: neither letters,
 digits, punctuation or `Space`, nor the characters composed with `AltGr`, `Ctrl+Alt`,
 `Option` on macOS or a dead key. Set

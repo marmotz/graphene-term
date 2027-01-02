@@ -2,7 +2,7 @@ use std::time::{Duration, Instant};
 
 use winit::keyboard::{Key, KeyCode, ModifiersState, NamedKey, PhysicalKey};
 
-use super::{KeyStroke, ShownKeys, label};
+use super::{KeyStroke, Legend, ShownKeys, Symbol, legends};
 use crate::input::platform::Platform;
 
 const NONE: ModifiersState = ModifiersState::empty();
@@ -10,6 +10,36 @@ const CTRL: ModifiersState = ModifiersState::CONTROL;
 const ALT: ModifiersState = ModifiersState::ALT;
 const SHIFT: ModifiersState = ModifiersState::SHIFT;
 const SUPER: ModifiersState = ModifiersState::SUPER;
+
+/// The caps as one line, a symbol by its name.
+fn joined(caps: Vec<Legend>) -> String {
+    let names: Vec<String> = caps
+        .into_iter()
+        .map(|cap| match cap {
+            Legend::Text(text) => text,
+            Legend::Symbol(symbol) => format!("<{symbol:?}>"),
+        })
+        .collect();
+    names.join(" ")
+}
+
+fn caps(label: &str) -> Vec<Legend> {
+    vec![Legend::Text(label.to_owned())]
+}
+
+fn label(stroke: KeyStroke<'_>, platform: Platform) -> Option<String> {
+    legends(stroke, platform).map(joined)
+}
+
+fn names(keys: &ShownKeys) -> Vec<String> {
+    keys.groups()
+        .into_iter()
+        .map(|group| match group.count {
+            1 => joined(group.legends),
+            count => format!("{} x{count}", joined(group.legends)),
+        })
+        .collect()
+}
 
 fn character(c: &str) -> Key {
     Key::Character(c.into())
@@ -61,36 +91,39 @@ fn dead_keys_and_modifiers_alone_are_never_shown() {
 #[test]
 fn special_keys_are_shown() {
     for (key, wanted) in [
-        (NamedKey::Enter, "Enter"),
-        (NamedKey::Escape, "Escape"),
-        (NamedKey::Tab, "Tab"),
-        (NamedKey::Backspace, "Backspace"),
-        (NamedKey::ArrowUp, "Up"),
+        (NamedKey::Enter, "<Enter>"),
+        (NamedKey::Escape, "<Escape>"),
+        (NamedKey::Tab, "<Tab>"),
+        (NamedKey::Backspace, "<Backspace>"),
+        (NamedKey::ArrowUp, "<Up>"),
         (NamedKey::F1, "F1"),
     ] {
         assert_eq!(press(Key::Named(key), NONE).as_deref(), Some(wanted));
     }
     assert_eq!(
         press(Key::Named(NamedKey::Tab), SHIFT).as_deref(),
-        Some("Shift+Tab")
+        Some("<Shift> <Tab>")
     );
 }
 
 #[test]
 fn combinations_are_shown() {
-    assert_eq!(press(character("c"), CTRL).as_deref(), Some("Ctrl+C"));
+    assert_eq!(press(character("c"), CTRL).as_deref(), Some("Ctrl C"));
     assert_eq!(
         press(character("T"), CTRL | SHIFT).as_deref(),
-        Some("Ctrl+Shift+T")
+        Some("Ctrl <Shift> T")
     );
-    assert_eq!(press(character("b"), ALT).as_deref(), Some("Alt+B"));
-    assert_eq!(press(character("l"), SUPER).as_deref(), Some("Super+L"));
+    assert_eq!(press(character("b"), ALT).as_deref(), Some("Alt B"));
+    assert_eq!(press(character("l"), SUPER).as_deref(), Some("Super L"));
     assert_eq!(
         press(Key::Named(NamedKey::Space), CTRL).as_deref(),
-        Some("Ctrl+Space")
+        Some("Ctrl <Space>")
     );
     let c = character("c");
-    assert_eq!(shown(&c, &c, SUPER, Platform::Mac).as_deref(), Some("⌘C"));
+    assert_eq!(
+        shown(&c, &c, SUPER, Platform::Mac).as_deref(),
+        Some("<Command> C")
+    );
 }
 
 #[test]
@@ -146,10 +179,10 @@ fn a_repeated_key_is_counted() {
     let mut keys = ShownKeys::default();
     let now = Instant::now();
     for label in ["Tab", "Tab", "Tab", "Enter", "Tab"] {
-        keys.press(label.to_owned(), now);
+        keys.press(caps(label), now);
     }
 
-    assert_eq!(keys.labels(), ["Tab ×3", "Enter", "Tab"]);
+    assert_eq!(names(&keys), ["Tab x3", "Enter", "Tab"]);
 }
 
 #[test]
@@ -157,10 +190,10 @@ fn only_the_last_four_keys_are_kept() {
     let mut keys = ShownKeys::default();
     let now = Instant::now();
     for label in ["F1", "F2", "F3", "F4", "F5"] {
-        keys.press(label.to_owned(), now);
+        keys.press(caps(label), now);
     }
 
-    assert_eq!(keys.labels(), ["F2", "F3", "F4", "F5"]);
+    assert_eq!(names(&keys), ["F2", "F3", "F4", "F5"]);
 }
 
 #[test]
@@ -168,13 +201,13 @@ fn a_key_disappears_two_seconds_after_its_last_press() {
     let mut keys = ShownKeys::default();
     let start = Instant::now();
     let later = start + Duration::from_secs(1);
-    keys.press("Tab".to_owned(), start);
-    keys.press("Enter".to_owned(), later);
+    keys.press(caps("Tab"), start);
+    keys.press(caps("Enter"), later);
     assert_eq!(keys.deadline(), Some(start + Duration::from_secs(2)));
 
     assert!(!keys.expire(later));
     assert!(keys.expire(start + Duration::from_secs(2)));
-    assert_eq!(keys.labels(), ["Enter"]);
+    assert_eq!(names(&keys), ["Enter"]);
     assert!(keys.expire(later + Duration::from_secs(2)));
     assert_eq!(keys.deadline(), None);
 }
@@ -183,11 +216,45 @@ fn a_key_disappears_two_seconds_after_its_last_press() {
 fn a_repeat_keeps_the_key_longer_and_an_expired_one_is_not_counted() {
     let mut keys = ShownKeys::default();
     let start = Instant::now();
-    keys.press("Tab".to_owned(), start);
-    keys.press("Tab".to_owned(), start + Duration::from_secs(1));
+    keys.press(caps("Tab"), start);
+    keys.press(caps("Tab"), start + Duration::from_secs(1));
     assert_eq!(keys.deadline(), Some(start + Duration::from_secs(3)));
 
-    keys.press("Tab".to_owned(), start + Duration::from_secs(5));
+    keys.press(caps("Tab"), start + Duration::from_secs(5));
 
-    assert_eq!(keys.labels(), ["Tab"]);
+    assert_eq!(names(&keys), ["Tab"]);
+}
+
+#[test]
+fn keys_with_a_printed_symbol_are_drawn_with_it() {
+    for (key, symbol) in [
+        (NamedKey::ArrowDown, Symbol::Down),
+        (NamedKey::ArrowLeft, Symbol::Left),
+        (NamedKey::ArrowRight, Symbol::Right),
+        (NamedKey::Delete, Symbol::Delete),
+        (NamedKey::PageUp, Symbol::PageUp),
+        (NamedKey::PageDown, Symbol::PageDown),
+        (NamedKey::Home, Symbol::Home),
+        (NamedKey::End, Symbol::End),
+    ] {
+        let key = Key::Named(key);
+        assert_eq!(
+            press(key, NONE).as_deref(),
+            Some(format!("<{symbol:?}>").as_str())
+        );
+    }
+    assert_eq!(
+        press(Key::Named(NamedKey::Insert), NONE).as_deref(),
+        Some("Insert")
+    );
+}
+
+#[test]
+fn macos_modifiers_are_symbols_in_the_order_apple_writes_them() {
+    let key = character("t");
+
+    assert_eq!(
+        shown(&key, &key, CTRL | SHIFT | SUPER, Platform::Mac).as_deref(),
+        Some("<Control> <Shift> <Command> T")
+    );
 }

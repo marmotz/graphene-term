@@ -15,6 +15,7 @@ pub mod command_palette;
 pub mod context_menu;
 pub mod dialog_box;
 pub mod fonts;
+mod key_symbols;
 pub mod modal;
 pub mod pane_bar;
 pub mod precompile;

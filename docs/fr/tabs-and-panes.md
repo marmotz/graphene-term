@@ -207,8 +207,10 @@ Les raccourcis et les touches spéciales que vous pressez s'affichent dans une c
 centre des panneaux, par-dessus tout le reste de la fenêtre : les combinaisons avec `Ctrl`,
 `Alt` (sauf sous macOS) et `Super` (`Cmd`), les touches comme `Entrée`, `Échap`, `Tab`,
 `Retour arrière`, les flèches ou `F1`, et les touches prises par un raccourci, une séquence
-ou un [mode](keybindings.md#modes). La carte garde les quatre dernières, compte une touche
-répétée (`Tab ×3`) et retire chacune deux secondes après son dernier appui. **Le texte tapé
+ou un [mode](keybindings.md#modes). La carte garde les quatre dernières, dessine chacune comme une touche de clavier, avec son
+symbole plutôt que son nom quand les claviers en impriment un (flèches, `Entrée`, `Tab`,
+`Page précédente`, les modificateurs de macOS), compte une touche
+répétée (`×3`) et retire chacune deux secondes après son dernier appui. **Le texte tapé
 n'est jamais affiché**, un mot de passe ne peut donc pas apparaître : ni lettres, chiffres,
 ponctuation ou `Espace`, ni les caractères composés avec `AltGr`, `Ctrl+Alt`, `Option` sous
 macOS ou une touche morte. Réglez

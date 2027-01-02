@@ -1,4 +1,5 @@
 use super::*;
+use crate::input::shown_keys::{KeyGroup, Legend};
 use crate::renderer::chrome::shown_keys::ShownKeysLayout;
 use crate::renderer::chrome::tip::{TipContent, TipLayout};
 use crate::renderer::chrome::toast::{self, ToastEntry, ToastLevel};
@@ -74,7 +75,10 @@ fn the_toasts_go_over_a_comparison_covering_the_panes() {
 fn the_shown_keys_are_over_everything() {
     let mut boxes = boxes();
     boxes.shown_keys = ShownKeysLayout::new(
-        &["Enter".to_owned()],
+        &[KeyGroup {
+            legends: vec![Legend::Text("Enter".to_owned())],
+            count: 1,
+        }],
         Rect::from_size(1000, 600),
         METRICS,
         |text| text.len() as f32 * 8.0,

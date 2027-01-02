@@ -2,6 +2,7 @@ use alacritty_terminal::vte::ansi::Rgb;
 use egui::{Color32, Context, FontFamily, FontId, Shape, pos2};
 
 use super::*;
+use crate::input::shown_keys::{KeyGroup, Legend, Symbol};
 use crate::renderer::chrome::shown_keys::ShownKeysLayout;
 use crate::renderer::chrome::tab_bar::UiMetrics;
 use crate::renderer::chrome::tip::{CLOSE_GLYPH, TipContent, TipRow};
@@ -243,9 +244,12 @@ fn key_hints_draw_the_badge_and_the_list_of_keys() {
 }
 
 #[test]
-fn the_shown_keys_are_a_card_with_a_key_cap_per_key() {
-    let labels = ["Ctrl+C".to_owned(), "Tab ×3".to_owned()];
-    let layout = ShownKeysLayout::new(&labels, area(), METRICS, measure).unwrap();
+fn the_shown_keys_are_a_card_of_keyboard_keys() {
+    let groups = [KeyGroup {
+        legends: vec![Legend::Text("Ctrl".to_owned()), Legend::Symbol(Symbol::Up)],
+        count: 3,
+    }];
+    let layout = ShownKeysLayout::new(&groups, area(), METRICS, measure).unwrap();
     let drawn = draw(Bubble::ShownKeys(&layout));
     let fills = drawn.fills();
 
@@ -253,8 +257,15 @@ fn the_shown_keys_are_a_card_with_a_key_cap_per_key() {
     assert_eq!(fills[1], (rect_of(layout.rect), color(BORDER)));
     assert_eq!(fills[2].1, color(BOX));
     for cap in &layout.caps {
-        assert!(fills.contains(&(rect_of(cap.rect), color(BORDER))));
-        assert_eq!(drawn.text_color(&cap.text.text), color(TEXT));
+        assert!(fills.contains(&(rect_of(cap.rect), KEY_SIDE)));
     }
-    assert_eq!(drawn.texts(), labels);
+    assert_eq!(drawn.text_color("Ctrl"), KEY_INK);
+    assert_eq!(drawn.texts(), ["Ctrl", "×3"]);
+    // The arrow is drawn, not written.
+    let lines = drawn
+        .shapes
+        .iter()
+        .filter(|shape| matches!(shape, Shape::Path(_)))
+        .count();
+    assert_eq!(lines, 2);
 }

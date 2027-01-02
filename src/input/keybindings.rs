@@ -20,6 +20,7 @@ use winit::keyboard::{
     Key, KeyCode, KeyLocation, ModifiersState, NamedKey, NativeKeyCode, PhysicalKey,
 };
 
+use super::shown_keys::{Legend, Symbol};
 use crate::config::Config;
 use crate::i18n::{self, ConfigMsg, Direction, ErrorMsg, Lang, Msg, UiText, ValueError};
 use crate::input::Action;
@@ -480,6 +481,61 @@ impl Shortcut {
             _ => self.push_key_name(&mut shown),
         }
         shown
+    }
+
+    /// The key caps of the shortcut on `platform`: one per modifier, in the order of
+    /// [`Self::display_on`], then the key, as symbols where keyboards print one.
+    pub(super) fn legends_on(self, platform: Platform) -> Vec<Legend> {
+        let text = |name: &str| Legend::Text(name.to_owned());
+        let symbol = Legend::Symbol;
+        let modifiers = match platform {
+            Platform::Linux => [
+                (ModifiersState::CONTROL, text("Ctrl")),
+                (ModifiersState::SHIFT, symbol(Symbol::Shift)),
+                (ModifiersState::ALT, text("Alt")),
+                (ModifiersState::SUPER, text("Super")),
+            ],
+            Platform::Mac => [
+                (ModifiersState::CONTROL, symbol(Symbol::Control)),
+                (ModifiersState::ALT, symbol(Symbol::Option)),
+                (ModifiersState::SHIFT, symbol(Symbol::Shift)),
+                (ModifiersState::SUPER, symbol(Symbol::Command)),
+            ],
+        };
+        let mut legends: Vec<Legend> = modifiers
+            .into_iter()
+            .filter(|&(flag, _)| self.mods.contains(flag))
+            .map(|(_, legend)| legend)
+            .collect();
+        let drawn = match self.key {
+            KeyId::Named(named) => match named {
+                NamedKey::ArrowUp => Some(Symbol::Up),
+                NamedKey::ArrowDown => Some(Symbol::Down),
+                NamedKey::ArrowLeft => Some(Symbol::Left),
+                NamedKey::ArrowRight => Some(Symbol::Right),
+                NamedKey::Enter => Some(Symbol::Enter),
+                NamedKey::Tab => Some(Symbol::Tab),
+                NamedKey::Backspace => Some(Symbol::Backspace),
+                NamedKey::Delete => Some(Symbol::Delete),
+                NamedKey::Escape => Some(Symbol::Escape),
+                NamedKey::PageUp => Some(Symbol::PageUp),
+                NamedKey::PageDown => Some(Symbol::PageDown),
+                NamedKey::Home => Some(Symbol::Home),
+                NamedKey::End => Some(Symbol::End),
+                NamedKey::Space => Some(Symbol::Space),
+                _ => None,
+            },
+            KeyId::Char(_) | KeyId::Digit(_) => None,
+        };
+        legends.push(drawn.map_or_else(
+            || {
+                let mut name = String::new();
+                self.push_key_name(&mut name);
+                Legend::Text(name)
+            },
+            symbol,
+        ));
+        legends
     }
 
     /// Appends the name of the key, without its modifiers, to `label`.

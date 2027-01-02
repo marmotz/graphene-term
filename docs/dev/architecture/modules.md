@@ -419,6 +419,7 @@ src/
                        hit-testing, pure)
       banner.rs        egui painting of the banners and of the help of the hint mode
       bubbles.rs       egui painting of the tip, the toasts, the key hints and the tooltip
+      key_symbols.rs   the symbols of the keys of the presentation mode, as strokes
       system_fonts.rs  fonts of the system for the characters egui's fonts lack, picked by
                        cosmic-text (an egui `FontProvider`)
       tab_bar.rs       egui painting of the tab bar from its layout

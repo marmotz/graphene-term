@@ -165,8 +165,8 @@ impl Session {
             mods: self.modifiers,
             consumed,
         };
-        if let Some(label) = shown_keys::label(stroke, Platform::current()) {
-            keys.press(label, Instant::now());
+        if let Some(legends) = shown_keys::legends(stroke, Platform::current()) {
+            keys.press(legends, Instant::now());
             self.window.request_redraw();
         }
     }
@@ -182,14 +182,14 @@ impl Session {
 
     /// The card of the keys shown, over the bottom of the panes.
     pub(super) fn shown_keys_layout(&mut self) -> Option<ShownKeysLayout> {
-        let labels = shown_keys(self.presentation.as_mut(), self.presentation_config)?.labels();
-        if labels.is_empty() {
+        let groups = shown_keys(self.presentation.as_mut(), self.presentation_config)?.groups();
+        if groups.is_empty() {
             return None;
         }
         let area = self.geometry().area;
         let metrics = self.ui_metrics(UiFont::Palette);
         let renderer = &mut self.renderer;
-        ShownKeysLayout::new(&labels, area, metrics, |text: &str| {
+        ShownKeysLayout::new(&groups, area, metrics, |text: &str| {
             renderer.ui_text_width(UiFont::Palette, text)
         })
     }

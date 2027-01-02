@@ -2,5 +2,5 @@ type = "feature"
 guide = "tabs-and-panes.md#presentation-mode"
 
 en = """
-Presentation mode shows the shortcuts and special keys you press in a card at the bottom of the panes, never the text you type. Turn it off with presentation.show_keys.
+Presentation mode shows the shortcuts and special keys you press as keyboard keys in a card at the bottom of the panes, never the text you type. Turn it off with presentation.show_keys.
 """

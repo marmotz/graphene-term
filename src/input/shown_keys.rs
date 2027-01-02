@@ -13,6 +13,47 @@ const CAPACITY: usize = 4;
 /// How long a key stays after its last press.
 const DURATION: Duration = Duration::from_secs(2);
 
+/// A key cap drawn as a symbol rather than a name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Symbol {
+    Up,
+    Down,
+    Left,
+    Right,
+    Enter,
+    Tab,
+    Backspace,
+    Delete,
+    Escape,
+    PageUp,
+    PageDown,
+    Home,
+    End,
+    Space,
+    Shift,
+    /// The macOS `Control` key; elsewhere the cap reads `Ctrl`.
+    Control,
+    /// The macOS `Option` key.
+    Option,
+    /// The macOS `Command` key.
+    Command,
+}
+
+/// What is written on one key cap.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Legend {
+    Text(String),
+    Symbol(Symbol),
+}
+
+/// The keys of one press, each in its cap, and how many times in a row it was made.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KeyGroup {
+    /// The modifiers, then the key.
+    pub legends: Vec<Legend>,
+    pub count: u32,
+}
+
 /// One key press, as the choice of what to show reads it.
 #[derive(Debug, Clone, Copy)]
 pub struct KeyStroke<'a> {
@@ -32,7 +73,7 @@ pub struct KeyStroke<'a> {
 /// special keys and the combinations with `Ctrl` (without `Alt`), `Super`, or `Alt` off
 /// macOS are: `Ctrl+Alt` is `AltGr` on Windows and `Option` composes characters on
 /// macOS.
-pub fn label(stroke: KeyStroke<'_>, platform: Platform) -> Option<String> {
+pub fn legends(stroke: KeyStroke<'_>, platform: Platform) -> Option<Vec<Legend>> {
     let KeyStroke {
         key,
         typed,
@@ -52,13 +93,12 @@ pub fn label(stroke: KeyStroke<'_>, platform: Platform) -> Option<String> {
         }
     }
     // No name for a modifier alone.
-    Shortcut::from_event(key, physical, mods).map(|shortcut| shortcut.display_on(platform))
+    Shortcut::from_event(key, physical, mods).map(|shortcut| shortcut.legends_on(platform))
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Entry {
-    label: String,
-    count: u32,
+    group: KeyGroup,
     /// When the key was last pressed.
     at: Instant,
 }
@@ -76,14 +116,14 @@ pub struct ShownKeys {
 }
 
 impl ShownKeys {
-    /// Adds the key `label` pressed at `now`, counted with the previous one when it is
-    /// the same key.
-    pub fn press(&mut self, label: String, now: Instant) {
+    /// Adds the press of `legends` at `now`, counted with the previous one when it is
+    /// the same.
+    pub fn press(&mut self, legends: Vec<Legend>, now: Instant) {
         self.expire(now);
         if let Some(last) = self.entries.last_mut()
-            && last.label == label
+            && last.group.legends == legends
         {
-            last.count = last.count.saturating_add(1);
+            last.group.count = last.group.count.saturating_add(1);
             last.at = now;
             return;
         }
@@ -91,8 +131,7 @@ impl ShownKeys {
             self.entries.remove(0);
         }
         self.entries.push(Entry {
-            label,
-            count: 1,
+            group: KeyGroup { legends, count: 1 },
             at: now,
         });
     }
@@ -109,14 +148,11 @@ impl ShownKeys {
         self.entries.iter().map(Entry::until).min()
     }
 
-    /// The text of each key, oldest first, a repeated one with its count (`Tab ×3`).
-    pub fn labels(&self) -> Vec<String> {
+    /// The presses shown, oldest first.
+    pub fn groups(&self) -> Vec<KeyGroup> {
         self.entries
             .iter()
-            .map(|entry| match entry.count {
-                1 => entry.label.clone(),
-                count => format!("{} ×{count}", entry.label),
-            })
+            .map(|entry| entry.group.clone())
             .collect()
     }
 }
