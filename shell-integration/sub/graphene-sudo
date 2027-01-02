@@ -18,24 +18,6 @@ graphene_root=${0%/sub/*}
 action=$1
 shift 2
 
-# Sets found_home and found_shell for the user $1, a name or `#uid`.
-graphene_passwd() {
-  found_home=
-  found_shell=
-  if command -v getent >/dev/null 2>&1; then
-    found_entry=$(getent passwd "${1#\#}") || return 1
-    found_shell=${found_entry##*:}
-    found_entry=${found_entry%:*}
-    found_home=${found_entry##*:}
-  elif command -v dscl >/dev/null 2>&1; then
-    found_home=$(dscl . -read "/Users/$1" NFSHomeDirectory 2>/dev/null)
-    found_home=${found_home#*: }
-    found_shell=$(dscl . -read "/Users/$1" UserShell 2>/dev/null)
-    found_shell=${found_shell#*: }
-  fi
-  [ -n "$found_home" ] && [ -n "$found_shell" ]
-}
-
 # Adds $1 to `kept`, the options to give back to sudo, quoted for `eval`.
 graphene_keep() {
   kept="$kept '$(printf '%s' "$1" | sed "s/'/'\\\\''/g")'"

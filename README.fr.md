@@ -78,10 +78,11 @@ panneaux.
   de configuration : [intégration shell](docs/fr/command-blocks.md#intégration-shell). Un `bash`,
   `zsh` ou `fish` que vous y tapez la garde :
   [shells tapés dans un shell intégré](docs/fr/command-blocks.md#shells-tapés-dans-un-shell-intégré),
-  et `sudo -i` aussi :
-  [shells ouverts avec sudo](docs/fr/command-blocks.md#shells-ouverts-avec-sudo).
+  et `sudo -i` et `su -` aussi :
+  [shells ouverts avec sudo](docs/fr/command-blocks.md#shells-ouverts-avec-sudo),
+  [avec su](docs/fr/command-blocks.md#shells-ouverts-avec-su).
 - **Blocs dans les autres shells** : nushell et tout shell qui envoie les marques standard
-  OSC 133 ont aussi des blocs, avec leur statut et leur durée, aussi dans `su` ou `docker exec` :
+  OSC 133 ont aussi des blocs, avec leur statut et leur durée, aussi dans `docker exec` :
   [shells sans l'intégration](docs/fr/command-blocks.md#shells-sans-lintégration).
   Le [répertoire courant](docs/fr/command-blocks.md#répertoire-courant) qu'ils envoient avec
   OSC 7 sert aux titres, aux nouveaux onglets et aux chemins.

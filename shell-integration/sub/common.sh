@@ -1,6 +1,6 @@
 # Graphene Term: shared by the wrappers which open a shell inside an integrated one
-# (sub/graphene-shell, sub/graphene-sudo, ssh/graphene-ssh). Sourced by `sh`, with graphene_root set to the
-# folder of the integration scripts.
+# (sub/graphene-shell, sub/graphene-sudo, sub/graphene-su, ssh/graphene-ssh). Sourced
+# by `sh`, with graphene_root set to the folder of the integration scripts.
 #
 # A wrapper calls graphene_wanted before anything, then graphene_session,
 # graphene_draw, graphene_announce, runs the shell and calls graphene_leave. A shell
@@ -11,7 +11,7 @@
 # The files a shell needs on the other side of `sh -c`.
 graphene_files='zsh/.zshenv bash/graphene.bash fish/vendor_conf.d/graphene.fish
 ssh/graphene-ssh ssh/bootstrap.sh sub/common.sh sub/inject.sh sub/graphene-shell
-sub/graphene-sudo version'
+sub/graphene-sudo sub/graphene-su version'
 
 # Whether a wrapper may act: on a terminal, with the setting on (Graphene writes the
 # file `subshells-off` when it is not).
@@ -24,6 +24,24 @@ graphene_wanted() {
 graphene_session() {
   graphene_parent=${GRAPHENE_BLOCK_TOKEN-}
   unset GRAPHENE_BLOCK_TOKEN GRAPHENE_INTEGRATION_DIR
+}
+
+# Sets found_home and found_shell for the user $1, a name or `#uid`.
+graphene_passwd() {
+  found_home=
+  found_shell=
+  if command -v getent >/dev/null 2>&1; then
+    found_entry=$(getent passwd "${1#\#}") || return 1
+    found_shell=${found_entry##*:}
+    found_entry=${found_entry%:*}
+    found_home=${found_entry##*:}
+  elif command -v dscl >/dev/null 2>&1; then
+    found_home=$(dscl . -read "/Users/$1" NFSHomeDirectory 2>/dev/null)
+    found_home=${found_home#*: }
+    found_shell=$(dscl . -read "/Users/$1" UserShell 2>/dev/null)
+    found_shell=${found_shell#*: }
+  fi
+  [ -n "$found_home" ] && [ -n "$found_shell" ]
 }
 
 # The number which pairs `enter` with `leave`, and the token of the new shell. Fails

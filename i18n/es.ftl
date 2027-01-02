@@ -568,7 +568,7 @@ settings-field-hint = { $field ->
     [remote-control] El comando graphene ctl puede listar las ventanas, pestañas y paneles. Predeterminado: activado.
     [scrollback-lines] Líneas de historial que guarda cada panel. Predeterminado: { $default }.
     [standard-marks] Los shells sin la integración, también dentro de uno integrado (su, docker exec), separan bloques con sus marcas OSC 133 e indican su directorio con OSC 7. Predeterminado: activado.
-    [subshell-integration] Un bash, zsh o fish escrito en un shell de Graphene, o abierto con sudo, conserva bloques de comandos completos, historial y directorio. Predeterminado: activado.
+    [subshell-integration] Un bash, zsh o fish escrito en un shell de Graphene, o abierto con sudo o su, conserva bloques de comandos completos, historial y directorio. Predeterminado: activado.
     [history-enabled] Comandos y salidas, cifrados en este equipo, secretos reconocidos ocultos. Predeterminado: no.
     [history-max-size-mb] Al superarlo se eliminan los bloques más antiguos. Predeterminado: { $default }.
     [history-max-age-days] Se eliminan los bloques más antiguos. Predeterminado: { $default }.

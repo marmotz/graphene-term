@@ -60,7 +60,7 @@
 # lines = 10000
 ## Command blocks from the OSC 133 marks of a shell without the integration, such as nushell or a shell of a container, and the current directory they send with OSC 7 (true or false).
 # standard_marks = true
-## A bash, zsh or fish typed in a shell of Graphene, or opened with sudo, keeps the integration: command blocks with their command line, history and directory (true or false).
+## A bash, zsh or fish typed in a shell of Graphene, or opened with sudo or su, keeps the integration: command blocks with their command line, history and directory (true or false).
 # subshell_integration = true
 
 # [blocks]

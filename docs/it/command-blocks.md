@@ -33,8 +33,9 @@ piccolo script di integrazione che carica nella tua shell quando la avvia.
 - **La shell avviata da Graphene** è integrata, e lo sono anche gli host che raggiungi
   con `ssh` da lì (vedi [Sessioni SSH](#sessioni-ssh)), le
   [shell che digiti lì](#shell-digitate-in-una-shell-integrata) e quelle che
-  [apri con `sudo`](#shell-aperte-con-sudo). Un'altra shell avviata al
-  suo interno (`su`, `docker exec`) ha i blocchi quando invia i marcatori standard
+  [apri con `sudo`](#shell-aperte-con-sudo) o
+  [`su`](#shell-aperte-con-su). Un'altra shell avviata al
+  suo interno (come `docker exec`) ha i blocchi quando invia i marcatori standard
   (vedi [Shell in una shell integrata](#shell-in-una-shell-integrata)).
 - **macOS**: la shell parte come shell di login, come in Terminal.app. La Bash di
   sistema (3.2) ha i blocchi ma non l'[editor di input](input-editor.md); zsh, la shell
@@ -102,6 +103,27 @@ configurare: `sudo -i`, poi ogni comando che digiti forma un blocco completo, co
   `sudo` è usato come l'hai scritto (`alias sudo='sudo '` mantiene l'integrazione), e
   `command sudo` apre una shell normale. La stessa impostazione lo disattiva.
 
+### Shell aperte con su
+
+Anche una shell aperta con `su` in una shell integrata è integrata, senza niente da
+configurare: `su -`, poi ogni comando che digiti forma un blocco completo.
+
+- **Cosa viene integrato**: `su`, `su -` (o `su -l`, `su --login`), `su utente` e
+  `su - utente`, quando la shell di quell'utente è bash, zsh o fish. Tutto il resto
+  (`-c`, `-s`, `-p`, un'altra opzione, una pipe, uno script) viene eseguito come l'hai
+  digitato.
+- **Solo Linux**: il `su` di util-linux, presente nella maggior parte delle distribuzioni.
+  Con un altro (macOS, BSD, BusyBox, shadow), `su` viene eseguito come l'hai digitato;
+  vedi [shell in una shell integrata](#shell-in-una-shell-integrata).
+- **Password**: `su` la chiede come sempre, una volta sola.
+- **Non resta niente**: come con `sudo`, gli script sono copiati in cartelle di `/tmp`,
+  rimosse quando la shell termina.
+- **File di login**: con `su -`, i file di login dell'utente (come `/etc/profile` o
+  `~/.bash_profile`) possono essere letti due volte.
+- **La tua configurazione ha la precedenza**: una tua funzione o un tuo alias chiamato
+  `su` è usato come l'hai scritto, e `command su` apre una shell normale. La stessa
+  impostazione lo disattiva.
+
 ## Shell senza l'integrazione
 
 Molte shell sanno indicare dove inizia e finisce un comando con le sequenze standard
@@ -146,11 +168,12 @@ termina comunque al suo marcatore.
 
 ### Shell in una shell integrata
 
-Anche una shell avviata da un comando di una shell integrata, come `su` o
+Anche una shell avviata da un comando di una shell integrata, come
 `docker exec`, è divisa in blocchi quando invia i marcatori. Funziona anche in una
 [sessione SSH](#sessioni-ssh). Le
 [shell che digiti tu](#shell-digitate-in-una-shell-integrata) e quelle
-[aperte con `sudo`](#shell-aperte-con-sudo) non hanno bisogno di niente di tutto questo.
+aperte con [`sudo`](#shell-aperte-con-sudo) o
+[`su`](#shell-aperte-con-su) non hanno bisogno di niente di tutto questo.
 
 - **Dal suo primo comando**: il blocco del comando esterno (`su`) termina lì, e i
   blocchi successivi sono quelli della shell interna, fino alla fine del comando esterno.

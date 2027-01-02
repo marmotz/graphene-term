@@ -188,7 +188,7 @@ if [[ -n $_graphene_token ]]; then
   fi
 
   # A `bash`, `zsh` or `fish` typed here keeps the integration, and so does a shell
-  # opened by `sudo`; `command bash` bypasses it. A function of the user wins. The
+  # opened by `sudo` or `su`; `command bash` bypasses it. A function of the user wins. The
   # script says whether the arguments are those of an interactive shell, anything else
   # runs untouched.
   _graphene_wrap() {
@@ -204,9 +204,9 @@ if [[ -n $_graphene_token ]]; then
     fi
   }
   if [[ -n $_graphene_dir ]]; then
-    for _graphene_name in bash zsh fish sudo; do
+    for _graphene_name in bash zsh fish sudo su; do
       _graphene_script=graphene-shell
-      [[ $_graphene_name != sudo ]] || _graphene_script=graphene-sudo
+      [[ $_graphene_name != su* ]] || _graphene_script=graphene-$_graphene_name
       if ! declare -F "$_graphene_name" >/dev/null && type -P "$_graphene_name" >/dev/null; then
         eval "function $_graphene_name { _graphene_wrap $_graphene_script $_graphene_name \"\$@\"; }"
       fi

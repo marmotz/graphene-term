@@ -1078,6 +1078,12 @@ of base64 would flood the authentication log. The target user reads them from a 
 someone who can change them, since that takes the account of the user, who can as well
 redefine `sudo` in a startup file.
 
+For `su`, the loader goes to the shell of the target as arguments after `--`, not through
+the `-c` of `su`, which calls `setsid` and leaves the shell without job control. Only
+the `su` of util-linux is taken, recognized by its `--version`: how the other ones (BSD,
+macOS, BusyBox, shadow) treat these arguments was not checked, and guessing wrong would
+break `su` itself.
+
 ### Dropped files under Wayland: our own data device
 
 The Wayland backend of winit 0.30 has no `wl_data_device`, so `platform::wayland_drop`

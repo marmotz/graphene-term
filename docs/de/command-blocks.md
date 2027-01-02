@@ -34,8 +34,9 @@ kleinen Integrationsskript, das es beim Start in Ihre Shell lädt.
 - **Die Shell, die Graphene startet**, ist integriert, ebenso die Hosts, die Sie von
   dort mit `ssh` erreichen (siehe [SSH-Sitzungen](#ssh-sitzungen)), die
   [Shells, die Sie dort tippen](#in-einer-integrierten-shell-getippte-shells), und jene, die
-  Sie [mit `sudo` öffnen](#mit-sudo-geöffnete-shells). Eine andere
-  darin gestartete Shell (`su`, `docker exec`) bekommt Blöcke, wenn sie die
+  Sie [mit `sudo`](#mit-sudo-geöffnete-shells) oder
+  [`su` öffnen](#mit-su-geöffnete-shells). Eine andere
+  darin gestartete Shell (etwa `docker exec`) bekommt Blöcke, wenn sie die
   Standardmarken sendet (siehe
   [Shells in einer integrierten Shell](#shells-in-einer-integrierten-shell)).
 - **macOS**: Die Shell startet als Login-Shell, wie in Terminal.app. Die Bash des
@@ -108,6 +109,28 @@ vollständigen Block, ebenso eine dort getippte `bash`.
   Integration), und `command sudo` öffnet eine gewöhnliche Shell. Dieselbe Einstellung
   schaltet es ab.
 
+### Mit su geöffnete Shells
+
+Eine in einer integrierten Shell mit `su` geöffnete Shell ist ebenfalls integriert, ohne
+dass etwas einzurichten ist: `su -`, danach bildet jeder getippte Befehl einen
+vollständigen Block.
+
+- **Was integriert wird**: `su`, `su -` (oder `su -l`, `su --login`), `su benutzer` und
+  `su - benutzer`, wenn die Shell dieses Benutzers bash, zsh oder fish ist. Alles andere
+  (`-c`, `-s`, `-p`, eine andere Option, eine Pipe, ein Skript) läuft so, wie Sie es
+  getippt haben.
+- **Nur Linux**: das `su` von util-linux, das die meisten Distributionen mitliefern. Mit
+  einem anderen (macOS, BSD, BusyBox, shadow) läuft `su` so, wie Sie es getippt haben;
+  siehe [Shells in einer integrierten Shell](#shells-in-einer-integrierten-shell).
+- **Passwort**: `su` fragt wie gewohnt danach, einmal.
+- **Nichts bleibt zurück**: Wie bei `sudo` werden die Skripte in Ordner unter `/tmp`
+  kopiert, die am Ende der Shell entfernt werden.
+- **Login-Dateien**: Mit `su -` werden die Login-Dateien des Benutzers (etwa
+  `/etc/profile` oder `~/.bash_profile`) unter Umständen zweimal gelesen.
+- **Ihre Einrichtung hat Vorrang**: Eine eigene Funktion oder ein eigener Alias namens
+  `su` wird so verwendet, wie Sie ihn geschrieben haben, und `command su` öffnet eine
+  gewöhnliche Shell. Dieselbe Einstellung schaltet es ab.
+
 ## Shells ohne die Integration
 
 Viele Shells können mit den Standardsequenzen OSC 133 markieren, wo ein Befehl beginnt und
@@ -152,11 +175,12 @@ Block endet weiterhin an seiner Marke.
 
 ### Shells in einer integrierten Shell
 
-Auch eine Shell, die ein Befehl einer integrierten Shell startet, etwa `su` oder
+Auch eine Shell, die ein Befehl einer integrierten Shell startet, etwa
 `docker exec`, wird in Blöcke geteilt, wenn sie die Marken sendet. Das funktioniert auch in
 einer [SSH-Sitzung](#ssh-sitzungen). Die
 [Shells, die Sie tippen](#in-einer-integrierten-shell-getippte-shells), und die
-[mit `sudo` geöffneten](#mit-sudo-geöffnete-shells) brauchen nichts davon.
+mit [`sudo`](#mit-sudo-geöffnete-shells) oder
+[`su`](#mit-su-geöffnete-shells) geöffneten brauchen nichts davon.
 
 - **Ab ihrem ersten Befehl**: Der Block des äußeren Befehls (`su`) endet dort, und die
   folgenden Blöcke sind die der inneren Shell, bis der äußere Befehl endet.

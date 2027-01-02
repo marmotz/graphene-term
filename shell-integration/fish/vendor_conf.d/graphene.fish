@@ -92,7 +92,7 @@ if status is-interactive; and test -n "$__graphene_token"
     end
 
     # A `bash`, `zsh` or `fish` typed here keeps the integration, and so does a shell
-    # opened by `sudo`; `command bash` bypasses it. The script says whether the
+    # opened by `sudo` or `su`; `command bash` bypasses it. The script says whether the
     # arguments are those of an interactive shell, anything else runs untouched.
     function __graphene_wrap
         set -l script $argv[1]
@@ -113,9 +113,9 @@ if status is-interactive; and test -n "$__graphene_token"
     function __graphene_wrappers --on-event fish_prompt
         functions -e __graphene_wrappers
         test -n "$__graphene_dir"; or return
-        for name in bash zsh fish sudo
+        for name in bash zsh fish sudo su
             set -l script graphene-shell
-            test $name = sudo; and set script graphene-sudo
+            string match -q 'su*' $name; and set script graphene-$name
             if not functions -q $name; and command -q $name
                 function $name --inherit-variable name --inherit-variable script
                     __graphene_wrap $script $name $argv

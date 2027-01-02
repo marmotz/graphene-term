@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#shells-opened-with-su"
+
+en = """
+A shell opened with su (`su`, `su -`, `su user`) is integrated automatically on Linux, with full command blocks, status, directory and input editor, and nothing to set up.
+"""

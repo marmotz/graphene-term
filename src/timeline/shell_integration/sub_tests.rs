@@ -337,17 +337,18 @@ fn a_function_of_the_user_wins() {
         (
             "bash",
             ".bashrc",
-            "bash() { echo mine; }\nsudo() { echo mine; }\n",
+            "bash() { echo mine; }\nsudo() { echo mine; }\nsu() { echo mine; }\n",
         ),
         (
             "zsh",
             ".zshrc",
-            "bash() { echo mine }\nsudo() { echo mine }\n",
+            "bash() { echo mine }\nsudo() { echo mine }\nsu() { echo mine }\n",
         ),
         (
             "fish",
             ".config/fish/config.fish",
-            "function bash; echo mine; end\nfunction sudo; echo mine; end\n",
+            "function bash; echo mine; end\nfunction sudo; echo mine; end\n\
+             function su; echo mine; end\n",
         ),
     ];
     for (parent, file, definition) in definitions {
@@ -358,7 +359,7 @@ fn a_function_of_the_user_wins() {
         let home = Home::new(&format!("{parent}-function"));
         home.write(file, definition);
         let mut terminal = Terminal::spawn(parent, &home);
-        for command in ["bash", "sudo -i"] {
+        for command in ["bash", "sudo -i", "su -"] {
             terminal.run(command);
             assert_eq!(terminal.last_output(), "mine", "{parent}: {command}");
         }
@@ -472,6 +473,22 @@ fi
 exec env -i PATH="$PATH" TERM="$TERM" HOME="$HOME" "$@"
 "#;
 
+/// Stands for the `su` of util-linux: runs the shell of the user with the arguments
+/// after `--`, moving to the home for a login. Anything else is printed.
+const FAKE_SU: &str = r#"#!/bin/sh
+[ "$1" != --version ] || { echo "su from ${FAKE_SU_VERSION:-util-linux 2.42}"; exit; }
+printf '%s\n' "$*" >>"$FAKE_LOG"
+case $* in
+  *graphene_token=*) ;;
+  *) for arg in "$@"; do printf '<%s>' "$arg"; done; echo; exit 0 ;;
+esac
+[ ! -e "$FAKE_DENY" ] || { echo 'su: Authentication failure' >&2; exit 1; }
+[ "$1" != - ] || cd "$FAKE_HOME" || exit 1
+while [ "$1" != -- ]; do shift; done
+shift
+exec env -i PATH="$PATH" TERM="$TERM" HOME="$FAKE_HOME" "$FAKE_SHELL" "$@"
+"#;
+
 /// Stands for `getent passwd`: every user has the same home and shell.
 const FAKE_GETENT: &str = r#"#!/bin/sh
 echo "$2:x:0:0::$FAKE_HOME:$FAKE_SHELL"
@@ -488,11 +505,15 @@ fn shell_path(shell: &str) -> String {
         .into_owned()
 }
 
-/// A terminal running `parent` with the fake `sudo`, whose users log in with `target`.
+/// A terminal running `parent` with the fake `sudo` and `su`, whose users log in with `target`.
 fn sudo_terminal(parent: &str, target: &str, home: &Home) -> Terminal {
     use std::os::unix::fs::PermissionsExt;
 
-    for (name, content) in [("sudo", FAKE_SUDO), ("getent", FAKE_GETENT)] {
+    for (name, content) in [
+        ("sudo", FAKE_SUDO),
+        ("su", FAKE_SU),
+        ("getent", FAKE_GETENT),
+    ] {
         let path = format!("bin/{name}");
         home.write(&path, content);
         fs::set_permissions(home.path(&path), fs::Permissions::from_mode(0o755)).unwrap();
@@ -531,7 +552,7 @@ fn sudo_terminal(parent: &str, target: &str, home: &Home) -> Terminal {
     )
 }
 
-/// The folders of /tmp which `sudo` was given, from what it was asked.
+/// The folders of /tmp which `sudo` or `su` was given, from what it was asked.
 fn stages(home: &Home) -> Vec<PathBuf> {
     fs::read_to_string(home.path("sudo.log"))
         .unwrap_or_default()
@@ -742,4 +763,129 @@ fn an_alias_of_sudo_to_itself_keeps_the_integration() {
         assert_eq!(terminal.last_output(), "in-sudo", "{parent}");
         terminal.run("exit");
     }
+}
+
+fn check_su_of(parent: &str) {
+    if !installed(parent) || !installed("bash") {
+        eprintln!("{parent} or bash not installed, skipped");
+        return;
+    }
+    for target in SHELLS {
+        if installed(target) {
+            check_sudo(parent, target, "su", false);
+            check_sudo(parent, target, "su -", true);
+        }
+    }
+}
+
+#[test]
+fn su_is_integrated_from_bash() {
+    check_su_of("bash");
+}
+
+#[test]
+fn su_is_integrated_from_zsh() {
+    check_su_of("zsh");
+}
+
+#[test]
+fn su_is_integrated_from_fish() {
+    check_su_of("fish");
+}
+
+#[test]
+fn the_other_forms_of_su_are_integrated() {
+    if !installed("bash") {
+        eprintln!("bash not installed, skipped");
+        return;
+    }
+    for (command, login) in [
+        ("su alice", false),
+        ("su - alice", true),
+        ("su -l", true),
+        ("su alice --login", true),
+    ] {
+        check_sudo("bash", "bash", command, login);
+    }
+}
+
+/// Anything else than a shell reaches `su` as typed.
+fn check_su_untouched(parent: &str) {
+    if !installed(parent) || !installed("bash") {
+        eprintln!("{parent} or bash not installed, skipped");
+        return;
+    }
+    let home = Home::new(&format!("{parent}-su-untouched"));
+    let mut terminal = sudo_terminal(parent, "bash", &home);
+    for (command, output) in [
+        ("su -c true", "<-c><true>"),
+        ("su - alice -c 'a b'", "<-><alice><-c><a b>"),
+        ("su -s /bin/sh", "<-s></bin/sh>"),
+        ("su -p", "<-p>"),
+        ("su --help", "<--help>"),
+        ("su alice bob", "<alice><bob>"),
+        ("su alice -", "<alice><->"),
+        ("su -- alice", "<--><alice>"),
+        ("su -c true | cat", "<-c><true>"),
+        ("echo x | su -", "<->"),
+        ("command su -", "<->"),
+    ] {
+        terminal.run(command);
+        assert_eq!(terminal.last_output(), output, "{parent}: {command}");
+    }
+    assert!(!String::from_utf8_lossy(&terminal.output).contains(";shell-mode;"));
+
+    // A refused password: the block of `su` ends with its status.
+    home.write("deny", "");
+    terminal.run("su -");
+    assert_eq!(
+        terminal.blocks.timeline.blocks().back().unwrap().status,
+        Status::Failure(1),
+        "{parent}"
+    );
+    assert!(
+        terminal.last_output().contains("Authentication failure"),
+        "{parent}"
+    );
+    terminal.run("echo after");
+    assert_eq!(terminal.last_output(), "after", "{parent}");
+    assert!(
+        stages(&home).iter().all(|stage| !stage.exists()),
+        "{parent}"
+    );
+
+    // With the setting off, `su` gets the command line as typed.
+    write_subshells(&home.path("integration"), false).unwrap();
+    terminal.run("su -");
+    assert_eq!(terminal.last_output(), "<->", "{parent}");
+}
+
+#[test]
+fn bash_leaves_other_uses_of_su_alone() {
+    check_su_untouched("bash");
+}
+
+#[test]
+fn zsh_leaves_other_uses_of_su_alone() {
+    check_su_untouched("zsh");
+}
+
+#[test]
+fn fish_leaves_other_uses_of_su_alone() {
+    check_su_untouched("fish");
+}
+
+/// The `su` of busybox, shadow or BSD is left alone.
+#[test]
+fn a_su_which_is_not_of_util_linux_is_left_alone() {
+    if !installed("bash") {
+        eprintln!("bash not installed, skipped");
+        return;
+    }
+    let home = Home::new("other-su");
+    let mut terminal = sudo_terminal("bash", "bash", &home);
+    terminal.run("export FAKE_SU_VERSION=busybox");
+    terminal.run("su -");
+    assert_eq!(terminal.last_output(), "<->");
+    assert!(!String::from_utf8_lossy(&terminal.output).contains(";shell-mode;"));
 }

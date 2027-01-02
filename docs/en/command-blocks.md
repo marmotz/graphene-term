@@ -33,7 +33,8 @@ integration script it loads into your shell when it starts it.
 - **The shell Graphene starts** is integrated, and so are the hosts you reach with
   `ssh` from it (see [SSH sessions](#ssh-sessions)), the
   [shells you type there](#shells-typed-in-an-integrated-shell) and those you
-  [open with `sudo`](#shells-opened-with-sudo). Another shell started inside it (`su`,
+  [open with `sudo`](#shells-opened-with-sudo) or
+  [`su`](#shells-opened-with-su). Another shell started inside it (such as
   `docker exec`) gets blocks when it sends the standard marks (see
   [Shells inside an integrated shell](#shells-inside-an-integrated-shell)).
 - **macOS**: the shell starts as a login shell, like in Terminal.app. The system Bash
@@ -99,6 +100,25 @@ there.
   wrote it (`alias sudo='sudo '` keeps the integration), and `command sudo` opens a
   plain shell. The same setting turns it off.
 
+### Shells opened with su
+
+A shell opened with `su` in an integrated shell is integrated too, with nothing to set
+up: `su -`, then each command you type forms a full block.
+
+- **What is integrated**: `su`, `su -` (or `su -l`, `su --login`), `su user` and
+  `su - user`, when the shell of that user is bash, zsh or fish. Anything else (`-c`,
+  `-s`, `-p`, another option, a pipe, a script) runs as you typed it.
+- **Linux only**: the `su` of util-linux, which most distributions ship. With another one
+  (macOS, BSD, BusyBox, shadow), `su` runs as you typed it; see
+  [shells inside an integrated shell](#shells-inside-an-integrated-shell).
+- **Password**: `su` asks for it as usual, once.
+- **Nothing left behind**: as with `sudo`, the scripts are copied to folders of `/tmp`,
+  removed when the shell ends.
+- **Login files**: with `su -`, the login files of the user (such as `/etc/profile` or
+  `~/.bash_profile`) may be read twice.
+- **Your setup wins**: a function or an alias of your own named `su` is used as you wrote
+  it, and `command su` opens a plain shell. The same setting turns it off.
+
 ## Shells without the integration
 
 Many shells can mark where a command starts and ends with the standard OSC 133 sequences.
@@ -140,10 +160,11 @@ open still ends at its mark.
 
 ### Shells inside an integrated shell
 
-A shell started by a command of an integrated shell, such as `su` or `docker exec`,
+A shell started by a command of an integrated shell, such as `docker exec`,
 is split into blocks too when it sends the marks. This also works inside an
 [SSH session](#ssh-sessions). The [shells you type](#shells-typed-in-an-integrated-shell)
-and those [opened with `sudo`](#shells-opened-with-sudo) need none of this.
+and those opened with [`sudo`](#shells-opened-with-sudo) or
+[`su`](#shells-opened-with-su) need none of this.
 
 - **From its first command**: the block of the outer command (`su`) ends there, and
   the next blocks are those of the inner shell, until the outer command ends.

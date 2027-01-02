@@ -56,7 +56,7 @@ _terminé — voir [technical.md](features/ssh-hosts/technical.md)_ — 5/5 task
 
 ## Blocs avec les marques standard OSC 133 et OSC 7 ·  [overview](features/standard-shell-marks/overview.md)
 
-_tâches créées — voir [technical.md](features/standard-shell-marks/technical.md)_ — 3/7 tasks done
+_tâches créées — voir [technical.md](features/standard-shell-marks/technical.md)_ — 4/7 tasks done
 
 | Done | Issue                                                       | Title                                                             | Blocked by |
 |------|-------------------------------------------------------------|-------------------------------------------------------------------|------------|
@@ -65,7 +65,7 @@ _tâches créées — voir [technical.md](features/standard-shell-marks/technica
 | [x]  | [#676](https://github.com/marmotz/graphene-term/issues/676) | feat: take the current directory from OSC 7                       | #674       |
 | [x]  | [#824](https://github.com/marmotz/graphene-term/issues/824) | feat: full integration in a shell typed by hand | — |
 | [x]  | [#825](https://github.com/marmotz/graphene-term/issues/825) | feat: full integration in shells opened by sudo | #824 |
-| [ ]  | [#826](https://github.com/marmotz/graphene-term/issues/826) | feat: full integration in shells opened by su | #824 |
+| [x]  | [#826](https://github.com/marmotz/graphene-term/issues/826) | feat: full integration in shells opened by su | #824 |
 | [ ]  | [#827](https://github.com/marmotz/graphene-term/issues/827) | feat: full integration in container shells (docker, podman) | #824 |
 
 ## Historique plus long et compressé ·  [overview](features/compressed-scrollback/overview.md)

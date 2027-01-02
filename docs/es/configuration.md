@@ -298,7 +298,7 @@ mosaicos siguen viniendo de la fuente.
 |---------|-------------|-------------------------------------------------|
 | `lines` | `10000` | Número de líneas de historial que se conservan, hasta 100000. Los bloques marcados tienen un segundo límite del mismo tamaño (vea [Marcadores](command-blocks.md#marcadores)). |
 | `standard_marks` | `true` | `true` o `false`. Separa [bloques de comandos](command-blocks.md#shells-sin-la-integración) en las marcas OSC 133 de un shell sin la integración, como nushell o un shell de un contenedor. Lee también el [directorio actual](command-blocks.md#directorio-actual) que envían con OSC 7. |
-| `subshell_integration` | `true` | `true` o `false`. Un `bash`, `zsh` o `fish` [escrito en un shell integrado](command-blocks.md#shells-escritos-en-un-shell-integrado), o un shell [abierto con `sudo`](command-blocks.md#shells-abiertos-con-sudo), también está integrado, con bloques de comandos completos. |
+| `subshell_integration` | `true` | `true` o `false`. Un `bash`, `zsh` o `fish` [escrito en un shell integrado](command-blocks.md#shells-escritos-en-un-shell-integrado), o un shell abierto con [`sudo`](command-blocks.md#shells-abiertos-con-sudo) o [`su`](command-blocks.md#shells-abiertos-con-su), también está integrado, con bloques de comandos completos. |
 
 ### `[blocks]`
 

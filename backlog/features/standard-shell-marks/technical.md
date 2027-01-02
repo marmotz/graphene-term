@@ -141,7 +141,7 @@ suivent.
 |---|---|---|
 | `bash`, `zsh`, `fish` | sans script ni `-c` | lancement direct avec les scripts |
 | `sudo` | `-i`, `-s`, `su`, un shell nommé ; `-u` | le shell demandé (ou `su`) avec `-c` et un chargeur court (`graphene_loader`) ; les scripts sont lus dans un dossier de `/tmp` (pas `-i` : il réécrit les arguments) |
-| `su` | `su`, `su -`, `su utilisateur` | arguments passés au shell après `--` (`-c` de `su` crée une session et casse le contrôle des tâches) |
+| `su` | `su`, `su -`, `su utilisateur` | arguments passés au shell après `--` (`-c` de `su` crée une session et casse le contrôle des tâches) ; `su` de util-linux seulement (reconnu par `--version`), l'utilisateur toujours nommé |
 | `docker`, `podman` | `exec -it`, `run -it`, `compose exec` avec bash, zsh ou fish nommé | le shell est remplacé par `sh -c` |
 
 Réglage : `scrollback.subshell_integration` (défaut `true`), avec son contrôle. Coupé,
@@ -157,7 +157,8 @@ sans `base64` ou un `sh` demandé reste sans intégration (repli sur les marques
 du sous-shell est visible dans `ps` pour les transports `sh -c`, comme pour `ssh` (le
 shell tapé le reçoit par l'environnement). Un fichier de démarrage qui remplace le shell
 (`exec fish`) laisse le niveau sans blocs. Dans zsh et bash, `command -v bash` rend le nom
-de la fonction et non le chemin.
+de la fonction et non le chemin. Avec `su -`, le shell de connexion qui lance le chargeur
+lit les fichiers de connexion, puis le shell intégré les relit.
 
 Tâches :
 

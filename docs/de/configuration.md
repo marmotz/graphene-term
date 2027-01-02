@@ -305,7 +305,7 @@ Mosaikzeichen kommen weiterhin aus der Schriftart.
 |-------------|----------|-------------------------------------------------|
 | `lines` | `10000` | Zahl der zu behaltenden Verlaufszeilen, bis 100000. Markierte Blöcke haben ein zweites Limit derselben Größe (siehe [Lesezeichen](command-blocks.md#lesezeichen)). |
 | `standard_marks` | `true` | `true` oder `false`. Trennt [Befehlsblöcke](command-blocks.md#shells-ohne-die-integration) an den OSC-133-Marken einer Shell ohne die Integration, etwa nushell oder einer Shell eines Containers. Liest auch das [aktuelle Verzeichnis](command-blocks.md#aktuelles-verzeichnis), das sie mit OSC 7 senden. |
-| `subshell_integration` | `true` | `true` oder `false`. Auch eine [in einer integrierten Shell getippte](command-blocks.md#in-einer-integrierten-shell-getippte-shells) `bash`, `zsh` oder `fish` oder eine [mit `sudo` geöffnete Shell](command-blocks.md#mit-sudo-geöffnete-shells) ist integriert, mit vollständigen Befehlsblöcken. |
+| `subshell_integration` | `true` | `true` oder `false`. Auch eine [in einer integrierten Shell getippte](command-blocks.md#in-einer-integrierten-shell-getippte-shells) `bash`, `zsh` oder `fish` oder eine mit [`sudo`](command-blocks.md#mit-sudo-geöffnete-shells) oder [`su`](command-blocks.md#mit-su-geöffnete-shells) geöffnete Shell ist integriert, mit vollständigen Befehlsblöcken. |
 
 ### `[blocks]`
 

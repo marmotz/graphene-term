@@ -200,6 +200,12 @@ Part of the [architecture](../architecture.md).
   that the target user can only read, removed when `sudo` returns, and `graphene_loader`
   sources `ssh/bootstrap.sh` from there with `graphene_source`, which copies them in place
   of unpacking a package.
+- The hook scripts define `su` with `sub/graphene-su`, for `su`, `su -` (`-l`) and a user
+  name, with the `su` of util-linux only (`su --version`), on Linux therefore. It reads
+  the shell of the target user like `graphene-sudo`, stages the scripts the same way and
+  runs `su [-] <user> -- -c <loader>`: the user is always named, so that the arguments
+  after `--` reach the shell, and the `-c` of `su` itself is not used, as it starts a new
+  session without job control.
 - `sub/common.sh` holds what the wrappers share. One which starts a shell in a container
   announces it (`graphene_announce local|container <name>`), runs
   `sh -c "$(graphene_script <shell> <login>)"` there, and calls `graphene_leave`: the script

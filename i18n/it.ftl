@@ -568,7 +568,7 @@ settings-field-hint = { $field ->
     [remote-control] Il comando graphene ctl può elencare finestre, schede e riquadri. Predefinito: attivo.
     [scrollback-lines] Righe di cronologia tenute da ogni riquadro. Predefinito: { $default }.
     [standard-marks] Le shell senza l'integrazione, anche dentro una integrata (su, docker exec), dividono i blocchi con i loro marcatori OSC 133 e comunicano la loro directory con OSC 7. Predefinito: attivo.
-    [subshell-integration] Un bash, zsh o fish digitato in una shell di Graphene, o aperto con sudo, mantiene blocchi di comandi completi, cronologia e directory. Predefinito: attivo.
+    [subshell-integration] Un bash, zsh o fish digitato in una shell di Graphene, o aperto con sudo o su, mantiene blocchi di comandi completi, cronologia e directory. Predefinito: attivo.
     [history-enabled] Comandi e output, cifrati su questo computer, segreti riconosciuti nascosti. Predefinito: no.
     [history-max-size-mb] Oltre questa vengono rimossi i blocchi più vecchi. Predefinito: { $default }.
     [history-max-age-days] I blocchi più vecchi vengono rimossi. Predefinito: { $default }.

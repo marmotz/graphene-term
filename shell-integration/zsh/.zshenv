@@ -216,7 +216,7 @@ if [[ -o interactive && -n $_graphene_token ]]; then
   )
 
   # A `bash`, `zsh` or `fish` typed here keeps the integration, and so does a shell
-  # opened by `sudo`; `command bash` bypasses it. The script says whether the arguments
+  # opened by `sudo` or `su`; `command bash` bypasses it. The script says whether the arguments
   # are those of an interactive shell, anything else runs untouched.
   _graphene_wrap() {
     local script=$1 interpreter=sh
@@ -235,9 +235,9 @@ if [[ -o interactive && -n $_graphene_token ]]; then
   _graphene_wrappers() {
     [[ -n $_graphene_dir ]] || return 0
     local name script
-    for name in bash zsh fish sudo; do
+    for name in bash zsh fish sudo su; do
       script=graphene-shell
-      [[ $name != sudo ]] || script=graphene-sudo
+      [[ $name != su* ]] || script=graphene-$name
       (( $+functions[$name] || ! $+commands[$name] )) \
         || eval "function $name { _graphene_wrap $script $name \"\$@\" }"
     done
