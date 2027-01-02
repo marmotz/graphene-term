@@ -76,7 +76,9 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   write your own in the settings with a live preview, or create one from the selected text:
   [triggers](docs/en/triggers.md).
 - **Automatic shell integration** for zsh, bash and fish, without editing your
-  dotfiles: [shell integration](docs/en/command-blocks.md#shell-integration).
+  dotfiles: [shell integration](docs/en/command-blocks.md#shell-integration). A `bash`,
+  `zsh` or `fish` you type there keeps it:
+  [shells typed in an integrated shell](docs/en/command-blocks.md#shells-typed-in-an-integrated-shell).
 - **Blocks in other shells**: nushell and any shell sending the standard OSC 133 marks get
   blocks too, with their status and duration, also inside `sudo -i` or `docker exec`:
   [shells without the integration](docs/en/command-blocks.md#shells-without-the-integration).

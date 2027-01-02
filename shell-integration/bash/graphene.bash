@@ -187,6 +187,30 @@ if [[ -n $_graphene_token ]]; then
     }
   fi
 
+  # A `bash`, `zsh` or `fish` typed here keeps the integration; `command bash`
+  # bypasses it. A function of the user wins. The script says whether the arguments
+  # are those of an interactive shell, anything else runs untouched.
+  _graphene_wrap() {
+    local script=$1 interpreter=sh
+    shift
+    if command sh "$_graphene_dir/sub/$script" check "$@"; then
+      # sh may drop the exported functions of bash from the environment.
+      [[ $1 != bash ]] || interpreter=bash
+      GRAPHENE_BLOCK_TOKEN=$_graphene_token GRAPHENE_INTEGRATION_DIR=$_graphene_dir \
+        command "$interpreter" "$_graphene_dir/sub/$script" run "$@"
+    else
+      command "$@"
+    fi
+  }
+  if [[ -n $_graphene_dir ]]; then
+    for _graphene_name in bash zsh fish; do
+      if ! declare -F "$_graphene_name" >/dev/null && type -P "$_graphene_name" >/dev/null; then
+        eval "function $_graphene_name { _graphene_wrap graphene-shell $_graphene_name \"\$@\"; }"
+      fi
+    done
+    unset _graphene_name
+  fi
+
   _graphene_user_prompt_command=${PROMPT_COMMAND-}
   _graphene_prompt_command_decl=$(declare -p PROMPT_COMMAND 2>/dev/null || :)
   if [[ $_graphene_prompt_command_decl == "declare -a PROMPT_COMMAND="* ]]; then

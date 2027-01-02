@@ -40,7 +40,7 @@ const BASH_LOGIN_VAR: &str = "GRAPHENE_BASH_LOGIN";
 const BASH_SCRIPT: &str = "bash/graphene.bash";
 
 /// Embedded scripts, by path relative to the integration root.
-const SCRIPTS: [(&str, &str); 5] = [
+const SCRIPTS: [(&str, &str); 8] = [
     (
         "zsh/.zshenv",
         include_str!("../../shell-integration/zsh/.zshenv"),
@@ -53,7 +53,8 @@ const SCRIPTS: [(&str, &str); 5] = [
         "fish/vendor_conf.d/graphene.fish",
         include_str!("../../shell-integration/fish/vendor_conf.d/graphene.fish"),
     ),
-    // `graphene-ssh` lists these files, and `version`, in the package it sends.
+    // `sub/common.sh` lists these files, and `version`, in the package the wrappers
+    // send.
     (
         "ssh/graphene-ssh",
         include_str!("../../shell-integration/ssh/graphene-ssh"),
@@ -61,6 +62,18 @@ const SCRIPTS: [(&str, &str); 5] = [
     (
         "ssh/bootstrap.sh",
         include_str!("../../shell-integration/ssh/bootstrap.sh"),
+    ),
+    (
+        "sub/common.sh",
+        include_str!("../../shell-integration/sub/common.sh"),
+    ),
+    (
+        "sub/inject.sh",
+        include_str!("../../shell-integration/sub/inject.sh"),
+    ),
+    (
+        "sub/graphene-shell",
+        include_str!("../../shell-integration/sub/graphene-shell"),
     ),
 ];
 
@@ -106,6 +119,30 @@ pub fn prepare(token: &str) -> Option<Injection> {
         }
     });
     installed.then_some(injection)
+}
+
+/// File of the integration root whose presence tells the sub-shell wrappers to stay out
+/// (`scrollback.subshell_integration` off). Read at each command, so that open shells
+/// follow the setting.
+const SUBSHELLS_OFF_FILE: &str = "subshells-off";
+
+/// Turns the sub-shell wrappers of the shells on or off.
+pub fn set_subshells(enabled: bool) {
+    let result = crate::config::runtime_dir()
+        .and_then(|dir| write_subshells(&dir.join("shell-integration"), enabled));
+    if let Err(err) = result {
+        warn!("cannot apply scrollback.subshell_integration: {err}");
+    }
+}
+
+fn write_subshells(root: &Path, enabled: bool) -> io::Result<()> {
+    if !enabled {
+        return write(root, SUBSHELLS_OFF_FILE, "");
+    }
+    match fs::remove_file(root.join(SUBSHELLS_OFF_FILE)) {
+        Err(err) if err.kind() != io::ErrorKind::NotFound => Err(err),
+        _ => Ok(()),
+    }
 }
 
 /// Whether the integration is on, from the value of [`OPT_OUT_VAR`].
@@ -226,6 +263,9 @@ fn fingerprint(scripts: &[(&str, &str)]) -> String {
 
 #[cfg(test)]
 mod ssh_tests;
+
+#[cfg(test)]
+mod sub_tests;
 
 #[cfg(test)]
 mod tests;

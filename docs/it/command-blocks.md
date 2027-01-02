@@ -9,6 +9,7 @@ selezionare, copiare e comprimere.
 Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
 
 - [Integrazione con la shell](#integrazione-con-la-shell)
+- [Shell digitate in una shell integrata](#shell-digitate-in-una-shell-integrata)
 - [Shell senza l'integrazione](#shell-senza-lintegrazione)
 - [Sessioni SSH](#sessioni-ssh)
 - [Blocchi](#blocchi)
@@ -30,10 +31,10 @@ piccolo script di integrazione che carica nella tua shell quando la avvia.
   vengono modificati, e vengono caricati come al solito. I temi del prompt come
   powerlevel10k continuano a funzionare.
 - **La shell avviata da Graphene** è integrata, e lo sono anche gli host che raggiungi
-  con `ssh` da lì (vedi [Sessioni SSH](#sessioni-ssh)). Una shell che avvii
-  al suo interno (digitando `bash`, `sudo -i` o `docker exec`) ha i blocchi quando invia i
-  marcatori standard (vedi
-  [Shell in una shell integrata](#shell-in-una-shell-integrata)).
+  con `ssh` da lì (vedi [Sessioni SSH](#sessioni-ssh)) e le
+  [shell che digiti lì](#shell-digitate-in-una-shell-integrata). Un'altra shell avviata al
+  suo interno (`sudo -i`, `docker exec`) ha i blocchi quando invia i marcatori standard
+  (vedi [Shell in una shell integrata](#shell-in-una-shell-integrata)).
 - **macOS**: la shell parte come shell di login, come in Terminal.app. La Bash di
   sistema (3.2) ha i blocchi ma non l'[editor di input](input-editor.md); zsh, la shell
   predefinita di macOS, è pienamente supportata.
@@ -46,6 +47,32 @@ nell'ambiente di Graphene:
 ```bash
 GRAPHENE_SHELL_INTEGRATION=0 graphene
 ```
+
+## Shell digitate in una shell integrata
+
+Digita `bash`, `zsh` o `fish` in una shell integrata: anche la nuova shell è integrata,
+senza niente da configurare. I suoi comandi formano blocchi completi, con riga di comando,
+stato, directory, copia, riesecuzione, ricerca nella cronologia e
+[editor di input](input-editor.md). Lo stesso vale nelle shell che avvii da lì e su un host
+raggiunto con `ssh`.
+
+- **Cosa viene integrato**: una shell che usi tu, da sola o con `-i`, `-l` o `--login`
+  (per fish anche `-P` e `--private`). Con qualsiasi altra cosa (uno script, `-c`,
+  un'altra opzione), in una pipe o in uno script, il comando viene eseguito come l'hai
+  digitato.
+- **Il primo blocco** è quello del comando che hai digitato (`bash`): termina quando parte
+  la nuova shell. I blocchi successivi sono quelli di quella shell, finché non esce.
+- **La tua configurazione ha la precedenza**: una tua funzione chiamata `bash`, `zsh` o
+  `fish` non viene toccata, e `command bash` avvia una shell normale. Una shell avviata in
+  altro modo (con il suo percorso, come `/bin/bash`, o con `exec`) è normale.
+- **Notifica**: nessuna segnala la fine della shell che hai digitato.
+- **Per disattivarla**: togli la spunta a **Integra le sotto-shell** nella sezione
+  **Cronologia** della [finestra delle impostazioni](configuration.md#finestra-delle-impostazioni),
+  o imposta [`scrollback.subshell_integration`](configuration.md#scrollback) su `false`.
+  Vale dal comando successivo, anche nelle shell già aperte.
+
+Un file di avvio della nuova shell che la sostituisce (`exec fish` alla fine di
+`~/.bashrc`) la lascia senza blocchi: digita lì `command bash`, o disattiva l'impostazione.
 
 ## Shell senza l'integrazione
 
@@ -91,9 +118,11 @@ termina comunque al suo marcatore.
 
 ### Shell in una shell integrata
 
-Anche una shell avviata da un comando di una shell integrata, come `sudo -i`, `docker exec`
-o `bash` digitato a mano, è divisa in blocchi quando invia i marcatori. Funziona anche in
-una [sessione SSH](#sessioni-ssh).
+Anche una shell avviata da un comando di una shell integrata, come `sudo -i` o
+`docker exec`, è divisa in blocchi quando invia i marcatori. Funziona anche in una
+[sessione SSH](#sessioni-ssh). Le
+[shell che digiti tu](#shell-digitate-in-una-shell-integrata) non hanno bisogno di niente
+di tutto questo.
 
 - **Dal suo primo comando**: il blocco del comando esterno (`sudo -i`) termina lì, e i
   blocchi successivi sono quelli della shell interna, fino alla fine del comando esterno.

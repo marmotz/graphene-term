@@ -398,6 +398,17 @@ pub struct ShellEnv {
     pub editor: Option<String>,
 }
 
+impl ShellEnv {
+    fn set(&mut self, name: EnvName, value: String) {
+        let slot = match name {
+            EnvName::Path => &mut self.path,
+            EnvName::Visual => &mut self.visual,
+            EnvName::Editor => &mut self.editor,
+        };
+        *slot = Some(value);
+    }
+}
+
 /// The parts of a block its structured view acts on.
 struct ViewSlot<'a> {
     structured: &'a mut Structured,
@@ -1486,47 +1497,16 @@ impl Timeline {
                 self.current.prompt_indented = indented;
             }
             (Signal::Enter { id, host, home }, _) => {
-                self.end_watch(watch::End::HostChanged);
-                // The announced host, not what the host says of itself.
-                let level = Level {
-                    host: self.link_host(id).unwrap_or_else(|| host.into()),
-                    alias: self.link_alias(id),
-                    id,
-                    home,
-                    cwd: String::new(),
-                };
-                let shell_time = self.current.shell_time;
-                let ran_from = self.current.ran_from;
-                if self.enter(term, level, offset) {
-                    // The `ssh` command typed here, before the blocks of its host.
-                    self.record(ran_from, shell_time, None, Ending::signalled(replayed));
-                    self.evict();
-                }
+                self.enter_level(term, id, host, home, offset, replayed);
             }
             (Signal::Leave { id, status }, _) => {
                 self.end_watch(watch::End::HostChanged);
                 self.leave(term, id, status, offset, now);
             }
-            (Signal::Cwd { path }, phase) => {
-                // While a command runs, the directory stays the one it started in: a
-                // `cwd` then says where the command left the shell.
-                let directory = Some(PathBuf::from(&path));
-                match phase {
-                    Phase::Prompt => self.current.directory = directory,
-                    Phase::Running => self.current.end_directory = directory,
-                }
-                if let Some(level) = self.levels.last_mut() {
-                    level.cwd = path;
-                }
-            }
+            (Signal::Cwd { path }, phase) => self.change_directory(path, phase),
             // The variables of a remote shell say nothing about local files.
             (Signal::Env { name, value }, _) if self.levels.is_empty() => {
-                let slot = match name {
-                    EnvName::Path => &mut self.env.path,
-                    EnvName::Visual => &mut self.env.visual,
-                    EnvName::Editor => &mut self.env.editor,
-                };
-                *slot = Some(value);
+                self.env.set(name, value);
             }
             (
                 Signal::SshMode {
@@ -1539,6 +1519,15 @@ impl Timeline {
             ) => {
                 self.request_mode(&origin, id, host, token, alias);
             }
+            (
+                Signal::ShellMode {
+                    id,
+                    kind,
+                    name,
+                    token,
+                },
+                _,
+            ) => self.announce_shell(&origin, id, kind, name, token),
             (Signal::Unsupported { host, reason }, _) => {
                 let host = match &origin {
                     Origin::Local => host,
@@ -1551,6 +1540,52 @@ impl Timeline {
             // A start while running (missed end), an end or a cancel at the prompt, a
             // prompt while running: ignored.
             _ => {}
+        }
+    }
+
+    /// An `enter` signal: opens the level of the connection `id`.
+    fn enter_level<L: EventListener>(
+        &mut self,
+        term: &mut Term<L>,
+        id: u64,
+        host: String,
+        home: String,
+        offset: u64,
+        replayed: bool,
+    ) {
+        self.end_watch(watch::End::HostChanged);
+        // The announced host, not what the host says of itself.
+        let level = Level {
+            host: self.link_host(id).unwrap_or_else(|| host.into()),
+            alias: self.link_alias(id),
+            kind: self.link_kind(id),
+            id,
+            home,
+            cwd: String::new(),
+        };
+        let shell_time = self.current.shell_time;
+        let ran_from = self.current.ran_from;
+        if self.enter(term, level, offset) {
+            // The `ssh` command typed here, before the blocks of its host.
+            self.record(ran_from, shell_time, None, Ending::signalled(replayed));
+            self.evict();
+        }
+    }
+
+    /// A `cwd` signal received in `phase`.
+    fn change_directory(&mut self, path: String, phase: Phase) {
+        // While a command runs, the directory stays the one it started in: a `cwd`
+        // then says where the command left the shell.
+        let directory = Some(PathBuf::from(&path));
+        match phase {
+            Phase::Prompt => self.current.directory = directory,
+            Phase::Running => self.current.end_directory = directory,
+        }
+        self.level_directory(&path);
+        // `/proc` only tells the directory of the shell Graphene started: that of a
+        // local sub-shell is the one it tells.
+        if !self.levels.is_empty() && self.remote().is_none() {
+            self.marks.tell_directory(PathBuf::from(path));
         }
     }
 
@@ -1666,7 +1701,7 @@ impl Timeline {
         let id = BlockId(self.next_id);
         self.next_id += 1;
         let mut next = Current::new(id, offset);
-        next.host = self.levels.last().map(|level| level.host.clone());
+        next.host = self.block_host();
         next.bookmark = self.restoring.get(&offset).cloned();
         let current = mem::replace(&mut self.current, next);
         let header = current.header.unwrap_or_else(|| empty_term(term.columns()));

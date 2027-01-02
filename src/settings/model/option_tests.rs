@@ -52,6 +52,7 @@ const PREVIOUS: &[(&str, &str)] = &[
     ("tabs.position", r#""left""#),
     ("tabs.icons", "false"),
     ("scrollback.standard_marks", "false"),
+    ("scrollback.subshell_integration", "false"),
     ("theme.name", r#""gruvbox-dark""#),
     ("theme.light", r#""graphene-day""#),
     ("theme.dark", r#""dracula""#),
@@ -302,6 +303,12 @@ const REFUSED: &[(&str, &str, Held, &str)] = &[
         r#""yes""#,
         Previous,
         "invalid value for `scrollback.standard_marks`: invalid type: string \"yes\", expected a boolean",
+    ),
+    (
+        "scrollback.subshell_integration",
+        r#""yes""#,
+        Previous,
+        "invalid value for `scrollback.subshell_integration`: invalid type: string \"yes\", expected a boolean",
     ),
     (
         "tabs.icons",

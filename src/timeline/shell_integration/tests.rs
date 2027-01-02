@@ -213,7 +213,7 @@ fn scripts_bind_every_editor_sequence() {
     // Only the hooks bind them.
     let hooks = SCRIPTS
         .into_iter()
-        .filter(|(path, _)| !path.starts_with("ssh/"));
+        .filter(|(path, _)| !path.starts_with("ssh/") && !path.starts_with("sub/"));
     for (relative, content) in hooks {
         for (sequence, bytes) in crate::input::input_editor::SEQUENCES {
             let code = std::str::from_utf8(&bytes[2..]).unwrap();

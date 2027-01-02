@@ -1056,6 +1056,20 @@ socket and hands it over in a `memfd`, never in a file. Restoring them is what l
 replay cut after the start of a connection keep its integration. Their number is bounded,
 for a host announces as many as it wants.
 
+### Sub-shells: functions around the command typed, not the marks
+
+A shell typed inside an integrated one gets the whole integration, as a host reached by
+`ssh` does: a function wraps the command, announces the new shell with a token of its own
+and starts it with the scripts. Reading only the OSC 133 marks was not enough, most shells
+not sending them, and asking the user to edit their startup files was rejected. The marks
+stay the fallback for the other shells.
+
+The functions only act for an interactive shell on a terminal; a POSIX sh script decides
+it once for the three shells, and anything else runs in the calling shell as typed. The
+setting is a file the script looks for, not a variable given to the shells, so that it
+applies to the ones already open. A level of a sub-shell of this machine is told apart
+from a remote one, whose paths must never be opened.
+
 ### Dropped files under Wayland: our own data device
 
 The Wayland backend of winit 0.30 has no `wl_data_device`, so `platform::wayland_drop`

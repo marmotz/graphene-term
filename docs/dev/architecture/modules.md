@@ -795,8 +795,9 @@ src/
                      removed (pure)
     tree.rs          binary split tree: split, remove, layout, neighbours, resize, equalise (pure)
 themes/            built-in themes, embedded with include_str!
-shell-integration/ zsh, bash and fish scripts (block signals, editor key bindings) and the ssh
-                   wrapper and bootstrap (ssh/), embedded with include_str!
+shell-integration/ zsh, bash and fish scripts (block signals, editor key bindings), the ssh
+                   wrapper and bootstrap (ssh/) and the sub-shell wrappers (sub/), embedded
+                   with include_str!
 benches/
   render.rs        criterion benchmarks: parse, frame, frame_panes, glyphs_cold/warm,
                    gpu_prepare, present (direct, x11, x11_async, x11_pack)

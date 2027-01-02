@@ -116,30 +116,45 @@ Au `End` privé avec `nested` ouvert :
 ## Intégration automatique des sous-shells
 
 Même principe que `ssh` : une fonction des scripts d'intégration enveloppe la commande
-tapée, lui fait lancer [bootstrap.sh](../../../shell-integration/ssh/bootstrap.sh), qui
-écrit les scripts et démarre zsh, bash ou fish avec eux. Les scripts redéfinissant les
-fonctions dans le sous-shell, les imbrications suivent.
+tapée. Les scripts redéfinissant les fonctions dans le sous-shell, les imbrications
+suivent.
 
-- Signal d'annonce distinct de `ssh-mode` : jeton propre au sous-shell, aucun dialogue,
-  mode éphémère (fichiers supprimés à la sortie). `enter` / `leave` sont réutilisés.
-- Deux natures de niveau : **local** (sudo, su, shell tapé : chemins cliquables) et
-  **conteneur** (comme un hôte distant).
-- La fonction n'agit que pour un shell interactif sur un terminal ; toute autre forme
-  passe telle quelle. Une fonction de l'utilisateur garde la priorité, `command sudo`
-  contourne.
+- Signal d'annonce distinct de `ssh-mode`, envoyé avec le jeton du shell appelant et sans
+  dialogue : `shell-mode;<id>;<local|container>;<nom en base64>;<jeton du sous-shell>`.
+  Puis `enter` avec le nouveau jeton, et `leave` avec celui de l'appelant.
+- Deux natures de niveau en plus du distant (`LevelKind`) : **local** (sudo, su, shell
+  tapé : garde l'hôte englobant, chemins cliquables sur cette machine) et **conteneur**
+  (comme un hôte distant). Un niveau local n'est pas rendu par `Timeline::remote`.
+- Code commun : `sub/common.sh` (jetons, `graphene_announce`, `graphene_leave`, paquet,
+  `graphene_script <shell> <login>` pour un `sh -c` chez un autre utilisateur ou dans un
+  conteneur, en mode éphémère et sans message d'échec) et `sub/inject.sh` (démarrage de
+  zsh, bash ou fish), repris par `ssh/bootstrap.sh`.
+- Le shell tapé (`sub/graphene-shell`) est lancé directement avec les scripts installés,
+  sans `bootstrap.sh`.
+- La fonction n'agit que pour un shell interactif sur un terminal : le script répond
+  (`check`), sinon la commande tourne telle quelle dans le shell appelant. Une fonction de
+  l'utilisateur garde la priorité, `command bash` contourne.
+- Le `leave` d'un sous-shell dont la dernière commande est déjà terminée (`exit` de fish,
+  qui envoie son `end`) ne crée pas de bloc vide.
 
 | Commande | Formes prises | Transport |
 |---|---|---|
 | `bash`, `zsh`, `fish` | sans script ni `-c` | lancement direct avec les scripts |
-| `sudo` | `-i`, `-s`, `su`, un shell nommé ; `-u` | `sudo ... -- sh -c` (pas `-i` : il réécrit les arguments) |
+| `sudo` | `-i`, `-s`, `su`, un shell nommé ; `-u` | `sudo ... -- sh -c` avec `graphene_script` (pas `-i` : il réécrit les arguments) |
 | `su` | `su`, `su -`, `su utilisateur` | arguments passés au shell après `--` (`-c` de `su` crée une session et casse le contrôle des tâches) |
 | `docker`, `podman` | `exec -it`, `run -it`, `compose exec` avec bash, zsh ou fish nommé | le shell est remplacé par `sh -c` |
 
-Réglage : `scrollback.subshell_integration` (défaut `true`), avec son contrôle.
+Réglage : `scrollback.subshell_integration` (défaut `true`), avec son contrôle. Coupé,
+Graphene écrit le fichier `subshells-off` à côté des scripts, que chaque wrapper cherche à
+chaque commande : l'effet vaut aussi pour les shells déjà ouverts. `graphene-ssh` le
+transmet à l'hôte.
 
 Limites : un `sudoers` qui n'autorise que certaines commandes refuse `sh` ; un conteneur
 sans `base64` ou un `sh` demandé reste sans intégration (repli sur les marques) ; le jeton
-du sous-shell est visible dans `ps`, comme pour `ssh`.
+du sous-shell est visible dans `ps` pour les transports `sh -c`, comme pour `ssh` (le
+shell tapé le reçoit par l'environnement). Un fichier de démarrage qui remplace le shell
+(`exec fish`) laisse le niveau sans blocs. Dans zsh et bash, `command -v bash` rend le nom
+de la fonction et non le chemin.
 
 Tâches :
 

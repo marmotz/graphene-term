@@ -2,6 +2,7 @@ use super::*;
 
 fn level(host: &str, cwd: &str) -> Level {
     Level {
+        kind: Default::default(),
         id: 1,
         host: host.into(),
         alias: None,

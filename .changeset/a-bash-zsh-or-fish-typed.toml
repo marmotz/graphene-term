@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#shells-typed-in-an-integrated-shell"
+
+en = """
+A bash, zsh or fish typed in a shell of Graphene Term is integrated automatically, with full command blocks: command line, status, directory, history and input editor. Turn it off with scrollback.subshell_integration.
+"""

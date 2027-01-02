@@ -62,6 +62,7 @@ use crate::theme;
 use crate::theme::appearance::{self, Appearance, AppearanceState};
 use crate::theme::palette::Palette;
 use crate::timeline::filter::worker::FilterWorker;
+use crate::timeline::shell_integration;
 use crate::timeline::structured::worker::StructuredWorker;
 use crate::timeline::triggers::Triggers;
 use crate::update;
@@ -1869,6 +1870,7 @@ struct LaunchConfig {
 /// Loads the configuration and records the version run.
 fn load_launch_config() -> LaunchConfig {
     let (config, palette, config_banner, load_errors) = load_config();
+    shell_integration::set_subshells(config.subshell_integration);
     // Recorded before anything opens: a window closed without reading the changes
     // must not bring them back at the next launch.
     let whats_new = update::state::path().and_then(|file| {

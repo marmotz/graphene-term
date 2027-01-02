@@ -665,3 +665,31 @@ fn remote_shells_send_their_signals() {
         );
     }
 }
+
+#[test]
+fn the_host_follows_the_sub_shell_setting() {
+    let sandbox = Sandbox::new("subshells");
+    let login = sandbox.executable("bin-host/bash", FAKE_SHELL);
+    let off = sandbox.path("remote/.cache/graphene/shell-integration");
+    let flags = || {
+        fs::read_dir(&off)
+            .unwrap()
+            .filter(|entry| {
+                entry
+                    .as_ref()
+                    .unwrap()
+                    .path()
+                    .join("subshells-off")
+                    .exists()
+            })
+            .count()
+    };
+    for (enabled, expected) in [(false, 1), (true, 0)] {
+        write_subshells(&sandbox.path("integration"), enabled).unwrap();
+        let (command, _) = sandbox.remote_command("cache");
+        sandbox.on_host("sh", &command, &login, &[]);
+        assert_eq!(flags(), expected);
+        // The command of a host is one argument: Linux refuses one of 128 KiB.
+        assert!(command.len() < 112 * 1024, "{}", command.len());
+    }
+}

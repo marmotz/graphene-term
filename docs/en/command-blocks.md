@@ -9,6 +9,7 @@ copy and fold.
 The application shortcuts on this page are those of Linux. On macOS they use `Cmd`: see [macOS shortcuts](keybindings.md#macos-shortcuts).
 
 - [Shell integration](#shell-integration)
+- [Shells typed in an integrated shell](#shells-typed-in-an-integrated-shell)
 - [Shells without the integration](#shells-without-the-integration)
 - [SSH sessions](#ssh-sessions)
 - [Blocks](#blocks)
@@ -30,8 +31,9 @@ integration script it loads into your shell when it starts it.
   not modified, and they are loaded as usual. Prompt themes such as powerlevel10k keep
   working.
 - **The shell Graphene starts** is integrated, and so are the hosts you reach with
-  `ssh` from it (see [SSH sessions](#ssh-sessions)). A shell you start inside it (typing
-  `bash`, `sudo -i` or `docker exec`) gets blocks when it sends the standard marks (see
+  `ssh` from it (see [SSH sessions](#ssh-sessions)) and the
+  [shells you type there](#shells-typed-in-an-integrated-shell). Another shell started
+  inside it (`sudo -i`, `docker exec`) gets blocks when it sends the standard marks (see
   [Shells inside an integrated shell](#shells-inside-an-integrated-shell)).
 - **macOS**: the shell starts as a login shell, like in Terminal.app. The system Bash
   (3.2) gets blocks but not the [input editor](input-editor.md); zsh, the macOS
@@ -45,6 +47,30 @@ Graphene's environment:
 ```bash
 GRAPHENE_SHELL_INTEGRATION=0 graphene
 ```
+
+## Shells typed in an integrated shell
+
+Type `bash`, `zsh` or `fish` in an integrated shell: the new shell is integrated too, with
+nothing to set up. Its commands form full blocks, with their command line, status,
+directory, copy, rerun, history search and the [input editor](input-editor.md). The same
+goes on in the shells you start from there, and on a host reached with `ssh`.
+
+- **What is integrated**: a shell you use yourself, alone or with `-i`, `-l` or `--login`
+  (`-P` and `--private` too for fish). With anything else (a script, `-c`, another
+  option), in a pipe or in a script, the command runs as you typed it.
+- **The first block** is the one of the command you typed (`bash`): it ends when the new
+  shell starts. The next blocks are those of that shell, until it exits.
+- **Your setup wins**: a function of your own named `bash`, `zsh` or `fish` is left
+  alone, and `command bash` starts a plain shell. A shell started another way (by its
+  path, such as `/bin/bash`, or with `exec`) is a plain one.
+- **Notification**: none tells the end of the shell you typed.
+- **Turning it off**: uncheck **Integrate sub-shells** in the **Scrollback** section of the
+  [settings window](configuration.md#settings-window), or set
+  [`scrollback.subshell_integration`](configuration.md#scrollback) to `false`. It applies
+  to the next command, in the shells already open too.
+
+A startup file of the new shell which replaces it (`exec fish` at the end of `~/.bashrc`)
+leaves it without blocks: type `command bash` there, or turn the setting off.
 
 ## Shells without the integration
 
@@ -87,9 +113,10 @@ open still ends at its mark.
 
 ### Shells inside an integrated shell
 
-A shell started by a command of an integrated shell, such as `sudo -i`, `docker exec` or
-`bash` typed by hand, is split into blocks too when it sends the marks. This also works
-inside an [SSH session](#ssh-sessions).
+A shell started by a command of an integrated shell, such as `sudo -i` or `docker exec`,
+is split into blocks too when it sends the marks. This also works inside an
+[SSH session](#ssh-sessions). The [shells you type](#shells-typed-in-an-integrated-shell)
+need none of this.
 
 - **From its first command**: the block of the outer command (`sudo -i`) ends there, and
   the next blocks are those of the inner shell, until the outer command ends.

@@ -161,6 +161,7 @@ pub(crate) fn spec(field: Field) -> Option<&'static OptionSpec> {
         Field::RemoteControl => &REMOTE_CONTROL,
         Field::ScrollbackLines => &SCROLLBACK_LINES,
         Field::StandardMarks => &STANDARD_MARKS,
+        Field::SubshellIntegration => &SUBSHELL_INTEGRATION,
         Field::CursorShape => &CURSOR_SHAPE,
         Field::CursorBlinking => &CURSOR_BLINKING,
         Field::DefaultLayout => &DEFAULT_LAYOUT,
@@ -688,6 +689,22 @@ const STANDARD_MARKS: OptionSpec = OptionSpec {
             path,
             &mut config.standard_marks,
             &previous.standard_marks,
+            Checked::Valid,
+        );
+    },
+};
+
+const SUBSHELL_INTEGRATION: OptionSpec = OptionSpec {
+    path: &["scrollback", "subshell_integration"],
+    control: Control::Toggle,
+    get: |config| Scalar::Bool(config.subshell_integration),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.subshell_integration,
+            &previous.subshell_integration,
             Checked::Valid,
         );
     },

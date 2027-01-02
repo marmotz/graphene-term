@@ -148,7 +148,8 @@ Part of the [architecture](../architecture.md).
   | `enter <id>` | always (shells opened before connection tokens) | `id` is `c`, not entered yet |
   | `leave <id>` | always | `id` was opened from `c` |
   | `unsupported` | always | always, with the host of `c` |
-  | `env` | outside remote levels | never |
+  | `env` | outside levels | never |
+  | `shell-mode` | always | current level is `c` or opened from it, recorded as a child of `c` |
 
   `ssh-mode` is ignored when its id or token is already recorded, `leave` ends the
   connection and those opened from it, and a level takes the host of its connection,
@@ -176,6 +177,30 @@ Part of the [architecture](../architecture.md).
   `[ssh.hosts]` and sent; `Escape` sends `off` and writes nothing. A request leaves the
   line only when answered, so a dialog another overlay replaced comes back; the
   requests of closed panes are dropped, and those a choice settles are answered at once.
+- Sub-shells (`shell-integration/sub/`): each hook script defines `bash`, `zsh` and `fish`
+  functions (zsh and fish at the first prompt, once the user's files have run), unless the
+  user has one or the shell is not installed. They call `_graphene_wrap`, which runs
+  `sh sub/graphene-shell check <shell> args` and, when it refuses, `command <shell> args`,
+  untouched. It accepts a terminal on stdin and stdout, only the flags of an interactive
+  shell, and no `subshells-off` file in the folder of the scripts: `set_subshells` writes
+  it while `scrollback.subshell_integration` is off, at startup and on reload, and each
+  command reads it. `graphene-shell run` then draws a token, sends
+  `shell-mode;<id>;local;<shell>;<token>` with the token of the calling shell, starts the
+  shell with the scripts (`sub/inject.sh`, as `shell_integration::injection` does), sends
+  `enter` with the new token, and `leave` with its status once it exits. It is run by
+  `bash` for a `bash`, as `sh` may drop exported functions from the environment.
+- `sub/common.sh` holds what the wrappers share. One which starts a shell as another user
+  or in a container announces it (`graphene_announce local|container <name>`), runs
+  `sh -c "$(graphene_script <shell> <login>)"` there, and calls `graphene_leave`: the script
+  carries `ssh/bootstrap.sh` and the package like the remote command of `ssh`, writes the
+  scripts to a temporary folder removed with the shell, and falls back on the plain shell
+  without a notice. The positional parameters of that `sh` are given to the shell.
+- Levels of sub-shells: `LevelKind::Local` runs on the machine of the shell which started
+  it. `Timeline::remote` and the host of its blocks skip it (`block_host`), its `cwd` also
+  moves the enclosing level and, on this machine, `MarkedDir`, since `/proc` only tells
+  the directory of the shell Graphene started. `LevelKind::Container` is a remote level.
+  The marks a sub-shell sends (fish 4) cut nothing: the pane is integrated and no nesting
+  opens while its own commands have printed nothing.
 - Each hook script defines an `ssh` function, unless the user has one, which runs
   `shell-integration/ssh/graphene-ssh` (POSIX sh) with the token of the shell and the folder
   of the scripts (`GRAPHENE_INTEGRATION_DIR`, kept like the token); `command ssh`
@@ -200,6 +225,8 @@ Part of the [architecture](../architecture.md).
   sh, bash, zsh, fish and tcsh login shells read it alike. It carries the parameters,
   `ssh/bootstrap.sh` in base64 and the package: one `<path> <base64>` entry per embedded
   script, plus `version`, the FNV-1a fingerprint of the scripts written by `install`.
+  The list is in `sub/common.sh`. It also says when the sub-shell setting is off, so that
+  the host writes its own `subshells-off`.
   Without `base64` on the host it signals `unsupported` and starts the plain shell.
 - `bootstrap.sh` signals `unsupported` and starts the plain login shell when that shell
   is not zsh, bash or fish, or when the files cannot be written. It writes the package
@@ -215,8 +242,8 @@ Part of the [architecture](../architecture.md).
   `.zshenv` restores `ZDOTDIR` and sources the user's), `--posix` + `ENV` for bash
   (`--rcfile` on macOS; the script turns POSIX mode off and sources the usual startup
   files), `XDG_DATA_DIRS` for fish (a `vendor_conf.d` script; fish's own OSC 133 marks
-  are ignored). On macOS the shell starts as a login shell. Shells started by hand
-  inside Graphene are left as they are (`shell_integration::prepare`).
+  are ignored). On macOS the shell starts as a login shell
+  (`shell_integration::prepare`).
 - The session token (32 random hex characters, made by `Terminal::spawn`) is the one
   the scanner expects in the signals. `shell_integration::prepare` passes it to the
   shell in `GRAPHENE_BLOCK_TOKEN`; each script moves it into a non-exported shell

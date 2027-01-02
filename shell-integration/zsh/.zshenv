@@ -215,6 +215,32 @@ if [[ -o interactive && -n $_graphene_token ]]; then
     $'\e[59149u' _graphene_word_end
   )
 
+  # A `bash`, `zsh` or `fish` typed here keeps the integration; `command bash`
+  # bypasses it. The script says whether the arguments are those of an interactive
+  # shell, anything else runs untouched.
+  _graphene_wrap() {
+    local script=$1 interpreter=sh
+    shift
+    if command sh "$_graphene_dir/sub/$script" check "$@"; then
+      # sh may drop the exported functions of bash from the environment.
+      [[ $1 != bash ]] || interpreter=bash
+      GRAPHENE_BLOCK_TOKEN=$_graphene_token GRAPHENE_INTEGRATION_DIR=$_graphene_dir \
+        command "$interpreter" "$_graphene_dir/sub/$script" run "$@"
+    else
+      command "$@"
+    fi
+  }
+  # Defined at the first prompt, once the user's files have set PATH: a function of
+  # the user wins, and their files see the commands as they are.
+  _graphene_wrappers() {
+    [[ -n $_graphene_dir ]] || return 0
+    local name
+    for name in bash zsh fish; do
+      (( $+functions[$name] || ! $+commands[$name] )) \
+        || eval "function $name { _graphene_wrap graphene-shell $name \"\$@\" }"
+    done
+  }
+
   # Run before each prompt, after the user's files: a keymap reset by the user's
   # configuration or a plugin gets the bindings back.
   _graphene_bind() {
@@ -222,6 +248,7 @@ if [[ -o interactive && -n $_graphene_token ]]; then
     # Through add-zle-hook-widget, which keeps the hooks of the user and of plugins.
     if (( ! _graphene_hooked )); then
       _graphene_hooked=1
+      _graphene_wrappers
       builtin zle -N _graphene_line_finish
       builtin autoload -Uz add-zle-hook-widget
       add-zle-hook-widget line-finish _graphene_line_finish

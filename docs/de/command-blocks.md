@@ -9,6 +9,7 @@ erfolgreich war, und die Sie auswählen, kopieren und einklappen können.
 Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. Unter macOS verwenden sie `Cmd`: siehe [Tastenkürzel unter macOS](keybindings.md#tastenkürzel-unter-macos).
 
 - [Shell-Integration](#shell-integration)
+- [In einer integrierten Shell getippte Shells](#in-einer-integrierten-shell-getippte-shells)
 - [Shells ohne die Integration](#shells-ohne-die-integration)
 - [SSH-Sitzungen](#ssh-sitzungen)
 - [Blöcke](#blöcke)
@@ -31,9 +32,10 @@ kleinen Integrationsskript, das es beim Start in Ihre Shell lädt.
   werden nicht verändert und wie gewohnt geladen. Prompt-Themes wie powerlevel10k
   funktionieren weiter.
 - **Die Shell, die Graphene startet**, ist integriert, ebenso die Hosts, die Sie von
-  dort mit `ssh` erreichen (siehe [SSH-Sitzungen](#ssh-sitzungen)). Eine Shell, die Sie
-  darin starten (durch Eingabe von `bash`, `sudo -i` oder `docker exec`), bekommt Blöcke,
-  wenn sie die Standardmarken sendet (siehe
+  dort mit `ssh` erreichen (siehe [SSH-Sitzungen](#ssh-sitzungen)), und die
+  [Shells, die Sie dort tippen](#in-einer-integrierten-shell-getippte-shells). Eine andere
+  darin gestartete Shell (`sudo -i`, `docker exec`) bekommt Blöcke, wenn sie die
+  Standardmarken sendet (siehe
   [Shells in einer integrierten Shell](#shells-in-einer-integrierten-shell)).
 - **macOS**: Die Shell startet als Login-Shell, wie in Terminal.app. Die Bash des
   Systems (3.2) bekommt Blöcke, aber nicht den [Eingabeeditor](input-editor.md); zsh,
@@ -47,6 +49,34 @@ Um die Shell ohne die Integration zu starten, setzen Sie
 ```bash
 GRAPHENE_SHELL_INTEGRATION=0 graphene
 ```
+
+## In einer integrierten Shell getippte Shells
+
+Tippen Sie `bash`, `zsh` oder `fish` in einer integrierten Shell: Die neue Shell ist
+ebenfalls integriert, ohne dass etwas einzurichten ist. Ihre Befehle bilden vollständige
+Blöcke mit Befehlszeile, Status, Verzeichnis, Kopieren, erneutem Ausführen, Suche im
+Verlauf und dem [Eingabeeditor](input-editor.md). Das gilt auch für die Shells, die Sie von
+dort aus starten, und auf einem mit `ssh` erreichten Host.
+
+- **Was integriert wird**: eine Shell, die Sie selbst benutzen, allein oder mit `-i`, `-l`
+  oder `--login` (bei fish auch `-P` und `--private`). Mit allem anderen (ein Skript, `-c`,
+  eine andere Option), in einer Pipe oder in einem Skript läuft der Befehl so, wie Sie ihn
+  getippt haben.
+- **Der erste Block** ist der des getippten Befehls (`bash`): Er endet, wenn die neue Shell
+  startet. Die folgenden Blöcke sind die dieser Shell, bis sie sich beendet.
+- **Ihre Einrichtung hat Vorrang**: Eine eigene Funktion namens `bash`, `zsh` oder `fish`
+  bleibt unangetastet, und `command bash` startet eine gewöhnliche Shell. Eine anders
+  gestartete Shell (über ihren Pfad, etwa `/bin/bash`, oder mit `exec`) ist eine
+  gewöhnliche.
+- **Benachrichtigung**: Keine meldet das Ende der getippten Shell.
+- **Abschalten**: Entfernen Sie den Haken bei **Sub-Shells integrieren** im Abschnitt
+  **Verlauf** des [Einstellungsfensters](configuration.md#einstellungsfenster), oder
+  setzen Sie [`scrollback.subshell_integration`](configuration.md#scrollback) auf `false`.
+  Das gilt ab dem nächsten Befehl, auch in bereits offenen Shells.
+
+Eine Startdatei der neuen Shell, die sie ersetzt (`exec fish` am Ende der `~/.bashrc`),
+lässt sie ohne Blöcke: Tippen Sie dort `command bash`, oder schalten Sie die Einstellung
+ab.
 
 ## Shells ohne die Integration
 
@@ -92,9 +122,11 @@ Block endet weiterhin an seiner Marke.
 
 ### Shells in einer integrierten Shell
 
-Auch eine Shell, die ein Befehl einer integrierten Shell startet, etwa `sudo -i`,
-`docker exec` oder ein von Hand getipptes `bash`, wird in Blöcke geteilt, wenn sie die
-Marken sendet. Das funktioniert auch in einer [SSH-Sitzung](#ssh-sitzungen).
+Auch eine Shell, die ein Befehl einer integrierten Shell startet, etwa `sudo -i` oder
+`docker exec`, wird in Blöcke geteilt, wenn sie die Marken sendet. Das funktioniert auch in
+einer [SSH-Sitzung](#ssh-sitzungen). Die
+[Shells, die Sie tippen](#in-einer-integrierten-shell-getippte-shells), brauchen nichts
+davon.
 
 - **Ab ihrem ersten Befehl**: Der Block des äußeren Befehls (`sudo -i`) endet dort, und die
   folgenden Blöcke sind die der inneren Shell, bis der äußere Befehl endet.

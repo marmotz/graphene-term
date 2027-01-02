@@ -260,6 +260,11 @@ fn the_ime_remote_control_tips_and_file_paths_switches_show_and_write_their_key(
         (Field::FilePaths, "links", "file_paths"),
         (Field::TabIcons, "tabs", "icons"),
         (Field::StandardMarks, "scrollback", "standard_marks"),
+        (
+            Field::SubshellIntegration,
+            "scrollback",
+            "subshell_integration",
+        ),
     ] {
         assert_eq!(widget(field), Widget::Toggle, "{field:?}");
         assert_eq!(path(field), Some(&[table, key][..]));

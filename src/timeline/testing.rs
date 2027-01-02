@@ -40,7 +40,12 @@ impl Session {
     }
 
     pub fn feed(&mut self, bytes: &str) {
-        let chunks: Vec<Chunk<'_>> = self.scanner.split(bytes.as_bytes()).collect();
+        self.feed_bytes(bytes.as_bytes());
+    }
+
+    /// [`Self::feed`] for the output of a program, which a read may cut anywhere.
+    pub fn feed_bytes(&mut self, bytes: &[u8]) {
+        let chunks: Vec<Chunk<'_>> = self.scanner.split(bytes).collect();
         for chunk in chunks {
             if let Chunk::Bytes(bytes) = chunk {
                 self.parser.advance(&mut self.term, bytes);

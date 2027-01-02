@@ -9,6 +9,7 @@ vous pouvez sélectionner, copier et replier.
 Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous macOS ils utilisent `Cmd` : voir [Raccourcis macOS](keybindings.md#raccourcis-macos).
 
 - [Intégration shell](#intégration-shell)
+- [Shells tapés dans un shell intégré](#shells-tapés-dans-un-shell-intégré)
 - [Shells sans l'intégration](#shells-sans-lintégration)
 - [Sessions SSH](#sessions-ssh)
 - [Blocs](#blocs)
@@ -32,9 +33,9 @@ moment de le lancer.
   `config.fish`...) ne sont pas modifiés, et ils sont chargés comme d'habitude. Les
   thèmes d'invite comme powerlevel10k continuent de fonctionner.
 - **Le shell lancé par Graphene** est intégré, ainsi que les hôtes que vous joignez
-  avec `ssh` depuis celui-ci (voir [Sessions SSH](#sessions-ssh)). Un shell que vous
-  lancez dedans (en tapant `bash`, `sudo -i` ou `docker exec`) a des blocs quand il envoie
-  les marques standard (voir
+  avec `ssh` depuis celui-ci (voir [Sessions SSH](#sessions-ssh)) et les
+  [shells que vous y tapez](#shells-tapés-dans-un-shell-intégré). Un autre shell lancé
+  dedans (`sudo -i`, `docker exec`) a des blocs quand il envoie les marques standard (voir
   [Shells dans un shell intégré](#shells-dans-un-shell-intégré)).
 - **macOS** : le shell démarre comme shell de connexion, comme dans Terminal.app. Le
   Bash du système (3.2) a les blocs mais pas l'[éditeur de saisie](input-editor.md) ;
@@ -48,6 +49,33 @@ l'environnement de Graphene :
 ```bash
 GRAPHENE_SHELL_INTEGRATION=0 graphene
 ```
+
+## Shells tapés dans un shell intégré
+
+Tapez `bash`, `zsh` ou `fish` dans un shell intégré : le nouveau shell est intégré lui
+aussi, sans rien à configurer. Ses commandes forment des blocs complets, avec leur ligne de
+commande, leur statut, leur répertoire, la copie, la relance, la recherche dans
+l'historique et l'[éditeur de saisie](input-editor.md). Il en va de même dans les shells
+que vous lancez à partir de là, et sur un hôte joint avec `ssh`.
+
+- **Ce qui est intégré** : un shell que vous utilisez vous-même, seul ou avec `-i`, `-l`
+  ou `--login` (aussi `-P` et `--private` pour fish). Avec quoi que ce soit d'autre (un
+  script, `-c`, une autre option), dans un tube ou dans un script, la commande s'exécute
+  telle que vous l'avez tapée.
+- **Le premier bloc** est celui de la commande que vous avez tapée (`bash`) : il se termine
+  au démarrage du nouveau shell. Les blocs suivants sont ceux de ce shell, jusqu'à ce
+  qu'il se ferme.
+- **Votre configuration l'emporte** : une fonction à vous nommée `bash`, `zsh` ou `fish`
+  n'est pas touchée, et `command bash` lance un shell ordinaire. Un shell lancé autrement
+  (par son chemin, comme `/bin/bash`, ou avec `exec`) est ordinaire.
+- **Notification** : aucune n'annonce la fin du shell que vous avez tapé.
+- **Pour le désactiver** : décochez **Intégrer les sous-shells** dans la section
+  **Historique** de la [fenêtre des paramètres](configuration.md#fenêtre-des-paramètres), ou
+  mettez [`scrollback.subshell_integration`](configuration.md#scrollback) à `false`. Cela
+  s'applique dès la commande suivante, aussi dans les shells déjà ouverts.
+
+Un fichier de démarrage du nouveau shell qui le remplace (`exec fish` à la fin de
+`~/.bashrc`) le laisse sans blocs : tapez-y `command bash`, ou désactivez le réglage.
 
 ## Shells sans l'intégration
 
@@ -92,9 +120,11 @@ se termine encore à sa marque.
 
 ### Shells dans un shell intégré
 
-Un shell lancé par une commande d'un shell intégré, comme `sudo -i`, `docker exec` ou
-`bash` tapé à la main, est lui aussi découpé en blocs quand il envoie les marques. Cela
-fonctionne aussi dans une [session SSH](#sessions-ssh).
+Un shell lancé par une commande d'un shell intégré, comme `sudo -i` ou `docker exec`, est
+lui aussi découpé en blocs quand il envoie les marques. Cela fonctionne aussi dans une
+[session SSH](#sessions-ssh). Les
+[shells que vous tapez](#shells-tapés-dans-un-shell-intégré) n'ont besoin de rien de tout
+cela.
 
 - **Dès sa première commande** : le bloc de la commande externe (`sudo -i`) se termine là,
   et les blocs suivants sont ceux du shell interne, jusqu'à la fin de la commande externe.
@@ -919,7 +949,7 @@ Les raccourcis sont modifiables : voir [Raccourcis clavier](keybindings.md).
 Graphene peut conserver les commandes terminées et leur sortie après la fermeture de leur
 panneau. L'historique est **désactivé par défaut** : rien n'est écrit sur le disque avant
 que vous ne l'activiez, avec **Enregistrer l'historique** dans la section
-**Historique des blocs** de la [fenêtre des réglages](configuration.md#fenêtre-des-paramètres), ou
+**Historique des blocs** de la [fenêtre des paramètres](configuration.md#fenêtre-des-paramètres), ou
 `enabled` dans [`[history]`](configuration.md#history).
 
 Il enregistre, pour chaque commande exécutée et terminée : la ligne de commande, son

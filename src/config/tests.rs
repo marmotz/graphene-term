@@ -480,6 +480,7 @@ remote_control = false
 [scrollback]
 lines = 5000
 standard_marks = false
+subshell_integration = false
 
 [cursor]
 shape = "beam"
@@ -616,6 +617,7 @@ when = 'user == "root"'
             },
             scrollback_lines: 5000,
             standard_marks: false,
+            subshell_integration: false,
             cursor: CursorConfig {
                 shape: CursorShape::Beam,
                 blinking: true,

@@ -24,7 +24,8 @@
 //! `restore` asks Graphene to have the line put back (bash).
 //!
 //! The signals of the remote sessions (`ssh-mode`, `enter`, `leave`, `cwd`,
-//! `unsupported`) are described in [`crate::timeline::ssh`].
+//! `unsupported`), and of the shells opened inside an integrated one (`shell-mode`), are
+//! described in [`crate::timeline::ssh`].
 //!
 //! The standard marks of a command, `ESC ] 133 ; C [; ...] ST` (it starts) and
 //! `ESC ] 133 ; D [; <status> [; ...]] ST` (it ends), are reported as [`Chunk::Mark`],
@@ -141,6 +142,14 @@ pub enum Signal {
         host: String,
         token: Option<String>,
         alias: Option<String>,
+    },
+    /// A wrapper starts a shell inside the integrated one, named `name`, and announces
+    /// the token it gives it.
+    ShellMode {
+        id: u64,
+        kind: ssh::LevelKind,
+        name: String,
+        token: String,
     },
     /// The shell integration runs on `host`, whose home directory is `home`.
     Enter { id: u64, host: String, home: String },
@@ -465,6 +474,9 @@ impl Scanner {
         if let Signal::SshMode {
             token: Some(announced),
             ..
+        }
+        | Signal::ShellMode {
+            token: announced, ..
         } = &signal
             && *announced == self.token
         {

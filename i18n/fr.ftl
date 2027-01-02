@@ -454,6 +454,7 @@ settings-field = { $field ->
     [remote-control] Autoriser le pilotage
     [scrollback-lines] Lignes conservées
     [standard-marks] Blocs par les marques standard
+    [subshell-integration] Intégrer les sous-shells
     [history-enabled] Enregistrer l'historique
     [history-max-size-mb] Taille maximale (Mio)
     [history-max-age-days] Âge maximal (jours)
@@ -568,6 +569,7 @@ settings-field-hint = { $field ->
     [remote-control] La commande graphene ctl peut lister les fenêtres, onglets et panneaux. Par défaut : activé.
     [scrollback-lines] Lignes d'historique gardées par chaque panneau. Par défaut : { $default }.
     [standard-marks] Les shells sans l'intégration, même dans un shell intégré (sudo -i, docker exec), découpent des blocs avec leurs marques OSC 133 et indiquent leur répertoire avec OSC 7. Par défaut : activé.
+    [subshell-integration] Un bash, zsh ou fish tapé dans un shell de Graphene garde des blocs de commandes complets, l'historique et le répertoire. Par défaut : activé.
     [history-enabled] Commandes et sorties, chiffrées sur cet ordinateur, secrets reconnus masqués. Par défaut : désactivé.
     [history-max-size-mb] Au-delà, les blocs les plus anciens sont supprimés. Par défaut : { $default }.
     [history-max-age-days] Les blocs plus anciens sont supprimés. Par défaut : { $default }.

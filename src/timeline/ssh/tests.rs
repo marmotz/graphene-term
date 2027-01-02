@@ -1164,3 +1164,213 @@ fn a_replayed_announce_withdraws_the_earlier_offers() {
     session.feed(&announce(TOKEN, 2, "me@web", TOKEN_B));
     assert_eq!(offered(&session), None);
 }
+
+/// A `shell-mode` sent with `token`, giving `shell_token`.
+fn shell_mode(token: &str, id: u64, kind: &str, name: &str, shell_token: &str) -> String {
+    signal_from(
+        token,
+        &format!("shell-mode;{id};{kind};{};{shell_token}", b64(name)),
+    )
+}
+
+fn enter_shell(token: &str, id: u64, name: &str) -> String {
+    signal_from(token, &format!("enter;{id};{};{}", b64(name), b64("/root")))
+}
+
+fn cwd_from(token: &str, path: &str) -> String {
+    signal_from(token, &format!("cwd;{}", b64(path)))
+}
+
+/// A prompt, a command and its end, all sent with `token`.
+fn run_with(session: &mut Session, token: &str, command: &str) {
+    session.feed(&format!(
+        "{}$ {command}\r\n{}out\r\n{}",
+        signal_from(token, "prompt"),
+        signal_from(token, &format!("start;{}", b64(command))),
+        signal_from(token, "end;0"),
+    ));
+}
+
+/// A session at the prompt of a shell of `kind` started by the command `command`.
+fn sub_shell(command: &str, kind: &str) -> Session {
+    let mut session = Session::new(100);
+    session.feed(&format!("{}$ {command}\r\n{}", prompt(), start(command)));
+    session.feed(&shell_mode(TOKEN, 5, kind, "box", TOKEN_A));
+    session.feed(&enter_shell(TOKEN_A, 5, "box"));
+    session
+}
+
+#[test]
+fn shell_announces_are_parsed() {
+    let name = b64("box");
+    for (field, kind) in [
+        ("local", LevelKind::Local),
+        ("container", LevelKind::Container),
+    ] {
+        assert_eq!(
+            signals(&signal(&format!("shell-mode;7;{field};{name};{TOKEN_A}"))),
+            [Signal::ShellMode {
+                id: 7,
+                kind,
+                name: "box".to_owned(),
+                token: TOKEN_A.to_owned()
+            }]
+        );
+    }
+    for fields in [
+        format!("shell-mode;7;remote;{name};{TOKEN_A}"),
+        format!("shell-mode;7;local;{name}"),
+        format!("shell-mode;7;local;{name};abc"),
+        format!("shell-mode;x;local;{name};{TOKEN_A}"),
+        // The token of the session is never given to another shell.
+        format!("shell-mode;7;local;{name};{TOKEN}"),
+    ] {
+        assert_eq!(signals(&signal(&fields)), [], "{fields}");
+    }
+}
+
+#[test]
+fn a_local_sub_shell_keeps_full_blocks_on_this_machine() {
+    let mut session = sub_shell("bash", "local");
+    assert!(session.timeline.take_ssh_events().is_empty());
+    assert_eq!(remote_host(&session), None);
+    session.feed(&cwd_from(TOKEN_A, "/srv"));
+    run_with(&mut session, TOKEN_A, "ls");
+    assert_eq!(
+        session.timeline.marked_dir().get(),
+        Some(std::path::PathBuf::from("/srv"))
+    );
+    session.feed(&leave(5, 0));
+    assert_eq!(session.timeline.marked_dir().get(), None);
+    session.feed(&format!("{}{}$ ", end(0), prompt()));
+
+    let blocks = session.timeline.blocks();
+    let commands: Vec<&str> = blocks.iter().map(|block| block.command.as_str()).collect();
+    assert_eq!(commands, ["bash", "ls"]);
+    assert_eq!(hosts(&session), [None, None]);
+    assert_eq!(blocks[1].directory, Some("/srv".into()));
+    assert!(!blocks[0].remote_output && !blocks[1].remote_output);
+    // Its token is worth nothing anymore.
+    run_with(&mut session, TOKEN_A, "late");
+    assert_eq!(session.timeline.blocks().len(), 2);
+}
+
+#[test]
+fn a_container_shell_is_remote() {
+    let mut session = sub_shell("docker exec -it box bash", "container");
+    assert_eq!(remote_host(&session), Some("box"));
+    run_with(&mut session, TOKEN_A, "ls");
+    assert_eq!(hosts(&session), [None, Some("box")]);
+    assert!(session.timeline.blocks()[0].remote_output);
+    assert_eq!(session.timeline.marked_dir().get(), None);
+}
+
+#[test]
+fn a_shell_which_was_not_announced_cannot_enter() {
+    let mut session = connecting();
+    session.feed(&enter_shell(TOKEN_A, 5, "box"));
+    // Nor one announced with a token unknown here.
+    session.feed(&shell_mode(TOKEN_B, 6, "local", "box", TOKEN_A));
+    session.feed(&enter_shell(TOKEN_A, 6, "box"));
+    assert_eq!(session.timeline.current().phase, Phase::Running);
+    assert!(session.timeline.blocks().is_empty());
+}
+
+#[test]
+fn a_sub_shell_of_a_host_stays_on_it() {
+    let mut session = connecting();
+    session.feed(&signal(&format!("ssh-mode;1;{};{TOKEN_B}", b64("me@prod"))));
+    session.feed(&enter_shell(TOKEN_B, 1, "me@prod"));
+    session.feed(&format!(
+        "$ su\r\n{}",
+        signal_from(TOKEN_B, &format!("start;{}", b64("su")))
+    ));
+    session.feed(&shell_mode(TOKEN_B, 5, "local", "bash", TOKEN_A));
+    session.feed(&enter_shell(TOKEN_A, 5, "bash"));
+    session.feed(&cwd_from(TOKEN_A, "/root"));
+    assert_eq!(remote_host(&session), Some("me@prod"));
+    assert_eq!(session.timeline.remote().unwrap().cwd, "/root");
+    assert_eq!(session.timeline.current().host.as_deref(), Some("me@prod"));
+    assert_eq!(session.timeline.marked_dir().get(), None);
+    // An `ssh` from there is announced as coming from the host.
+    session.timeline.take_ssh_events();
+    let other = "cccccccccccccccccccccccccccccccc";
+    session.feed(&signal_from(
+        TOKEN_A,
+        &format!("ssh-mode;9;{};{other}", b64("me@db")),
+    ));
+    let events = session.timeline.take_ssh_events();
+    assert!(
+        matches!(&events[..], [SshEvent::ModeRequest { from: Some(from), .. }] if &**from == "me@prod"),
+        "{events:?}"
+    );
+}
+
+/// The marks a shell or its prompt theme sends inside an integrated sub-shell cut
+/// nothing, like those of the integrated shell itself.
+#[test]
+fn the_marks_of_a_sub_shell_cut_nothing() {
+    const C: &str = "\x1b]133;C\x07";
+    const D: &str = "\x1b]133;D;1\x07";
+    let mut session = Session::new(100);
+    session.feed(&format!("{}$ fish\r\n{}{C}", prompt(), start("fish")));
+    session.feed(&shell_mode(TOKEN, 5, "local", "fish", TOKEN_A));
+    session.feed(&format!("{}{D}", enter_shell(TOKEN_A, 5, "fish")));
+    session.feed(&format!(
+        "{}$ ls\r\n{}{C}a\r\n{D}{}",
+        signal_from(TOKEN_A, "prompt"),
+        signal_from(TOKEN_A, &format!("start;{}", b64("ls"))),
+        signal_from(TOKEN_A, "end;0"),
+    ));
+    let blocks = session.timeline.blocks();
+    let commands: Vec<&str> = blocks.iter().map(|block| block.command.as_str()).collect();
+    assert_eq!(commands, ["fish", "ls"]);
+    assert_eq!(blocks[1].status, Status::Success);
+}
+
+#[test]
+fn the_levels_of_sub_shells_are_restored() {
+    let mut session = sub_shell("bash", "local");
+    let links = session.timeline.saved_links();
+    let saved = serde_json::to_string(&links).unwrap();
+    let mut restored = Session::new(100);
+    restored
+        .timeline
+        .restore_links(serde_json::from_str(&saved).unwrap());
+    restored.timeline.set_replaying(true);
+    run_with(&mut restored, TOKEN_A, "ls");
+    restored.timeline.set_replaying(false);
+    assert_eq!(restored.timeline.current().host, None);
+    assert_eq!(restored.timeline.blocks().len(), 1);
+    run_with(&mut session, TOKEN_A, "ls");
+    // A layout saved before sub-shells holds `ssh` connections only.
+    let old = saved.replace("\"kind\":\"Local\",", "");
+    assert_ne!(old, saved);
+    serde_json::from_str::<Vec<Link>>(&old).unwrap();
+}
+
+#[test]
+fn a_connection_dropped_from_a_sub_shell_is_reconnected_from_its_machine() {
+    let mut session = sub_shell("bash", "local");
+    session.feed(&format!(
+        "$ ssh prod\r\n{}",
+        signal_from(TOKEN_A, &format!("start;{}", b64("ssh prod")))
+    ));
+    session.feed(&announce(TOKEN_A, 1, "me@prod", TOKEN_B));
+    session.feed(&signal_from(TOKEN_A, "end;255"));
+    assert_eq!(offers(&session).last(), Some(&Some(("ssh prod", None))));
+}
+
+#[test]
+fn a_sub_shell_exiting_with_255_offers_nothing() {
+    let mut session = sub_shell("bash", "local");
+    session.feed(&leave(5, 255));
+    assert!(offers(&session).iter().all(Option::is_none));
+    assert!(
+        session
+            .timeline
+            .blocks()
+            .iter()
+            .all(|block| block.status != Status::Failure(255))
+    );
+}

@@ -133,6 +133,9 @@ pub struct Config {
     /// `scrollback.standard_marks`: the OSC 133 marks of a shell without the
     /// integration cut command blocks.
     pub standard_marks: bool,
+    /// `scrollback.subshell_integration`: a shell started from an integrated one keeps
+    /// the integration.
+    pub subshell_integration: bool,
     pub cursor: CursorConfig,
     pub keyboard: KeyboardConfig,
     pub word_separators: String,
@@ -193,6 +196,7 @@ impl Default for Config {
             },
             scrollback_lines: 10_000,
             standard_marks: true,
+            subshell_integration: true,
             cursor: CursorConfig {
                 shape: CursorShape::Block,
                 blinking: false,

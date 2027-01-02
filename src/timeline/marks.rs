@@ -111,6 +111,11 @@ impl Marks {
         self.directory.set(None);
     }
 
+    /// The directory of a local sub-shell, told by its integration.
+    pub(super) fn tell_directory(&self, directory: PathBuf) {
+        self.directory.set(Some(directory));
+    }
+
     /// Whether a mark may start or end a command.
     fn cuts(&self) -> bool {
         !self.integrated || self.nested.as_ref().is_some_and(|nested| nested.open)
@@ -176,7 +181,7 @@ impl Timeline {
         // On a connected host, an empty host name or `localhost` is not this machine.
         if !self.marks.enabled
             || !self.marks.cuts()
-            || !self.levels.is_empty()
+            || self.remote().is_some()
             || !is_local_host(host, opener::hostname().as_deref())
         {
             return;
@@ -266,9 +271,7 @@ impl Timeline {
                 if let Some(block) = self.block_mut(id) {
                     block.end_directory = Some(PathBuf::from(path));
                 }
-                if let Some(level) = self.levels.last_mut() {
-                    level.cwd = path.clone();
-                }
+                self.level_directory(path);
             }
             Signal::End { status } => self.end_nesting(term, *status, offset, replayed, now),
             // The `end` was missed: the integrated shell is back at its prompt.

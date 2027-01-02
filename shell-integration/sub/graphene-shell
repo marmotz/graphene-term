@@ -1,0 +1,59 @@
+# Graphene Term: the `bash`, `zsh` and `fish` typed in an integrated shell.
+#
+# Run by the functions of the integration scripts:
+#   graphene-shell check <shell> args...  succeeds when the shell is an interactive one
+#                                         to integrate;
+#   graphene-shell run <shell> args...    announces it to Graphene and runs it with the
+#                                         scripts.
+# Anything else is run by the function itself, untouched. See
+# docs/dev/architecture/command-blocks.md.
+
+graphene_root=${0%/sub/*}
+. "$graphene_root/sub/common.sh"
+
+action=$1
+graphene_name=$2
+shift 2
+
+# Only the flags of an interactive shell: no script, no -c, nothing which changes what
+# it reads at start.
+graphene_login=0
+private=
+for arg in "$@"; do
+  case $arg in
+    -i) ;;
+    -l | --login | -il | -li) graphene_login=1 ;;
+    -P | --private | --interactive)
+      [ "$graphene_name" = fish ] || exit 1
+      [ "$arg" = --interactive ] || private=1
+      ;;
+    *) [ "$action" = run ] || exit 1 ;;
+  esac
+done
+
+if [ "$action" = check ]; then
+  graphene_wanted && [ -f "$graphene_root/sub/inject.sh" ]
+  exit
+fi
+
+graphene_session
+graphene_draw || exec "$graphene_name" "$@"
+
+graphene_announce local "$graphene_name"
+# Ctrl+C before the shell takes the terminal still sends `leave`.
+trap : INT QUIT
+(
+  graphene_token=$graphene_connection
+  graphene_dir=$graphene_root
+  # Run by bash, which counts this script as a shell level.
+  [ -z "${BASH_VERSION-}" ] || SHLVL=$((SHLVL - 1))
+  set --
+  [ -z "$private" ] || set -- --private
+  . "$graphene_root/sub/inject.sh"
+  printf '\033]6973;%s;enter;%s;%s;%s\033\\' "$graphene_token" "$graphene_id" \
+    "$(graphene_b64 "$graphene_name")" "$(graphene_b64 "$HOME")"
+  exec "$graphene_name" "$@"
+)
+status=$?
+graphene_leave "$status"
+exit "$status"

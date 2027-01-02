@@ -75,7 +75,9 @@ panneaux.
   demandes de mot de passe ; les vôtres s'écrivent dans les paramètres avec un aperçu en direct, ou se créent depuis le texte sélectionné :
   [triggers](docs/fr/triggers.md).
 - **Intégration shell automatique** pour zsh, bash et fish, sans modifier vos fichiers
-  de configuration : [intégration shell](docs/fr/command-blocks.md#intégration-shell).
+  de configuration : [intégration shell](docs/fr/command-blocks.md#intégration-shell). Un `bash`,
+  `zsh` ou `fish` que vous y tapez la garde :
+  [shells tapés dans un shell intégré](docs/fr/command-blocks.md#shells-tapés-dans-un-shell-intégré).
 - **Blocs dans les autres shells** : nushell et tout shell qui envoie les marques standard
   OSC 133 ont aussi des blocs, avec leur statut et leur durée, aussi dans `sudo -i` ou `docker exec` :
   [shells sans l'intégration](docs/fr/command-blocks.md#shells-sans-lintégration).

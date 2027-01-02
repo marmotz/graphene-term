@@ -1,5 +1,5 @@
-//! Remote sessions opened through `ssh`: the levels of the timeline, and the signals
-//! that drive them.
+//! Shells reached from the integrated one, through `ssh` or a sub-shell wrapper: the
+//! levels of the timeline, and the signals that drive them.
 //!
 //! The `ssh` wrapper and the script it runs on the remote host send
 //! ([`crate::timeline::signals`]):
@@ -11,6 +11,17 @@
 //! ESC ] 6973 ; <token> ; cwd ; <directory, base64> ST
 //! ESC ] 6973 ; <token> ; unsupported ; <user@host, base64> ; <reason, base64> ST
 //! ```
+//!
+//! The wrappers of `shell-integration/sub/`, which start a shell typed in an integrated
+//! one (also through `sudo`, `su` or a container), announce it instead with
+//!
+//! ```text
+//! ESC ] 6973 ; <token> ; shell-mode ; <id> ; <local | container> ; <name, base64> ; <shell token> ST
+//! ```
+//!
+//! which asks nothing; `enter` and `leave` follow as for `ssh`. A `local` shell runs on
+//! the machine of the shell which started it: its blocks keep that host, none on this
+//! machine, and their paths stay clickable.
 //!
 //! `id` is a number the wrapper draws for each connection: it pairs `enter` and
 //! `leave`, so a connection that never opened a level cannot close the one below it.
@@ -35,7 +46,7 @@ use alacritty_terminal::term::Term;
 use serde::{Deserialize, Serialize};
 
 use crate::timeline::signals::{Origin, Signal, decode_base64};
-use crate::timeline::{BlockId, Phase, Status, Timeline, detach};
+use crate::timeline::{BlockId, Phase, Status, Timeline, content_rows, detach};
 
 /// Longest directory carried by a `cwd` signal, in bytes (`PATH_MAX` on Linux); a
 /// longer one is ignored.
@@ -70,7 +81,27 @@ pub struct Reconnect {
     pub from: Option<Arc<str>>,
 }
 
-/// A connection announced by `ssh-mode`.
+/// What announcing a connection did.
+enum Announced {
+    Recorded,
+    /// Its id or token is already recorded; `true` when both are, as when replayed.
+    Known(bool),
+    NoRoom,
+}
+
+/// Where the shell of a level runs.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum LevelKind {
+    /// A host reached by `ssh`.
+    #[default]
+    Remote,
+    /// The machine of the shell which started it.
+    Local,
+    /// A container: its files are not those of the machine which started it.
+    Container,
+}
+
+/// A connection announced by `ssh-mode`, or a shell by `shell-mode`.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Link {
     id: u64,
@@ -78,7 +109,7 @@ pub struct Link {
     token: String,
     /// The connection it was opened from, `None` from the local shell.
     parent: Option<u64>,
-    /// `user@host`.
+    /// `user@host`, or the name of the shell of a sub-shell.
     host: String,
     /// The name typed for the host, without user nor port; `None` in the layouts and
     /// from the wrappers which predate it.
@@ -88,6 +119,8 @@ pub struct Link {
     /// when it is too long, and in the older layouts.
     #[serde(default)]
     command: Option<String>,
+    #[serde(default)]
+    kind: LevelKind,
     /// The home directory on the host, from `enter`; `None` before it.
     home: Option<String>,
     /// Ended by a `leave`: its token is worth nothing anymore.
@@ -102,21 +135,23 @@ impl fmt::Debug for Link {
             .field("parent", &self.parent)
             .field("host", &self.host)
             .field("alias", &self.alias)
+            .field("kind", &self.kind)
             .field("home", &self.home)
             .field("closed", &self.closed)
             .finish_non_exhaustive()
     }
 }
 
-/// A remote shell the pane is in.
+/// A shell the pane is in, above the one Graphene started.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Level {
     /// The number of the connection, from its `enter` signal.
     pub id: u64,
-    /// `user@host`.
+    /// `user@host`, or the name of a sub-shell.
     pub host: Arc<str>,
     /// The name typed for the host, as announced by `ssh-mode`.
     pub alias: Option<Arc<str>>,
+    pub kind: LevelKind,
     /// The home directory on the host.
     pub home: String,
     /// The current directory on the host, from the last `cwd` signal; empty before it.
@@ -155,6 +190,16 @@ pub(super) fn parse(kind: &[u8], value: &[u8]) -> Option<Signal> {
             },
             // The integration does not depend on it: an invalid one is left out.
             alias: field().and_then(host),
+        }),
+        b"shell-mode" => Some(Signal::ShellMode {
+            id: number(field()?)?,
+            kind: match field()? {
+                b"local" => LevelKind::Local,
+                b"container" => LevelKind::Container,
+                _ => return None,
+            },
+            name: host(field()?)?,
+            token: connection_token(field()?)?,
         }),
         b"enter" => Some(Signal::Enter {
             id: number(field()?)?,
@@ -242,9 +287,38 @@ fn host(field: &[u8]) -> Option<String> {
 }
 
 impl Timeline {
-    /// The remote shell the pane is in, the innermost one of nested connections.
+    /// The remote shell the pane is in, the innermost one of nested connections, local
+    /// sub-shells aside.
     pub fn remote(&self) -> Option<&Level> {
-        self.levels.last()
+        self.levels
+            .iter()
+            .rfind(|level| level.kind != LevelKind::Local)
+    }
+
+    /// The host of the blocks drawn now, `None` on this machine.
+    pub(super) fn block_host(&self) -> Option<Arc<str>> {
+        self.remote().map(|level| level.host.clone())
+    }
+
+    /// The `user@host` of the connection `id`, or of the one it was opened from for a
+    /// local sub-shell; `None` on this machine.
+    fn effective_host(&self, id: u64) -> Option<Arc<str>> {
+        let mut link = self.link(id)?;
+        while link.kind == LevelKind::Local {
+            link = self.link(link.parent?)?;
+        }
+        Some(link.host.as_str().into())
+    }
+
+    /// The directory told by the integration of the innermost shell: it is also that of
+    /// the local sub-shells' enclosing host, for the title.
+    pub(super) fn level_directory(&mut self, path: &str) {
+        for level in self.levels.iter_mut().rev() {
+            path.clone_into(&mut level.cwd);
+            if level.kind != LevelKind::Local {
+                return;
+            }
+        }
     }
 
     /// Takes the events queued since the last call, oldest first.
@@ -257,7 +331,7 @@ impl Timeline {
     pub fn remote_homes<'a>(&'a self, host: &'a str) -> impl Iterator<Item = &'a str> {
         self.links
             .iter()
-            .filter(move |link| link.host == host)
+            .filter(move |link| link.kind != LevelKind::Local && link.host == host)
             .filter_map(|link| link.home.as_deref())
     }
 
@@ -280,6 +354,11 @@ impl Timeline {
     /// The name typed for the host of the connection `id`, as announced by `ssh-mode`.
     pub(super) fn link_alias(&self, id: u64) -> Option<Arc<str>> {
         self.link(id)?.alias.as_deref().map(Into::into)
+    }
+
+    /// Where the shell of the connection `id` runs.
+    pub(super) fn link_kind(&self, id: u64) -> LevelKind {
+        self.link(id).map(|link| link.kind).unwrap_or_default()
     }
 
     /// The `user@host` of the open connection whose token is `token`.
@@ -327,7 +406,8 @@ impl Timeline {
             | Signal::Stashed
             | Signal::Entered { .. }
             | Signal::Cwd { .. }
-            | Signal::SshMode { .. } => self
+            | Signal::SshMode { .. }
+            | Signal::ShellMode { .. } => self
                 .levels
                 .last()
                 .is_some_and(|level| self.descends(level.id, link.id)),
@@ -342,7 +422,7 @@ impl Timeline {
         let link = self.link(id)?;
         Some(Reconnect {
             command: link.command.clone()?,
-            from: link.parent.and_then(|parent| self.link_host(parent)),
+            from: link.parent.and_then(|parent| self.effective_host(parent)),
         })
     }
 
@@ -375,47 +455,35 @@ impl Timeline {
         token: Option<String>,
         alias: Option<String>,
     ) {
-        let parent = match origin {
-            Origin::Local => None,
-            Origin::Connection(token) => match self.open_link(token) {
-                Some(link) => Some(link.id),
-                None => return,
-            },
+        let Some(parent) = self.parent_of(origin) else {
+            return;
         };
         if let Some(token) = token {
-            let mut taken = self
-                .links
-                .iter()
-                .filter(|link| link.id == id || link.token == token)
-                .peekable();
-            if taken.peek().is_some() {
-                // The block of a connection already recorded, replayed.
-                if taken.any(|link| link.id == id && link.token == token) {
-                    self.current.remote_output = true;
-                    self.current.connection = Some(id);
+            match self.open_link_for(id, token, parent, host.clone(), LevelKind::Remote) {
+                Announced::Recorded => {
                     self.withdraw_reconnects();
+                    self.current.connection = Some(id);
+                    let command = Some(self.current.command.clone())
+                        .filter(|command| !command.is_empty() && command.len() <= MAX_COMMAND_LEN);
+                    if let Some(link) = self.links.last_mut() {
+                        link.alias = alias;
+                        link.command = command;
+                    }
                 }
-                return;
+                // The block of a connection already recorded, replayed.
+                Announced::Known(replayed) => {
+                    if replayed {
+                        self.current.connection = Some(id);
+                        self.withdraw_reconnects();
+                    }
+                    return;
+                }
+                // Even without room to record it: `ssh` runs all the same.
+                Announced::NoRoom => {
+                    self.withdraw_reconnects();
+                    return;
+                }
             }
-            // Even without room to record it: `ssh` runs all the same.
-            self.current.remote_output = true;
-            self.withdraw_reconnects();
-            if self.links.len() >= MAX_LINKS && !self.forget_link() {
-                return;
-            }
-            self.current.connection = Some(id);
-            let command = Some(self.current.command.clone())
-                .filter(|command| !command.is_empty() && command.len() <= MAX_COMMAND_LEN);
-            self.links.push(Link {
-                id,
-                token,
-                parent,
-                host: host.clone(),
-                alias,
-                command,
-                home: None,
-                closed: false,
-            });
         } else if parent.is_some() {
             // Only a shell opened before connection tokens announces none.
             return;
@@ -423,9 +491,72 @@ impl Timeline {
             self.current.remote_output = true;
             self.withdraw_reconnects();
         }
-        let from = parent.and_then(|parent| self.link_host(parent));
+        let from = parent.and_then(|parent| self.effective_host(parent));
         self.ssh_events
             .push(SshEvent::ModeRequest { id, host, from });
+    }
+
+    /// A `shell-mode` sent with the token of `origin`: records the sub-shell, which may
+    /// then enter. Ignored like an `ssh-mode`.
+    pub(super) fn announce_shell(
+        &mut self,
+        origin: &Origin,
+        id: u64,
+        kind: LevelKind,
+        name: String,
+        token: String,
+    ) {
+        if let Some(parent) = self.parent_of(origin) {
+            self.open_link_for(id, token, parent, name, kind);
+        }
+    }
+
+    /// The connection the shell of `origin` is in, `Some(None)` for the local one;
+    /// `None` for a token without an open connection.
+    fn parent_of(&self, origin: &Origin) -> Option<Option<u64>> {
+        match origin {
+            Origin::Local => Some(None),
+            Origin::Connection(token) => self.open_link(token).map(|link| Some(link.id)),
+        }
+    }
+
+    /// Records the connection `id`, which is given `token`, and marks the current block
+    /// when what it shows is from elsewhere.
+    fn open_link_for(
+        &mut self,
+        id: u64,
+        token: String,
+        parent: Option<u64>,
+        host: String,
+        kind: LevelKind,
+    ) -> Announced {
+        let elsewhere = kind != LevelKind::Local;
+        let mut taken = self
+            .links
+            .iter()
+            .filter(|link| link.id == id || link.token == token)
+            .peekable();
+        if taken.peek().is_some() {
+            let replayed = taken.any(|link| link.id == id && link.token == token);
+            self.current.remote_output |= elsewhere && replayed;
+            return Announced::Known(replayed);
+        }
+        self.current.remote_output |= elsewhere;
+        if self.links.len() >= MAX_LINKS && !self.forget_link() {
+            return Announced::NoRoom;
+        }
+        self.links.push(Link {
+            id,
+            token,
+            parent,
+            host,
+            alias: None,
+            command: None,
+            kind,
+            home: None,
+            closed: false,
+        });
+        Announced::Recorded
     }
 
     /// Drops the oldest ended connection which no other one was opened from, to make
@@ -494,7 +625,7 @@ impl Timeline {
             .position(|level| self.link(level.id).is_some_and(|link| link.closed));
         if let Some(depth) = gone {
             self.levels.truncate(depth);
-            self.current.host = self.levels.last().map(|level| level.host.clone());
+            self.current.host = self.block_host();
         }
         let entered = self
             .links
@@ -553,6 +684,7 @@ impl Timeline {
                 id,
                 host: link.host.as_str().into(),
                 alias: link.alias.as_deref().map(Into::into),
+                kind: link.kind,
                 home: home.clone(),
                 cwd: String::new(),
             });
@@ -568,7 +700,7 @@ impl Timeline {
         self.levels.truncate(common);
         self.levels.extend(chain.drain(common..));
         // The current block is drawn by that shell.
-        self.current.host = self.levels.last().map(|level| level.host.clone());
+        self.current.host = self.block_host();
     }
 
     /// Ends the connection `id` and those opened from it.
@@ -627,6 +759,7 @@ impl Timeline {
         else {
             return;
         };
+        let sub_shell = self.levels[depth].kind != LevelKind::Remote;
         self.levels.truncate(depth);
         self.progress = None;
         let reconnect = self.reconnect_offer(id, status);
@@ -639,12 +772,16 @@ impl Timeline {
             let output = detach(term, self.scrollback);
             self.finish(term, output, Status::from_signal(status), offset);
             self.evict();
-        } else {
+        } else if !sub_shell || self.current.editing || content_rows(term.grid()) > 0 {
             let status = match status {
-                Some(SSH_FAILED) => Status::Failure(SSH_FAILED),
+                Some(SSH_FAILED) if !sub_shell => Status::Failure(SSH_FAILED),
                 _ => Status::Empty,
             };
             self.finish_prompt(term, status, offset);
+        } else {
+            // Its last command ended before it exited, as fish tells for `exit`:
+            // nothing is left to close.
+            self.current.host = self.block_host();
         }
         if let Some(block) = self.block_mut(closed) {
             block.reconnect = reconnect;

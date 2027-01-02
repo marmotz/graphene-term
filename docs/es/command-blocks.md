@@ -9,6 +9,7 @@ seleccionar, copiar y plegar.
 Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).
 
 - [Integración con el shell](#integración-con-el-shell)
+- [Shells escritos en un shell integrado](#shells-escritos-en-un-shell-integrado)
 - [Shells sin la integración](#shells-sin-la-integración)
 - [Sesiones SSH](#sesiones-ssh)
 - [Bloques](#bloques)
@@ -30,10 +31,10 @@ un pequeño script de integración que carga en su shell al iniciarlo.
   modifican, y se cargan como de costumbre. Los temas de prompt como powerlevel10k
   siguen funcionando.
 - **El shell que inicia Graphene** está integrado, y también los hosts a los que
-  accede con `ssh` desde él (consulte [Sesiones SSH](#sesiones-ssh)). Un shell que
-  inicie dentro de él (escribiendo `bash`, `sudo -i` o `docker exec`) tiene bloques cuando
-  envía las marcas estándar (consulte
-  [Shells dentro de un shell integrado](#shells-dentro-de-un-shell-integrado)).
+  accede con `ssh` desde él (consulte [Sesiones SSH](#sesiones-ssh)) y los
+  [shells que escribe en él](#shells-escritos-en-un-shell-integrado). Otro shell iniciado
+  dentro de él (`sudo -i`, `docker exec`) tiene bloques cuando envía las marcas estándar
+  (consulte [Shells dentro de un shell integrado](#shells-dentro-de-un-shell-integrado)).
 - **macOS**: el shell se inicia como shell de inicio de sesión, como en Terminal.app.
   El Bash del sistema (3.2) tiene bloques pero no el [editor de entrada](input-editor.md);
   zsh, el shell por defecto de macOS, tiene soporte completo.
@@ -46,6 +47,31 @@ entorno de Graphene:
 ```bash
 GRAPHENE_SHELL_INTEGRATION=0 graphene
 ```
+
+## Shells escritos en un shell integrado
+
+Escriba `bash`, `zsh` o `fish` en un shell integrado: el nuevo shell también está
+integrado, sin nada que configurar. Sus comandos forman bloques completos, con su línea de
+comando, estado, directorio, copia, reejecución, búsqueda en el historial y el
+[editor de entrada](input-editor.md). Lo mismo ocurre en los shells que inicie desde ahí y
+en un host al que acceda con `ssh`.
+
+- **Qué se integra**: un shell que usted mismo usa, solo o con `-i`, `-l` o `--login`
+  (también `-P` y `--private` para fish). Con cualquier otra cosa (un script, `-c`, otra
+  opción), en una tubería o en un script, el comando se ejecuta tal como lo escribió.
+- **El primer bloque** es el del comando que escribió (`bash`): termina cuando arranca el
+  nuevo shell. Los bloques siguientes son los de ese shell, hasta que sale.
+- **Su configuración tiene prioridad**: una función suya llamada `bash`, `zsh` o `fish` no
+  se toca, y `command bash` inicia un shell normal. Un shell iniciado de otro modo (por su
+  ruta, como `/bin/bash`, o con `exec`) es un shell normal.
+- **Notificación**: ninguna avisa del final del shell que escribió.
+- **Para desactivarlo**: desmarque **Integrar subshells** en la sección **Historial**
+  de la [ventana de ajustes](configuration.md#ventana-de-ajustes), o ponga
+  [`scrollback.subshell_integration`](configuration.md#scrollback) en `false`. Se aplica
+  desde el comando siguiente, también en los shells ya abiertos.
+
+Un archivo de inicio del nuevo shell que lo sustituya (`exec fish` al final de
+`~/.bashrc`) lo deja sin bloques: escriba ahí `command bash`, o desactive el ajuste.
 
 ## Shells sin la integración
 
@@ -90,9 +116,11 @@ sigue terminando en su marca.
 
 ### Shells dentro de un shell integrado
 
-Un shell iniciado por un comando de un shell integrado, como `sudo -i`, `docker exec` o
-`bash` escrito a mano, también se divide en bloques cuando envía las marcas. Esto funciona
-también dentro de una [sesión SSH](#sesiones-ssh).
+Un shell iniciado por un comando de un shell integrado, como `sudo -i` o `docker exec`,
+también se divide en bloques cuando envía las marcas. Esto funciona también dentro de una
+[sesión SSH](#sesiones-ssh). Los
+[shells que usted escribe](#shells-escritos-en-un-shell-integrado) no necesitan nada de
+esto.
 
 - **Desde su primer comando**: el bloque del comando externo (`sudo -i`) termina ahí, y
   los bloques siguientes son los del shell interno, hasta que termina el comando externo.

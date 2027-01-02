@@ -743,6 +743,7 @@ pub enum SettingsField {
     RemoteControl,
     ScrollbackLines,
     StandardMarks,
+    SubshellIntegration,
     BlocksShowDuration,
     BlocksShowExitCode,
     BlocksShowStartTime,
@@ -805,7 +806,7 @@ pub enum SettingsField {
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 80] = [
+    pub const ALL: [SettingsField; 81] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -831,6 +832,7 @@ impl SettingsField {
         SettingsField::RemoteControl,
         SettingsField::ScrollbackLines,
         SettingsField::StandardMarks,
+        SettingsField::SubshellIntegration,
         SettingsField::BlocksShowDuration,
         SettingsField::BlocksShowExitCode,
         SettingsField::BlocksShowStartTime,
@@ -1676,6 +1678,7 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::RemoteControl => "remote-control",
         SettingsField::ScrollbackLines => "scrollback-lines",
         SettingsField::StandardMarks => "standard-marks",
+        SettingsField::SubshellIntegration => "subshell-integration",
         SettingsField::BlocksShowDuration => "blocks-show-duration",
         SettingsField::BlocksShowExitCode => "blocks-show-exit-code",
         SettingsField::BlocksShowStartTime => "blocks-show-start-time",

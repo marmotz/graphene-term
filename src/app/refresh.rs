@@ -15,6 +15,7 @@ use crate::terminal::layout::GridLayout;
 use crate::terminal::pane;
 use crate::terminal::progress::{self, Progress, ProgressState, ProgressView};
 use crate::theme::palette::Palette;
+use crate::timeline::shell_integration;
 use crate::workspace::ProgressSource;
 
 #[cfg(target_os = "macos")]
@@ -299,6 +300,7 @@ impl Session {
         self.sync_triggers();
         self.blocks = new.blocks;
         self.standard_marks = new.standard_marks;
+        shell_integration::set_subshells(new.subshell_integration);
         self.sync_bars();
         self.notifications = new.notifications.clone();
         self.tab_position = new.tab_position.into();

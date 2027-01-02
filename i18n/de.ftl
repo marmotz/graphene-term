@@ -453,6 +453,7 @@ settings-field = { $field ->
     [remote-control] Fernsteuerung erlauben
     [scrollback-lines] Behaltene Zeilen
     [standard-marks] Blöcke aus Standardmarken
+    [subshell-integration] Sub-Shells integrieren
     [history-enabled] Verlauf aufzeichnen
     [history-max-size-mb] Maximale Größe (MiB)
     [history-max-age-days] Maximales Alter (Tage)
@@ -567,6 +568,7 @@ settings-field-hint = { $field ->
     [remote-control] Der Befehl graphene ctl kann Fenster, Tabs und Bereiche auflisten. Standard: an.
     [scrollback-lines] Verlaufszeilen, die jeder Bereich behält. Standard: { $default }.
     [standard-marks] Shells ohne die Integration, auch in einer integrierten (sudo -i, docker exec), trennen Blöcke mit ihren OSC-133-Marken und teilen ihr Verzeichnis mit OSC 7 mit. Standard: an.
+    [subshell-integration] Eine in einer Shell von Graphene getippte bash, zsh oder fish behält vollständige Befehlsblöcke, Verlauf und Verzeichnis. Standard: an.
     [history-enabled] Befehle und Ausgaben, auf diesem Rechner verschlüsselt, erkannte Geheimnisse verdeckt. Standard: aus.
     [history-max-size-mb] Darüber werden die ältesten Blöcke entfernt. Standard: { $default }.
     [history-max-age-days] Ältere Blöcke werden entfernt. Standard: { $default }.
