@@ -46,6 +46,7 @@ toggle-fold-all = Alle Blöcke ein- / ausklappen
 fold-block = Block einklappen
 unfold-block = Block ausklappen
 rerun-block = Block erneut ausführen
+ssh-reconnect = SSH neu verbinden
 watch-block = Block bei jeder Änderung erneut ausführen
 stop-watch = Überwachung beenden
 block-submenu = Block
@@ -93,6 +94,7 @@ filter-count = { $total ->
 block-menu = Blockmenü
 rerun-no-command = Dieser Block hat keinen Befehl, der erneut ausgeführt werden kann.
 rerun-other-host = Der Prompt ist nicht auf dem Host, auf dem dieser Befehl lief.
+reconnect-no-connection = Es gibt keine abgebrochene Verbindung, die neu aufgebaut werden kann.
 rerun-no-directory-change = Diese Shell kann nicht in das Verzeichnis des Blocks wechseln.
 rerun-directory-title = Im Verzeichnis des Blocks ausführen?
 rerun-directory-message = Der Prompt ist nicht mehr in dem Verzeichnis, in dem dieser Befehl lief.
@@ -823,6 +825,7 @@ help-sheet-key = { $key ->
     [new-line] Neue Zeile, ohne den Befehl auszuführen
     [palette-choose] Einen Eintrag auswählen
     [palette-run] Den Eintrag ausführen
+    [palette-split-host] Den SSH-Host rechts / darunter öffnen
     [palette-help] Die Hilfe des Eintrags öffnen
    *[palette-close] Die Palette schließen
 }
@@ -836,6 +839,13 @@ palette-snippets = Snippets
 palette-launch = Profile und Layouts
 palette-modes = Modi
 palette-bookmarks = Lesezeichen
+palette-hosts = SSH-Hosts
+# $host: a host name of the SSH configuration, or a destination such as user@server.
+connect-host = Mit { $host } verbinden
+# Foot of the command palette, after the keys opening the selected SSH host.
+palette-host-tab = Neuer Tab
+palette-host-right = Rechts
+palette-host-down = Darunter
 secret-answer = Die Antwort auf die endgültige Frage
 secret-author = marmotz auf GitHub
 secret-graphene = Graphene
@@ -929,6 +939,7 @@ action-description = { $action ->
     [watch-block] Führt den Befehl eines Blocks bei jeder Dateiänderung erneut aus.
     [stop-watch] Beendet die erneute Ausführung eines Blocks bei Dateiänderungen.
     [rerun-block] Führt den Befehl des ausgewählten oder letzten Blocks erneut aus.
+    [ssh-reconnect] Führt den ssh-Befehl der letzten fehlgeschlagenen oder abgebrochenen Verbindung erneut aus.
     [toggle-bookmark] Markiert den ausgewählten (oder letzten) Block oder entfernt sein Lesezeichen. Markierte Blöcke bleiben, wenn der Verlauf voll ist.
     [name-bookmark] Benennt das Lesezeichen des ausgewählten (oder letzten) Blocks und setzt es bei Bedarf.
     [previous-bookmark] Wählt den markierten Block darüber aus.

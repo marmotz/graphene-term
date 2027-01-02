@@ -454,7 +454,7 @@ fn leaf_spawn(
 }
 
 /// `command` as a line of a shell: the words it would change are quoted.
-fn command_line(command: &[String]) -> String {
+pub(super) fn command_line(command: &[String]) -> String {
     let plain = |c: char| c.is_ascii_alphanumeric() || "_-./:=,@%+".contains(c);
     let words: Vec<String> = command
         .iter()

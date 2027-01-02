@@ -80,6 +80,12 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
 - **SSH sessions**: `ssh` to a host and keep command blocks and the prompt editor
   there, with nothing to install on it:
   [SSH sessions](docs/en/command-blocks.md#ssh-sessions).
+- **SSH hosts in the command palette**: the hosts of `~/.ssh/config`, or a destination you
+  type, opened in a new tab or a split pane:
+  [hosts in the command palette](docs/en/command-blocks.md#hosts-in-the-command-palette).
+- **SSH reconnection**: when a connection fails or drops, run its `ssh` command again from a
+  button on the block, the command palette or a shortcut:
+  [reconnecting](docs/en/command-blocks.md#reconnecting).
 - **Rich prompt editor**: click to move the cursor, select with the mouse or
   `Shift+Arrow`, editor shortcuts: [input editor](docs/en/input-editor.md).
 - **Input methods (IME)**: Chinese, Japanese and Korean text, emoji and composed
@@ -118,7 +124,7 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
 - **Profiles**: named sets of command, directory, environment, theme, colors, font and tab color for a pane, with a
   default one: [profiles](docs/en/profiles-and-layouts.md). They and their rules are
   [edited in the settings](docs/en/profiles-and-layouts.md#editing-in-the-settings).
-- **Automatic profile switching**: a pane changes colors, font and tab color by rules on the user, the ssh host, the
+- **Automatic profile switching**: a pane changes colors, font and tab color by rules on the user, the ssh host (alias or `HostName`), the
   directory or the running command: [automatic switching](docs/en/profiles-and-layouts.md#automatic-switching).
 - **Layouts**: tabs with their colors, icons and groups, splits and what each pane starts, described in a file or captured from the window:
   [layouts](docs/en/profiles-and-layouts.md#layout-files). Edit them

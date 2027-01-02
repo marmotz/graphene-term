@@ -3,7 +3,8 @@ use std::sync::Arc;
 use super::*;
 use crate::timeline::signals::{Chunk, Scanner};
 use crate::timeline::testing::{
-    Session, TOKEN, TOKEN_A, TOKEN_B, base64, end, enter, leave, prompt, signal, signal_from, start,
+    Session, TOKEN, TOKEN_A, TOKEN_B, base64, end, enter, leave, prompt, signal, signal_from,
+    start, texts,
 };
 
 /// The signals a scanner finds in `bytes`.
@@ -54,6 +55,8 @@ fn remote_signals_are_parsed() {
     let stream = [
         signal(&format!("ssh-mode;7;{host}")),
         signal(&format!("ssh-mode;8;{host};{TOKEN_A}")),
+        signal(&format!("ssh-mode;9;{host};{TOKEN_A};{}", b64("web"))),
+        signal(&format!("ssh-mode;10;{host};{TOKEN_A};!!")),
         signal(&format!("enter;7;{host};{}", b64("/home/me"))),
         signal("leave;7;255"),
         signal("leave;7"),
@@ -67,12 +70,27 @@ fn remote_signals_are_parsed() {
             Signal::SshMode {
                 id: 7,
                 host: "me@prod".to_owned(),
-                token: None
+                token: None,
+                alias: None
             },
             Signal::SshMode {
                 id: 8,
                 host: "me@prod".to_owned(),
-                token: Some(TOKEN_A.to_owned())
+                token: Some(TOKEN_A.to_owned()),
+                alias: None
+            },
+            Signal::SshMode {
+                id: 9,
+                host: "me@prod".to_owned(),
+                token: Some(TOKEN_A.to_owned()),
+                alias: Some("web".to_owned())
+            },
+            // The integration does not depend on the alias.
+            Signal::SshMode {
+                id: 10,
+                host: "me@prod".to_owned(),
+                token: Some(TOKEN_A.to_owned()),
+                alias: None
             },
             Signal::Enter {
                 id: 7,
@@ -175,11 +193,11 @@ fn only_a_command_ended_by_the_connection_is_timed() {
 }
 
 #[test]
-fn leave_at_the_prompt_ends_the_block_as_empty() {
+fn a_dropped_connection_at_the_prompt_ends_the_block_as_failed() {
     let mut session = connected();
     session.feed(&format!("\r\nConnection closed\r\n{}", leave(1, 255)));
     let block = &session.timeline.blocks()[1];
-    assert_eq!(block.status, Status::Empty);
+    assert_eq!(block.status, Status::Failure(255));
     assert_eq!(block.host.as_deref(), Some("me@prod"));
     assert_eq!(remote_host(&session), None);
     assert_eq!(session.timeline.current().host, None);
@@ -865,4 +883,284 @@ fn the_home_directories_of_a_host_outlive_its_connection() {
     session.feed(&leave(1, 0));
     assert_eq!(homes(&session, "me@prod"), ["/home/me"]);
     assert!(homes(&session, "me@elsewhere").is_empty());
+}
+
+/// A session at the prompt of `me@prod`, typed as `web`.
+fn linked_by_alias() -> Session {
+    let mut session = connecting();
+    session.feed(&from(
+        TOKEN,
+        &format!("ssh-mode;1;{};{TOKEN_A};{}", b64("me@prod"), b64("web")),
+    ));
+    session.feed(&format!(
+        "Welcome\r\n{}{}$ ",
+        enter_from(TOKEN_A, 1, "me@prod"),
+        from(TOKEN_A, "prompt")
+    ));
+    session
+}
+
+fn alias(session: &Session) -> Option<&str> {
+    session.timeline.remote()?.alias.as_deref()
+}
+
+#[test]
+fn a_level_keeps_the_alias_announced_for_its_connection() {
+    assert_eq!(alias(&linked_by_alias()), Some("web"));
+    assert_eq!(alias(&linked()), None);
+}
+
+#[test]
+fn the_alias_survives_a_reattach() {
+    let saved = linked_by_alias();
+    let mut session = replaying(&saved);
+    session.feed("output\r\n");
+    session.timeline.set_replaying(false);
+    assert_eq!(alias(&session), Some("web"));
+}
+
+#[test]
+fn a_layout_saved_without_an_alias_is_read() {
+    let mut saved = serde_json::to_value(linked_by_alias().timeline.saved_links()).unwrap();
+    saved[0].as_object_mut().unwrap().remove("alias");
+    let links: Vec<Link> = serde_json::from_value(saved).unwrap();
+    assert_eq!(links[0].alias, None);
+    assert_eq!(links[0].host, "me@prod");
+}
+
+#[test]
+fn an_announced_alias_is_bounded() {
+    let mut session = connecting();
+    let alias = "a".repeat(MAX_HOST_LEN + 1);
+    session.feed(&from(
+        TOKEN,
+        &format!("ssh-mode;1;{};{TOKEN_A};{}", b64("me@prod"), b64(&alias)),
+    ));
+    assert_eq!(session.timeline.link_alias(1).unwrap().len(), MAX_HOST_LEN);
+}
+
+#[test]
+fn a_closed_connection_at_the_prompt_ends_the_block_as_empty() {
+    let mut session = linked();
+    session.feed(&leave(1, 0));
+    let block = &session.timeline.blocks()[1];
+    assert_eq!((block.status, &block.reconnect), (Status::Empty, &None));
+}
+
+/// The offer to reconnect of each block.
+fn offers(session: &Session) -> Vec<Option<(&str, Option<&str>)>> {
+    session
+        .timeline
+        .blocks()
+        .iter()
+        .map(|block| {
+            let offer = block.reconnect.as_ref()?;
+            Some((offer.command.as_str(), offer.from.as_deref()))
+        })
+        .collect()
+}
+
+/// A session where `ssh prod` announced its connection, without entering yet.
+fn announced() -> Session {
+    let mut session = connecting();
+    session.feed(&announce(TOKEN, 1, "me@prod", TOKEN_A));
+    session
+}
+
+#[test]
+fn a_connection_dropped_during_a_remote_command_can_be_reconnected() {
+    let mut session = linked();
+    session.feed(&format!(
+        "top\r\n{}",
+        from(TOKEN_A, &format!("start;{}", b64("top")))
+    ));
+    session.feed(&leave(1, 255));
+    // The local end of `ssh` changes nothing.
+    session.feed(&format!("{}{}$ ", end(255), prompt()));
+    assert_eq!(offers(&session), [None, Some(("ssh prod", None))]);
+    assert_eq!(session.timeline.blocks()[1].status, Status::Failure(255));
+}
+
+#[test]
+fn a_connection_dropped_at_the_prompt_keeps_the_message_of_ssh() {
+    let mut session = linked();
+    session.feed(&format!("\r\nBroken pipe\r\n{}", leave(1, 255)));
+    assert_eq!(offers(&session), [None, Some(("ssh prod", None))]);
+    let header = texts(&session.timeline.blocks()[1].header);
+    assert!(header.contains(&"Broken pipe".to_owned()), "{header:?}");
+}
+
+#[test]
+fn a_failed_connection_can_be_reconnected() {
+    // With the integration, which sends `leave`, and with the mode `off`, which does not.
+    for left in [leave(1, 255), String::new()] {
+        let mut session = announced();
+        session.feed(&format!("refused\r\n{left}{}", end(255)));
+        assert_eq!(offers(&session), [Some(("ssh prod", None))]);
+    }
+}
+
+#[test]
+fn only_the_status_255_offers_to_reconnect() {
+    for status in [0, 1, 130] {
+        let mut session = announced();
+        session.feed(&end(status));
+        assert_eq!(offers(&session), [None]);
+
+        let mut session = linked();
+        session.feed(&format!("x\r\n{}", from(TOKEN_A, "start;")));
+        session.feed(&leave(1, status));
+        assert_eq!(offers(&session), [None, None]);
+    }
+}
+
+#[test]
+fn a_status_255_without_a_connection_offers_nothing() {
+    let mut session = connecting();
+    session.feed(&end(255));
+    assert_eq!(offers(&session), [None]);
+    // The mark of a connection does not outlive its block.
+    let mut session = announced();
+    session.feed(&end(0));
+    session.command("false", &[], 255);
+    assert_eq!(offers(&session), [None, None]);
+}
+
+#[test]
+fn a_command_too_long_is_not_kept_to_reconnect() {
+    let command = format!("ssh {}", "a".repeat(MAX_COMMAND_LEN));
+    let mut session = Session::new(100);
+    session.feed(&format!("{}$ {}", prompt(), start(&command)));
+    session.feed(&announce(TOKEN, 1, "me@prod", TOKEN_A));
+    session.feed(&end(255));
+    assert_eq!(offers(&session), [None]);
+}
+
+#[test]
+fn a_nested_connection_is_reconnected_from_the_host_it_was_typed_on() {
+    let mut session = nested();
+    session.feed(&from(TOKEN_A, "leave;2;255"));
+    assert_eq!(
+        offers(&session),
+        [None, None, Some(("ssh db", Some("me@prod")))]
+    );
+
+    // It never got in.
+    let mut session = linked();
+    session.feed(&format!(
+        "ssh db\r\n{}",
+        from(TOKEN_A, &format!("start;{}", b64("ssh db")))
+    ));
+    session.feed(&announce(TOKEN_A, 2, "root@db", TOKEN_B));
+    session.feed(&from(TOKEN_A, "leave;2;255"));
+    session.feed(&from(TOKEN_A, "end;255"));
+    assert_eq!(offers(&session), [None, Some(("ssh db", Some("me@prod")))]);
+}
+
+#[test]
+fn a_dropped_outer_connection_is_the_one_to_reconnect() {
+    let mut session = nested();
+    session.feed(&leave(1, 255));
+    assert_eq!(offers(&session), [None, None, Some(("ssh prod", None))]);
+}
+
+#[test]
+fn the_offer_comes_back_with_a_replay() {
+    let mut session = replaying(&linked());
+    session.feed(&format!("$ top\r\n{}", leave(1, 255)));
+    session.timeline.set_replaying(false);
+    assert_eq!(offers(&session), [Some(("ssh prod", None))]);
+
+    // A failed connection, from its replayed announce.
+    let mut saved = announced();
+    saved.feed(&end(255));
+    let mut session = replaying(&saved);
+    session.feed(&format!("$ ssh prod\r\n{}", start("ssh prod")));
+    session.feed(&announce(TOKEN, 1, "me@prod", TOKEN_A));
+    session.feed(&end(255));
+    assert_eq!(offers(&session), [Some(("ssh prod", None))]);
+}
+
+#[test]
+fn a_connection_saved_without_alias_nor_command_offers_nothing() {
+    let links = format!(
+        r#"[{{"id":1,"token":"{TOKEN_A}","parent":null,"host":"me@prod","home":"/home/me","closed":false}}]"#
+    );
+    let mut session = Session::new(100);
+    session
+        .timeline
+        .restore_links(serde_json::from_str(&links).unwrap());
+    session.timeline.set_replaying(true);
+    session.feed(&format!("$ top\r\n{}", leave(1, 255)));
+    assert_eq!(offers(&session), [None]);
+}
+
+/// The command of the offer with the button.
+fn offered(session: &Session) -> Option<&str> {
+    let (_, offer) = session.timeline.offered_reconnect()?;
+    Some(&offer.command)
+}
+
+/// `announced`, then failed, then the prompt.
+fn failed() -> Session {
+    let mut session = announced();
+    session.feed(&format!("refused\r\n{}{}$ ", end(255), prompt()));
+    session
+}
+
+fn run_ssh(session: &mut Session, command: &str) {
+    session.feed(&format!("{command}\r\n{}", start(command)));
+}
+
+#[test]
+fn the_last_offer_is_the_one_offered() {
+    let mut session = failed();
+    assert_eq!(offered(&session), Some("ssh prod"));
+    // Another command keeps it.
+    session.command("ls", &[], 0);
+    assert_eq!(offered(&session), Some("ssh prod"));
+}
+
+#[test]
+fn a_new_announce_withdraws_the_offers() {
+    let mut session = failed();
+    run_ssh(&mut session, "ssh web");
+    // Not yet: `ssh` may end without connecting.
+    assert_eq!(offered(&session), Some("ssh prod"));
+    session.feed(&announce(TOKEN, 2, "me@web", TOKEN_B));
+    assert_eq!(offers(&session), [None]);
+    session.feed(&format!("{}{}$ ", end(255), prompt()));
+    assert_eq!(offered(&session), Some("ssh web"));
+}
+
+#[test]
+fn a_refused_announce_keeps_the_offer() {
+    let mut session = failed();
+    run_ssh(&mut session, "ssh web");
+    // The token of the failed connection, which a host may have kept.
+    session.feed(&announce(TOKEN, 2, "me@web", TOKEN_A));
+    assert_eq!(offered(&session), Some("ssh prod"));
+}
+
+#[test]
+fn an_announce_without_a_token_withdraws_the_offers() {
+    let mut session = failed();
+    run_ssh(&mut session, "ssh web");
+    session.feed(&signal(&format!("ssh-mode;2;{}", b64("me@web"))));
+    assert_eq!(offered(&session), None);
+}
+
+#[test]
+fn a_replayed_announce_withdraws_the_earlier_offers() {
+    let mut saved = failed();
+    run_ssh(&mut saved, "ssh web");
+    saved.feed(&announce(TOKEN, 2, "me@web", TOKEN_B));
+    let mut session = replaying(&saved);
+    session.feed(&format!("$ ssh prod\r\n{}", start("ssh prod")));
+    session.feed(&announce(TOKEN, 1, "me@prod", TOKEN_A));
+    session.feed(&format!("{}{}$ ", end(255), prompt()));
+    assert_eq!(offered(&session), Some("ssh prod"));
+    run_ssh(&mut session, "ssh web");
+    session.feed(&announce(TOKEN, 2, "me@web", TOKEN_B));
+    assert_eq!(offered(&session), None);
 }

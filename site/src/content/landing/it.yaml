@@ -27,7 +27,7 @@ features:
     page: command-blocks.md#vista-strutturata
   - id: command-palette
     title: Tutte le azioni a pochi tasti
-    text: La tavolozza dei comandi cerca in modo approssimato tra azioni, schede e riquadri, li raggruppa con un'icona, mostra le scorciatoie e spiega l'azione selezionata.
+    text: La tavolozza dei comandi cerca in modo approssimato tra azioni, schede, riquadri e host SSH, li raggruppa con un'icona, mostra le scorciatoie e spiega l'azione selezionata.
     screenshot:
       scene: palette
       alt: La tavolozza dei comandi aperta sopra il terminale, con l'elenco delle azioni e le scorciatoie.

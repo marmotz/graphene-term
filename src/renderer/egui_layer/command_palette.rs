@@ -13,9 +13,10 @@ use egui::{
 
 use crate::i18n::{self, ActionMsg, Lang, Msg};
 use crate::input::ActionGroup;
+use crate::input::platform::Platform;
 use crate::renderer::UiFont;
 use crate::renderer::chrome::command_palette::{
-    CommandPalette, MARGIN, PADDING, PaletteGroup, TOP, VISIBLE_ROWS,
+    CommandPalette, HostSplits, MARGIN, PADDING, PaletteGroup, TOP, VISIBLE_ROWS,
 };
 use crate::theme::palette::UiColors;
 
@@ -41,6 +42,11 @@ const KEY_INSET: f32 = 2.0;
 const KEY_GAP: f32 = 6.0;
 /// The key opening the help of the selected entry.
 const HELP_KEY: &str = "F1";
+
+/// The keys opening the selected SSH host in a new tab, to the right and below.
+const HOST_KEYS: [&str; 3] = ["Enter", "Shift+Enter", "Alt+Enter"];
+/// [`HOST_KEYS`] as macOS names them.
+const MAC_HOST_KEYS: [&str; 3] = ["Enter", "Shift+Enter", "Option+Enter"];
 
 /// What a click in the palette asks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -135,7 +141,7 @@ pub fn command_palette(
             field
         })
         .inner;
-    if footer(ui, lang, &colors) {
+    if footer(ui, lang, palette.host_hint(), &colors) {
         clicked = Some(PaletteClick::Help);
     }
     PaletteFrame {
@@ -276,6 +282,7 @@ fn group_icon(group: PaletteGroup) -> char {
         PaletteGroup::Actions(ActionGroup::Application) => '\u{e5da}', // app-window
         PaletteGroup::Snippets => '\u{e1bc}', // code
         PaletteGroup::Launch => '\u{e3fe}', // rocket-launch
+        PaletteGroup::Hosts => '\u{eae8}',  // terminal-window
         PaletteGroup::Modes => '\u{e2d8}',  // keyboard
         PaletteGroup::Bookmarks => '\u{e0ea}', // bookmark-simple
     }
@@ -288,6 +295,7 @@ fn group_title(group: PaletteGroup) -> Msg {
         PaletteGroup::Actions(group) => ActionMsg::ActionGroup(group),
         PaletteGroup::Snippets => ActionMsg::PaletteSnippets,
         PaletteGroup::Launch => ActionMsg::PaletteLaunch,
+        PaletteGroup::Hosts => ActionMsg::PaletteHosts,
         PaletteGroup::Modes => ActionMsg::PaletteModes,
         PaletteGroup::Bookmarks => ActionMsg::PaletteBookmarks,
     })
@@ -382,8 +390,9 @@ fn row(ui: &mut Ui, palette: &CommandPalette, index: usize, colors: &Colors) -> 
 }
 
 /// The foot, under a line across the box: the `F1` key in its cap and what it does, at
-/// the right edge. Returns whether it was clicked.
-fn footer(ui: &mut Ui, lang: Lang, colors: &Colors) -> bool {
+/// the right edge, and while an SSH host is selected, with its `hosts` splits, the keys
+/// opening it at the left one. Returns whether `F1` was clicked.
+fn footer(ui: &mut Ui, lang: Lang, hosts: Option<HostSplits>, colors: &Colors) -> bool {
     let small = FontId::proportional(UiFont::Chrome.size());
     let line = ui.fonts_mut(|fonts| fonts.row_height(&small));
     let width = ui.available_width();
@@ -401,11 +410,59 @@ fn footer(ui: &mut Ui, lang: Lang, colors: &Colors) -> bool {
         small.clone(),
         colors.dim,
     );
-    let key = painter.layout_no_wrap(HELP_KEY.to_owned(), small, colors.text);
-    let cap_width = key.size().x + 2.0 * KEY_PADDING;
+    let key = painter.layout_no_wrap(HELP_KEY.to_owned(), small.clone(), colors.text);
+    let cap_left = label.left() - KEY_GAP - key.size().x - 2.0 * KEY_PADDING;
+    let cap = key_cap(&painter, pos2(cap_left, top), key, line, colors);
+    if let Some(splits) = hosts {
+        let keys = match Platform::current() {
+            Platform::Mac => MAC_HOST_KEYS,
+            Platform::Linux => HOST_KEYS,
+        };
+        let places = [
+            (true, ActionMsg::PaletteHostTab),
+            (splits.right, ActionMsg::PaletteHostRight),
+            (splits.down, ActionMsg::PaletteHostDown),
+        ];
+        let mut left = rect.left() + PADDING + TEXT_PADDING;
+        for (name, (_, place)) in keys.into_iter().zip(places).filter(|(_, (on, _))| *on) {
+            let key = painter.layout_no_wrap(name.to_owned(), small.clone(), colors.text);
+            let text = painter.layout_no_wrap(
+                i18n::text(lang, &Msg::Action(place)).into_string(),
+                small.clone(),
+                colors.dim,
+            );
+            let text_left = left + key.size().x + 2.0 * KEY_PADDING + KEY_GAP;
+            let end = text_left + text.size().x;
+            // A narrow window leaves the last ones out rather than covering the help.
+            if end + SHORTCUT_GAP > cap.left() {
+                break;
+            }
+            key_cap(&painter, pos2(left, top), key, line, colors);
+            painter.galley(pos2(text_left, top), text, colors.dim);
+            left = end + SHORTCUT_GAP;
+        }
+    }
+    let hit = Rect::from_min_max(pos2(cap.left(), rect.top()), pos2(right, rect.bottom()));
+    ui.interact(
+        hit,
+        Id::unique("palette_help"),
+        Sense::click() - Sense::FOCUSABLE,
+    )
+    .clicked()
+}
+
+/// The cap of the key named by `key`, whose left and text top are at `at`, the text
+/// being `line` points high. Returns the rectangle of the cap.
+fn key_cap(
+    painter: &egui::Painter,
+    at: egui::Pos2,
+    key: std::sync::Arc<egui::Galley>,
+    line: f32,
+    colors: &Colors,
+) -> Rect {
     let cap = Rect::from_min_size(
-        pos2(label.left() - KEY_GAP - cap_width, top - KEY_INSET),
-        vec2(cap_width, line + 2.0 * KEY_INSET),
+        pos2(at.x, at.y - KEY_INSET),
+        vec2(key.size().x + 2.0 * KEY_PADDING, line + 2.0 * KEY_INSET),
     );
     painter.rect(
         cap,
@@ -414,14 +471,8 @@ fn footer(ui: &mut Ui, lang: Lang, colors: &Colors) -> bool {
         Stroke::new(1.0, colors.border),
         StrokeKind::Inside,
     );
-    painter.galley(pos2(cap.left() + KEY_PADDING, top), key, colors.text);
-    let hit = Rect::from_min_max(pos2(cap.left(), rect.top()), pos2(right, rect.bottom()));
-    ui.interact(
-        hit,
-        Id::unique("palette_help"),
-        Sense::click() - Sense::FOCUSABLE,
-    )
-    .clicked()
+    painter.galley(pos2(cap.left() + KEY_PADDING, at.y), key, colors.text);
+    cap
 }
 
 #[cfg(test)]

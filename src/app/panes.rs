@@ -12,6 +12,7 @@ use crate::i18n::{self, Msg, TerminalMsg};
 use crate::input::mouse;
 use crate::mux::control::PaneLaunch;
 use crate::platform::editor::Launch;
+use crate::renderer::chrome::command_palette::HostPlace;
 use crate::renderer::chrome::dialog::{Answer, CloseRequest, Target};
 use crate::state::session::{Placement, SESSION_VERSION, WindowKind, WindowSnapshot};
 use crate::state::window_state::{self, WindowState};
@@ -24,7 +25,7 @@ use crate::workspace::tree::Axis;
 use crate::workspace::{self, Workspace};
 
 use super::application::spawn_new_window;
-use super::layouts::restored_pane;
+use super::layouts::{self, restored_pane};
 use super::tmux_actions::{TmuxAction, program_to_kill};
 use super::toast::ToastNotice;
 use super::{Drag, Overlay, Session};
@@ -165,6 +166,24 @@ impl Session {
         self.focus_changed(old);
         self.tips_split();
         Some(id)
+    }
+
+    /// Opens a shell of the default profile where `place` says and types `ssh <host>`
+    /// in it: the integration of the shell follows the connection, and the pane stays
+    /// once it ends.
+    pub(super) fn open_host(&mut self, host: &str, place: HostPlace) {
+        let start = PaneStart::shell();
+        let id = match place {
+            HostPlace::NewTab => self.new_tab_with(start),
+            HostPlace::SplitRight => self.split_with(Axis::Horizontal, 0.5, start),
+            HostPlace::SplitDown => self.split_with(Axis::Vertical, 0.5, start),
+        };
+        let Some(pane) = id.and_then(|id| self.workspace.pane_mut(id)) else {
+            return;
+        };
+        pane.startup_line = Some(ssh_line(host));
+        // Without shell integration nothing tells when the shell reads.
+        pane.type_startup_line();
     }
 
     /// Runs the editor of `launch` next to the pane `beside` (see
@@ -573,6 +592,8 @@ pub(super) struct PaneStart<'a> {
     pub cwd: Option<PathBuf>,
     /// Its program and arguments, instead of those of the profile.
     pub program: Option<Vec<String>>,
+    /// The shell, whatever the program of the profile.
+    pub shell: bool,
 }
 
 impl<'a> PaneStart<'a> {
@@ -584,21 +605,39 @@ impl<'a> PaneStart<'a> {
         }
     }
 
+    /// A pane running the shell of the default profile, without its command.
+    pub(super) fn shell() -> Self {
+        Self {
+            shell: true,
+            ..Self::default()
+        }
+    }
+
     /// A pane started by `graphene ctl` as `launch` asks.
     pub(super) fn of(launch: &'a PaneLaunch) -> Self {
         Self {
             profile: launch.profile.as_deref(),
             cwd: launch.cwd.as_ref().map(PathBuf::from),
             program: launch.command.clone().filter(|command| !command.is_empty()),
+            shell: false,
         }
     }
 
     /// `spec` with the directory and the program asked for.
     pub(super) fn over(self, mut spec: SpawnSpec) -> SpawnSpec {
         spec.cwd = self.cwd.or(spec.cwd);
-        spec.program = self.program.or(spec.program);
+        spec.program = if self.shell {
+            None
+        } else {
+            self.program.or(spec.program)
+        };
         spec
     }
+}
+
+/// The line connecting a shell to the SSH destination `host`.
+fn ssh_line(host: &str) -> String {
+    layouts::command_line(&["ssh".to_owned(), host.to_owned()])
 }
 
 /// What a new pane is spawned with, and the name of its profile: the profile

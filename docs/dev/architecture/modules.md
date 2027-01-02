@@ -201,6 +201,7 @@ src/
     secrets.rs       the secret rules: the ones of secrets.default.toml, shipped with the
                      application, changed and completed by [[secrets.rules]] (pure)
     ssh.rs           the [ssh] section: mode of a host, entry of [ssh.hosts] written
+    ssh_config.rs    host names of ~/.ssh/config, `Include` followed, read only
     triggers.rs      triggers.toml: its [[trigger]] entries read one by one (TriggerConfig)
     values.rs        values of the options that are not plain numbers or strings
     watcher.rs       config-watcher thread: notify on the config directory, themes/, shaders/, profiles/ and layouts/, debounced

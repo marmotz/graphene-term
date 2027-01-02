@@ -1,5 +1,7 @@
 use super::*;
-use crate::timeline::testing::{Session, end, start};
+use crate::timeline::testing::{
+    Session, TOKEN, TOKEN_A, TOKEN_B, base64, end, leave, prompt, signal_from, start,
+};
 
 const READY: Prompt = Prompt {
     editing: true,
@@ -255,5 +257,90 @@ fn a_watched_command_runs_in_the_directory_of_its_block() {
             READY
         ),
         Err(Unavailable::NoDirectoryChange)
+    );
+}
+
+/// `ssh-mode` of the connection `id` to `host`, giving it `token`, sent with `signer`.
+fn announce(signer: &str, id: u64, host: &str, token: &str) -> String {
+    let host = base64(host.as_bytes());
+    signal_from(signer, &format!("ssh-mode;{id};{host};{token}"))
+}
+
+/// A session at the local prompt after `command`, an `ssh` which failed.
+fn failed_ssh(command: &str) -> Session {
+    let mut session = Session::new(100);
+    session.feed(&format!("{}$ {command}\r\n{}", prompt(), start(command)));
+    session.feed(&announce(TOKEN, 1, "me@prod", TOKEN_A));
+    session.feed(&format!("refused\r\n{}{}$ ", end(255), prompt()));
+    session
+}
+
+#[test]
+fn a_failed_connection_is_reconnected_at_the_prompt() {
+    let session = failed_ssh("ssh prod");
+    assert_eq!(reconnect(&session.timeline, READY), Ok("ssh prod"));
+    assert_eq!(
+        reconnect(
+            &session.timeline,
+            Prompt {
+                editing: false,
+                ..READY
+            }
+        ),
+        Err(Unavailable::Refused(Refusal::NotAtPrompt))
+    );
+    assert_eq!(
+        reconnect(
+            &session.timeline,
+            Prompt {
+                runnable: false,
+                ..READY
+            }
+        ),
+        Err(Unavailable::Refused(Refusal::CannotKeepLine))
+    );
+}
+
+#[test]
+fn nothing_is_reconnected_without_a_dropped_connection() {
+    assert_eq!(
+        reconnect(&one_block().timeline, READY),
+        Err(Unavailable::NoConnection)
+    );
+}
+
+#[test]
+fn a_command_with_hidden_characters_is_not_reconnected() {
+    let session = failed_ssh("ssh pr\u{202e}od");
+    assert_eq!(
+        reconnect(&session.timeline, READY),
+        Err(Unavailable::Refused(Refusal::HiddenCharacter))
+    );
+}
+
+#[test]
+fn a_nested_connection_is_reconnected_only_from_its_level() {
+    let mut session = Session::new(100);
+    session.feed(&format!("{}$ ssh prod\r\n{}", prompt(), start("ssh prod")));
+    session.feed(&announce(TOKEN, 1, "me@prod", TOKEN_A));
+    session.feed(&signal_from(
+        TOKEN_A,
+        &format!("enter;1;{};{}", base64(b"me@prod"), base64(b"/home/me")),
+    ));
+    session.feed(&signal_from(TOKEN_A, "prompt"));
+    session.feed(&format!(
+        "$ ssh db\r\n{}",
+        signal_from(TOKEN_A, &format!("start;{}", base64(b"ssh db")))
+    ));
+    session.feed(&announce(TOKEN_A, 2, "root@db", TOKEN_B));
+    session.feed(&signal_from(TOKEN_A, "leave;2;255"));
+    session.feed(&signal_from(TOKEN_A, "end;255"));
+    session.feed(&signal_from(TOKEN_A, "prompt"));
+    assert_eq!(reconnect(&session.timeline, READY), Ok("ssh db"));
+    // Back on the local shell, `ssh db` would run from the wrong machine.
+    session.feed(&format!("{}{}$ ", leave(1, 0), prompt()));
+    assert_eq!(
+        reconnect(&session.timeline, READY),
+        Err(Unavailable::OtherHost)
     );
 }

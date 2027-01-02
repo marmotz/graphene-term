@@ -62,13 +62,17 @@ Part of the [architecture](../architecture.md).
   and of the current block: `Block::directory` at the prompt, `Block::end_directory`
   while the command runs. Each block records
   the host of the level it was opened in (`Block::host`).
-  `ssh-mode;<id>;<user@host>;<connection token>` and
+  `ssh-mode;<id>;<user@host>;<connection token>;<alias>` and
   `unsupported;<user@host>;<reason>` (reason cut at 64 characters, without control or
   invisible characters) are queued as `SshEvent`s for the UI thread, which
   answers the former (see below) and shows an error toast for the latter. A mode request carries
   `from`, the host of the connection which signed it (none from the local shell), that the
   dialog names under its title; announced hosts lose their control and invisible
-  characters, and the dialog cuts the middle of a long one. A journal replay
+  characters, and the dialog cuts the middle of a long one. `alias` is the destination as
+  typed, without `ssh://`, user, final `/` nor the port of a URL: `Link::alias` keeps it
+  (absent from older layouts and wrappers), `Level::alias` and `RuleContext::host_alias`
+  carry it to the rules of profiles, whose `host` tests match it or the `HostName`. The
+  displayed host and the keys of `[ssh.hosts]` stay those of `user@host`. A journal replay
   rebuilds the levels and drops the events. Text fields are base64, numbers decimal.
   An `ssh-mode` also marks the current block (`Block::remote_output`), where no path is
   detected: `ssh` started through an alias is not recognized from the command line, and a
@@ -76,6 +80,22 @@ Part of the [architecture](../architecture.md).
   does not, except for want of room in the registry.
   `path_lookup::blocks_link` applies the same notion of remote output to `file:` links:
   `Pane::link_at` drops them there, and `open_link` checks it again for the hint mode.
+- Connections to reconnect: `Link::command` keeps the command line running `ssh` (left out
+  past 4096 bytes, never cut; absent from older layouts), and the announce marks the
+  current block with the connection. When `ssh` exits with 255, `Block::reconnect` gets
+  the command and `from`, the host it was typed on (none for the local shell): on the
+  block `leave` closes during a remote command; at the remote prompt, on the block
+  `leave` ends as `Failure(255)` instead of empty, which keeps the message of `ssh`; and,
+  when no `enter` came (failed connection, mode `off`, dialog cancelled), on the marked
+  block at its `end`. A connection handed to `ssh` before `ssh-mode` offers nothing. A
+  remote shell which exits with the 255 of its last command is taken for a dropped
+  connection. A replay rebuilds the offers from the signals and the saved links.
+  An `ssh-mode` which is not refused, replayed ones included, clears the earlier offers.
+  `Timeline::offered_reconnect` is the last block still holding one: the only one with the
+  button (`frame::offer_reconnect`, in the chevron's column under the assistant button),
+  and the one `rerun::reconnect` reads for the button's tooltip, the palette and the
+  `ssh_reconnect` action. The command runs through `Pane::execute_command`, only when the
+  host of the prompt is `from`.
 - Signal origins: a host never gets the session token. The wrapper draws a token of 32
   hex characters for each connection, announces it in `ssh-mode`, signed with the token
   of its own shell, and gives only that one to the host; `leave` keeps the token of the

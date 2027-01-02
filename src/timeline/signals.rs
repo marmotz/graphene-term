@@ -117,11 +117,13 @@ pub enum Signal {
     Stashed,
     /// The `ssh` wrapper asks for the integration mode of `host` (`user@host`), and
     /// announces the token it gives the host. `token` is `None` from a wrapper which
-    /// predates these tokens.
+    /// predates these tokens, `alias` (the name typed for the host) from one which
+    /// predates it.
     SshMode {
         id: u64,
         host: String,
         token: Option<String>,
+        alias: Option<String>,
     },
     /// The shell integration runs on `host`, whose home directory is `home`.
     Enter { id: u64, host: String, home: String },

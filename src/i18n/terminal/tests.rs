@@ -63,6 +63,7 @@ pub(in crate::i18n) fn all_messages() -> Vec<TerminalMsg> {
         TerminalMsg::RerunNoCommand,
         TerminalMsg::RerunOtherHost,
         TerminalMsg::RerunNoDirectoryChange,
+        TerminalMsg::ReconnectNoConnection,
         TerminalMsg::WatchRemote,
         TerminalMsg::WatchNoThread,
         TerminalMsg::WatchIndicator,

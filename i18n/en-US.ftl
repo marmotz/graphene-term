@@ -48,6 +48,7 @@ toggle-fold-all = Fold / unfold all blocks
 fold-block = Fold block
 unfold-block = Unfold block
 rerun-block = Rerun block
+ssh-reconnect = Reconnect SSH
 watch-block = Rerun block on each change
 stop-watch = Stop watching
 # Submenu of the right-click menu holding the actions on the clicked block.
@@ -97,6 +98,7 @@ filter-count = { $total ->
 block-menu = Block menu
 rerun-no-command = This block has no command to run again.
 rerun-other-host = The prompt is not on the host this command ran on.
+reconnect-no-connection = There is no dropped connection to reconnect.
 rerun-no-directory-change = This shell cannot go to the directory of the block.
 rerun-directory-title = Run in the directory of the block?
 rerun-directory-message = The prompt is no longer in the directory this command ran in.
@@ -853,6 +855,7 @@ help-sheet-key = { $key ->
     [new-line] New line, without running the command
     [palette-choose] Choose an entry
     [palette-run] Run the entry
+    [palette-split-host] Open the SSH host to the right / below
     [palette-help] Open the help of the entry
    *[palette-close] Close the palette
 }
@@ -866,6 +869,13 @@ palette-snippets = Snippets
 palette-launch = Layouts and profiles
 palette-modes = Modes
 palette-bookmarks = Bookmarks
+palette-hosts = SSH hosts
+# $host: a host name of the SSH configuration, or a destination such as user@server.
+connect-host = Connect to { $host }
+# Foot of the command palette, after the keys opening the selected SSH host.
+palette-host-tab = New tab
+palette-host-right = Right
+palette-host-down = Below
 secret-answer = The Answer to the Ultimate Question
 secret-author = marmotz on GitHub
 secret-graphene = Graphene
@@ -963,6 +973,7 @@ action-description = { $action ->
     [watch-block] Runs the command of a block again on each file change.
     [stop-watch] Stops running a block again on file changes.
     [rerun-block] Runs the command of the selected block, or of the last one, again.
+    [ssh-reconnect] Runs again the ssh command of the last connection which failed or dropped.
     [toggle-bookmark] Marks the selected (or last) block, or removes its bookmark. Marked blocks stay when the history is full.
     [name-bookmark] Names the bookmark of the selected (or last) block, marking it first.
     [previous-bookmark] Selects the bookmarked block above.

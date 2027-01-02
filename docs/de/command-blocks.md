@@ -63,6 +63,9 @@ installiert werden. Auch ein vom Host aus gestartetes `ssh` behält die Integrat
   wenn die Skripte nicht geschrieben werden können, meldet ein Hinweis in der Ecke der
   Bereiche **Befehlsblöcke auf benutzer@host nicht verfügbar** mit dem Grund, und die
   Sitzung läuft normal weiter. Ein Klick schließt den Hinweis.
+- **Abgebrochene Verbindung**: Geht die Verbindung an der Eingabeaufforderung des Hosts
+  verloren (`ssh` endet mit dem Code 255), wird der Block dieser Eingabeaufforderung als
+  fehlgeschlagen markiert und behält die Meldung von `ssh`. Von dort aus können Sie [neu verbinden](#neu-verbinden).
 - **Reines `ssh`**: `command ssh host` umgeht die Integration für eine Verbindung. Eine
   eigene Funktion `ssh` hat Vorrang vor der von Graphene. Eine Verbindung mit einem
   entfernten Befehl, ohne Terminal (`-T`, `-N`, `-W`, `-f`...) oder so in
@@ -87,6 +90,52 @@ merkt sich nichts.
 
 Wurde das `ssh` von einem Host aus gestartet, sagt das eine Zeile unter dem Titel:
 **Angefordert von user@host**.
+
+### Hosts in der Befehlspalette
+
+Die [Befehlspalette](tabs-and-panes.md#befehlspalette) listet die Hosts aus
+`~/.ssh/config` als Einträge **Mit … verbinden** in der Gruppe **SSH-Hosts**; tippen Sie
+`ssh`, um nur diese zu sehen.
+
+- Die Namen sind die der `Host`-Zeilen, auch aus eingebundenen Dateien (`Include`).
+  Muster (`*`, `?`, `!`) werden nicht aufgelistet. Die Datei wird bei jedem Öffnen der
+  Palette gelesen und nie geschrieben.
+- Ein Ziel, das nicht in der Liste steht, lässt sich nach `ssh ` eintippen, etwa
+  `ssh user@server` oder `ssh ssh://user@server:2222`: Sein Eintrag steht an erster
+  Stelle. Es ist ein einzelnes Wort, Optionen werden also nicht angenommen.
+- `Enter` oder ein Klick öffnet den Host in einem neuen Tab, mit `Shift` in einem Bereich
+  rechts, mit `Alt` (`Option` unter macOS) in einem Bereich darunter. Die Fußzeile der
+  Palette nennt diese Tasten. In einem tmux-Tab, oder wenn der Bereich zum Teilen zu
+  klein ist, öffnet sich stattdessen ein neuer Tab.
+- Der Bereich startet die Shell des Standardprofils ohne den Befehl dieses Profils und
+  tippt dort `ssh host` ein: Die oben beschriebene Integration gilt, die Zeile steht im
+  Verlauf der Shell, und der Bereich bleibt nach dem Trennen offen.
+- Die Regeln des [automatischen Wechsels](profiles-and-layouts.md#automatischer-wechsel)
+  gelten wie bei einem eingetippten `ssh`: `host` passt auf den aufgelisteten Namen und auf
+  seinen `HostName`, sodass `host ~ "prod*"` Ihren Produktionsrechnern ein eigenes Aussehen
+  geben kann.
+
+### Neu verbinden
+
+Wenn `ssh` fehlschlägt oder die Verbindung abbricht (Exit-Code 255), erhält der Block unter seinem
+Pfeil zum Einklappen eine Schaltfläche **SSH neu verbinden**. Sie führt dieselbe `ssh`-Befehlszeile
+erneut aus, ob Sie sie getippt oder den Host aus der Befehlspalette geöffnet haben. Von selbst wird
+nichts erneut versucht.
+
+- Die Schaltfläche sitzt nur am letzten solchen Block und verschwindet, sobald Sie eine andere
+  SSH-Verbindung starten.
+- Dieselbe Aktion steht in der Befehlspalette, und Sie können ihr als `ssh_reconnect` ein
+  Tastenkürzel zuweisen (siehe [Tastenkürzel](keybindings.md)).
+- Der Befehl läuft nur an einem Prompt der Shell, in der Sie ihn getippt haben: der lokalen oder der
+  des Hosts, von dem aus Sie ein weiteres `ssh` gestartet haben. Wie beim
+  [erneuten Ausführen eines Befehls](#einen-befehl-erneut-ausführen) wird das Getippte beiseitegelegt, und eine Meldung
+  nennt den Grund, wenn nichts ausgeführt werden kann.
+- Ein Block, der für die Schaltfläche zu niedrig ist, hat keine: Nutzen Sie die Befehlspalette oder
+  Ihr Tastenkürzel.
+- Ein entfernter Befehl, der selbst mit dem Code 255 endet, gefolgt vom Verlassen des Hosts, wird
+  für eine abgebrochene Verbindung gehalten.
+- Eine Verbindung, die wegen ihrer Optionen ohne Integration läuft (entfernter Befehl, `-N`,
+  `-T`...), wird nicht angeboten.
 
 ## Blöcke
 

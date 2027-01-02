@@ -317,7 +317,8 @@ Der Zähler ungesehener Benachrichtigungen bleibt darüber sichtbar.
 ## Befehlspalette
 
 `Ctrl+Shift+P` öffnet die Befehlspalette: jede Aktion mit ihrem Tastenkürzel, «Snippet einfügen»,
-Ihre [Snippets](snippets.md), die offenen Tabs und Bereiche, um zu einem zu springen. Außerdem bietet sie «In den Modus … wechseln» für jeden
+Ihre [Snippets](snippets.md), die offenen Tabs und Bereiche, um zu einem zu springen, sowie die [SSH-Hosts](command-blocks.md#hosts-in-der-befehlspalette), um sich mit
+einem zu verbinden. Außerdem bietet sie «In den Modus … wechseln» für jeden
 [Modus](keybindings.md#modi), mit dem ersten dafür belegten Tastenkürzel.
 
 - Tippen zum Filtern. Die Suche ist unscharf (`nrt` findet „Nach rechts teilen“) und
@@ -334,8 +335,8 @@ Ihre [Snippets](snippets.md), die offenen Tabs und Bereiche, um zu einem zu spri
 - In der vollständigen Palette stehen, solange das Feld leer ist, die Einträge in Gruppen mit Titel: **Zuletzt
   verwendet**, höchstens die fünf zuletzt ausgeführten Aktionen, danach **Tabs** (mit den
   offenen Tabs und Bereichen), **Bereiche**, **Zwischenablage**, **Blöcke**, **Scrollen
-  und Suchen**, **Schrift**, **Anwendung**, **Snippets**, **Profile und Layouts** und
-  **Modi**. Eine kürzlich ausgeführte Aktion bleibt auch in ihrer Gruppe, und eine leere
+  und Suchen**, **Schrift**, **Anwendung**, **Snippets**, **Profile und Layouts**,
+  **SSH-Hosts** und **Modi**. Eine kürzlich ausgeführte Aktion bleibt auch in ihrer Gruppe, und eine leere
   Gruppe wird nicht angezeigt.
 - Beim Tippen ist die Liste flach, der beste Treffer zuerst, und kürzlich ausgeführte
   Aktionen entscheiden bei Gleichstand. Sie werden zwischen Starts gespeichert.

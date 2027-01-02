@@ -35,6 +35,13 @@ Part of the [architecture](../architecture.md).
   entries are every `Action::ALL` (label from `i18n`, shortcut from
   `input::shortcut_label`), then the snippets, then each tab and, for a tab holding
   several panes, each of its panes.
+- The full palette also lists the SSH hosts of `~/.ssh/config`
+  (`config::ssh_config::hosts`, read at each opening): `Command::Host(name, place)`, and,
+  for a query `ssh <destination>`, an entry of that destination listed first. `Enter` and
+  a click give their modifiers to `CommandPalette::choose`, which sets the place (new
+  tab, or a split when `HostSplits` allows it). `Session::open_host` opens the pane with
+  the default profile without its command and types `ssh <host>` as its
+  `Pane::startup_line`, as the panes of a layout do.
 - The snippets are resolved when the palette opens (`Session::snippets_here`, from the
   current directory of the active pane, `snippets::discovery::discover`) and kept by
   the overlay: `Command::Snippet(i)` indexes them. Their entry shows the name as label,

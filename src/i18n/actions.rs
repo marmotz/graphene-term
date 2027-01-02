@@ -100,6 +100,8 @@ messages! {
         FoldBlock => "fold-block",
         UnfoldBlock => "unfold-block",
         RerunBlock => "rerun-block",
+        /// Name of the action and of the button reconnecting a dropped SSH connection.
+        SshReconnect => "ssh-reconnect",
         WatchBlock => "watch-block",
         StopWatch => "stop-watch",
         /// The submenu of the pane menu acting on the clicked block.
@@ -245,6 +247,13 @@ messages! {
         PaletteLaunch => "palette-launch",
         PaletteModes => "palette-modes",
         PaletteBookmarks => "palette-bookmarks",
+        PaletteHosts => "palette-hosts",
+        /// Foot of the command palette, after the keys opening the selected SSH host.
+        PaletteHostTab => "palette-host-tab",
+        PaletteHostRight => "palette-host-right",
+        PaletteHostDown => "palette-host-down",
+        /// Command palette entry connecting to an SSH destination.
+        ConnectHost { host: String } => "connect-host",
         // Secret command palette entries.
         SecretAnswer => "secret-answer",
         SecretAuthor => "secret-author",

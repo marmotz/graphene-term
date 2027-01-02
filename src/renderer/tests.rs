@@ -385,6 +385,7 @@ fn rounded_card_leaves_its_corner_pixel_at_the_background() {
             chevron: None,
             bookmark: None,
             assistant: None,
+            reconnect: None,
             fold_progress: 1.0,
             selected: false,
             status_bar_hovered: false,

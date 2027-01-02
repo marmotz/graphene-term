@@ -61,6 +61,9 @@ An `ssh` started from the host keeps the integration too.
   when the scripts cannot be written, a note in the corner of the panes says **Command
   blocks unavailable on user@host** with the reason, and the session goes on as a plain
   one. A click closes the note.
+- **Dropped connection**: when the connection is lost at the prompt of the host (`ssh`
+  exits with the status 255), the block of that prompt is marked as failed and keeps the
+  message of `ssh`. You can [reconnect](#reconnecting) from there.
 - **Plain `ssh`**: `command ssh host` skips the integration for one connection. An
   `ssh` function of your own wins over Graphene's. A connection with a remote command,
   without a terminal (`-T`, `-N`, `-W`, `-f`...), or set so in `~/.ssh/config`
@@ -84,6 +87,47 @@ remembers nothing.
 
 When the `ssh` was started from a host, a line under the title says so: **Requested from
 user@host**.
+
+### Hosts in the command palette
+
+The [command palette](tabs-and-panes.md#command-palette) lists the hosts of
+`~/.ssh/config` as **Connect to** entries, in the **SSH hosts** group; type `ssh` to see
+only them.
+
+- The names are those of the `Host` lines, included files (`Include`) too. Patterns
+  (`*`, `?`, `!`) are not listed. The file is read each time the palette opens, and
+  never written.
+- A destination which is not listed can be typed after `ssh `, such as
+  `ssh user@server` or `ssh ssh://user@server:2222`: its entry comes first. It is a
+  single word, so options are not accepted.
+- `Enter` or a click opens the host in a new tab, with `Shift` in a pane to the right,
+  with `Alt` (`Option` on macOS) in a pane below. The foot of the palette recalls these
+  keys. In a tmux tab, or when the pane is too small to split, a new tab opens instead.
+- The pane runs the shell of the default profile, without the command of that profile,
+  and types `ssh host` in it: the integration above applies, the line is in the history
+  of the shell, and the pane stays open after the disconnection.
+- The rules of [automatic switching](profiles-and-layouts.md#automatic-switching) apply
+  as for a typed `ssh`: `host` matches the name listed as well as its `HostName`, so
+  `host ~ "prod*"` can give your production hosts their own look.
+
+### Reconnecting
+
+When `ssh` fails or its connection drops (exit status 255), the block gets a **Reconnect SSH**
+button under its chevron. It runs the same `ssh` command line again, whether you typed it or opened
+the host from the command palette. Nothing is retried on its own.
+
+- The button is on the last such block only, and goes away as soon as you start another SSH
+  connection.
+- The same action is in the command palette, and you can bind a shortcut to it as `ssh_reconnect`
+  (see [Keybindings](keybindings.md)).
+- The command runs only at a prompt of the shell you typed it in: the local one, or the host from
+  which you started a further `ssh`. As with [rerunning a command](#rerunning-a-command), what you
+  have typed is set aside, and a message says why when nothing can run.
+- A block too short to hold the button has none: use the command palette or your shortcut.
+- A remote command which itself exits with the status 255, followed by leaving the host, is taken
+  for a dropped connection.
+- A connection which runs without the integration because of its options (a remote command, `-N`,
+  `-T`...) is not offered.
 
 ## Blocks
 

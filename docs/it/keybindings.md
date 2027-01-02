@@ -132,6 +132,10 @@ delle cifre.
 | `Ctrl+Shift+?`  | [Promemoria delle scorciatoie](#promemoria) |
 | `Ctrl+Shift+Q`  | Uscire da Graphene         |
 
+Nella tavolozza dei comandi, su un [host SSH](command-blocks.md#host-nella-tavolozza-dei-comandi),
+`Enter` lo apre in una nuova scheda, `Shift+Enter` in un riquadro a destra e `Alt+Enter`
+(`Option+Enter` su macOS) in un riquadro sotto.
+
 ## Scorciatoie su macOS
 
 Su macOS le scorciatoie con `Cmd` sostituiscono quelle con `Ctrl`: i tasti `Ctrl` liberati vanno al programma in esecuzione nel terminale. In `keybindings.toml` si scrivono con `Cmd` (`Cmd+Shift+P`); lì puoi ripristinare le scorciatoie `Ctrl`. `Cmd` è il tasto Comando e `Alt` il tasto Opzione. Restano `Copy`, `Paste`, `Shift+Insert` e i tasti di scorrimento.
@@ -424,6 +428,7 @@ Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
 | `previous_block`, `next_block`           | Selezionare il blocco di comando precedente / successivo |
 | `select_all_blocks`, `clear_block_selection` | Selezionare tutti i blocchi / deselezionarli (nessuna scorciatoia predefinita) |
 | `rerun_block`                            | Rieseguire il comando di un blocco (nessuna scorciatoia predefinita) |
+| `ssh_reconnect`                          | Ristabilire una connessione SSH interrotta (nessuna scorciatoia predefinita) |
 | `watch_block`, `stop_watch`              | Rieseguire un blocco a ogni modifica dei file / interrompere (nessuna scorciatoia predefinita) |
 | `copy_command`, `copy_output`            | Copiare il comando / l'output di un blocco        |
 | `export_block`                           | Aprire la finestra di esportazione                |

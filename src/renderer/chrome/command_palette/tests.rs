@@ -192,10 +192,10 @@ fn keys_edit_the_query_move_and_run() {
     typed(&mut palette, "a");
     assert_eq!(palette.selected(), 0);
     assert_eq!(
-        palette.choose(1),
+        palette.choose(1, ModifiersState::empty()),
         Some(Outcome::Run(Command::Action(Action::NextTab)))
     );
-    assert_eq!(palette.choose(5), None);
+    assert_eq!(palette.choose(5, ModifiersState::empty()), None);
 }
 
 #[test]
@@ -407,7 +407,10 @@ fn a_snippet_is_chosen_by_its_index_and_never_remembered() {
         Some(Outcome::Run(Command::Snippet(0)))
     );
     typed(&mut palette, "disk");
-    assert_eq!(palette.choose(0), Some(Outcome::Run(Command::Snippet(1))));
+    assert_eq!(
+        palette.choose(0, ModifiersState::empty()),
+        Some(Outcome::Run(Command::Snippet(1)))
+    );
     assert_eq!(
         palette.recent_rank(palette.entry(&palette.matches()[0])),
         None
@@ -439,6 +442,7 @@ fn the_snippets_come_after_the_actions_and_before_the_tabs() {
             Command::Startup(_) => "startup",
             Command::Bookmark(..) => "bookmark",
             Command::MoveTab(_) => "window",
+            Command::Host(..) => "host",
         })
         .collect();
     let first_snippet = kinds.iter().position(|k| *k == "snippet").expect("listed");
@@ -539,7 +543,10 @@ fn entries_list_actions_then_tabs_and_their_panes() {
     // Pane entries are found by their program.
     let mut palette = CommandPalette::new(Lang::EnUs, entries, Vec::new());
     typed(&mut palette, "htop");
-    assert_eq!(palette.choose(0), Some(Outcome::Run(Command::Pane(second))));
+    assert_eq!(
+        palette.choose(0, ModifiersState::empty()),
+        Some(Outcome::Run(Command::Pane(second)))
+    );
 }
 
 /// A window with a pane allowing nothing, an empty clipboard and the default
@@ -817,6 +824,7 @@ fn pane_and_clipboard_actions_follow_the_context() {
         mark_for_compare: true,
         stop_watch: true,
         watch_block: true,
+        reconnect: true,
         assistant_explain: true,
         assistant_fix: true,
         copy: true,
@@ -1275,7 +1283,7 @@ fn a_secret_keyword_puts_its_entry_first_and_selected() {
         ["La grande question sur la vie, l'univers et le reste"]
     );
     assert_eq!(
-        palette.choose(0),
+        palette.choose(0, ModifiersState::empty()),
         Some(Outcome::Run(Command::Secret(Secret::Answer)))
     );
 }
@@ -1298,7 +1306,7 @@ fn secret_entries_are_hidden_from_other_queries() {
     let mut palette = CommandPalette::new(Lang::EnUs, Vec::new(), Vec::new());
     typed(&mut palette, "4");
     assert!(palette.matches().is_empty());
-    assert_eq!(palette.choose(0), None);
+    assert_eq!(palette.choose(0, ModifiersState::empty()), None);
     typed(&mut palette, "2");
     assert_eq!(labels(&palette), ["The Answer to the Ultimate Question"]);
 }
@@ -1423,7 +1431,7 @@ fn modes_have_entries_with_their_first_sequence_and_are_remembered() {
     typed(&mut palette, "resize");
     assert_eq!(labels(&palette), ["Enter Resize mode"]);
     assert_eq!(
-        palette.choose(0),
+        palette.choose(0, ModifiersState::empty()),
         Some(Outcome::Run(Command::Mode("resize".to_owned())))
     );
 }
@@ -1876,4 +1884,143 @@ fn a_pane_offers_the_previous_run_of_its_last_block() {
 
     session.command("make", &[], 0);
     assert!(read(&session).compare_previous);
+}
+
+fn host_palette(splits: HostSplits, recent: Vec<String>) -> CommandPalette {
+    let mut entries = vec![entry("New tab", Action::NewTab)];
+    entries.extend(host_entries(
+        Lang::EnUs,
+        vec!["prod-web".to_owned(), "prod".to_owned()],
+    ));
+    CommandPalette::new(Lang::EnUs, entries, recent)
+        .grouped()
+        .with_hosts(splits)
+}
+
+const ALL_SPLITS: HostSplits = HostSplits {
+    right: true,
+    down: true,
+};
+
+fn connect(host: &str, place: HostPlace) -> Option<Outcome> {
+    Some(Outcome::Run(Command::Host(host.to_owned(), place)))
+}
+
+/// What `Enter` with `mods` does on the first match of `query`.
+fn run_query(splits: HostSplits, query: &str, mods: ModifiersState) -> Option<Outcome> {
+    let mut palette = host_palette(splits, Vec::new());
+    palette.insert(query);
+    palette.key(&Key::Named(NamedKey::Enter), None, mods)
+}
+
+#[test]
+fn the_hosts_are_listed_in_their_order_and_found_by_ssh() {
+    let mut palette = host_palette(ALL_SPLITS, Vec::new());
+    assert_eq!(
+        labels(&palette),
+        ["New tab", "Connect to prod-web", "Connect to prod"]
+    );
+    assert_eq!(palette.matches()[1].section, Some(PaletteGroup::Hosts));
+    palette.insert("ssh");
+    assert_eq!(labels(&palette), ["Connect to prod-web", "Connect to prod"]);
+}
+
+#[test]
+fn the_modifiers_of_enter_place_the_host() {
+    for (mods, place) in [
+        (ModifiersState::empty(), HostPlace::NewTab),
+        (ModifiersState::SHIFT, HostPlace::SplitRight),
+        (ModifiersState::ALT, HostPlace::SplitDown),
+    ] {
+        assert_eq!(
+            run_query(ALL_SPLITS, "prod-web", mods),
+            connect("prod-web", place)
+        );
+    }
+    // A refused split, as in a tab of tmux, opens a tab.
+    for mods in [ModifiersState::SHIFT, ModifiersState::ALT] {
+        assert_eq!(
+            run_query(HostSplits::default(), "prod-web", mods),
+            connect("prod-web", HostPlace::NewTab)
+        );
+    }
+}
+
+#[test]
+fn a_click_places_the_host_with_its_modifiers() {
+    let palette = host_palette(ALL_SPLITS, Vec::new());
+    assert_eq!(
+        palette.choose(2, ModifiersState::ALT),
+        connect("prod", HostPlace::SplitDown)
+    );
+}
+
+#[test]
+fn a_typed_destination_comes_first_and_connects() {
+    for destination in [
+        "user@server",
+        "user@[fe80::1%eth0]",
+        "ssh://me@server.example.org:2222/",
+        "a+b_c",
+    ] {
+        assert_eq!(
+            run_query(
+                ALL_SPLITS,
+                &format!("ssh {destination}"),
+                ModifiersState::SHIFT
+            ),
+            connect(destination, HostPlace::SplitRight),
+            "{destination}"
+        );
+    }
+}
+
+#[test]
+fn a_listed_host_typed_in_full_is_listed_once_and_first() {
+    let mut palette = host_palette(ALL_SPLITS, Vec::new());
+    palette.insert("ssh prod");
+    assert_eq!(labels(&palette), ["Connect to prod", "Connect to prod-web"]);
+}
+
+#[test]
+fn an_unsafe_destination_gives_no_entry() {
+    for query in [
+        "ssh ",
+        "ssh -oProxyCommand=id",
+        "ssh a b",
+        "ssh a;id",
+        "ssh $(id)",
+        "ssh a'b",
+        "sshx",
+    ] {
+        assert_eq!(typed_destination(query), None, "{query}");
+    }
+}
+
+#[test]
+fn a_list_without_hosts_takes_no_typed_destination() {
+    let mut palette = CommandPalette::new(Lang::EnUs, Vec::new(), Vec::new());
+    palette.insert("ssh server");
+    assert!(palette.matches().is_empty());
+}
+
+#[test]
+fn the_foot_hint_follows_the_selected_host() {
+    let mut palette = host_palette(ALL_SPLITS, Vec::new());
+    assert_eq!(palette.host_hint(), None);
+    palette.key(
+        &Key::Named(NamedKey::ArrowDown),
+        None,
+        ModifiersState::empty(),
+    );
+    assert_eq!(palette.host_hint(), Some(ALL_SPLITS));
+}
+
+#[test]
+fn a_recent_host_comes_first() {
+    let recent = remember_host(&[], "prod");
+    assert_eq!(recent, ["ssh_host:prod"]);
+    let palette = host_palette(ALL_SPLITS, recent);
+    assert_eq!(labels(&palette)[0], "Connect to prod");
+    assert_eq!(palette.matches()[0].section, Some(PaletteGroup::Recent));
 }

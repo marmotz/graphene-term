@@ -62,6 +62,9 @@ host. Un `ssh` iniciado desde el host también conserva la integración.
   pueden escribir los scripts, un aviso en la esquina de los paneles indica **Bloques no
   disponibles en usuario@host** con el motivo, y la sesión continúa con normalidad. Un
   clic cierra el aviso.
+- **Conexión cortada**: cuando la conexión se pierde en el prompt del host (`ssh` termina
+  con el código 255), el bloque de ese prompt se marca como fallido y conserva el mensaje
+  de `ssh`. Puede [volver a conectar](#reconectar) desde ahí.
 - **`ssh` sin más**: `command ssh host` omite la integración en una conexión. Una
   función `ssh` propia tiene prioridad sobre la de Graphene. Una conexión con un comando
   remoto, sin terminal (`-T`, `-N`, `-W`, `-f`...), o configurada así en
@@ -86,6 +89,48 @@ recuerda nada.
 
 Cuando el `ssh` se ha iniciado desde un host, una línea bajo el título lo indica:
 **Solicitado desde user@host**.
+
+### Hosts en la paleta de comandos
+
+La [paleta de comandos](tabs-and-panes.md#paleta-de-comandos) muestra los hosts de
+`~/.ssh/config` como entradas **Conectar a**, en el grupo **Hosts SSH**; escriba `ssh`
+para ver solo esos.
+
+- Los nombres son los de las líneas `Host`, incluidos los de los archivos incluidos
+  (`Include`). Los patrones (`*`, `?`, `!`) no se muestran. El archivo se lee cada vez
+  que se abre la paleta y nunca se escribe.
+- Un destino que no esté en la lista se puede escribir después de `ssh `, como
+  `ssh user@servidor` o `ssh ssh://user@servidor:2222`: su entrada aparece la primera. Es
+  una sola palabra, así que no se aceptan opciones.
+- `Enter` o un clic abre el host en una pestaña nueva, con `Shift` en un panel a la
+  derecha y con `Alt` (`Option` en macOS) en un panel debajo. El pie de la paleta
+  recuerda estas teclas. En una pestaña de tmux, o cuando el panel es demasiado pequeño
+  para dividirlo, se abre en su lugar una pestaña nueva.
+- El panel ejecuta el shell del perfil predeterminado, sin el comando de ese perfil, y
+  escribe en él `ssh host`: se aplica la integración descrita arriba, la línea queda en
+  el historial del shell y el panel sigue abierto tras la desconexión.
+- Las reglas del [cambio automático](profiles-and-layouts.md#cambio-automático) se aplican
+  como con un `ssh` escrito: `host` coincide con el nombre de la lista y con su `HostName`,
+  así que `host ~ "prod*"` puede dar a sus hosts de producción un aspecto propio.
+
+### Reconectar
+
+Cuando `ssh` falla o su conexión se corta (código de salida 255), el bloque recibe un botón
+**Reconectar SSH** bajo su flecha de plegado. Vuelve a ejecutar la misma línea de comandos `ssh`,
+tanto si la escribió como si abrió el host desde la paleta de comandos. No se reintenta nada solo.
+
+- El botón solo está en el último bloque de este tipo, y desaparece en cuanto inicia otra conexión
+  SSH.
+- La misma acción está en la paleta de comandos, y puede asignarle un atajo con `ssh_reconnect`
+  (consulte [Atajos](keybindings.md)).
+- El comando solo se ejecuta en un indicador del shell en el que lo escribió: el local, o el host
+  desde el que lanzó otro `ssh`. Como al [volver a ejecutar un comando](#volver-a-ejecutar-un-comando), lo que haya
+  escrito se aparta, y un mensaje dice por qué cuando no se puede ejecutar nada.
+- Un bloque demasiado bajo para el botón no lo tiene: use la paleta de comandos o su atajo.
+- Un comando remoto que sale él mismo con el código 255, seguido de la salida del host, se toma por
+  una conexión cortada.
+- Una conexión que se hace sin la integración por sus opciones (un comando remoto, `-N`, `-T`...)
+  no se propone.
 
 ## Bloques
 

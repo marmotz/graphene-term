@@ -4,6 +4,7 @@ fn level(host: &str, cwd: &str) -> Level {
     Level {
         id: 1,
         host: host.into(),
+        alias: None,
         home: "/home/deploy".into(),
         cwd: cwd.into(),
     }
@@ -33,4 +34,13 @@ fn a_remote_context_comes_from_the_ssh_level_and_the_command_line() {
 fn a_command_line_of_assignments_runs_no_program() {
     assert_eq!(program_of("A=1 B=2"), None);
     assert_eq!(program_of("./build.sh --x=1").as_deref(), Some("build.sh"));
+}
+
+#[test]
+fn a_remote_context_keeps_the_alias_beside_the_host_name() {
+    let mut level = level("root@10.0.0.1", "");
+    level.alias = Some("prod".into());
+    let context = RuleContext::remote(&level, None);
+    assert_eq!(context.host.as_deref(), Some("10.0.0.1"));
+    assert_eq!(context.host_alias.as_deref(), Some("prod"));
 }

@@ -408,9 +408,9 @@ pub fn badge_under<T>(
         .map(|(_, label)| (id, label))
 }
 
-/// Button of the assistant on the card of a failed command.
+/// Button in the chevron's column of a card: the assistant's, or Reconnect.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct AssistantButton {
+pub struct CardButton {
     /// View row it is drawn on.
     pub row: usize,
     pub hovered: bool,
@@ -678,7 +678,9 @@ pub struct Card {
     /// Bookmark icon left of the chevron, on a card whose first row is shown.
     pub bookmark: Option<BookmarkMark>,
     /// Button asking the assistant about a failed command, under the chevron.
-    pub assistant: Option<AssistantButton>,
+    pub assistant: Option<CardButton>,
+    /// Button reconnecting a dropped SSH connection, under the assistant one.
+    pub reconnect: Option<CardButton>,
     /// How far the chevron went from the other fold to `chevron`, from 0 (the fold just
     /// changed) to 1 (settled).
     pub fold_progress: f32,
@@ -1327,6 +1329,7 @@ pub fn marks<T>(
                             name: bookmark.name.as_deref().map(Arc::from),
                         }),
                     assistant: None,
+                    reconnect: None,
                     fold_progress: 1.0,
                     selected: false,
                     status_bar_hovered: false,
@@ -1520,19 +1523,75 @@ pub fn offer_assistant(
         if !failed || row >= card.rows.end {
             continue;
         }
-        card.assistant = Some(AssistantButton {
+        card.assistant = Some(CardButton {
             row,
             hovered: hovered == Some(id),
         });
-        if let Some(scroll) = &mut card.scroll
-            && scroll.rows.contains(&row)
-        {
-            scroll.rows.start = row + 1;
-            if scroll.rows.is_empty() {
-                card.scroll = None;
-            }
+        start_scroll_below(card, row);
+    }
+}
+
+/// Starts the scroll indicator of `card` below the button on `row`.
+fn start_scroll_below(card: &mut Card, row: usize) {
+    if let Some(scroll) = &mut card.scroll
+        && scroll.rows.contains(&row)
+    {
+        scroll.rows.start = row + 1;
+        if scroll.rows.is_empty() {
+            card.scroll = None;
         }
     }
+}
+
+/// Puts the reconnect button on the card of the last block offering to reconnect, over
+/// the rows `view`: in the chevron's column, on the row below the assistant button, so
+/// after [`offer_assistant`]; none on a card too short for it. `hovered` is the block
+/// whose button is under the pointer.
+pub fn offer_reconnect(
+    cards: &mut [Card],
+    timeline: &Timeline,
+    view: &[ViewRow],
+    hovered: Option<BlockId>,
+) {
+    let Some((offered, _)) = timeline.offered_reconnect() else {
+        return;
+    };
+    for card in cards {
+        if view[card.rows.start].block != Some(offered) {
+            continue;
+        }
+        let row = card.assistant.map_or_else(
+            || card.rows.start + usize::from(card.chevron.is_some()),
+            |assistant| assistant.row + 1,
+        );
+        if row >= card.rows.end {
+            continue;
+        }
+        card.reconnect = Some(CardButton {
+            row,
+            hovered: hovered == Some(offered),
+        });
+        start_scroll_below(card, row);
+    }
+}
+
+/// The view row of `view` holding the reconnect button, with its block; `assistant`
+/// says whether the assistant buttons are shown.
+pub fn reconnect_button<T>(
+    live: &Term<T>,
+    timeline: &Timeline,
+    view: &[ViewRow],
+    assistant: bool,
+) -> Option<(usize, BlockId)> {
+    let (_, mut cards) = marks(live, timeline, view);
+    if assistant {
+        offer_assistant(&mut cards, timeline, view, None);
+    }
+    offer_reconnect(&mut cards, timeline, view, None);
+    cards.iter().find_map(|card| {
+        let row = card.reconnect?.row;
+        Some((row, view[row].block?))
+    })
 }
 
 /// The view rows of `view` holding an assistant button, with their block.

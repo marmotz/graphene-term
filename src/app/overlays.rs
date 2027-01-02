@@ -13,17 +13,19 @@ use winit::event_loop::ActiveEventLoop;
 
 use crate::assistant::Action as Asked;
 use crate::config::edit::ConfigEdit;
-use crate::config::{self, ConfigError, ConfigErrorKind, OnClose, layouts, profiles};
+use crate::config::{self, ConfigError, ConfigErrorKind, OnClose, layouts, profiles, ssh_config};
 use crate::easter_eggs;
 use crate::easter_eggs::secrets::{self, Secret};
 use crate::i18n::{ConfigMsg, Lang, Msg};
 use crate::input::keybindings::{Command as KeyCommand, Keybindings, Launch};
-use crate::input::mouse;
+use crate::input::{Action, mouse};
 use crate::platform::clipboard;
 use crate::platform::opener;
 use crate::renderer::UiFont;
 use crate::renderer::banner::Banner;
-use crate::renderer::chrome::command_palette::{self, Command, CommandPalette, Outcome};
+use crate::renderer::chrome::command_palette::{
+    self, Command, CommandPalette, HostSplits, Outcome,
+};
 use crate::renderer::chrome::context_menu::AssistantState;
 use crate::renderer::chrome::context_menu::GroupChoices;
 use crate::renderer::chrome::context_menu::{
@@ -285,7 +287,21 @@ impl Session {
             },
         ));
         entries.extend(command_palette::mode_entries(self.lang, &self.keybindings));
-        let palette = CommandPalette::new(self.lang, entries, recent).grouped();
+        // Read at each opening, as the other entries.
+        let hosts = home.as_deref().map(ssh_config::hosts).unwrap_or_default();
+        entries.extend(command_palette::host_entries(self.lang, hosts));
+        // A tab of tmux is not split with a pane of Graphene.
+        let splits = |action| {
+            self.active_tmux_pane().is_none()
+                && command_palette::available(action, &self.workspace, self.geometry(), &context)
+        };
+        let splits = HostSplits {
+            right: splits(Action::SplitRight),
+            down: splits(Action::SplitDown),
+        };
+        let palette = CommandPalette::new(self.lang, entries, recent)
+            .grouped()
+            .with_hosts(splits);
         self.open_palette_box(palette, snippets, None);
     }
 
@@ -898,6 +914,10 @@ impl Session {
             Command::Secret(Secret::Answer) => opener::open(secrets::answer_url(self.lang)),
             Command::Secret(Secret::Author) => opener::open(secrets::AUTHOR_URL),
             Command::Secret(Secret::Graphene) => self.open_art(),
+            Command::Host(host, place) => {
+                self.save_recent(&command_palette::remember_host(palette.recent(), &host));
+                self.open_host(&host, place);
+            }
             Command::Bookmark(pane, block) => {
                 if let Some(pane) = self.workspace.pane_mut(pane) {
                     pane.show_bookmark(block);

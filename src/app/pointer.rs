@@ -171,6 +171,16 @@ impl Session {
             return;
         }
         if button == mouse::Button::Left
+            && self
+                .workspace
+                .pane(target)
+                .and_then(|pane| pane.reconnect_button_at(position, self.assistant.enabled()))
+                .is_some()
+        {
+            self.reconnect(target);
+            return;
+        }
+        if button == mouse::Button::Left
             && let Some((kind, command)) = self
                 .workspace
                 .pane(target)

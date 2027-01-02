@@ -81,13 +81,16 @@ impl Field {
         }
     }
 
-    fn value(self, context: &RuleContext) -> Option<&str> {
-        match self {
-            Self::User => context.user.as_deref(),
-            Self::Host => context.host.as_deref(),
-            Self::Dir => context.dir.as_deref(),
-            Self::Command => context.command.as_deref(),
-        }
+    /// The values a test of this field compares, none when the context has none. A
+    /// host has two: its `HostName` and the name typed for it.
+    fn values(self, context: &RuleContext) -> impl Iterator<Item = &str> {
+        let (value, other) = match self {
+            Self::User => (&context.user, None),
+            Self::Host => (&context.host, context.host_alias.as_deref()),
+            Self::Dir => (&context.dir, None),
+            Self::Command => (&context.command, None),
+        };
+        value.as_deref().into_iter().chain(other)
     }
 }
 
@@ -224,7 +227,8 @@ impl Expr {
     }
 
     /// Whether the condition holds. A test on a value the context does not have is false,
-    /// `!=` and `!~` included.
+    /// `!=` and `!~` included. A `host` test holds when the `HostName` or the alias
+    /// matches, `!=` and `!~` being its negation: neither matches.
     pub fn evaluate(&self, context: &RuleContext) -> bool {
         match self {
             Self::Or(left, right) => left.evaluate(context) || right.evaluate(context),
@@ -234,10 +238,14 @@ impl Expr {
                 field,
                 negated,
                 pattern,
-            } => field.value(context).is_some_and(|value| {
+            } => {
                 let separator = (*field == Field::Dir).then_some('/');
-                pattern.matches(value, context.home.as_deref(), separator) != *negated
-            }),
+                let mut values = field.values(context).peekable();
+                values.peek().is_some()
+                    && values
+                        .any(|value| pattern.matches(value, context.home.as_deref(), separator))
+                        != *negated
+            }
         }
     }
 }

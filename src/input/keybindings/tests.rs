@@ -115,6 +115,7 @@ fn labels_are_the_first_default_shortcut() {
                         | Action::ComparePrevious
                         | Action::MarkForCompare
                         | Action::CompareWithMarked
+                        | Action::SshReconnect
                         | Action::WatchBlock
                         | Action::StopWatch
                         | Action::DetachPane

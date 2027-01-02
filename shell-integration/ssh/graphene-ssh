@@ -80,6 +80,24 @@ else
   host=${host%/}
 fi
 
+# The name typed for the host, which the rules of profiles match besides its HostName:
+# the destination without `ssh://`, user and final `/`, and without the port of a URL.
+alias=${destination#ssh://}
+alias=${alias%/}
+alias=${alias##*@}
+case $destination in
+  ssh://*)
+    case $alias in
+      # An IPv6 address, between brackets.
+      \[*)
+        alias=${alias#\[}
+        alias=${alias%%\]*}
+        ;;
+      *) alias=${alias%:*} ;;
+    esac
+    ;;
+esac
+
 # Pairs the `enter` of this connection with its `leave`.
 id=$(od -An -N4 -tu4 /dev/urandom 2>/dev/null | tr -d ' \n')
 [ -n "$id" ] || id=$$
@@ -121,7 +139,8 @@ trap 'stty "$saved"; exit 130' INT
 trap 'stty "$saved"; exit 143' HUP TERM
 # Three seconds for a first answer, and no echo of it.
 stty -echo -icanon min 0 time 30
-printf '\033]6973;%s;ssh-mode;%s;%s;%s\033\\' "$token" "$id" "$(b64 "$host")" "$connection"
+printf '\033]6973;%s;ssh-mode;%s;%s;%s;%s\033\\' "$token" "$id" "$(b64 "$host")" "$connection" \
+  "$(b64 "$alias")"
 if read_answer && [ "$answer" = ask ]; then
   # A dialog is open: wait for the user.
   stty min 1 time 0

@@ -131,6 +131,10 @@ Ziffern des Ziffernblocks dieselben Tastenkürzel wie die Ziffernreihe.
 | `Ctrl+Shift+?`  | [Spickzettel der Tastenkürzel](#spickzettel) |
 | `Ctrl+Shift+Q`  | Graphene beenden           |
 
+In der Befehlspalette öffnet auf einem [SSH-Host](command-blocks.md#hosts-in-der-befehlspalette)
+`Enter` ihn in einem neuen Tab, `Shift+Enter` in einem Bereich rechts und `Alt+Enter`
+(`Option+Enter` unter macOS) in einem Bereich darunter.
+
 ## Tastenkürzel unter macOS
 
 Unter macOS ersetzen die `Cmd`-Kürzel die `Ctrl`-Kürzel: Die freigewordenen `Ctrl`-Tasten gehen an das Programm im Terminal. In `keybindings.toml` werden sie mit `Cmd` geschrieben (`Cmd+Shift+P`); dort kannst du die `Ctrl`-Kürzel wiederherstellen. `Cmd` ist die Befehlstaste und `Alt` die Wahltaste. `Copy`, `Paste`, `Shift+Insert` und die Tasten zum Blättern bleiben.
@@ -433,6 +437,7 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 | `previous_block`, `next_block`           | Den vorherigen / nächsten Befehlsblock auswählen  |
 | `select_all_blocks`, `clear_block_selection` | Alle Blöcke auswählen / die Auswahl aufheben (kein Standardkürzel) |
 | `rerun_block`                            | Den Befehl eines Blocks erneut ausführen (kein Standardkürzel) |
+| `ssh_reconnect`                          | Eine abgebrochene SSH-Verbindung neu aufbauen (kein Standardkürzel) |
 | `watch_block`, `stop_watch`              | Einen Block bei jeder Dateiänderung erneut ausführen / beenden (kein Standardkürzel) |
 | `copy_command`, `copy_output`            | Befehl / Ausgabe eines Blocks kopieren            |
 | `export_block`                           | Das Exportfenster öffnen                          |

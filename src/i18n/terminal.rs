@@ -101,6 +101,8 @@ messages! {
         RerunOtherHost => "rerun-other-host",
         /// Why a block cannot be run again in its directory.
         RerunNoDirectoryChange => "rerun-no-directory-change",
+        /// Refusal of the Reconnect action without a dropped connection.
+        ReconnectNoConnection => "reconnect-no-connection",
         WatchRemote => "watch-remote",
         WatchNoThread => "watch-no-thread",
         WatchIndicator => "watch-indicator",
